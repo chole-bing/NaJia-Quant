@@ -50,44 +50,44 @@ def raises(fn, exc=ThrottleConfigError):
 
 
 def main() -> int:
-    # ① 波动率层关闭：与只有阶梯时完全一致（0.90 → 0.30）
-    lim, dec = effective_limits(LIM, thr(vol_enabled=False), f_raw=0.90)
-    ok("① 波动率层关闭 → 只看阶梯 0.30", abs(lim["max_industry_pos"] - 0.30) < 1e-9,
+    # ① 波动率层关闭：与只有阶梯时完全一致（0.90 → λ 表 0.85）
+    lim, dec = effective_limits(LIM, thr(vol_enabled=False), f_raw=0.90, holdings_n=10)
+    ok("① 波动率层关闭 → min(硬顶0.40, λ0.85)=0.40", abs(lim["max_industry_pos"] - 0.40) < 1e-9,
        str(lim["max_industry_pos"]))
     ok("①-b 关闭时 decision 不带 two_layer", "two_layer" not in dec, str(sorted(dec)))
 
     # ② 开了波动率层却没给值 → 抛错（不许当 1.0）
     ok("② vol_exp=None 必抛", raises(lambda: effective_limits(
-        LIM, thr(vol_enabled=True), f_raw=0.90)))
+        LIM, thr(vol_enabled=True), f_raw=0.90, holdings_n=10)))
 
     # ③ 两层相乘：0.30 × 0.50 = 0.15
-    lim, dec = effective_limits(LIM, thr(vol_enabled=True), f_raw=0.90, vol_exp=0.50)
-    ok("③ 0.30 × 0.50 = 0.15", abs(lim["max_industry_pos"] - 0.15) < 1e-9,
+    lim, dec = effective_limits(LIM, thr(vol_enabled=True), f_raw=0.90, vol_exp=0.50, holdings_n=10)
+    ok("③ 0.85 × 0.50 = 0.425 → 被硬顶按在 0.40", abs(lim["max_industry_pos"] - 0.40) < 1e-9,
        str(lim["max_industry_pos"]))
-    ok("③-b 凭证带两层实数", dec.get("two_layer") is True and dec.get("combined") == 0.15,
+    ok("③-b 凭证带两层实数", dec.get("two_layer") is True and dec.get("combined") == 0.425,
        str(dec.get("combined")))
 
-    # ④ 波动率层撞下限 0.25：0.30 × 0.25 = 0.075（不低于 7.5%，不是清仓）
-    lim, _ = effective_limits(LIM, thr(vol_enabled=True), f_raw=0.90, vol_exp=0.25)
-    ok("④ 撞下限仍留 7.5% 仓位（非清仓）", abs(lim["max_industry_pos"] - 0.075) < 1e-9,
+    # ④ 波动率层撞下限 0.25：0.85 × 0.25 = 0.2125（不低于 21.25%，不是清仓）
+    lim, _ = effective_limits(LIM, thr(vol_enabled=True), f_raw=0.90, vol_exp=0.25, holdings_n=10)
+    ok("④ 撞下限仍留 21.25% 仓位（非清仓）", abs(lim["max_industry_pos"] - 0.2125) < 1e-9,
        str(lim["max_industry_pos"]))
 
-    # ⑤ 容差带按住：目标 0.30、现状 0.29（差 1pp）→ 不动手
+    # ⑤ 容差带按住：λ 表下 L3=0.85，但被行业硬顶 0.40 按住；目标 0.40、现状 0.39（差 1pp）→ 不动手
     lim, dec = effective_limits(LIM, thr(vol_enabled=False), f_raw=0.90,
-                                vol_exp=None, current_exposure=0.29)
-    ok("⑤ 差 1pp 被容差带按住", abs(lim["max_industry_pos"] - 0.29) < 1e-9
+                                vol_exp=None, current_exposure=0.39, holdings_n=10)
+    ok("⑤ 差 1pp 被容差带按住", abs(lim["max_industry_pos"] - 0.39) < 1e-9
        and dec.get("held_by_tolerance") is True, str(lim["max_industry_pos"]))
     ok("⑤-b 凭证说明未执行的理由", "抖动" in str(dec.get("rebalance", {}).get("reason")),
        str(dec.get("rebalance", {}).get("reason")))
 
-    # ⑥ 容差带放行：现状 0.10 → 目标 0.30（20pp）→ 动手
+    # ⑥ 容差带放行：现状 0.10 → 目标 0.40（30pp）→ 动手
     lim, dec = effective_limits(LIM, thr(vol_enabled=False), f_raw=0.90,
-                                current_exposure=0.10)
-    ok("⑥ 差 20pp 正常执行", abs(lim["max_industry_pos"] - 0.30) < 1e-9
+                                current_exposure=0.10, holdings_n=10)
+    ok("⑥ 差 30pp 正常执行", abs(lim["max_industry_pos"] - 0.40) < 1e-9
        and dec.get("held_by_tolerance") is None, str(lim["max_industry_pos"]))
 
     # ⑦ 总开关关闭时，即使传了 vol_exp 也原样返回（零行为变化）
-    lim, dec = effective_limits(LIM, thr(enabled=False, vol_enabled=True), f_raw=0.90, vol_exp=0.50)
+    lim, dec = effective_limits(LIM, thr(enabled=False, vol_enabled=True), f_raw=0.90, vol_exp=0.50, holdings_n=10)
     ok("⑦ enabled=false 时忽略波动率层", abs(lim["max_industry_pos"] - 0.40) < 1e-9 and dec is None,
        f"{lim['max_industry_pos']} dec={dec}")
 

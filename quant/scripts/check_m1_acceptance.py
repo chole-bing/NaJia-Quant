@@ -24,9 +24,14 @@ QUANT = Path(__file__).resolve().parents[1]
 GATE = QUANT / "state" / "gate_report.json"
 
 #: 历史产物 / 生成物 / 备份 / 文档引用：只读存档，不改。
+# 2026-12-03 补 c/w4/_ledger/：runs.csv + artifacts/ 是已出包历史台账（runs 记录、
+# 当时的 run.kh 配置与 daily_stats——0.00025 出现在历史 run.kh 的佣金配置里、
+# daily_stats 的浮点串里），与其他历史产物同类，只读存档。补排前已验证：
+# 排除后两种模式活命中=0，没有把真命中藏进排除段。
 EXCLUDE_SEGMENTS = (
     "c/packages/", "c/packages_bak", "c/work/", "c/w4/plain/",
     "c/w4/cases/", "c/w4/runs/", "c/w4/_backup", "c/_backup", "__pycache__",
+    "c/w4/_ledger/",
 )
 EXCLUDE_SUFFIX = (".md", ".pyc")
 
@@ -75,7 +80,12 @@ def main() -> int:
     if GATE.exists():
         gate = json.loads(GATE.read_text(encoding="utf-8-sig"))
     cov = gate.get("param_coverage") or {}
-    cov_ok = cov.get("covered") == 65 and cov.get("expected_total") == 65 and cov.get("resolved") == 63
+    # 2026-12-03：原来写死 65/63，参数分母在 v2.8.29 后已增至 69（check_denominators
+    # 从 d/config.yaml+registry 现算），写死会让每次合法加参都假红。改动态断言：
+    # 覆盖必须与分母相等、resolved 必须全覆盖、不许有 ghost 漏单。
+    cov_ok = (cov.get("covered") == cov.get("expected_total")
+              and cov.get("resolved") == cov.get("expected_total")
+              and not cov.get("ghost_dropped"))
     print(f"[{'OK' if cov_ok else 'FAIL'}] gate_report 覆盖: {cov.get('covered')}/{cov.get('expected_total')} (resolved={cov.get('resolved')}, ghost={cov.get('ghost_dropped')})")
     ok = ok and cov_ok
     results["gate_coverage"] = {"ok": cov_ok, **cov}

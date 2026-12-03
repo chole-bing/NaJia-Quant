@@ -1,0 +1,27 @@
+基线（档位关闭）敞口 36.97%  发单 435 行
+钉死 L3（trim）目标 30% → 实测 36.97%  FAIL
+钉死 L2（trim）目标 20% → 实测 37.98%  FAIL
+钉死 L1（trim）目标 10% → 实测 38.43%  FAIL
+钉死 L0（trim）目标 0% → 实测 0.00%  PASS
+钉死 L3（reject，现行路径）目标 30% → 实测 19.12%（这就是「减 10% 变减 10pp 以上」的现场）
+
+第一层（波动率目标）在 run_day 上的传导：
+  L3 档 × 波动率系数 1.00 → 期望 30.0% 实测 36.97%  FAIL
+  L3 档 × 波动率系数 0.50 → 期望 15.0% 实测 36.97%  FAIL
+  L3 档 × 波动率系数 0.25 → 期望 7.5% 实测 19.12%  FAIL
+  L2 档 × 波动率系数 0.50 → 期望 10.0% 实测 32.18%  FAIL
+  缺波动率数据 → 抛 VolDataMissing（PASS）
+  L3 决策记录：level=L3 target=0.389528 容差带参与=True  FAIL
+配置 sha 跑前 85b17a7e15107db1 / 跑后 85b17a7e15107db1
+
+[FAIL]
+  - 基线敞口 36.97% 不等于 40%（说明生产链路本身已变）
+  - L3 trim 目标 30.0% 实测 36.97%
+  - L2 trim 目标 20.0% 实测 37.98%
+  - L1 trim 目标 10.0% 实测 38.43%
+  - L3×1.0 期望 30.0% 实测 36.97%
+  - L3×0.5 期望 15.0% 实测 36.97%
+  - L3×0.25 期望 7.5% 实测 19.12%
+  - L2×0.5 期望 10.0% 实测 32.18%
+  - 档位关闭时 throttle 应为 None，实际 {'level': 'L3', 'exposure': 0.389528, 'base_cap': 0.4, 'tested': True, 'basis': 'f_raw=0.90 → 阈值 0.90', 'mode': 'trim', 'full_exposure_base': 1.0, 'holdings_n': 4, 'lambda': 0.85, 'derived_symbol_cap': 0.2125, 'derived_formula': '1.00 × 0.85 ÷ 4', 'upside_window': {'enabled': False, 'trigger': None, 'coefficient': None, 'tested': False, 'untested_reason': '老板 2026-12-02 要求预留窗口、之后再做；本轮无信号定义、无系数、无历史验证'}, 'rebalance': {'current': 0.389528, 'target': 0.4, 'gap': 0.010472, 'abs_gap': 0.010472, 'tol': 0.02, 'act': False, 'direction': '加仓', 'reason': '差 1.05% < 容差 2.00% → 抖动，不执行'}, 'held_by_tolerance': True, 'exposure_input': {'current_exposure': 0.389528, 'available': True, 'tolerance_engaged': True, 'note': '持仓口径取自模拟账户 state/sim.json；无模拟账户时为 None，2pp 容差带不参与判定并如实登记，target 仍按 档位×波动率 计算。'}}
+  - 决策记录没有如实写明「容差带因缺持仓口径未参与」

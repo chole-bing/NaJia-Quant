@@ -23,7 +23,7 @@ sys.path.insert(0, str(QUANT))
 
 import pandas as pd  # noqa: E402
 
-from d.gate.exposure import pick_level  # noqa: E402
+from d.gate.exposure import _lv_exposure, pick_level  # noqa: E402
 from d.gate.rebalance import REBALANCE_TOL, plan_delta  # noqa: E402
 
 FD = QUANT / "d" / "out" / "f_daily.parquet"
@@ -43,7 +43,7 @@ def main() -> int:
     rows, prev = [], None
     for _, r in df.iterrows():
         lv = pick_level(float(r["f_raw"]))
-        tgt = float(lv["exposure"])
+        tgt = _lv_exposure(lv)  # v2.8.29 λ 口径：经兼容层取档位敞口（base=1.0 时等于旧绝对值）
         if prev is not None:
             rows.append({"date": str(r["date"])[:10], "f_raw": round(float(r["f_raw"]), 2),
                          "level": lv["level"], "target": tgt,

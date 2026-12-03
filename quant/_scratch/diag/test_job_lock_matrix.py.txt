@@ -1,0 +1,64 @@
+  [PASS] 防线① 沙箱位于 QUANT 内（relative_to 可用） | E:\Deepseek Harness Project\纳佳量化工作台\quant\.tmp_joblock_47392\jobs
+
+① 无锁自由提交
+  [PASS] ①-a 返回 ok=True 且带 job_id | b-verify-20261203-120010-abc7
+  [PASS] ①-b 锁文件出现在沙箱（不是生产） | E:\Deepseek Harness Project\纳佳量化工作台\quant\.tmp_joblock_47392\jobs\.lock.b-verify
+  [PASS] ①-c 沙箱里落了作业 json
+  [PASS] ①-d 作业收尾为 success | success
+
+② 同 slug 并发提交
+  [PASS] ②-a 第二次提交被拒（409 JOB_RUNNING） | JOB_RUNNING / http=409
+  [PASS] ②-b 并发成功后仍只有一个作业在跑
+
+③ 陈旧锁（持有者已死）
+  [PASS] ③-a 造出陈旧锁
+  [PASS] ③-b 陈旧锁不拦人（不 409） | None
+  [PASS] ③-c 旧锁被换成新作业号 | a-task-20261203-120013-9735
+  [PASS] ③-d 进 ④ 之前 a-task 锁已清空 | None
+
+④ 陈旧锁但 unlink 失败
+  [PASS] ④-0 锁内容指向已死作业
+  [PASS] ④-a 抛出 LOCK_STUCK 而不是裸 JOB_RUNNING | LOCK_STUCK
+  [PASS] ④-b 仍是 409（前端按冲突处理）
+  [PASS] ④-c 错误信息里带得出锁文件路径（老板能照着删） | a/task 的锁文件删不掉：E:\Deepseek Harness Project\纳佳量化工作台\quant\.tmp_joblock_47392\jobs
+  [PASS] ④-d _release 明确返回 False（不再静默吞异常）
+
+⑤ kh 锁被占 + 独占动作
+  [PASS] ⑤-a 独占动作自己拿到 kh 锁
+  [PASS] ⑤-b 第二个独占动作 409 KH_BUSY | KH_BUSY
+
+⑥ kh 被占 + 非独占动作
+  [PASS] ⑥-a 非独占动作不受 kh 影响（不 409） | None
+
+⑦ 作业结束后锁释放
+  [PASS] ⑦-a 两个作业都收尾成 success | success / success
+  [PASS] ⑦-b 收尾后 _PROCS 已清空（不泄漏进程句柄） | []
+  [PASS] ⑦-c 锁不再指认「跑着的作业」（busy 必须消失） | b-translate=free / b-verify=free / kh=free
+  [PASS] ⑦-d 残留锁在主线程里删得掉（只读盘/权限问题的排除法） | 残留 0 个，删除结果 []
+  [PASS] ⑦-e 删完确实 free | b-translate=free / b-verify=free / kh=free
+
+⑧ 释放后可再次提交
+  [PASS] ⑧-a 同一个 slug 能再次提交 | 未死锁
+
+⑨ 交叉一致（check_actions.lock_state）
+  [PASS] ⑨-a 残留锁被判 stale（看得见） | stale
+  [PASS] ⑨-b 判据不是 unknown（读得到内容，不是读不出就算了） | stale
+  [PASS] ⑨-c 指到的路径就是沙箱里的锁 | E:\Deepseek Harness Project\纳佳量化工作台\quant\.tmp_joblock_47392\jobs\.lock.a-task
+  [PASS] ⑨-d 已释放的 slug 判 free | free
+
+⑪ _pid_alive 判定
+  [PASS] ⑪-a 本进程被判「活着」 | pid=47392
+  [PASS] ⑪-b 明显不存在的 pid 被判「没活着」
+  [PASS] ⑪-c 非法 pid 不抛异常
+
+⑫ _release 重试
+  [PASS] ⑫-a 第一次删失败后重试成功（返回 True） | unlink 调用 2 次
+  [PASS] ⑫-b 确实重试了（unlink 被调 ≥2 次） | 2
+  [PASS] ⑫-c 文件真的不在了
+
+⑩ 生产 state/jobs 零污染
+  [PASS] ⑩-a 生产目录文件清单完全一致 | 新增=[] 消失=[]
+  [PASS] ⑩-b 生产目录里没有本测试的沙箱名
+  [PASS] ⑩-c 沙箱已清理 | E:\Deepseek Harness Project\纳佳量化工作台\quant\.tmp_joblock_47392
+
+合计 PASS 38 / FAIL 0

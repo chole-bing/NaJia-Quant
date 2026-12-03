@@ -25,7 +25,7 @@ import pandas as pd
 QUANT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(QUANT))
 
-from d.gate.exposure import pick_level  # noqa: E402
+from d.gate.exposure import _lv_exposure, pick_level  # noqa: E402
 from d.gate.rebalance import REBALANCE_TOL, plan_delta  # noqa: E402
 from d.gate.vol_target import (CAP, FLOOR, TARGET_VOL, combine,  # noqa: E402
                                load_index_closes, realized_vol, vol_exposure)
@@ -69,10 +69,10 @@ def main() -> int:
     rows, prev = [], None
     for _, r in m.iterrows():
         lv = pick_level(float(r["f_raw"]))
-        comb = combine(float(lv["exposure"]), float(r["vol_exp"]))
+        comb = combine(_lv_exposure(lv), float(r["vol_exp"]))
         chg = None if prev is None else round(comb - prev, 6)
         rows.append({"date": r["d"], "f_raw": round(float(r["f_raw"]), 2), "level": lv["level"],
-                     "level_exp": float(lv["exposure"]), "vol20": round(float(r["vol20"]), 6),
+                     "level_exp": _lv_exposure(lv), "vol20": round(float(r["vol20"]), 6),
                      "vol_exp": float(r["vol_exp"]), "combined": comb, "chg": chg})
         prev = comb
 
@@ -90,7 +90,7 @@ def main() -> int:
     l4 = pick_level(1.00)
     l3 = pick_level(0.90)
     med_vol = float(idx["vol_exp"].median())
-    c4, c3 = combine(float(l4["exposure"]), med_vol), combine(float(l3["exposure"]), med_vol)
+    c4, c3 = combine(_lv_exposure(l4), med_vol), combine(_lv_exposure(l3), med_vol)
     drop = (c4 - c3) / c4
     print(f"\n反例核对（中位波动层 {med_vol:.0%}）：L4 {c4:.1%} → L3 {c3:.1%}，"
           f"相对降幅 {drop:.1%}；绝对差 {(c4 - c3) * 100:.1f}pp")

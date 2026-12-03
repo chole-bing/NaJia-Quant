@@ -10,7 +10,7 @@ r48 把 P11 从 v1「dry 超期即红」改成 v2「有书面裁定时，查行�
   ① 没有「保持 dry」裁定 + dry 311 日          → 必须 RED（v1 判据仍然有效）
   ② 有裁定 + f_dry_run 出现 False（擅自转正）  → 必须 RED
   ③ 有裁定 + 档位只剩 3 档                     → 必须 RED
-  ④ 有裁定 + 相邻档位差 20pp                   → 必须 RED
+  ④ 有裁定 + 相邻档位差 25pp（>MAX_GAP 0.20）  → 必须 RED
   ⑤ 有裁定 + untested 档位没写理由              → 必须 RED
   ⑥ 有裁定 + 全部合规                          → 必须 GREEN（否则探针永远不会绿）
   ⑦ 没有裁定 + dry 30 日                       → 必须 GREEN（v1 的未超期分支）
@@ -51,7 +51,7 @@ def ok(name: str, cond: bool, extra: str = "") -> None:
 
 
 def build(tmp: Path, *, dry_days: int, days: int = 311, flip: bool = False,
-          levels=None, keep_ruling: bool = True):
+          levels=None, keep_ruling: bool = True, keep_release: bool = True):
     """造一份 f_daily / rulings / throttle 副本，返回三个路径。"""
     src = pd.read_parquet(FD)
     src = src.tail(days).copy().reset_index(drop=True)
@@ -71,6 +71,10 @@ def build(tmp: Path, *, dry_days: int, days: int = 311, flip: bool = False,
     if not keep_ruling:
         rul["rulings"] = [r for r in rul.get("rulings", [])
                           if r.get("decision_id") != "DEC49-F-APPLY-MODE"]
+    if not keep_release:
+        # 剥离 HR-111「解除 dry」裁定（v2.8.29 后它是更新的裁定，探针会走 2b
+        # 分支只查替代控制）。测「擅改行为」分支必须回到 HR-102 语境。
+        rul["rulings"] = [r for r in rul.get("rulings", []) if r.get("id") != "HR-111"]
     rp = tmp / "human_rulings.json"
     rp.write_text(json.dumps(rul, ensure_ascii=False), encoding="utf-8")
 
@@ -101,9 +105,11 @@ GOOD_LEVELS = [
 ]
 THREE_LEVELS = GOOD_LEVELS[:3]
 JUMP_LEVELS = [
+    # HR-114：MAX_GAP 登记为 0.20（λ 档 L4→L3 差 0.20 属合规）；违反样例须 > 0.20。
+    # L3 0.3 → L2 0.05，相邻差 0.25 > MAX_GAP → 必须 RED。
     {"level": "L4", "f_raw_at": 1.0, "exposure": 0.4, "tested": True},
     {"level": "L3", "f_raw_at": 0.9, "exposure": 0.3, "tested": True},
-    {"level": "L2", "f_raw_at": 0.85, "exposure": 0.1, "tested": True},
+    {"level": "L2", "f_raw_at": 0.85, "exposure": 0.05, "tested": True},
     {"level": "L1", "f_raw_at": 0.8, "exposure": 0.0, "tested": False,
      "untested_reason": "311 日零触发"},
 ]
@@ -126,8 +132,8 @@ def main() -> int:
         ok("① 无「保持 dry」裁定 + dry 311 日 → RED", rc == 1,
            f"rc={rc} branch={(d.get('facts') or {}).get('branch')}")
 
-        rc, d = run(*build(tmp, dry_days=311, flip=True))
-        ok("② 有裁定 + f_dry_run 出现 False → RED（擅改行为）", rc == 1,
+        rc, d = run(*build(tmp, dry_days=311, flip=True, keep_release=False))
+        ok("② 有裁定(无HR-111解除) + f_dry_run 出现 False → RED（擅改行为）", rc == 1,
            f"rc={rc} branch={(d.get('facts') or {}).get('branch')}")
 
         rc, d = run(*build(tmp, dry_days=311, levels=THREE_LEVELS))
@@ -135,7 +141,7 @@ def main() -> int:
            f"rc={rc} actual={str(d.get('result', {}).get('actual') or d.get('actual'))[:40]}")
 
         rc, d = run(*build(tmp, dry_days=311, levels=JUMP_LEVELS))
-        ok("④ 有裁定 + 相邻档位差 20pp → RED", rc == 1, f"rc={rc}")
+        ok("④ 有裁定 + 相邻档位差 25pp（>MAX_GAP 0.20）→ RED", rc == 1, f"rc={rc}")
 
         rc, d = run(*build(tmp, dry_days=311, levels=UNLABELED))
         ok("⑤ 有裁定 + untested 未写理由 → RED", rc == 1, f"rc={rc}")

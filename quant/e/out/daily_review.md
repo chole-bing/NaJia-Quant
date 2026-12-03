@@ -1,6 +1,6 @@
 # 每日复盘 2026-11-16 · 账户 `sim`
 
-> 生成时间：2026-12-03T03:55:48+00:00　|　数据：paper=11 csv=3 ocr=3，去重后 13 笔（OCR 仅审计，不参与指标与干预）
+> 生成时间：2026-12-03T04:40:35+00:00　|　数据：paper=11 csv=3 ocr=3，去重后 13 笔（OCR 仅审计，不参与指标与干预）
 
 
 ## 1 今日盈亏
@@ -75,7 +75,7 @@
 | 策略 | verdict | 权重 | IR₂₀ | IR₆₀ | MDD₆₀ | 连亏 | 变化 | since | 原因 |
 |---|---|---|---|---|---|---|---|---|---|
 | P20260803-A-0001 | healthy | 1.0 | 2.13 | 3.61 | -0.04% | 1 | 无变化 | 2026-11-16 | 20日IR +2.13，60日IR +3.61，连亏1笔（<2 阈），60日MDD -0.04%（未破 -6% 阈） |
-| P20260803-A-0004 | broken | 0.0 | -4.75 | 3.35 | -0.28% | 7 | 无变化 | 2026-11-16 | 已于 2026-12-03T03:55:47+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升 |
+| P20260803-A-0004 | broken | 0.0 | -4.75 | 3.35 | -0.28% | 7 | 无变化 | 2026-11-16 | 已于 2026-12-03T04:40:34+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升 |
 | P20260803-B-0002 | watch | 0.7 | 6.57 | 9.56 | -0.08% | 2 | 无变化 | 2026-11-16 | 连亏2笔 |
 | P20260803-C-0003 | degraded | 0.4 | 2.13 | 6.84 | -0.16% | 4 | 无变化 | 2026-11-16 | 连亏4笔 |
 | PKG-A-001 | warmup | 1.0 | — | — | -0.07% | 2 | 无变化 | 2026-11-16 | 样本不足 N=5，暂不判定（阈值 20 个交易日） |
@@ -83,7 +83,7 @@
 
 **冷启动说明**：PKG-A-001（样本不足 N=5，暂不判定（阈值 20 个交易日））、PKG-B-002（样本不足 N=5，暂不判定（阈值 20 个交易日））。冷启动期权重强制 1.0，只记录不降权（P-E §3.1 / T-16）。
 
-**需人工恢复**：P20260803-A-0004（已于 2026-12-03T03:55:47+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升）。broken 权重为 0，指标回升也不会自动回升，必须人工 `resume`。
+**需人工恢复**：P20260803-A-0004（已于 2026-12-03T04:40:34+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升）。broken 权重为 0，指标回升也不会自动回升，必须人工 `resume`。
 
 ## 5 今日待决
 
@@ -91,9 +91,9 @@
 
 | ID | 策略 | 动作 | 参数 | 状态 | 来源 | 原因 |
 |---|---|---|---|---|---|---|
-| IV-642ec5458f38 | P20260803-A-0004 | adjust_weight | {"from": 1.0, "verdict": "broken", "weight_coeff": 0.0} | pending | paper | verdict=broken，已于 2026-12-03T03:55:47+00:00 判 broken，需人工恢复（写 |
-| IV-971c43122c9b | P20260803-B-0002 | adjust_weight | {"from": 1.0, "verdict": "watch", "weight_coeff": 0.7} | pending | paper | verdict=watch，连亏2笔 |
-| IV-f9187652e46a | P20260803-C-0003 | adjust_weight | {"from": 1.0, "verdict": "degraded", "weight_coeff": 0.4} | pending | paper | verdict=degraded，连亏4笔 |
+| IV-b1a57eb3a2ef | P20260803-A-0004 | adjust_weight | {"from": 1.0, "verdict": "broken", "weight_coeff": 0.0} | pending | paper | verdict=broken，已于 2026-12-03T04:40:34+00:00 判 broken，需人工恢复（写 |
+| IV-b69617e60f27 | P20260803-B-0002 | adjust_weight | {"from": 1.0, "verdict": "watch", "weight_coeff": 0.7} | pending | paper | verdict=watch，连亏2笔 |
+| IV-52579107fc28 | P20260803-C-0003 | adjust_weight | {"from": 1.0, "verdict": "degraded", "weight_coeff": 0.4} | pending | paper | verdict=degraded，连亏4笔 |
 - 被护栏拦下：P20260803-A-0001：healthy 且权重已满 1.0；PKG-A-001：冷启动 warmup：样本不足，不降权；PKG-B-002：冷启动 warmup：样本不足，不降权
 
 - 冲突队列：无（D 未提供冲突/未触发）

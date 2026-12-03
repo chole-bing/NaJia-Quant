@@ -1,0 +1,19 @@
+[PASS] T1 额度够时原样放行  w=0.2 note=None
+[PASS] T2 超档位按剩余 room 削减（0.20→0.10）  w=0.09999999999999998 kind=trim granted=0.1
+[PASS] T3 room=0 时判拒单而非 0 权重削减  w=0.0 kind=reject
+[PASS] T4 target_exposure=None 时退化为整笔拒  w=0.0 kind=reject
+[PASS] T5 杠杆硬顶优先于比例削减（整笔拒）  gate=max_total_pos w=0.0
+[PASS] T6 行业未知优先于比例削减（整笔拒）  gate=industry_unknown
+[PASS] T7 与现行 cap_weight 平价（48 组）  不一致 0 组
+[PASS] T8 档位数 ≥4 且每档有 lambda 或 exposure  档位 [('L4', 1.0, None), ('L3', 0.85, None), ('L2', 0.65, None), ('L1', 0.5, None), ('L0', 0.0, 0.0)]
+[PASS] T9 相邻档位差 ≤0.20（HR-114 登记值；原 ≤0.10 已随绝对表废止）  gaps=['15%', '20%', '15%']
+[PASS] T10 零触发档位标 untested 且被点名  untested=['L1', 'L0'] hits=[('L4', 215), ('L3', 91), ('L2', 6), ('L1', 0), ('L0', 0)]
+[PASS] T11 f_raw 缺失必须抛错（不许静默按正常档放行）
+[PASS] T12 f_raw=0.87 取更保守档（λ=0.65，不是 0.85）  level=L2 lambda=0.65 basis=f_raw=0.87 → 阈值 0.85
+[PASS] T12b 派生单票上限四例（2只50%/2只八成40%/4只25%/4只八成20%）  不符 {}
+[PASS] T12c holdings_n 非法必须抛错（None/0/-1/True/2.5）  抛错 [None, 0, -1, True, 2.5]
+[PASS] T13 enabled=false 时限额原样返回且无决策记录  dec=None cap=0.4
+[PASS] T14 enabled=true 时按 λ=0.65 压总敞口并留凭证  cap=0.65 sym=0.1625 level=L2
+[PASS] T15 档位开启但 f_raw 缺失必须抛错
+------------------------------------------------------------
+17/17 PASS

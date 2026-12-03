@@ -1,0 +1,8 @@
+== 限流器守卫反例测试（d/sources/base.py · HR-57）==
+  PASS T1 第二次调用被强制等待  [等了 0.609s（min_interval=0.5s，模拟 0.3s 间隔意图被拦截并延迟）]
+  PASS T2 起点距上次结束 ≥ mi+margin  [0.406s ≥ 0.3+0.1s（margin 取值理由见 base.py：吞 sleep 量化噪声）]
+  PASS T2 end 计时生效（等待>0）  [end1=]
+    -> [__t3_floor] 声明 min_interval=0.95s 低于本进程已强制执行的 1.0s（差距≥0.05s）——拒绝发请求，禁止调低声明消红（HR-57）
+  PASS T3 声明调小 50ms 被拒绝  [RateLimitViolation，非静默继续]
+  PASS T3 调小 <50ms（20ms）放行  [容差内视为时钟噪声]
+== 5 PASS / 0 FAIL ==

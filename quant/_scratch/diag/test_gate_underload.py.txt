@@ -1,0 +1,8 @@
+[PASS] ① elapsed=12 + 三数全 0 → PASS — got=PASS · elapsed=12 分钟 < 70，但闸门实测队列真空（backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0）→ §H.4 的唯一例外成立，不判 underload
+[PASS] ② elapsed=12 + backlog 26 条 → FAIL — got=FAIL · round_elapsed_min=12 < 硬底线 70 分钟（时间盒 105，利用率仅 11%）→ 判 underload；闸门实测三数：backlog 未解冻=26 / HR 未 applied=0 / 探针 RED+BLOCKED=
+[PASS] ③ elapsed=12 + HR 未 applied 47 → FAIL — got=FAIL · round_elapsed_min=12 < 硬底线 70 分钟（时间盒 105，利用率仅 11%）→ 判 underload；闸门实测三数：backlog 未解冻=0 / HR 未 applied=47 / 探针 RED+BLOCKED=
+[PASS] ④ elapsed=12 + 探针 RED 1 条 → FAIL — got=FAIL · round_elapsed_min=12 < 硬底线 70 分钟（时间盒 105，利用率仅 11%）→ 判 underload；闸门实测三数：backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=1
+[PASS] ⑤ elapsed=72 → PASS（不看三数） — got=PASS · elapsed=72 分钟 / 时间盒 105 = 利用率 69%；backlog 未解冻=26 / HR 未 applied=47 / 探针 RED+BLOCKED=1（三数阈值：均须=0 才算队列真空）；underload 声明=Fal
+[PASS] ⑥ 声明三数全 0 但真源 backlog=26 → FAIL — got=FAIL · underload_proof.backlog_unfrozen=0 与闸门实测 26 不一致；round_elapsed_min=12 < 硬底线 70 分钟（时间盒 105，利用率仅 11%）→ 判 underload；闸门实测三数：b
+
+合计 PASS 6 / FAIL 0

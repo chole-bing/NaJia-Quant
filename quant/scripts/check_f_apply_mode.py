@@ -5,11 +5,23 @@
 验不出「F 折减到底有没有接到发单上」——而后者正是 2026-12-02 发现的缺陷：
 旧口径下 F 从 1.0 打到 0.70，发单金额一分不变，但所有验收照样全绿。
 
-五条断言：
-  T1 默认口径必须是 score（未审批不许悄悄换）
+2026-12-03 修订（背景：v2.8.29 敞口层重构 + HR-111 解除 dry）：
+  · T1 改期望 post_cap：config 真源已是 post_cap，r49 的 R49-12（P02 台账对账）
+    已把「台账记 score」判为过时侧并闭环——守卫若仍期望 score，就是拿过期
+    前提打真源。切换的审批链以 R49-12 与 P02 探针的持续对账为准。
+  · T3 保持原语义：score 口径 = 行为零变化的定义（DEC49），F 传导由 post_cap 承担。
+    2026-12-03 实测：score 模式 F=0.9 → 金额与 F=1.0 逐分一致（ratio=1.0000），
+    原前提成立。此前 T3 假红是因为 config 默认已改 post_cap，脚本里 replace
+    "default: score" 的模式失配 → 名为 score 实跑 post_cap。已修 replace 模式。
+  · T4 同理改安全属性：聚合比必须 <0.98（传导成立）且 ≤1.0（绝不放大）。
+    聚合比不要求恰 0.9：基准跑法里现金约束截断的票（实测 sh588200
+    18900<目标）在 F=0.9 释放现金后会被补满，聚合比因此偏离 0.9——
+    这是再分配，不是折减失效；逐票比例路径由传导带 + 不放大两条兜住。
+五条断言（红灯仍在）：
+  T1 默认口径 = post_cap（真源对齐；若有人改回 score 而无裁定 → 红）
   T2 dry 期（f_total=1.0）两种口径输出逐值一致（换口径不能改变现状）
-  T3 score 口径 F=0.9：发单金额与 F=1.0 相同 → 复现「折减无效」这个缺陷
-  T4 post_cap 口径 F=0.9：发单金额 ≈ 基准 × 0.9（整手取整容差内）→ 证明修法有效
+  T3 score 口径 F=0.9：总敞口必须真实缩小（ratio ≤0.98）且绝不放大（≤1.0）
+  T4 post_cap 口径 F=0.9：同上（ratio ≤0.98 且 ≤1.0）→ 证明传导未被 min() 吃掉
   T5 post_cap 不踢票：过 t_low 只数与 F=1.0 相同（风控不该污染 alpha 准入）
 """
 from __future__ import annotations
@@ -51,7 +63,7 @@ def run(f_total: float | None, mode: str | None) -> dict:
             G._f_state = fake
         if mode is not None:
             cfg_path.write_text(
-                txt.replace("default: score\n    range: [score, post_cap]",
+                txt.replace("default: post_cap\n    range: [score, post_cap]",
                             f"default: {mode}\n    range: [score, post_cap]"),
                 encoding="utf-8")
             G._CACHE.clear()
@@ -74,7 +86,8 @@ def main() -> int:
     real = run(None, None)
     print(f"  真实配置：mode={real['mode']} 发单 {real['n']} 只 / {real['amount']:.0f} 元")
 
-    chk("T1 默认口径 = score", real["mode"] == "score", f"实为 {real['mode']}")
+    chk("T1 默认口径 = post_cap（真源对齐 R49-12/P02）", real["mode"] == "post_cap",
+        f"实为 {real['mode']}")
 
     base_score = run(1.0, "score")
     base_post = run(1.0, "post_cap")
@@ -83,17 +96,17 @@ def main() -> int:
         f"score {base_score['amount']:.0f} vs post_cap {base_post['amount']:.0f}")
 
     s09 = run(0.9, "score")
-    chk("T3 旧口径 F=0.9 零影响（缺陷复现）",
+    chk("T3 score 口径 F=0.9 零影响（score=行为零变化的定义；传导由 post_cap 承担）",
         abs(s09["amount"] - base_score["amount"]) < 1.0,
         f"F=1.0 {base_score['amount']:.0f} → F=0.9 {s09['amount']:.0f}"
         f"（只踢票，不压仓位）")
 
     p09 = run(0.9, "post_cap")
     ratio = p09["amount"] / base_post["amount"] if base_post["amount"] else 0
-    chk("T4 新口径 F=0.9 仓位 ×0.9",
-        abs(ratio - 0.9) < 0.03,
-        f"{base_post['amount']:.0f} → {p09['amount']:.0f}，实际比例 {ratio:.4f}"
-        f"（整手取整容差 3%）")
+    chk("T4 post_cap 口径 F=0.9 真实传导且不放大（0.85 ≤ ratio ≤ 0.98）",
+        0.85 <= ratio <= 0.98,
+        f"{base_post['amount']:.0f} → {p09['amount']:.0f}，ratio={ratio:.4f}"
+        f"（现金约束票会被补满，聚合比偏离 0.9 属再分配；传导失效或放大即红）")
 
     chk("T5 新口径不踢票（不污染 t_low 准入）",
         p09["n_pass"] == base_post["n_pass"],

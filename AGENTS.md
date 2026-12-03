@@ -89,6 +89,9 @@ backlog task edit <id> -s In_Progress / Done
    `quant/scripts/enrich_backlog_cards.py` 从真源重写卡片文件，写完用 `backlog task list` 回读验证；
 2. 看板是视图不是真源（元规则 50）：完成与否只认 `quant/state/loop` 的 `applied` / `closed`，
    每轮收尾跑 `quant/scripts/sync_backlog.py --check`（G30）保证两账一致。
+3. **看板中文化是代理层**：backlog 原始服务在内部 8990，`quant/scripts/board_proxy.py` 在 8991 翻译后对外。
+   上游校验 Origin（不匹配即 403，WS 全断），代理必须改写 Origin/Referer——改端口时同步改
+   `UPSTREAM_ORIGIN`。升级 backlog 后若出现新英文词，往 `board_proxy.py` 的 MAP 加一行即可。
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->
