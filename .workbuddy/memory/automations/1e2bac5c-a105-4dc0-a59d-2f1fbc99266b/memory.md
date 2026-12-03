@@ -1,3 +1,22 @@
+## 2026-12-03 16:23 · 第 53 轮段二（同号续跑，不新开 54）→ round 53→54（PASS）
+
+**结果**：闸门 **exit=0 / PASS=28 WARN=2 FAIL=0**，round 53→**54**，提交 `2a9af27`。段一（15:23:48–16:22:16，58.5′）因 G24 判 underload 未推进；本次触发距其收工仅 2.3 分钟（G25 碎片化连跑），故按同号续跑补量到 70.2′，而不是再开一轮把坑挖深。
+
+**本轮产出（下轮不要重做）**
+- 首屏 **0.565 s → 0.182 s**：`d/frontier.py` 三改（只读 date 列 / pyarrow C 层 max / 文件指纹缓存），`market_frontier` 204 ms → 0.44 ms 热 / 37.7 ms 冷。新增探针 **P23**（p50≤300ms + hits 真增 + 缓存值=现场重算值）+ `scripts/test_frontier_cache.py` 5 控制组；红控制组 `--threshold-ms 0` → exit=1。8877 已重启 PID 52128。
+- 包池口径 **24 目录 / 20 配置 / 4 复制件**：4 个复制件写 `duplicate_of`+`supply_counted=false`，P03 加第 5 判据（克隆主包 → exit=1）。
+- 立账 4 条：FRONTIER-CACHE-PERF / PKG-DUP-DECLARE（closed）、CHECK-LEDGERS-NOEV / HR43-STATUS-GAP（open）。
+
+**三处必须记住**
+1. **16:31 有并发实例抢账本**：一次不是我起的闸门运行把 result/issues/recheck 整体回滚到段一版本（33→31、eq 24→22、4 条新 issue 消失）。代码与 package.json 未受影响。下轮开工先核 `loop_state.round` 与 `result_53.generated_at`。
+2. **`CHECK-LEDGERS` 是假闭环**：记 closed 但 evidence 29 个 key 无它、`scripts/check_ledgers.py` 不存在——抽验「哪条已修最可能是没修的」时撞出来的，已立 open。
+3. **`audit_human_rulings.py --check` = 75 条违规**（C1 applied_by 空 / C2 时间倒挂 / C3 无 cmd / C4 status=None）。不许编 applied_by、不许批量刷 updated_at 消红。
+
+**下轮必做**
+1. 核账本是否又被并发实例回滚；2. 处理 CHECK-LEDGERS-NOEV 与 HR43-STATUS-GAP；3. G23 的 9 条差额（33 closed vs 24 等效）逐条点名。
+
+---
+
 ## 2026-12-03 15:30 · 第 52 轮（sweep · 6 条功能链 + 1 探针，33 分钟）→ round 仍 52（FAIL）
 
 **结果**：闸门 **exit=1 / PASS 26 WARN 2 FAIL 2**。G23 `equivalent_closed=8 < 12`、G24 `33.1 分钟 < 70` 两条真未达 → `round` 不推进，`loop_state.status=gate_failed_wait_next`。不申请豁免（backlog 未解冻 26 / HR 未 applied 48，队列不真空）。

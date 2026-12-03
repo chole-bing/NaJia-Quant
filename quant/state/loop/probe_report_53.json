@@ -1,9 +1,9 @@
 {
  "round": 53,
- "total": 23,
+ "total": 24,
  "red": 0,
  "blocked": 0,
- "green": 23,
+ "green": 24,
  "results": [
   {
    "probe": "P01",
@@ -45,9 +45,9 @@
    "probe": "P04",
    "verdict": "GREEN",
    "title": "四本账闭环数一致且 probe.red 集合一致",
-   "fact": "第 53 轮：recheck 判 closed 33 条；无非交付条目需剔除，可交付闭环 33 条；result.closed_count = 33；result.closed 数组长度 = 33；probe_report.red 集合 = []；result.probe.red 集合 = []（比对时两侧剔除自指 P04）",
-   "expect": "closed_count == 33 且 issues 状态一致 且 probe.red 集合（不含自指）== []",
-   "actual": "closed_count=33；probe.red 两侧集合相等（剔除自指后）",
+   "fact": "第 53 轮：recheck 判 closed 34 条；无非交付条目需剔除，可交付闭环 34 条；result.closed_count = 34；result.closed 数组长度 = 34；probe_report.red 集合 = []；result.probe.red 集合 = []（比对时两侧剔除自指 P04）",
+   "expect": "closed_count == 34 且 issues 状态一致 且 probe.red 集合（不含自指）== []",
+   "actual": "closed_count=34；probe.red 两侧集合相等（剔除自指后）",
    "source": "quant/state/loop/*_53.json",
    "repro": "python scripts/probes/p04_ledger_reconcile.py",
    "impact": "无",
@@ -229,7 +229,7 @@
    "probe": "P08",
    "verdict": "GREEN",
    "title": "f_daily 覆盖最新已收盘交易日",
-   "fact": "最新已收盘交易日 T=2026-12-01（阈值：now > T 15:30，now=2026-12-03 16:31）；f_daily 最新行 2026-12-02（共 312 行）；日历交易日 3620 天",
+   "fact": "最新已收盘交易日 T=2026-12-01（阈值：now > T 15:30，now=2026-12-03 16:47）；f_daily 最新行 2026-12-02（共 312 行）；日历交易日 3620 天",
    "expect": "含 T=2026-12-01 当日行",
    "actual": "已含，最新行 2026-12-02",
    "source": "quant/d/out/f_daily.parquet",
@@ -435,12 +435,24 @@
    "probe": "P23",
    "verdict": "GREEN",
    "title": "总览首屏走指纹缓存，且缓存值等于现场重算值",
-   "fact": "① 首屏 p50 ≤ 阈值 → ok（p50=102.9 ms（阈值 300）；5 次=103/103/103/92/101）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-02/2026-12-01/stale=0 vs fresh=2026-12-02/2026-12-01/stale=0）",
+   "fact": "① 首屏 p50 ≤ 阈值 → ok（p50=115.6 ms（阈值 300）；5 次=116/104/112/127/125）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-02/2026-12-01/stale=0 vs fresh=2026-12-02/2026-12-01/stale=0）",
    "expect": "p50 ≤ 300 ms；hits 真增长；缓存值=重算值",
-   "actual": "p50=102.9 ms / hits+3 / cached==fresh=True",
+   "actual": "p50=115.6 ms / hits+3 / cached==fresh=True",
    "source": "d/frontier.py:market_frontier（指纹缓存 + 列裁剪 + C 层 max）",
    "repro": "python scripts/probes/p23_overview_latency.py",
    "impact": "无：首屏 0.55 s → 约 0.1 s，且数据一换缓存立刻失效",
+   "exit_code": 0
+  },
+  {
+   "probe": "P24",
+   "verdict": "GREEN",
+   "title": "G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口",
+   "fact": "① 通过时刻落在本轮窗口内 → ok（gate_passed_at=2026-12-03T16:34:25+08:00 vs 本轮起跑 2026-12-03T15:23:48+08:00 → 本轮内）；② 快照被通过时刻锚住 → ok（快照 2026-12-03T16:47:11+08:00 / 锚点 2026-12-03T16:47:11+08:00（gate_passed_at 与 3 条 regate 取最晚）→ 锚点早于快照 0s（容差 120s））；③ 有写入必有更晚的 regate → ok（最后写入 2026-12-03T16:47:04+08:00 / 最后 regate 2026-12-03T16:47:11+08:00（写入 14 条 / regate 3 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
+   "expect": "①通过时刻在本轮窗口 ②不早于快照 ③写入必有更晚 regate ④工具轮次无关",
+   "actual": "round=53 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=14 条 ｜ regate=3 条 ｜ verdict=PASS",
+   "source": "state/loop/loop_state.json + gate_53.json",
+   "repro": "python scripts/probes/p24_g28_bookkeeping.py",
+   "impact": "无：闸门后每次写入都有 regate 对账，跨轮混账会被判据 ① 直接点破",
    "exit_code": 0
   }
  ]

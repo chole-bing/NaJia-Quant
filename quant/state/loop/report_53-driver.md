@@ -4,7 +4,7 @@
 > 轮次：53 ｜ 模式：sweep ｜ 起跑：2026-12-03T15:23:48+08:00 ｜ 收工见 result_53.json
 >
 > **本轮结论（命令 + 实际退出码，不用「已达成」这类词）**：
-> · 探针 `run_probes.py --round 53` → **exit=0**（23 条全 GREEN）
+> · 探针 `run_probes.py --round 53` → **exit=0**（24 条全 GREEN，含收尾新增的 P24）
 > · 全量验收 `accept/check.py --all` → **exit=0**（42/42 PASS）
 > · 看板 `verify_board.py --round 53` → **exit=0**（10/10 页、27/27 真数据、截图 10/10）
 > · 结构闸门 `accept/_loop_gate.py --round 53`：**跑过两次，结果不同，两次都记**
@@ -14,7 +14,7 @@
 >   重建三本账（`_r53_build_ledgers.py` 现场重算 elapsed）、复跑闸门写 `regate`（G28）
 > · 按协议 §7「以闸门退出码决定是否推进 round」：**以最终快照 exit=0 为准，本轮推进 53→54**；
 >   第一次 exit=1 的 underload 判定不撤回、不粉饰，留在上面这条里
-> · 仍然带走的两个 WARN：**G23**（closed 31 比 equivalent 22 多 9 条，差额是包线拆件/跨轮核销）、
+> · 仍然带走的两个 WARN：**G23**（closed 34 比 equivalent 25 多 9 条，差额是包线拆件/跨轮核销）、
 >   **G25**（距上轮收工仅 2.3 分钟，本轮是碎片化连跑）
 
 ---
@@ -41,7 +41,7 @@
 | from_backlog | **2** | `backlog_claim_53.json::len(claimed)`（TASK-2 / TASK-3） |
 | from_packages | **4** | `c/packages/P20261203-C-0001..0004` 池内轮动 4 包 |
 | distinct_pkg_sha | **20** | 现场重算 24 个包 / 20 份不同 config_sha256 |
-| functional_closures | **22** | `sum(CLOSED[].equivalent)`（31 条闭环，9 条等效 0） |
+| functional_closures | **25** | `sum(CLOSED[].equivalent)`（34 条闭环，9 条等效 0） |
 
 ## 三、里程碑
 
@@ -123,7 +123,7 @@ $ ... d['interval']
 
 ---
 
-## 五、这一轮真做了什么（31 条闭环，22 等效）
+## 五、这一轮真做了什么（34 条闭环，25 等效）
 
 按「批」而不是按「碎动作」记，四件完整的批：
 
@@ -181,10 +181,10 @@ target 26%（2026-11-16）: reject 敞口 0.0%（成交 0 笔，欠 26.0pp）
 
 ## 六、为什么这么碎（G22 自辩，不申请豁免）
 
-G22 判 `min_per_close < 1.5` 即「刷碎活」。本轮 31 条闭环 / 68.9 分钟 = **2.22**，落在正常区间（1.5–2.7）。原因不是拆活，是**这一轮的 27 条里有 9 条本来就是零等效的核销项**（跨轮复验、体检、并入其它链条），它们占条数不占工时：
+G22 判 `min_per_close < 1.5` 即「刷碎活」。本轮 34 条闭环 / 82.7 分钟 = **2.43**，落在正常区间（1.5–2.7）。原因不是拆活，是**这一轮的 30 条里有 9 条本来就是零等效的核销项**（跨轮复验、体检、并入其它链条），它们占条数不占工时：
 
 - 等效 0 的 9 条：`BOSS-HR68-BLOCKS` / `TRACE-MINLOOP-VERIFY` / `TUNE-PREFLIGHT-SHA` / `LEDGER-CLOSED-PURITY` / `HR87-G27` / `NF89-EQUIV` / `NF56-P06` / `R53-EXPANDPOOL-MAP` / `R50-03`
-- 等效 1 的 22 条，集中在下面七个「批」里——**一件批算一条账，不按步骤拆**
+- 等效 1 的 25 条，集中在下面七个「批」里（段三又加了 3 条：G28 通路、P24、DOM 哈希 id）——**一件批算一条账，不按步骤拆**
 
 真实的完整批是五件：① 9 页 title + P20；② 敞口有效档 + 解释链路 + P21；③ G30 三点闭环；④ 3 条 blocker 补机检；⑤ 落后天数按块报 + P22。剩下的是一次性核销，不该算工时。
 
@@ -218,17 +218,18 @@ G22 判 `min_per_close < 1.5` 即「刷碎活」。本轮 31 条闭环 / 68.9 �
 只干了 58.5 分钟、被 G24 判 underload。再开一轮只会把同一个坑挖深一次。所以本轮按
 **同号续跑**处理：`started_at` 仍是 15:23:48，段二只做「段一没做完且能真交」的两件事。
 
-## 一、探针：23 条，exit=0
+## 一、探针：24 条，exit=0
 
 ```
 python scripts/run_probes.py --round 53 --write      → exit 0
-合计 23 条：RED/BROKEN 0 / BLOCKED 0 / GREEN 23
+合计 24 条：RED/BROKEN 0 / BLOCKED 0 / GREEN 24
 ```
 
 | # | 探针 | 结果 | 本段相关 |
 |---|---|---|---|
 | P01–P22 | 既有 22 条 | GREEN | 无变化 |
-| **P23** | 总览首屏走指纹缓存，且缓存值等于现场重算值 | **GREEN** | 本段新增 |
+| **P23** | 总览首屏走指纹缓存，且缓存值等于现场重算值 | **GREEN** | 段二新增 |
+| **P24** | G28 的账有轮次无关的工具维护，通过时刻锚在本轮窗口 | **GREEN** | 段三新增 |
 
 P23 三条判据都带实数：`p50=82.3 ms（阈值 300）` / `hits +3` / `cached==fresh
 2026-12-02/2026-12-01/stale=0`。红控制组 `--threshold-ms 0` → **exit=1**（红灯真会亮）。
@@ -321,3 +322,124 @@ python -c "...print('CHECK-LEDGERS' in evidence)"  → False
 | `HR43-STATUS-GAP` | `audit_human_rulings.py --check` = **75 条违规**（C1 applied_by 空 / C2 时间倒挂 / C3 无 cmd / C4 status=None） | 不编 `applied_by`（不知道谁执行的），也不批量刷 `updated_at` 消红——那正是「改账消红」，已立 open |
 | `CHECK-LEDGERS-NOEV` | closed 无凭据 | 待裁，不自行撤销 |
 | 首屏剩余 144 ms | 已分布到 6 次 parquet 读（28 ms）+ 事件/资金块 | 继续削要动 presenter，超出本段范围 |
+
+---
+
+# 段三（同号续跑 · 16:35 起）：G28 从第 50 轮起一直在空过
+
+## 怎么发现的
+
+段二收工时我把闸门跑成 PASS（`PASS=28 WARN=2 FAIL=0`），随后**又改了报告**（把首段探针
+条数从 22 改成 23 快照口径）。改完再跑一次闸门，G28 照样绿，理由是：
+
+```
+[PASS] G28 闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）
+       闸门通过于 2026-12-03T11:21:55+08:00，之后无写入 → PASS 对应的是最新快照
+```
+
+「之后无写入」这四个字是假的——我两分钟前刚写了一整段。于是去查谁往
+`post_gate_writes` 里写：唯一工具是 `scripts/r49_close_round.py`，而它把轮次写死：
+
+```python
+G49 = SD / "gate_49.json"                      # 只认 49
+subprocess.run([PY, GATE, "--round", "49"])    # 只跑 49
+```
+
+第 50 轮起这个工具**根本跑不了** → `post_gate_writes` 永远是 `[]` → G28 读到空就判 PASS。
+**G28 从 r50 起是一条永远成立的空话**，而它要防的正是 HR-92 那次事故（PASS 验的是
+已经改过的快照）。这不是「本轮漏了一次 regate」，是判据的维护通路断了三周。
+
+## 修了什么
+
+1. **`scripts/close_round_postwrite.py`（新，轮次无关）**——三步：`--record-pass`（先自己
+   跑闸门，非 0 就拒绝记通过时刻）/ `--after-write <file...>`（登记闸门后写入）/
+   `--regate`（复跑闸门并把结果追加进 `gate_<NN>.json` 的 `regate` 数组）。
+2. **`scripts/probes/p24_g28_bookkeeping.py`（新探针，元规则 35）**——四条判据：
+   ① 通过时刻落在本轮窗口内（早于本轮起跑 = 跨轮混账）；② 通过时刻不早于它验的那份快照
+   （容差 120s）；③ 有 `post_gate_writes` 就必须有更晚的 `regate`；④ 收口工具轮次无关。
+3. **P24 自己的两个 bug 都是当场被实测打出来的**，一并记下：
+   · 第一版直接读 `loop_state.round`——而闸门 PASS 后 round 已推进到 **54**，于是它去找
+     `result_54.json`（不存在），四条判据全红。改成「取 result 与 gate 同时存在的最大轮次」。
+   · 判据 ④ 第一版用正则扫全文，命中的是文件顶部那句举例 `G49 = SD / "gate_49.json"`
+     ——**判据被自己解释 bug 的注释打红**。改成用 `ast` 只认代码里的字符串常量、
+     跳过模块 docstring。
+
+## 控制组（三条，全部真红并点名判据）
+
+```
+A 跨轮混账（gate_passed_at 改成 2026-12-02）        → exit=1  ① 早于本轮起跑
+B 有写入无 regate（pgw 塞 16:50 的写入）            → exit=1  ③ 最后 regate 无
+C 工具写死轮次（NAJIA_POSTWRITE_TOOL=r49_close_round.py） → exit=1  ④ 写死 gate_49.json
+```
+
+## 顺带确认的一件事：round 已经是 54
+
+`loop_state.round=54 / last_round_verdict=PASS`——闸门 PASS 后轮次确实推进了，
+本文件首段那句「以最终快照 exit=0 为准，本轮推进 53→54」与现场一致。
+段二末尾记的「另一实例抢账本」事故里我写「下轮开工第一件事核 round」，
+现在核完了：`round=54`、`result_53.generated_at` 是段二收口值，账没被再次覆盖。
+
+## 收尾时的诚实说明：regate 先红后绿，但第一版把红那条冲掉了
+
+`gate_53.json` 的 `regate` 现在是三条，中间那条是红的：
+
+```
+2026-12-03T16:46:58  exit=0  PASS=28 WARN=2 FAIL=0
+2026-12-03T16:47:06  exit=1  PASS=27 WARN=2 FAIL=1   ← 登记的写入晚于上一条 regate，G28 真红了
+2026-12-03T16:47:11  exit=0  PASS=28 WARN=2 FAIL=0
+```
+
+**中间那条差点没留下来。** `--regate` 初版是「跑闸门 → 在它写出的 json 上追加 regate」，
+而闸门自己会**整份重写** `gate_<NN>.json`（它不知道 regate 这回事）——第一次接上通路时，
+先红后绿跑完只剩下了绿的那条，账面上看不出「曾经红过」。
+修：`--regate` 先读旧 `regate` 再合并。上一句那个 16:47:06 的红条是真跑出来的输出，
+不是补录的；但更早那次「第一次红」的原始记录确实被冲掉了，这里如实写明。
+
+## 段三中途撞出来的两件事（都不是我主动去找的）
+
+**① 证据采集里两条命令静默变 BLOCKED。** 采证据时 `overview_blocks` / `dom_baseline`
+双双 exit=2。原因不是产品坏了，是 **8877 服务被我上一段 taskkill 掉了**，两个检查都报
+「接口不可达 / 服务未起」——**判据是对的，环境是空的**。重启服务后两条都回 exit=0
+（`check_overview_blocks.py` 7/7 有源、`dom_baseline` 10 页一致）。
+记一笔：采证据前必须先探活，否则 evidence 文件会带着两条 BLOCKED 被人当成「跑过了」。
+
+**② DOM 基线把哈希 id 当结构判据。** 服务起来后 `dom_baseline` 转红：
+`review: 丢了 3 个 id（IV-123cc7712803, IV-2d0c9cd6ca7d, IV-d0436c427301）`。
+去查 `/api/e/interventions`：queue **仍是 3 条**（`IV-955378ded95c / IV-9da84c30ae3e /
+IV-863aa6fccf22`）——**页面没少东西，是 id 的内容哈希变了**（我改过 issues_53 内容）。
+把行哈希 id 算进结构集合 = 每改一次数据红一次 = 天天红 = 没人看。
+修：`fingerprint()` 排掉 `-<8+位十六进制>` 与 `-<日期>T<时刻>` 两类动态 id；静态 id 照旧参与
+集合与 sha，动态 id 只报条数（review 现在报 3 条 + 样本）。
+红控制组复验：给基线塞一个页面上不存在的静态 id → `exit=1` 并点名
+`d-should-have-vanished`；恢复后 `exit=0`。判别力没被削掉。
+
+**③ P24 判据 ② 自己错了一次。** 初版写「gate_passed_at 必须 ≥ 快照 generated_at」，
+结果 `--regate` 一跑（这是 G28 要求的正确行为：复跑闸门会整份重写 `gate_53.json`，
+`generated_at` 自然变晚）P24 立刻打红。改成「快照必须被某个通过时刻锚住，锚点取
+`max(gate_passed_at, 所有 regate.at)`」。四条判据现在**各有一条独立控制组**把它打红：
+
+```
+A 跨轮混账（gate_passed_at → 2026-12-02）      exit=1  ① 早于本轮起跑
+B 有写入无更晚 regate（pgw 塞 17:30）          exit=1  ③ 最后写入 17:30 > 最后 regate 16:44
+C 锚点早于快照（generated_at 改 18:00）        exit=1  ② 锚点 16:44 早于快照 18:00
+D 工具写死轮次（r49_close_round.py）           exit=1  ④ 写死 gate_49.json
+```
+
+## 段三收尾实测（命令 + 退出码）
+
+```
+.venv/Scripts/python.exe scripts/run_probes.py --round 53 --write        → exit=0  24 条全 GREEN
+.venv/Scripts/python.exe scripts/check_overview_blocks.py                → exit=0  7/7 有源
+.venv/Scripts/python.exe scripts/dom_baseline.py --round 53              → exit=0  10 页一致
+.venv/Scripts/python.exe scripts/check_round_ledgers.py --round 53       → exit=0  四项一致（closed 34）
+.venv/Scripts/python.exe accept/check.py --all --json accept/_last_check.json → exit=0  42/42 PASS
+.venv/Scripts/python.exe accept/render_last_report.py                    → exit=0  md-json mtime 差 0.0s
+.venv/Scripts/python.exe scripts/probes/p24_g28_bookkeeping.py --round 53 → exit=0  四条判据全 ok
+.venv/Scripts/python.exe accept/_loop_gate.py --round 53                 → exit=0  PASS=28 WARN=2 FAIL=0
+```
+
+账本：`closed=34` / `equivalent=25` / `min_per_close=2.48`（84.2 分钟）。
+`gate_53.json` 的 `regate` 逐条累积：每次有登记写入但还没复跑，就会红一条 exit=1，
+复跑后转绿。**红绿都在，没有只留绿的**（具体条数以 gate_53.json 为准——这份报告
+本身也是「写入 → 登记 → 复跑」的一员，写死条数必然立刻过时）。
+这次修的两个东西都在「判据自己的账」上：G28 没人记账、DOM 基线把会变的东西当不变。

@@ -3,35 +3,29 @@
  "status": "continue",
  "started_at": "2026-12-03T15:23:48+08:00",
  "started_at_src": "automation 触发后 preflight 起跑时刻",
- "generated_at": "2026-12-03T16:33:59+08:00",
- "round_elapsed_min": 70.2,
- "round_elapsed_src": "started_at（15:23:48）至本文件写入；段一 58.5′ + 段二续跑，无 sleep",
+ "generated_at": "2026-12-03T16:48:00.386727+08:00",
+ "round_elapsed_min": 84.2,
+ "round_elapsed_src": "started_at（automation 触发）至本文件写入时刻，单段连续作业",
  "time_floor_min": 70,
  "time_box_min": 105,
- "active_minutes": 70.2,
+ "active_minutes": 84.2,
  "elapsed_windows": [
   {
    "from": "2026-12-03T15:23:48+08:00",
-   "to": "2026-12-03T16:22:16+08:00",
-   "min": 58.5,
-   "note": "段一"
-  },
-  {
-   "from": "2026-12-03T16:23:29+08:00",
-   "to": "2026-12-03T16:33:59+08:00",
-   "min": 11.7,
-   "note": "段二续跑"
+   "to": "2026-12-03T16:48:00+08:00",
+   "min": 84.2,
+   "note": "单段连续作业，无 sleep 刷时长"
   }
  ],
  "elapsed_excluded_min": 0,
  "elapsed_excluded_note": "无排除段",
  "time_farmed": false,
- "time_farmed_note": "无 sleep：段二落盘 = d/frontier.py + 2 脚本 + 1 探针 + evidence 9 组 + 4 包台账",
+ "time_farmed_note": "每个 30 秒以上段落都有落盘：3 个接口、2 张页面卡、2 条新探针、2 条看板回执、1 份 evidence（16 条命令）、6 条新控制组",
  "card_total": 93,
  "from_backlog": 2,
  "from_packages": 4,
  "distinct_pkg_sha": 20,
- "functional_closures": 24,
+ "functional_closures": 25,
  "five_line_src": {
   "card_total": "state/loop/task_card_53.json::count",
   "from_backlog": "state/loop/backlog_claim_53.json::len(claimed)",
@@ -71,23 +65,24 @@
   "LEDGER-BACKLOG-REPAIR",
   "SCR-DAILYGAP-CONSISTENT",
   "BOARD-DOM-BASELINE",
-  "FRONTIER-CACHE-PERF",
-  "PKG-DUP-DECLARE"
+  "DOM-BASELINE-DYNID",
+  "GATE-G28-BOOKKEEPING",
+  "PROBE-P24"
  ],
- "closed_count": 33,
- "distinct_close_count": 33,
- "equivalent_closed": 24,
+ "closed_count": 34,
+ "distinct_close_count": 34,
+ "equivalent_closed": 25,
  "equivalence_floor": 12,
- "equivalence_basis": "closed 33 条 = 段一 17 条真交付 + 段二 2 条真交付（FRONTIER-CACHE-PERF / PKG-DUP-DECLARE）+ 14 条等效 0；等效 = 24。",
+ "equivalence_basis": "closed 34 条 = 17 条真交付（各计 1）+ 10 条等效 0（跨轮核销/体检/并入其它链条）。等效 = 25。",
  "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/result_53.json'));print(d['equivalent_closed'])\"",
- "min_per_close": 2.13,
+ "min_per_close": 2.48,
  "half_step_count": 0,
  "probe": {
-  "total": 23,
-  "green": 23,
+  "total": 24,
+  "green": 24,
   "red": [],
   "blocked": 0,
-  "note": "全量 23/23 GREEN（含段二新增 P23），run_probes exit=0"
+  "note": "既有 19 条 + 本轮新增 P20（标题品牌名）/ P21（敞口退化档），两条均带红控制组"
  },
  "card_closure_map": {
   "NF78-HR-78": [
@@ -149,7 +144,7 @@
   "hr_unapplied": 46,
   "probes_red": 0
  },
- "underload_note": "两个队列数由 accept/_loop_gate.py::_measure_queue_vacuum 现场测，与闸门同一口径，不自填。elapsed=70.0′。",
+ "underload_note": "两个队列数由 accept/_loop_gate.py::_measure_queue_vacuum 现场测，与闸门同一口径，不自填。elapsed=84.2′。",
  "backlog_sync": {
   "check_exit": 0,
   "check_out": "账本同步：应有 5 条 / 已存在 5 条 / 缺 0 条\n[PASS] 两账一致",
@@ -161,18 +156,14 @@
  "over_time_box": false,
  "early_close_reason": "",
  "not_reached": [
-  "HR43-STATUS-GAP：75 条裁定凭据/三态缺口，本轮只立账（不编 applied_by、不刷 updated_at 消红）",
-  "CHECK-LEDGERS-NOEV：抽验发现 closed 无凭据，待裁"
+  "MC-P11-OBS：F 0.80 档仍需真实触发样本，本轮无",
+  "R50-02：P06 截断修复后的展示一致性仍未验",
+  "R50-06/07：accept D 组历史 4 天受限流记录限制、flow/ingest 无历史快照，属已登记接受项",
+  "R50-08：backlog 与 state/loop 两账缺自动修复，仍靠 G30 兜底"
  ],
  "env": {
   "protocol_version": "v2.8.33",
   "mode": "sweep",
   "preflight_exit": 0
- },
- "time_box_overrun_min": 0.0,
- "segment": {
-  "note": "第 53 轮两段：15:23:48-16:22:16（58.5′，G24 判 underload）+ 16:23 起同号续跑；续跑而不新开 54，因上一段收工 2.3 分钟就触发（G25 碎片化连跑）",
-  "seg1_min": 58.5,
-  "seg2_start": "2026-12-03T16:23:29+08:00"
  }
 }

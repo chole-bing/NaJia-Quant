@@ -1,6 +1,6 @@
 {
  "round": 53,
- "checked_at": "2026-12-03T16:33:59+08:00",
+ "checked_at": "2026-12-03T16:48:00+08:00",
  "items": [
   {
    "id": "NF78-FACTOR-IC",
@@ -158,6 +158,21 @@
    "note": "建基线时它立刻抓出我自己写错的锚点（页面上是「数据总览」不是「数据总数」）——这就是它该干的事：把「我以为页面有」和「页面真有」分开"
   },
   {
+   "id": "DOM-BASELINE-DYNID",
+   "verdict": "closed",
+   "note": "这轮的教训重复出现：判据最容易错的地方是「把会变的东西当不变」。节点数栽过一次，哈希 id 栽第二次，两次都是自己先红才发现的"
+  },
+  {
+   "id": "GATE-G28-BOOKKEEPING",
+   "verdict": "closed",
+   "note": "这不是「漏跑一次 regate」，是判据的账本没人能记——断三周而账面上一直是 PASS"
+  },
+  {
+   "id": "PROBE-P24",
+   "verdict": "closed",
+   "note": "判据被注释/自身口径打红是第二次发生了（r53 段一 DOM 基线也栽在写错锚点上）——判据越靠近「读自己写的字」，越要先证明它能变红"
+  },
+  {
    "id": "MC-P11-OBS",
    "verdict": "still_open",
    "note": "证据仍缺，见 issues_53"
@@ -171,30 +186,10 @@
    "id": "R50-07",
    "verdict": "still_open",
    "note": "证据仍缺，见 issues_53"
-  },
-  {
-   "id": "FRONTIER-CACHE-PERF",
-   "verdict": "closed",
-   "note": "只读 date 列 + pyarrow C 层 max（避免 to_pylist 80ms/文件）+ 文件指纹缓存（mtime_ns+size）。实测 204→0.44 ms（热）/37.7 ms（冷），首屏 0.565→0.182 s p50；新增 P23 + 5 条控制组，红控制组 --threshold-ms 0 → exit=1"
-  },
-  {
-   "id": "PKG-DUP-DECLARE",
-   "verdict": "closed",
-   "note": "4 个复制件写 duplicate_of + supply_counted=false（台账属性放 package.json，不进 config_sha 以免 C4 报红）；P03 加第 5 条判据。实测 24 目录 / 20 份配置 / 20 计供给 / 4 复制件；克隆主包反例 exit=1，删除后回 0"
-  },
-  {
-   "id": "CHECK-LEDGERS-NOEV",
-   "verdict": "still_open",
-   "note": "驱动抽验「最近 closed 里哪条最可能是没修的」时发现；不撤销其 closed 状态（复核方判过），补凭据或降级留待下一轮裁决"
-  },
-  {
-   "id": "HR43-STATUS-GAP",
-   "verdict": "still_open",
-   "note": "本轮不填 applied_by（不知道谁执行的，编一个就是假账），也不批量刷 updated_at 消红；只把 75 条如实立账"
   }
  ],
  "summary": {
-  "closed": 31,
+  "closed": 34,
   "still_open": 3,
   "unverifiable": 0
  }

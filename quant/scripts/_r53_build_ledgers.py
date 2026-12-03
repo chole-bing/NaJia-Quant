@@ -372,6 +372,51 @@ CLOSED = [
         "note": "建基线时它立刻抓出我自己写错的锚点（页面上是「数据总览」不是「数据总数」）——"
                 "这就是它该干的事：把「我以为页面有」和「页面真有」分开",
     },
+    {
+        "id": "DOM-BASELINE-DYNID", "severity": "major", "area": "看板 · L4 基线判据口径",
+        "claim": "DOM 基线把数据派生的 id 也算进结构集合，导致「改一次数据 = 一次结构回归」。"
+                 "实测：review 页 3 条干预行 id 是 IV-<12 位哈希>，我改过 issues_53 内容后三条 id 全变，"
+                 "基线判「review 丢了 3 个 id」，而 /api/e/interventions 实测 queue 仍是 3 条"
+                 "（IV-955378ded95c / IV-9da84c30ae3e / IV-863aa6fccf22）——页面没少东西。"
+                 "修：fingerprint 排掉 -<8+位十六进制> 与 -<8位日期>T<6位时刻> 两类动态 id，"
+                 "静态 id 参与 id 集合与 sha，动态 id 只报条数与样本（同「节点数只报不判」）",
+        "evidence": "evidence_r53.json#dom_baseline（exit=0，10 页一致，review 动态 id 3 条）；"
+                    "红控制组：给 review 基线塞一个不存在的静态 id → exit=1 并点名 d-should-have-vanished",
+        "criterion": "L4 基线只在「结构真的变了」时红；数据变化不许触发结构回归",
+        "repro": "python scripts/dom_baseline.py --round 53",
+        "escalate": "L2", "equivalent": 1,
+        "note": "这轮的教训重复出现：判据最容易错的地方是「把会变的东西当不变」。"
+                "节点数栽过一次，哈希 id 栽第二次，两次都是自己先红才发现的",
+    },
+    {
+        "id": "GATE-G28-BOOKKEEPING", "severity": "critical", "area": "闸门 · G28 判据维护通路",
+        "claim": "G28（闸门后改产物必须复跑并写 regate）从第 50 轮起一直在空过：唯一维护 "
+                 "post_gate_writes/gate_passed_at 的脚本 scripts/r49_close_round.py 把轮次写死成 49，"
+                 "第 50 轮起跑不了，post_gate_writes 永远为空，G28 读到空就判「之后无写入 → PASS」。"
+                 "实测铁证：本轮闸门 PASS 后我又改了报告，再跑闸门 G28 仍绿。"
+                 "修：新增 scripts/close_round_postwrite.py（--round 无关，三步 record-pass/"
+                 "after-write/regate），并让闸门的 regate 数组真正被写入",
+        "evidence": "evidence_r53.json#gate_g28（P24 三控制组：A 跨轮 exit=1 / B 无 regate exit=1 / "
+                    "C 工具写死 exit=1；regate 先红 exit=1 后绿 exit=0 两条都在 gate_53.json）",
+        "criterion": "「PASS 对应最新快照」必须能被机器核到；判据的维护通路断了等于判据不存在",
+        "repro": "python scripts/probes/p24_g28_bookkeeping.py",
+        "escalate": "L1", "equivalent": 1,
+        "note": "这不是「漏跑一次 regate」，是判据的账本没人能记——断三周而账面上一直是 PASS",
+    },
+    {
+        "id": "PROBE-P24", "severity": "major", "area": "探针 · G28 账本守卫",
+        "claim": "把上面那个 bug 按元规则 35 固化成探针：四条判据（通过时刻在本轮窗口 / 不早于快照 / "
+                 "有写入必有更晚 regate / 工具轮次无关）。第一版两个 bug 都是实测打出来的："
+                 "① 直接读 loop_state.round，而闸门 PASS 后 round 已推进到 54 → 去找 result_54.json 全红，"
+                 "改成取「result 与 gate 同时存在的最大轮次」；② 判据④用正则扫全文，命中的是顶部解释 bug 的"
+                 "那句 gate_49.json 举例——判据被自己的注释打红，改用 ast 只认代码字符串常量并跳过 docstring",
+        "evidence": "evidence_r53.json#probe_p24（GREEN，四条判据全 ok）；三控制组全 exit=1",
+        "criterion": "人工发现的每个 bug 当轮固化成探针（元规则 35），且探针自带红控制组",
+        "repro": "python scripts/probes/p24_g28_bookkeeping.py --round 53",
+        "escalate": "L2", "equivalent": 1,
+        "note": "判据被注释/自身口径打红是第二次发生了（r53 段一 DOM 基线也栽在写错锚点上）——"
+                "判据越靠近「读自己写的字」，越要先证明它能变红",
+    },
 ]
 
 OPEN = [

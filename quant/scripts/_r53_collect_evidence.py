@@ -75,6 +75,12 @@ def main() -> int:
                                 "L4 补洞：10 页 DOM 锚点回归（id/sha 硬判，节点数只报不判）")
     doc["sync_repair"] = run("{0} scripts/sync_backlog.py --repair".format(PY), "sync_repair",
                              "R50-08：两账自动修复入口（无缺时可修则 exit=0）")
+    doc["probe_p24"] = run("{0} scripts/probes/p24_g28_bookkeeping.py --round 53".format(PY),
+                           "probe_p24",
+                           "P24（新）：G28 的账有轮次无关工具维护，通过时刻锚在本轮窗口")
+    doc["gate_g28"] = run("{0} scripts/close_round_postwrite.py --round 53 --regate".format(PY),
+                          "gate_g28",
+                          "G28：复跑闸门并写 regate（工具轮次无关；先红后绿两条都在 gate_53.json）")
 
     # 红绿控制组：P19 必须能红（模拟「收下参数但不理」的旧行为）
     try:

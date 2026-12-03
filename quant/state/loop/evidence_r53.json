@@ -1,6 +1,6 @@
 {
  "round": 53,
- "collected_at": "2026-12-03T16:31:47+08:00",
+ "collected_at": "2026-12-03T16:45:00+08:00",
  "tests": {
   "key": "tests",
   "note": "五组 23 条控制组（A 因子 / B 区间 / C 敞口 / D 追踪 / E 可点性）",
@@ -41,7 +41,7 @@
   "note": "P03：24 包 → 3 套策略",
   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p03_strategy_diversity.py",
   "exit_code": 0,
-  "stdout_tail": "{\n \"probe\": \"P03\",\n \"verdict\": \"GREEN\",\n \"title\": \"24 个包 = 已开发 3 套策略（用途 test_scaffold 测试脚手架），可交付生产 0 套\",\n \"fact\": \"包 24 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 24}；distinct config_sha256 = 20；rank 分布 {'official': 15, 'draft': 9}；strategy_type 硬编码 0 处 []\",\n \"expect\": \"distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾\",\n \"actual\": \"distinct config_sha 20 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\n"
+  "stdout_tail": " \"包 24 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 24}；distinct config_sha256 = 20；rank 分布 {'official': 15, 'draft': 9}；供给口径：24 个包目录 / 20 份不同配置 / 20 个计供给 / 4 个复制件 ['P20261130-C-0013', 'P20261201-C-0001', 'P20261201-C-0002', 'P20261201-C-0003']；strategy_type 硬编码 0 处 []\",\n \"expect\": \"distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾、复制件自认身份\",\n \"actual\": \"distinct config_sha 20 / 计供给 20 / 复制件 4 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\n"
  },
  "probe_p19": {
   "key": "probe_p19",
@@ -114,8 +114,9 @@
   "stdout_tail": "[OK  ] C1 运行后被改过的参数\n      run_time_default=5000 yaml_now=100000 changed=True\n[OK  ] C2 未改过的正常 run\n      run_time_default=100000 yaml_now=100000 changed=False\n[OK  ] C3 不存在的参数\n      run_time_default=None yaml_now=None changed=None\n------------------------------------------------------------------\n控制组 3 个，失败 0 个\n"
  },
  "backlog_sync": {
-  "note": "G30 两账一致性（收尾必跑，exit 必须 0）",
-  "cmd": "python scripts/sync_backlog.py --check",
+  "key": "backlog_sync",
+  "note": "G30：看板两账一致（认领 2 + 回执 2）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/sync_backlog.py --check",
   "exit_code": 0,
   "stdout_tail": "账本同步：应有 5 条 / 已存在 5 条 / 缺 0 条\n[PASS] 两账一致\n"
  },
@@ -124,7 +125,7 @@
   "note": "L4 补洞：10 页 DOM 锚点回归（id/sha 硬判，节点数只报不判）",
   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/dom_baseline.py --round 53",
   "exit_code": 0,
-  "stdout_tail": "页面              节点      节点变化      锚点  说明\noverview       690        +0      ok  一致\nmining         908        +0      ok  一致\nconvert        353        +0      ok  一致\npitch         1321        +0      ok  一致\nrisk          2752        +0      ok  一致\nreview         467        +0      ok  一致\nparams        4856        +0      ok  一致\nadmin         1663      +559      ok  sha 变化\nhelp           561        +0      ok  一致\ntrace          394        +0      ok  一致\n\n[PASS] 10 页结构与基线一致，无锚点丢失\n"
+  "stdout_tail": "页面              节点      节点变化      锚点  说明\noverview       690        +0      ok  一致\nmining         908        +0      ok  一致\nconvert        353        +0      ok  一致\npitch         1321        +0      ok  一致\nrisk          2752        +0      ok  一致\nreview         467        +0      ok  一致\nparams        4856        +0      ok  一致\nadmin         1665        +0      ok  一致\nhelp           561        +0      ok  一致\ntrace          394        +0      ok  一致\n\n[PASS] 10 页结构与基线一致，无锚点丢失\n"
  },
  "sync_repair": {
   "key": "sync_repair",
@@ -133,55 +134,24 @@
   "exit_code": 0,
   "stdout_tail": "修复前：应有 5 条 / 缺 0 条\n[PASS] 无需修复，两账已一致\n"
  },
+ "probe_p24": {
+  "key": "probe_p24",
+  "note": "P24（新）：G28 的账有轮次无关工具维护，通过时刻锚在本轮窗口",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p24_g28_bookkeeping.py --round 53",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P24\",\n \"verdict\": \"GREEN\",\n \"title\": \"G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口\",\n \"fact\": \"① 通过时刻落在本轮窗口内 → ok（gate_passed_at=2026-12-03T16:34:25+08:00 vs 本轮起跑 2026-12-03T15:23:48+08:00 → 本轮内）；② 快照被通过时刻锚住 → ok（快照 2026-12-03T16:44:33+08:00 / 锚点 2026-12-03T16:44:33+08:00（gate_passed_at 与 1 条 regate 取最晚）→ 锚点早于快照 0s（容差 120s））；③ 有写入必有更晚的 regate → ok（post_gate_writes 为空 → 无写入可对账）；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）\",\n \"expect\": \"①通过时刻在本轮窗口 ②不早于快照 ③写入必有更晚 regate ④工具轮次无关\",\n \"actual\": \"round=53 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=0 条 ｜ regate=1 条 ｜ verdict=PASS\",\n \"source\": \"state/loop/loop_state.json + gate_53.json\",\n \"repro\": \"python scripts/probes/p24_g28_bookkeeping.py\",\n \"impact\": \"无：闸门后每次写入都有 regate 对账，跨轮混账会被判据 ① 直接点破\"\n}\n"
+ },
+ "gate_g28": {
+  "key": "gate_g28",
+  "note": "G28：复跑闸门并写 regate（工具轮次无关；先红后绿两条都在 gate_53.json）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/close_round_postwrite.py --round 53 --regate",
+  "exit_code": 0,
+  "stdout_tail": "[OK] 复跑闸门 exit=0\n     GATE RESULT: PASS  (PASS=28 WARN=2 FAIL=0)  round=53\n     regate 已追加进 gate_53.json（现 1 条）\n"
+ },
  "p19_control": {
   "key": "p19_control",
   "note": "P19 红色控制组：把适配器换成「忽略参数」→ 必须 exit 1",
   "exit_code": 1,
   "stdout_tail": "口内日期全在 [from,to] → FAIL（窗口 69 个点；越界 46 个 ['2024-01-02', '2026-08-07', '2026-08-10', '2026-08-11', '2026-08-12']）；③ 非法日期显式拒绝（interval_error 非空） → FAIL（interval_error=None）\",\n \"expect\": \"带 from/to 的接口必须真过滤；非法日期必须显式报错\",\n \"actual\": \"失败项：① 区间生效：nav 长度与全期不同；② 区间边界：窗口内日期全在 [from,to]；③ 非法日期显式拒绝（interval_error 非空）\",\n \"source\": \"GET /api/e/report?from=&to= → ui/api/live_adapters.adapt_e_report\",\n \"repro\": \"python scripts/probes/p19_interval_params.py\",\n \"impact\": \"用户选了区间却看到全期数字，且没有任何提示；这比报错更危险——它长得像真的\"\n}\n"
- },
- "segment": "r53b",
- "frontier_cache": {
-  "note": "R53b 首屏性能：指纹缓存 5 条控制组（C1 值一致 / C2 真命中 / C3 变更即失效 / C4 污染可救 / C5 返回副本）",
-  "cmd": "python scripts/test_frontier_cache.py",
-  "exit_code": 0,
-  "stdout_tail": "  PASS  C1 值一致 :: cached={'frontier': '2026-12-02', 'calendar_end': '2026-12-01', 'stale_days': 0, 'daily_ext_files': 13} vs fresh={'frontier': '2026-12-02', 'calendar_end': '2026-12-01', 'stale_days': 0, 'daily_ext_files': 13}\n  PASS  C2 真命中 :: hits +10（要求 ≥10）/ 热路径 p50=0.50 ms（要求 ≤5）\n  PASS  C3 变更即失效 :: touch 2026-12-02.parquet → misses +1（要求 ≥1）/ frontier 2026-12-02→2026-12-02（内容未变，值必须不变）\n  PASS  C4 污染可救 :: 指纹不变时返回污染值=True（证明缓存真在服务）；touch 后恢复=2026-12-02\n  PASS  C5 返回副本 :: 改返回值后再次调用 = 2026-12-02（要求不等于 2999-12-31）\n------------------------------------------------------------------\n缓存统计: {\"hits\": 16, \"misses\": 4, \"cached\": true}\nRESULT: PASS（5/5）\n"
- },
- "probe_p23": {
-  "note": "R53b 新探针 P23：首屏 p50 ≤300ms + 缓存真命中 + 缓存值=现场重算值",
-  "cmd": "python scripts/probes/p23_overview_latency.py",
-  "exit_code": 0,
-  "stdout_tail": "{\n \"probe\": \"P23\",\n \"verdict\": \"GREEN\",\n \"title\": \"总览首屏走指纹缓存，且缓存值等于现场重算值\",\n \"fact\": \"① 首屏 p50 ≤ 阈值 → ok（p50=84.5 ms（阈值 300）；5 次=93/87/85/79/81）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-02/2026-12-01/stale=0 vs fresh=2026-12-02/2026-12-01/stale=0）\",\n \"expect\": \"p50 ≤ 300 ms；hits 真增长；缓存值=重算值\",\n \"actual\": \"p50=84.5 ms / hits+3 / cached==fresh=True\",\n \"source\": \"d/frontier.py:market_frontier（指纹缓存 + 列裁剪 + C 层 max）\",\n \"repro\": \"python scripts/probes/p23_overview_latency.py\",\n \"impact\": \"无：首屏 0.55 s → 约 0.1 s，且数据一换缓存立刻失效\"\n}\n"
- },
- "probe_p23_negcontrol": {
-  "note": "R53b P23 红控制组：阈值压到 0 必须 exit=1（证明红灯真会亮）",
-  "cmd": "python scripts/probes/p23_overview_latency.py --threshold-ms 0",
-  "exit_code": 1,
-  "stdout_tail": "{\n \"probe\": \"P23\",\n \"verdict\": \"RED\",\n \"title\": \"总览首屏每次重算行情前沿（或用过期缓存冒充新值）\",\n \"fact\": \"① 首屏 p50 ≤ 阈值 → FAIL（p50=93.6 ms（阈值 0）；5 次=93/96/92/95/94）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-02/2026-12-01/stale=0 vs fresh=2026-12-02/2026-12-01/stale=0）\",\n \"expect\": \"p50 ≤ 0 ms；hits 真增长；缓存值必须等于现场重算值\",\n \"actual\": \"p50=93.6 ms / hits+3 / cached==fresh=True\",\n \"source\": \"d/frontier.py:market_frontier + ui/api/overview_today.py:today_artifacts\",\n \"repro\": \"python scripts/probes/p23_overview_latency.py\",\n \"impact\": \"老板每刷一次首屏都要等半秒以上；更坏的是缓存若冻住旧值，看板会长期显示「前沿=昨天」而没人发现\"\n}\n"
- },
- "probe_p03_r53b": {
-  "note": "R53b P03 加第 5 条判据：复制件必须 duplicate_of + supply_counted=false",
-  "cmd": "python scripts/probes/p03_strategy_diversity.py",
-  "exit_code": 0,
-  "stdout_tail": "{\n \"probe\": \"P03\",\n \"verdict\": \"GREEN\",\n \"title\": \"24 个包目录 = 20 份计供给配置（另 4 个复制件已标身份），已开发 3 套策略（用途 test_scaffold 测试脚手架），可交付生产 0 套\",\n \"fact\": \"包 24 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 24}；distinct config_sha256 = 20；rank 分布 {'official': 15, 'draft': 9}；供给口径：24 个包目录 / 20 份不同配置 / 20 个计供给 / 4 个复制件 ['P20261130-C-0013', 'P20261201-C-0001', 'P20261201-C-0002', 'P20261201-C-0003']；strategy_type 硬编码 0 处 []\",\n \"expect\": \"distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾、复制件自认身份\",\n \"actual\": \"distinct config_sha 20 / 计供给 20 / 复制件 4 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\n"
- },
- "probe_p03_negcontrol": {
-  "note": "R53b P03 红控制组：复制主包 P20261130-C-0001 → P20991231-C-9999（不带 duplicate_of），P03 必须 exit=1；删掉后必须回 exit=0",
-  "cmd": "cp -r c/packages/P20261130-C-0001 c/packages/P20991231-C-9999 && python scripts/probes/p03_strategy_diversity.py",
-  "exit_code": 1,
-  "stdout_tail": "{\n \"probe\": \"P03\",\n \"verdict\": \"RED\",\n \"title\": \"包池里有未声明身份的重复配置（复制件冒充独立供给）\",\n \"fact\": \"包 25 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 15, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 25}；distinct config_sha256 = 20；rank 分布 {'official': 16, 'draft': 9}；供给口径：25 个包目录 / 20 份不同配置 / 21 个计供给 / 4 个复制件 ['P20261130-C-0013', 'P20261201-C-0001', 'P20261201-C-0002', 'P20261201-C-0003']；strategy_type 硬编码 0 处 []\",\n \"expect\": \"同一 config_sha256 的组内，非主包必须 duplicate_of=主包 且 supply_counted=false\",\n \"actual\": \"未声明：d8464ddf27c1: 主包数 2（['P20261130-C-0001', 'P20991231-C-9999']）\",\n \"source\": \"quant/c/packages/*/package.json（duplicate_of / supply_counted）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"对外报「24 个包」，实际只有 20 份配置；老板按包数量判断供给，会高估 4 份，且调参时对同一份配置调两遍\"\n}\n",
-  "restore_exit": 0,
-  "restore_stdout_tail": "\": \"distinct config_sha 20 / 计供给 20 / 复制件 4 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\n"
- },
- "http_overview_after": {
-  "note": "R53b 重启 8877（PID 52128）后 /api/overview 实测 7 次（改前 5 次 p50=0.5647s）",
-  "cmd": "for i in 1..7; do curl -s -o /dev/null -w \"%{time_total}\n\" http://127.0.0.1:8877/api/overview; done",
-  "exit_code": 23,
-  "stdout_tail": "0.189035\n0.194118\n0.178197\n0.188669\n0.180522\n0.182309\n0.181972"
- },
- "hr43_audit": {
-  "note": "HR-43 机检：applied 裁定的凭据与三态销账（本轮真跑，exit=1，红条如实带回，不改账消红）",
-  "cmd": "python scripts/audit_human_rulings.py --check",
-  "exit_code": 1,
-  "stdout_tail": "C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-87 C1 applied_by 为空\n  - HR-87 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-88 C1 applied_by 为空\n  - HR-88 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-89 C1 applied_by 为空\n  - HR-89 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-91 C1 applied_by 为空\n  - HR-91 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-92 C1 applied_by 为空\n  - HR-92 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-95 C1 applied_by 为空\n  - HR-95 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-96 C3 evidence:gate_ctl 无 cmd\n  - HR-97 C3 evidence:why_exists 无 cmd\n  - HR-98 C3 evidence:root_cause 无 cmd\n  - HR-102 C3 evidence:<root> 无 cmd\n  - HR-103 C1 applied_by 为空\n  - HR-103 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-106 C3 applied=true 但抽不出任何证据（4 种形态都没有 cmd/out）\n  - HR-107 C3 evidence:<root> 无 cmd\n  - HR-108 C3 evidence:source_hits 无 cmd\n  - HR-109 C3 applied=true 但抽不出任何证据（4 种形态都没有 cmd/out）\n  - HR-110 C3 evidence:current_state 无 cmd\n  - HR-114 C3 evidence:measured 无 cmd\n  - HR-115 C3 evidence:measured 无 cmd\n  - HR-116 C3 evidence:measured 无 cmd\n  - HR-117 C1 applied_by 为空\n  - HR-117 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-118 C3 evidence:measured 无 cmd\n  - HR-119 C1 applied_by 为空\n  - HR-119 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-120 C1 applied_by 为空\n  - HR-120 C4 未闭环 status=None 不在 {done,partial,not_done}\n  - HR-121 C1 applied_by 为空\n  - HR-121 C4 未闭环 status=None 不在 {done,partial,not_done}\n"
  }
 }

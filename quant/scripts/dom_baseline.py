@@ -150,6 +150,16 @@ TEXT_ANCHORS = {
 }
 
 
+# 数据派生的 id：内容是行数据的哈希/时间戳，数据一变 id 就变。
+# 为什么必须排掉（2026-12-03 第 53 轮实测）：review 页的 3 条干预行 id 是
+# `IV-<12 位哈希>`，我改了一次 issues_53.json 的内容，三条 id 全变 →
+# 基线判「review 丢了 3 个 id」。但页面**并没有少东西**：`/api/e/interventions`
+# 实测 queue 仍是 3 条（IV-955378ded95c / IV-9da84c30ae3e / IV-86 3aa6fccf22）。
+# 拿哈希 id 当结构判据 = 每次改数据都红一次 = 天天红 = 没人看的判据。
+# 处理：静态 id 参与 id 集合与 sha；动态 id 只报条数（同「节点数只报不判」的道理）。
+DYN_ID = re.compile(r"-(?:[0-9a-f]{8,}|\d{8}T\d{6})$")
+
+
 def fingerprint(dom: str) -> dict:
     """结构指纹：只保留 id/class/标签骨架，抹掉数据文本与时间戳。
 
@@ -159,7 +169,10 @@ def fingerprint(dom: str) -> dict:
     """
     body = re.sub(r"(?is)<script.*?</script>", " ", dom)
     body = re.sub(r"(?is)<style.*?</style>", " ", body)
-    ids = sorted(set(re.findall(r'\bid="([^"]+)"', body)))
+    ids_all = sorted(set(re.findall(r'\bid="([^"]+)"', body)))
+    dyn = [i for i in ids_all if DYN_ID.search(i)]
+    dyn_set = set(dyn)
+    ids = [i for i in ids_all if i not in dyn_set]
     tags = re.findall(r"<([a-zA-Z][a-zA-Z0-9]*)", body)
     node_count = len(tags)
     tag_hist = {}
@@ -168,7 +181,8 @@ def fingerprint(dom: str) -> dict:
     sha = hashlib.sha256(
         json.dumps({"ids": ids, "tags": sorted(tag_hist.items())},
                    ensure_ascii=False).encode("utf-8")).hexdigest()[:16]
-    return {"ids": ids, "nodes": node_count, "sha": sha, "tag_hist": tag_hist}
+    return {"ids": ids, "dyn_ids": dyn, "nodes": node_count, "sha": sha,
+            "tag_hist": tag_hist}
 
 
 def main() -> int:
@@ -205,7 +219,9 @@ def main() -> int:
         tl = {nid: text_len_of(dom, nid) for nid in (TEXT_ANCHORS.get(name) or [])}
         cur = {"route": route, "page": name, "recorded_at": now(),
                "sha": fp["sha"], "nodes": fp["nodes"],
-               "anchors": want, "ids": fp["ids"][:400], "text_lens": tl}
+               "anchors": want, "ids": fp["ids"][:400], "text_lens": tl,
+               "dyn_count": len(fp["dyn_ids"]),
+               "dyn_sample": fp["dyn_ids"][:6]}
         old = None
         bp = BASE / (name + ".json")
         if bp.is_file():
@@ -231,6 +247,11 @@ def main() -> int:
             if abs(rec["node_delta"]) > max(50, int(0.25 * (old.get("nodes") or 1))):
                 rec["node_note"] = ("节点数变化 {0:+d}（仅提示：异步加载时序会导致"
                                     "节点数抖动，不作判据）".format(rec["node_delta"]))
+            # 动态 id 条数也只报不判：它随数据变化，判它等于判「今天有没有改过数据」。
+            od = int(old.get("dyn_count") or 0)
+            if od != len(fp["dyn_ids"]):
+                rec["dyn_note"] = ("动态 id 条数 {0}→{1}（仅提示：哈希/时间戳 id 随数据变，"
+                                   "不作判据）".format(od, len(fp["dyn_ids"])))
         if missing:
             problems.append("{0}: 缺锚点 {1}".format(name, ", ".join(missing)))
 
