@@ -1,0 +1,9 @@
+F 折减口径守卫（2026-12-01）
+  真实配置：mode=post_cap 发单 2 只 / 36878 元
+  PASS  T1 默认口径 = post_cap（真源对齐 R49-12/P02）  实为 post_cap
+  PASS  T2 dry 期两口径一致  score 38896 vs post_cap 38896
+  PASS  T3 score 口径 F=0.9 零影响（score=行为零变化的定义；传导由 post_cap 承担）  F=1.0 38896 → F=0.9 38896（只踢票，不压仓位）
+  PASS  T4 post_cap 口径 F=0.9 真实传导且不放大（0.85 ≤ ratio ≤ 0.98）  38896 → 36878，ratio=0.9481（现金约束票会被补满，聚合比偏离 0.9 属再分配；传导失效或放大即红）
+  PASS  T5 新口径不踢票（不污染 t_low 准入）  过 t_low 322 → 322；对照旧口径 310（被踢掉 12 只）
+
+5 PASS / 0 FAIL

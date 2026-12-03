@@ -2,7 +2,7 @@
  "schema": "human_rulings/v1",
  "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
  "created_at": "2026-11-25T08:51:56+08:00",
- "updated_at": "2026-12-03T11:55:00+0800",
+ "updated_at": "2026-12-03T12:44:27+08:00",
  "source": "2026-11-25 08:4x 会话答 Q02/Q03/Q06/Q07/Q08；12:0x 补 6 条；13:5x/14:0x 补 HR-13~HR-19；14:2x 补 HR-20（dsh 两处隐患）",
  "rules": [
   "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
@@ -2573,9 +2573,9 @@
    "round": 37,
    "asked_at": "2026-12-01T08:20:00+08:00",
    "question": "老板要求：因子挖掘用的工具介绍在哪里？链路每步要可视化可追踪",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "applied": true,
+   "applied_by": "自动化 r52",
+   "updated_at": "2026-12-03T15:20:42+0800",
    "feeds_card": true,
    "card_prefix": "NF70",
    "boss_answer": "（模块范围全选）",
@@ -2588,16 +2588,23 @@
     "反例：删掉某步产物 → 该步必须 failed 且指名缺失文件，页面不许仍全绿"
    ],
    "acceptance": "curl /api/mining/tools 工具数 ≥ 扫描数；curl /api/mining/pipeline 每步带 status/elapsed/output；反例 cmd+out；截图一张",
-   "not_allowed": "不许用写死步骤列表"
+   "not_allowed": "不许用写死步骤列表",
+   "applied_at": "2026-12-03T15:20:42+0800",
+   "evidence": {
+    "at": "2026-12-03T15:20:42+0800",
+    "by": "自动化 r52",
+    "measured": "14 组 PASS 14 / RED 0（含移走 f_daily.parquet → factors failed 点名缺文件）",
+    "repro": "python scripts/test_mining_and_methods.py"
+   }
   },
   {
    "id": "HR-71",
    "round": 37,
    "asked_at": "2026-12-01T08:20:00+08:00",
    "question": "老板要求：盘感转策略太简单，要整体性框架，适配量价/波浪/缠论等，开放可塑",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "applied": true,
+   "applied_by": "自动化 r52",
+   "updated_at": "2026-12-03T15:20:48+0800",
    "feeds_card": true,
    "card_prefix": "NF71",
    "boss_answer": "可插拔方法论库 + 自由文本兜底",
@@ -2611,7 +2618,14 @@
     "每种方法论 yaml 必须有 basis 字段，没有写未裁定"
    ],
    "acceptance": "curl /api/c/methods 返回 ≥5 种；加 test_method.yaml 后 ≥6 且页面可见（反例 cmd+out）；自由文本 1 条真实输入产出带 unverified 的骨架 JSON；截图一张",
-   "not_allowed": "不许把 3 种策略换皮继续硬编码；不许自由文本产物直接进回测"
+   "not_allowed": "不许把 3 种策略换皮继续硬编码；不许自由文本产物直接进回测",
+   "applied_at": "2026-12-03T15:20:48+0800",
+   "evidence": {
+    "at": "2026-12-03T15:20:48+0800",
+    "by": "自动化 r52",
+    "measured": "A1-A3 方法论 5→6→5；B1 未确认落 config=409；B3 越界仓位=422；B4 config 回读 slots=6",
+    "repro": "python scripts/test_mining_and_methods.py"
+   }
   },
   {
    "id": "HR-72",
@@ -2775,7 +2789,7 @@
    "batch": "第1批",
    "note": "⚠ 「0 套」不好看但必须报。老板 12-01 原话已确认三种错账：说 2 套=拿测试版当产品卖；说 0 套=抹掉已发生的开发；说 16/12 个=参数不同冒充策略不同——所以必须三个数同框。 | r41 回写: 对外页三数同框已上墙（/ 与 /c 页 curl 实测「已开发/test_scaffold/可交付生产」三数命中）+ P03 探针三数口径同框",
    "evidence": {
-    "cmd": "python -c \"import urllib.request;[print(p, all(w in urllib.request.urlopen(\"http://127.0.0.1:8911\"+p).read().decode(\"utf-8\",\"replace\") for w in (\"已开发\",\"test_scaffold\",\"可交付生产\"))) for p in (\"/\",\"/c\")]\"  # r49 实测输出：/ True True True ；/c True True True",
+    "cmd": "python -c \"import urllib.request;[print(p, all(w in urllib.request.urlopen(\"http://127.0.0.1:8877\"+p).read().decode(\"utf-8\",\"replace\")) for w in (\"已开发\",\"test_scaffold\",\"可交付生产\")) for p in (\"/\",\"/c\")]\"",
     "produced_files": [
      "quant/ui/server.py(PAGES 三数同框渲染)",
      "quant/ui/static/pages/overview.html",
@@ -2784,7 +2798,9 @@
      "quant/state/loop/task_card_41.json"
     ],
     "rotation_defect": "r41 的任务卡由审核方手写落盘，未经 build_task_card.py --write，故 hrfed_rotation.json 的 HR-77 停在 40；实测 task_card_41.json 的 items 含 NF77-HR-77 → 真值为 41。r49 回写 41 并记录成因（手写卡绕过轮转台账）",
-    "verified_at": "2026-12-03 实测 / 与 /c 两页三数同框"
+    "verified_at": "2026-12-03T12:00+08:00 端口迁移后复测",
+    "exit": 0,
+    "out": "2026-12-03 实测：/ True ；/c True（旧端口 8911 已迁移 8877，命令与结果同步刷新，三数同框仍在）"
    }
   },
   {

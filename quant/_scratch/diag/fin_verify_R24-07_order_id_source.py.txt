@@ -1,0 +1,9 @@
+[WARN] order_id_guard: 4/4 笔缺 order_id （软通道 ['csv_export', 'ocr_screenshot']，已标记 order_id_source=unavailable；须在 2026-12-31 前补齐来源，否则恢复硬失败）
+① 迁移：改前列存在=True（23 列） 行数 235→235 run1={'added': [], 'backfilled': 0} run2={'added': [], 'backfilled': 0} 幂等=True
+   回填后分布={'backfill_unavailable': 235}
+② 正控制组：guard={'checked': 5, 'missing_hard': 0, 'missing_soft': 0, 'warnings': 0} 落库 contract=5/5 ok=True
+③ 负控制组：guard={'checked': 4, 'missing_hard': 0, 'missing_soft': 4, 'warnings': 4} json.warnings=4 落库 unavailable=4 ok=True
+④ 硬失败：raised=TraceContractError 行数 244→244 ok=True
+   msg=E_ORDER_CONTRACT_VIOLATION: 2026-11-26 起驱动/未知通道新成交必须带 order_id，2/2 笔硬失败（例：2026-11-26/sh510300/buy/R2407-paper-90; 2026-11-26/sh510301/buy/R2407-paper-91）；契约 06 
+最终分布={'backfill_unavailable': 235, 'contract': 5, 'unavailable': 4}
+ALL_OK=True  work=E:\_NAJIA_TMP\r24_07_zrdsd5nx

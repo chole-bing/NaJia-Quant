@@ -1,0 +1,57 @@
+{
+ "schema": "njquant.freeform_draft/v1",
+ "draft_id": "FF-20261203-151623-1b3f",
+ "created_at": "2026-12-03T15:16:23",
+ "status": "draft",
+ "input_text": "510300.SH 突破 60 日新高买，跌破 20 日线卖，半仓，止损 8%",
+ "skeleton": {
+  "pool": [
+   "510300.SH"
+  ],
+  "entry": "post_close > rolling_max(high, lookback)",
+  "exit": "close < MA(close, exit_ma)",
+  "sizing": 0.5,
+  "stop_loss_pct": 0.08,
+  "timeframe": "1d"
+ },
+ "mapped": [
+  {
+   "field": "pool",
+   "rule_id": "P-CODE",
+   "matched": "510300.SH"
+  },
+  {
+   "field": "entry",
+   "rule_id": "E-BREAKOUT",
+   "matched": "突破"
+  },
+  {
+   "field": "exit",
+   "rule_id": "X-MA",
+   "matched": "跌破 20 日线"
+  },
+  {
+   "field": "sizing",
+   "rule_id": "S-HALF",
+   "matched": "半仓"
+  },
+  {
+   "field": "stop_loss_pct",
+   "rule_id": "R-STOP",
+   "matched": "止损 8%"
+  }
+ ],
+ "unresolved": [],
+ "missing_required": [],
+ "source": "自由文本",
+ "unverified": true,
+ "recognizer": "keyword-rules/v1（不是语义理解，认错是常态，务必人工核）",
+ "gate": {
+  "can_backtest": false,
+  "blocked_reason": "未校验的自由文本产物，必须先人工确认再落 config",
+  "next": [
+   "confirm",
+   "materialize"
+  ]
+ }
+}

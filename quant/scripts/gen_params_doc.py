@@ -30,10 +30,49 @@ GATE = QUANT / "state" / "gate_report.json"
 
 #: 人写的四段说明只保留这三处来源；参数值一律来自 params.yaml。
 EXPLAIN_FIELDS = ("meaning", "pairs_with", "final_effect", "chain")
+#: HR-69 六段（2026-12-03 补齐）：basis/name_cn/runtime/outputs 来自真源 params.yaml；
+#: inputs 由本脚本对 d/ 代码做调用点 grep 自动派生（文件:行），不手写。
+SIX_SEG_FIELDS = ("name_cn", "runtime", "outputs", "basis")
+#: HR-69 must_do 3 的首批参数（含 F_volume 的 M2 缩量、t_low、W_L0~W_L3、
+#: max_symbol_pos、行业上限、单票上限等）。六段齐全性按首批先验收。
+FIRST_BATCH = (
+    "chain.t_low", "chain.max_symbol_pos", "chain.industry_cap", "chain.max_total_pos",
+    "chain.max_industry_pos", "dry.f_apply_mode", "levels.W_L0", "levels.W_L1",
+    "levels.W_L2", "levels.W_L3", "levels.enforce_monotone", "signal.pool_category",
+    "f.F_volume.vol_pct", "f.F_volume.vol_drop", "f.F_volume.vol_diverge",
+    "f.F_volume.vol_panic_pct", "f.F_volume.vol_panic_drop", "chain.holdings_n",
+)
+NO_BASIS = "未裁定（真源无出处）"
 
 
 def _sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
+
+
+def _call_sites(leaf: str, cap: int = 8) -> list[str]:
+    """在 d/ 生产代码里 grep 该参数叶子名的调用点（文件:行），自动派生 inputs。
+
+    为什么 grep 叶子名而不是全路径：config 读法是 _v(cfg, "chain.t_low")，
+    也有模块直接读 leaf 常量；两者都算调用点。命中 _meta/_scratch/测试不算。
+    """
+    if not leaf:
+        return []
+    hits: list[str] = []
+    for py in (QUANT / "d").rglob("*.py"):
+        rel = py.relative_to(QUANT).as_posix()
+        if any(seg in rel for seg in ("_meta", "_scratch", "test")):
+            continue
+        try:
+            text = py.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        for i, line in enumerate(text.splitlines(), 1):
+            if leaf in line and ("config" in line or "cfg" in line or "_v(" in line
+                                 or "yaml" in line or leaf == line.strip().split(":")[0]):
+                hits.append(f"{rel}:{i}")
+                if len(hits) >= cap:
+                    return hits
+    return hits
 
 
 def render() -> tuple[bytes, dict]:
@@ -72,6 +111,15 @@ def render() -> tuple[bytes, dict]:
                          f" = {len(rows) + len(ghosts)} 条账面覆盖；幽灵不产出条目。"),
             },
             "hand_edit_forbidden": "本文件由脚本生成，手改会被 gen_params_doc.py --check 判红",
+            "six_segments": {
+                "rule": "HR-69：name_cn/inputs/runtime/outputs/chain/basis；inputs=代码调用点自动派生，basis 真源缺出处写「未裁定（真源无出处）」",
+                "first_batch": list(FIRST_BATCH),
+                "name_cn": sum(1 for r in rows if str(r.get("name_cn") or "").strip()),
+                "runtime": sum(1 for r in rows if str(r.get("runtime") or "").strip()),
+                "outputs": sum(1 for r in rows if str(r.get("outputs") or "").strip()),
+                "basis": sum(1 for r in rows if str(r.get("basis") or "").strip()),
+                "note": "首批 18 条按 HR-69 must_do 3 验收；其余 51 条 inputs/basis 已自动就位，name_cn/runtime/outputs 待人工撰写（如实计数，不虚报）",
+            },
         }
     }
 
@@ -103,6 +151,13 @@ def render() -> tuple[bytes, dict]:
                 item[f] = _from_src
             else:
                 item[f] = prev.get(f, "") if isinstance(prev.get(f), (str, list)) else ""
+        # HR-69 六段：basis/name_cn/runtime/outputs 来自真源；inputs=代码调用点自动派生。
+        item["name_cn"] = row.get("name_cn") or ""
+        item["runtime"] = row.get("runtime") or ""
+        item["outputs"] = row.get("outputs") or ""
+        item["basis"] = str(row.get("basis") or "").strip() or NO_BASIS
+        item["inputs"] = {"call_sites": _call_sites(path.split(".")[-1]),
+                          "unit": row.get("unit"), "range": row.get("range")}
         item["source_sha256"] = src_sha
         out[path] = item
 

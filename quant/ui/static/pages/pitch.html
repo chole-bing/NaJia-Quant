@@ -63,8 +63,32 @@
         </div></div>
         <div id="c-methods" style="margin-top:12px"></div>
         <div class="small muted" style="margin-top:10px">
-          您的盘感不属于任何已有方法论？用下方「开启自由草稿模式」用大白话描述即可，系统明确标为未校验。
+          您的盘感不属于任何已有方法论？用下方「自由文本」用大白话描述即可，系统明确标为未校验。
         </div>
+      </div>
+    </article>
+
+    <!-- HR-71 自由文本兜底：三步闸门 draft → confirm → materialize（未确认不许落 config） -->
+    <article class="card" id="c-freeform-card">
+      <div class="card__head"><h2>都不像？用大白话描述你的盘感</h2>
+        <div class="card__head-right"><span class="pill-note">产出恒标「未校验」</span></div></div>
+      <div class="card__body">
+        <div class="banner banner--warn"><div class="banner__body">
+          <div class="banner__title">这不是 AI 理解，是关键词识别</div>
+          系统按固定规则把词翻译成槽位，认出来的每一项都会列明「哪个词 → 哪个字段」；
+          认不出来的会列成「待补」，<b>不会替您猜</b>。产物在人工确认前是 <code>draft</code>，
+          未确认就落 config 会被服务端拒绝（409）。
+        </div></div>
+        <div class="field">
+          <label for="c-ff-text">盘感描述</label>
+          <textarea id="c-ff-text" rows="3" placeholder="例：510300.SH 突破 60 日新高就买，跌破 20 日线卖，半仓，止损 8%，日线"></textarea>
+          <span class="hint">写清三件事最有用：买什么（代码）、什么时候买、什么时候卖。</span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="ff-submit">生成骨架（未校验）</button>
+          <button class="btn" data-act="ff-confirm" disabled>我已核对，确认这份骨架</button>
+        </div>
+        <div id="c-ff-out" style="margin-top:12px"></div>
       </div>
     </article>
 
@@ -172,9 +196,11 @@
     var box = $('c-methods');
     if (!box) return;
     box.innerHTML = UI.loadingHtml('加载方法论库');
-    UI.api('/api/c/types').then(function (d) {
+    UI.api('/api/c/methods').then(function (d) {
       var list = d.methods || [];
-      $('c-methods-count').textContent = list.length + ' 种 · c/methods/*.yaml';
+      var files = d.files_n;
+      $('c-methods-count').textContent = list.length + ' 种 · c/methods/*.yaml' +
+        (files ? '（目录里 ' + files + ' 个文件）' : '');
       box.innerHTML = list.map(function (m) {
         var tag = m.executable
           ? '<span class="tag tag--ok">可生成</span>'
@@ -217,6 +243,81 @@
       }).join('') || UI.emptyHtml({ title: '方法论库为空', hint: '检查 c/methods/*.yaml 是否存在' });
     }).catch(function (e) {
       UI.renderError(box, e, loadMethods, { title: '方法论库加载失败' });
+    });
+  }
+
+  /* HR-71 自由文本兜底：draft（未校验）→ 人工确认 → 落 config。
+     产物恒标 unverified；认不出来的槽位列在「待补」，不替老板猜。 */
+  var ffState = { draft_id: null };
+
+  function ffSubmit() {
+    var box = $('c-ff-out');
+    var ta = $('c-ff-text');
+    var text = ta ? ta.value : '';
+    if (!text.trim()) { UI.toast('先写一句盘感', 'warn'); return; }
+    box.innerHTML = UI.loadingHtml('识别中');
+    UI.api('/api/c/freeform', { method: 'POST', body: { text: text } }).then(function (d) {
+      ffState.draft_id = d.draft_id || null;
+      ffRender(d);
+      var btn = document.querySelector('[data-act="ff-confirm"]');
+      if (btn) btn.disabled = !ffState.draft_id;
+      UI.toast('骨架已生成（未校验）', 'warn');
+    }).catch(function (e) {
+      UI.renderError(box, e, ffSubmit, { title: '识别失败' });
+    });
+  }
+
+  function ffRender(d) {
+    var sk = d.skeleton || {};
+    var rows = Object.keys(sk).map(function (k) {
+      var v = sk[k];
+      var val = (v === null || v === undefined) ? '<span class="muted">未识别</span>' : UI.esc(
+        Array.isArray(v) ? v.join('/') : v);
+      return '<tr><td style="padding:3px 6px"><code>' + UI.esc(k) + '</code></td>' +
+        '<td style="padding:3px 6px">' + val + '</td></tr>';
+    }).join('');
+    var mapped = (d.mapped || []).map(function (m) {
+      return '<li class="small"><code>' + UI.esc(m.rule_id) + '</code> 「' + UI.esc(m.matched) +
+        '」→ <b>' + UI.esc(m.field) + '</b></li>';
+    }).join('');
+    var miss = (d.unresolved || []).map(function (x) {
+      return '<li class="small">' + UI.esc(x) + '</li>';
+    }).join('');
+    $('c-ff-out').innerHTML =
+      '<div class="banner banner--danger"><div class="banner__body">' +
+      '<div class="banner__title">未校验 · 来源=自由文本</div>' +
+      UI.esc(d.note || '需人工确认后才能落 config') +
+      '<span class="small mono" style="margin-left:8px">' + UI.esc(d.path || '') + '</span></div></div>' +
+      '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:10px">' +
+      '<thead><tr class="muted"><th style="text-align:left;padding:3px 6px">槽位</th>' +
+      '<th style="text-align:left;padding:3px 6px">识别结果</th></tr></thead><tbody>' + rows +
+      '</tbody></table>' +
+      '<div class="small" style="margin-top:10px"><b>怎么认出来的</b>' +
+      (mapped ? '<ul style="margin:4px 0 0 18px">' + mapped + '</ul>' : '<div class="muted">一条都没认出来</div>') +
+      '</div>' +
+      '<div class="small" style="margin-top:10px"><b>待补（系统不替你猜）</b>' +
+      (miss ? '<ul style="margin:4px 0 0 18px">' + miss + '</ul>' : '<div class="muted">无</div>') +
+      '</div>';
+  }
+
+  function ffConfirm() {
+    if (!ffState.draft_id) { UI.toast('先生成骨架', 'warn'); return; }
+    UI.api('/api/c/freeform/confirm', {
+      method: 'POST',
+      body: { draft_id: ffState.draft_id, confirmed_by: '看板用户（盘感转策略页）' }
+    }).then(function (d) {
+      UI.api('/api/c/freeform/materialize', { method: 'POST', body: { draft_id: ffState.draft_id } })
+        .then(function (m) {
+          UI.toast('已确认并落 config：' + (m.config_path || ''), 'ok');
+          var box = $('c-ff-out');
+          box.insertAdjacentHTML('afterbegin',
+            '<div class="banner"><div class="banner__body"><b>已确认 · 已落 config</b> ' +
+            UI.esc(m.config_path || '') + '（rank=draft，出包前仍需过五闸门）</div></div>');
+          document.querySelector('[data-act="ff-confirm"]').disabled = true;
+        })
+        .catch(function (e) { UI.toast('落 config 被拒：' + (e.message || e), 'danger'); });
+    }).catch(function (e) {
+      UI.toast('确认失败：' + (e.message || e), 'danger');
     });
   }
 
@@ -419,6 +520,8 @@
       return;
     }
     if (act === 'answer') { ev.preventDefault(); answer(); return; }
+    if (act === 'ff-submit') { ev.preventDefault(); ffSubmit(); return; }
+    if (act === 'ff-confirm') { ev.preventDefault(); if (!el.disabled) ffConfirm(); return; }
     if (act === 'preview') { ev.preventDefault(); loadPreview(); return; }
     if (act === 'finalize') { ev.preventDefault(); finalize(); return; }
     if (act === 'mode') { ev.preventDefault(); toggleMode(); return; }

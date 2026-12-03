@@ -1,0 +1,19 @@
+params.yaml 条数      : 69
+其中已被取代的镜像    : 3 ['e.config.COMMISSION_RATE', 'e.config.MIN_COMMISSION', 'e.config.SLIPPAGE_TICKS']
+页面已上台面          : 18（26%）
+未上台面（src_only）  : 48（已扣镜像；原始 51）
+台面多出（ui_only）   : 1  [{'group': 'exec', 'key': 'force_liquidate_requires_confirm', 'ui_value': True, 'reason': 'UI 交互约束，不是可调参数（params.html::IRREVERSIBLE 声明，无真源文件承载）'}]
+取值不一致（mismatch）: 0  ← 这条才是「显示错数」，必须为 0
+
+未上台面的前几条（说明页面上根本改不了）：
+  - {'src': 'anomaly.cusum_h', 'value': 4.0, 'desc': 'CUSUM ≥ 此值 → 触发 cusum（持续漂移）。**触发阈值**（公式原值），dry 期可校准'}
+  - {'src': 'anomaly.cusum_k', 'value': 0.5, 'desc': '**公式常数**：CUSUM 参考值 k，CUSUM_t = max(0, CUSUM_(t−1) + z_t − 0.'}
+  - {'src': 'anomaly.drift_n', 'value': 20, 'desc': '**公式常数**：N 日累积的 N（(x_t/x_(t−N) − 1)/(σ_daily·√N)）。任务卡 §5.1 只'}
+  - {'src': 'anomaly.drift_threshold', 'value': 3.0, 'desc': 'N 日累积 ≥ 此值 → 触发 drift。**触发阈值**，dry 期可校准'}
+  - {'src': 'anomaly.sources_registry', 'value': 'd/sources/registry.yaml', 'desc': '34 源登记表（每源 tracking_days 已写在这里，anomaly 只读不改）'}
+  - {'src': 'anomaly.tracking_fast', 'value': 3, 'desc': '快档 tracking 天数（P0 第 22 项）：原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额'}
+  - {'src': 'anomaly.tracking_mid', 'value': 5, 'desc': '中档 tracking 天数：VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额'}
+  - {'src': 'anomaly.tracking_slow', 'value': 10, 'desc': '慢档 tracking 天数：汇率、10Y 国债、DR007、信用利差、指数估值'}
+  … 共 48 条
+
+[OK] 取值一致（mismatch=0）；覆盖缺口已如实打印，未掩盖

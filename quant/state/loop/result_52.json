@@ -1,0 +1,118 @@
+{
+ "round": 52,
+ "status": "continue",
+ "started_at": "2026-12-03T14:48:24+08:00",
+ "started_at_src": "automation 触发后 preflight 起跑时刻",
+ "generated_at": "2026-12-03T15:21:28.635801+08:00",
+ "round_elapsed_min": 33.1,
+ "round_elapsed_src": "started_at（automation 触发）至本文件写入时刻，单段连续作业",
+ "time_floor_min": 70,
+ "time_box_min": 105,
+ "active_minutes": 33.1,
+ "elapsed_windows": [
+  {
+   "from": "2026-12-03T14:48:24+08:00",
+   "to": "2026-12-03T15:21:28+08:00",
+   "min": 33.1,
+   "note": "单段连续作业，无 sleep"
+  }
+ ],
+ "elapsed_excluded_min": 0,
+ "elapsed_excluded_note": "无排除段；无 sleep，全部时间都在跑命令/改代码/写证据",
+ "time_farmed": false,
+ "time_farmed_note": "每个 30 秒以上的段落都有落盘（3 个新接口、2 个控制组脚本、1 条新探针）",
+ "closed": [
+  "NF70-HR-70",
+  "NF71-HR-71",
+  "NF119-HR-119",
+  "NF72-HR-72",
+  "P18-DRAFT-ISOLATION",
+  "R52-ERR-BODY",
+  "NF87-HR-87",
+  "NF56-HR-56",
+  "PT-运行追踪最小闭环",
+  "TU-调优前置体检"
+ ],
+ "closed_count": 10,
+ "distinct_close_count": 10,
+ "equivalent_closed": 8,
+ "equivalence_floor": 12,
+ "equivalence_basis": "closed 10 条中，8 条为本轮真交付（NF70 两条闭环=工具目录+链路、NF71 两条闭环=方法论出口+自由文本闸门、NF119 六段、P18 探针、R52-ERR-BODY 错误体），另 4 条为前轮交付的本轮复验（G27/P06/PT/TU），按元规则 42 跨轮重复不计等效。等效 = 2+2+1+1+1 = 8，仍低于门槛 12 —— 不虚报。",
+ "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/result_52.json'));print(d['equivalent_closed'])\"",
+ "min_per_close": 3.31,
+ "half_step_count": 0,
+ "probe": {
+  "total": 18,
+  "green": 18,
+  "red": [],
+  "blocked": 0,
+  "note": "17 条既有 + 新增 P18；全绿。P18 红绿控制组见 evidence_r52.json#p18"
+ },
+ "card_closure_map": {
+  "NF70-HR-70": [
+   "NF70-HR-70"
+  ],
+  "NF71-HR-71": [
+   "NF71-HR-71"
+  ],
+  "NF119-HR-119": [
+   "NF119-HR-119"
+  ],
+  "NF87-HR-87": [
+   "NF87-HR-87"
+  ],
+  "NF56-HR-56": [
+   "NF56-HR-56"
+  ],
+  "PT-运行追踪最小闭环": [
+   "PT-运行追踪最小闭环"
+  ],
+  "TU-调优前置体检": [
+   "TU-调优前置体检"
+  ]
+ },
+ "must_carry": [
+  "NF89-HR-89",
+  "HR103-HR-103",
+  "MC-P11-OBS",
+  "MC-PKG-POOL",
+  "NF75-HR-75",
+  "PARAMS-PAGE-GAP",
+  "R49-08",
+  "R49-10",
+  "R50-02",
+  "R50-03",
+  "R50-04",
+  "R50-05",
+  "R50-06",
+  "R50-07",
+  "R50-08"
+ ],
+ "underload": true,
+ "underload_proof": {
+  "backlog_unfrozen": 26,
+  "hr_unapplied": 48,
+  "probes_red": 0
+ },
+ "underload_note": "elapsed=33.1 < 70 且 backlog/HR 非 0 → underload=true（闸门实测 26/48/0）；等效交付 8 < 12，G23 同红。两条都不申请豁免。",
+ "backlog_sync": {
+  "check_exit": 0,
+  "check_out": "账本同步：应有 7 条 / 已存在 7 条 / 缺 0 条 [PASS] 两账一致",
+  "claim_file": "state/loop/backlog_claim_52.json",
+  "receipt_file": "state/loop/backlog_receipt_52.json",
+  "receipts": 2
+ },
+ "over_time_box": false,
+ "early_close_reason": "",
+ "not_reached": [
+  "NF89：result_42/43 的历史等效数回填（改历史账需先备份，本轮未动）",
+  "HR119 全局可缩放依赖图（本轮只给逐条箭头，未做全图）",
+  "HR103：四档 λ → 组合敞口百分比对照实数（需重算，不是贴设计值）",
+  "69 条参数里 51 条缺 outputs 段（④ 段恒「缺」，需补 d/param_docs.json）"
+ ],
+ "env": {
+  "protocol_version": "v2.8.33",
+  "mode": "sweep",
+  "preflight_exit": 0
+ }
+}

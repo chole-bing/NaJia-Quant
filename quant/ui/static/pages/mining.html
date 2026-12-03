@@ -91,6 +91,31 @@
           <div class="card__head-right" id="a-final-right"></div></div>
         <div class="card__body" id="a-final"></div>
       </article>
+
+      <!-- HR-70 ①：工具目录。内容由 ast 扫描 engine/ 与 d/f/ 得出，页面不列清单 -->
+      <article class="card" id="a-toolscard">
+        <div class="card__head"><h2>可用工具目录 · 从代码扫出来的</h2>
+          <div class="card__head-right" id="a-tools-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">用途取 docstring、输入取真实签名、失败后果取函数里真的 raise 了哪些异常。
+            扫不到就写「未标注」——不手补。</div>
+          <div class="field" style="margin-top:10px">
+            <input id="a-tools-q" type="text" placeholder="按名字或用途过滤，例：factor / 截面">
+          </div>
+          <div id="a-tools" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- HR-70 ②：链路。状态与耗时读 state/pipeline 真实记录；产物只用于加严 -->
+      <article class="card" id="a-pipecard">
+        <div class="card__head"><h2>日更链路 · 每步可追踪</h2>
+          <div class="card__head-right" id="a-pipe-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">状态/耗时来自 <code>state/pipeline/&lt;date&gt;.json</code> 真实记录；
+            记录说 ok 但产物不在 → 判 failed 并点名缺哪个文件。无记录显示「无记录」，不显示绿。</div>
+          <div id="a-pipe" style="margin-top:10px"></div>
+        </div>
+      </article>
     </section>
   </div>
 </main>
@@ -411,6 +436,106 @@
     });
   }
 
+  /* ---------------- HR-70 ①：工具目录（ast 扫描） ---------------- */
+  var toolState = { all: [], q: '' };
+
+  function loadTools() {
+    $('a-tools').innerHTML = UI.loadingHtml('扫描 engine/ 与 d/f/');
+    UI.api('/api/mining/tools').then(function (d) {
+      toolState.all = d.tools || [];
+      $('a-tools-right').textContent = d.tools_n + ' 个 · ' + d.files_scanned + ' 个文件 · 无说明 ' + d.doc_missing;
+      renderTools();
+    }).catch(function (e) {
+      UI.renderError($('a-tools'), e, loadTools, { title: '工具目录加载失败' });
+    });
+  }
+
+  function renderTools() {
+    var q = toolState.q.toLowerCase();
+    var list = toolState.all.filter(function (t) {
+      if (!q) return true;
+      return (t.id + ' ' + t.purpose).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!list.length) {
+      $('a-tools').innerHTML = UI.emptyHtml({ title: '没有匹配的工具', hint: '换个关键词，或清空过滤框' });
+      return;
+    }
+    // 104 个工具全量铺开会把整页撑到 5000px，链路卡被压到看不见。
+    // 默认只铺 30 行，剩下的靠过滤框找——条数照实显示，不假装只有 30 个。
+    var CAP = 30;
+    var shown = list.slice(0, CAP);
+    $('a-tools').innerHTML = '<div class="small muted">显示 ' + shown.length + ' / ' +
+      list.length + ' 个（过滤后）· 全量 ' + toolState.all.length +
+      (list.length > CAP ? '，输入关键词缩小范围' : '') + '</div>' +
+      '<div class="table-wrap" style="margin-top:8px"><table class="table table--tight">' +
+      '<thead><tr><th>工具</th><th>用途</th><th>输入</th><th>输出</th><th>失败后果</th></tr></thead><tbody>' +
+      shown.map(function (t) {
+        return '<tr><td class="mono small"><a href="#" title="' + UI.esc(t.file) + ':' + t.line +
+          '" style="text-decoration:none">' + UI.esc(t.id) + '</a>' +
+          '<div class="muted" style="font-size:11px">' + UI.esc(t.file) + ':' + t.line + '</div></td>' +
+          '<td class="small">' + UI.esc(t.purpose) + '</td>' +
+          '<td class="mono" style="font-size:11px">' + UI.esc(t.inputs) + '</td>' +
+          '<td class="mono" style="font-size:11px">' + UI.esc(t.output) + '</td>' +
+          '<td class="small">' + (t.failure.indexOf('未标注') === 0 ?
+            '<span class="muted">' + UI.esc(t.failure) + '</span>' : UI.esc(t.failure)) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /* ---------------- HR-70 ②：日更链路（读真实记录） ---------------- */
+  var ST_COLOR = { ok: 'ok', failed: 'danger', skipped: 'warn', unknown: '' };
+
+  function loadPipe() {
+    $('a-pipe').innerHTML = UI.loadingHtml('读 state/pipeline');
+    UI.api('/api/mining/pipeline').then(function (d) {
+      if (!d.steps || !d.steps.length) {
+        $('a-pipe-right').textContent = '无记录';
+        $('a-pipe').innerHTML = UI.emptyHtml({
+          title: '还没有任何一天记录', hint: d.note || '跑一次 d.pipeline 才会出现'
+        });
+        return;
+      }
+      var s = d.summary || {};
+      $('a-pipe-right').textContent = d.as_of + ' · ' + (s.verdict || '');
+      $('a-pipe').innerHTML =
+        '<div class="small muted">记录文件：' + UI.esc(d.source_file) + '（历史 ' +
+        d.days_on_record + ' 天）</div>' +
+        '<div class="table-wrap" style="margin-top:8px"><table class="table table--tight">' +
+        '<thead><tr><th>步</th><th>状态</th><th class="num">耗时</th><th class="num">行数</th>' +
+        '<th>产物（点击看是否存在）</th><th>上次成功</th><th>上次失败</th></tr></thead><tbody>' +
+        d.steps.map(function (x) {
+          var art = x.artifact;
+          var artCell = art ? '<span class="mono small">' + UI.esc(art.path) + '</span>' +
+            (art.exists
+              ? '<div class="muted" style="font-size:11px">' + UI.esc(art.mtime || '') +
+                (art.lines ? ' · ' + art.lines + ' 行' : (art.bytes ? ' · ' + art.bytes + ' B' : '')) + '</div>'
+              : '<div style="font-size:11px;color:#b42318">缺失：' + UI.esc((x.missing_files || []).join('、')) + '</div>')
+            : '<span class="muted small">' + (x.state === 'skipped' ? '本步不产文件' : '无产物记录') + '</span>';
+          return '<tr><td class="small"><b>' + UI.esc(x.key) + '</b><div class="muted" style="font-size:11px">' +
+            UI.esc(x.name || '') + '</div></td>' +
+            '<td>' + (ST_COLOR[x.state] ? UI.badge(x.state, x.state) : UI.esc(x.state)) +
+            (x.artifact_broken ? '<div style="font-size:11px;color:#b42318">产物不在，记录已判红</div>' : '') + '</td>' +
+            '<td class="num mono-num">' + (x.elapsed_ms === null || x.elapsed_ms === undefined ? '—' :
+              (x.elapsed_ms >= 1000 ? (x.elapsed_ms / 1000).toFixed(1) + 's' : x.elapsed_ms + 'ms')) + '</td>' +
+            '<td class="num mono-num">' + (x.rows === null || x.rows === undefined ? '—' : x.rows) + '</td>' +
+            '<td>' + artCell + '</td>' +
+            '<td class="small">' + (x.last_ok_date ? UI.esc(x.last_ok_date) : '<span class="muted">无成功记录</span>') + '</td>' +
+            '<td class="small">' + (x.last_fail ? UI.esc(x.last_fail.date + '：' + (x.last_fail.error || '')) :
+              '<span class="muted">无失败记录</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        ((s.bad && s.bad.length) ?
+          '<div class="banner banner--danger" style="margin-top:12px"><div class="banner__body">' +
+          '<div class="banner__title">' + s.bad.length + ' 步异常</div><ul class="small">' +
+          s.bad.map(function (b) {
+            return '<li><b>' + UI.esc(b.key) + '</b> ' + UI.esc(b.state) +
+              (b.missing.length ? '：缺 ' + UI.esc(b.missing.join('、')) : '') + '</li>';
+          }).join('') + '</ul></div></div>'
+          : '<div class="banner banner--ok" style="margin-top:12px"><div class="banner__body">' +
+            '九步全部 ok（有记录的这一天）</div></div>');
+    }).catch(function (e) {
+      UI.renderError($('a-pipe'), e, loadPipe, { title: '链路加载失败' });
+    });
+  }
+
   /* ---------------- 事件委托 ---------------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
@@ -436,7 +561,18 @@
     else if (act === 'finalize') { ev.preventDefault(); finalize(); }
   });
 
-  document.addEventListener('DOMContentLoaded', loadTasks);
+  document.addEventListener('DOMContentLoaded', function () {
+    loadTasks();
+    loadTools();
+    loadPipe();
+  });
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'a-tools-q') {
+      toolState.q = ev.target.value || '';
+      renderTools();
+    }
+  });
 })();
 </script>
 </body>

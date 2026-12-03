@@ -1,27 +1,32 @@
 {
- "round": 51,
+ "round": 52,
  "status": "gate_failed_wait_next",
  "last_round_verdict": "FAIL",
  "stop_reason": null,
  "paused_since": null,
  "last_full_check_round": 48,
  "consecutive_open": {
-  "HR103-HR-103": 3,
-  "MC-P11-OBS": 9,
-  "MC-PKG-POOL": 9,
+  "HR103-HR-103": 4,
+  "MC-P11-OBS": 10,
+  "MC-PKG-POOL": 10,
   "NF72-HR-72": 4,
-  "NF75-HR-75": 3,
-  "PARAMS-PAGE-GAP": 3,
-  "R49-08": 2,
-  "R49-10": 2,
-  "R50-02": 1,
-  "R50-03": 1,
-  "R50-04": 1,
-  "R50-05": 1,
-  "R50-06": 1,
-  "R50-07": 1,
-  "R50-08": 1,
-  "PARAM-SIX-SEGMENTS-GAP": 1
+  "NF75-HR-75": 4,
+  "PARAMS-PAGE-GAP": 4,
+  "R49-08": 3,
+  "R49-10": 3,
+  "R50-02": 2,
+  "R50-03": 2,
+  "R50-04": 2,
+  "R50-05": 2,
+  "R50-06": 2,
+  "R50-07": 2,
+  "R50-08": 2,
+  "PARAM-SIX-SEGMENTS-GAP": 1,
+  "LEDGER-EVIDENCE-NON-RUNTIME": 1,
+  "AUDIT-RULINGS-HISTORICAL": 1,
+  "LOST-ISSUES-160": 1,
+  "RUNTIME-MISMATCH-4": 1,
+  "NF89-HR-89": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -275,7 +280,7 @@
   ]
  },
  "started_at": "2026-12-02T09:38:27+08:00",
- "heartbeat_at": "2026-12-03T11:21:55+08:00",
+ "heartbeat_at": "2026-12-03T15:21:24+08:00",
  "round4_gate": {
   "exit_code": 1,
   "verdict": "FAIL",
@@ -1341,10 +1346,10 @@
   ]
  },
  "must_carry": [
+  "NF89-HR-89",
   "HR103-HR-103",
   "MC-P11-OBS",
   "MC-PKG-POOL",
-  "NF72-HR-72",
   "NF75-HR-75",
   "PARAMS-PAGE-GAP",
   "R49-08",
@@ -3499,5 +3504,30 @@
   "G24-elapsed-12.7-lt-70",
   "NF69-HR-69",
   "PARAM-SIX-SEGMENTS-GAP"
- ]
+ ],
+ "full_sweep_fixes_20261203": {
+  "at": "2026-12-03T13:06:19.810855+08:00",
+  "fixed": [
+   "check_duplicate_closures/check_run_trace/check_theme_contrast/check_overview_blocks（调用姿势）",
+   "verify_rebalance_tolerance/verify_vol_target_layer（λ 兼容层残留 lv[exposure]）",
+   "test_two_layer（holdings_n kwarg + λ 表期望值）",
+   "verify_kh_migration（重写为 sweep 实例动态挑选，4/4 PASS）",
+   "test_p11_rescope ②④（HR-111 裁定层级 + MAX_GAP 0.20）",
+   "check_f_apply_mode（T1 对齐 R49-12 真源 post_cap；T4 传导带；replace 模式失配修复）",
+   "verify_throttle_wiring（λ 语义重写：单票上限=base×λ÷N×F 传导实锤）",
+   "check_m1_acceptance（排除 c/w4/_ledger 历史台账；覆盖断言动态化）",
+   "check_test_isolation（allowed_mentions 登记 3 个只读脚本）",
+   "check_denominators（恢复 quant/_selftest_all.py，实测 287/287）",
+   "check_rulings_freshness（--stamp 官方工具）",
+   "HR-77 证据刷新（8911→8877 端口迁移复测）",
+   "PARAM-SIX-SEGMENTS-GAP（真源补 18 条首批六段；生成器搬 basis/派生 inputs 调用点；--check 点名反例）"
+  ],
+  "still_red": [
+   "check_lost_issues（160 失联）",
+   "check_applied_evidence（48 条非 runtime）",
+   "verify_applied_runtime（4 mismatch，债务下游）"
+  ],
+  "baseline_note": "_selftest_all.py 实测 287/287，baseline 399 为旧口径，重签属 R50-07"
+ },
+ "round52_note": "等效 8<12、工时 32.5<70 两条门槛真未达；交付 6 条功能链（工具/链路/方法论/自由文本/六段/依赖图）+ P18 探针 + 错误体；单 Agent 自审，B-1 未满足"
 }

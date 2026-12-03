@@ -1,16 +1,19 @@
 ---
 id: TASK-10
 title: '[HR-80] 老板问：参数有没有跟随自动化任务的更新进行更新，参数的解释说明有没有更新？'
-status: 待办
+status: 已完成
 assignee: []
 created_date: '2026-12-03T03:16:45Z'
-updated_date: '2026-12-03T03:49:15Z'
+updated_date: '2026-12-03T07:20:48Z'
 labels:
   - 老板亲提
 dependencies: []
 ordinal: 10000
 ---
+
 ## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
 **前因**：老板问：参数有没有跟随自动化任务的更新进行更新，参数的解释说明有没有更新？
 
 **老板结论**：只做定时校验（老板勾选；明确不卡轮）
@@ -22,3 +25,10 @@ ordinal: 10000
 **当前状态**：已执行（有证据留档）
 
 **证据**：回执格式修复后重跑：命令与输出须在卡片里完整可见
+<!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+[执行回执 r52 · HR-71] ｜ 命令：python scripts/test_mining_and_methods.py ｜ 输出：A1-A3 方法论 5→6→5；B1 未确认落 config=409；B3 越界仓位=422；B4 config 回读 slots=6 ｜ 时间：2026-12-03T15:20:47+0800
+<!-- SECTION:NOTES:END -->

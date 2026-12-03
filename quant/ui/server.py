@@ -62,6 +62,10 @@ from api import adapt_actions as act_adapt  # noqa: E402  五屏动作端点：�
 from api import adapt_runs as runs_adapt  # noqa: E402  运行记录 / 验收 C 组 / 测试集守卫
 from api import pref as pref_api  # noqa: E402  HR-67 主题清单 / 外观偏好（localStorage + /api/pref）
 from api import overview_sources as src_api  # noqa: E402  HR-68 总览七块数据源声明（只读）
+from api import mining_api  # noqa: E402  HR-70 因子挖掘工具目录（AST 扫描）+ 九步链路（读真实记录）
+from api import methods_api  # noqa: E402  HR-71 方法论库出口 + 自由文本 → 未校验骨架（三步闸门）
+from api import param_six  # noqa: E402  HR-119 参数六段说明书 + 依赖箭头（缺就标缺）
+from api import param_graph  # noqa: E402  NF72 参数依赖图（declared / co_site 两类边分开）
 
 SERVER_VERSION = "NajiaUI/0.1.0-w7"
 ENUMS = stubs.ENUMS
@@ -329,6 +333,15 @@ ADAPTERS: Dict[str, Callable[[Dict[str, Any]], Optional[Dict[str, Any]]]] = {
     "c/types": c_adapt.adapt_c_types,
     "c/template": c_adapt.adapt_c_template,
     "c/preview": c_adapt.adapt_c_preview,
+    # HR-71：方法论库的第二个出口（验收命令写的是 /api/c/methods）。
+    # 复用 adapt_c._methods()，不另写解析——两份解析必然给出两个数。
+    "c/methods": methods_api.get_methods,
+    # HR-70：工具目录（ast 扫描）+ 九步链路（读 state/pipeline 真实记录）
+    "mining/tools": mining_api.get_tools,
+    "mining/pipeline": mining_api.get_pipeline,
+    # HR-119：六段说明书（悬停气泡只够快查，这里是要能交付的完整说明）
+    "params/six": param_six.get_six,
+    "params/graph": param_graph.get_graph,
     "a/tasks": a_adapt.adapt_a_tasks,
     # 2026-11-20 第七组：首屏四指标与健康度改真数据。
     # /api/overview 原来走 stubs（snapshot_id=SN20261116-07、信号 12 条、510300 价 4.117
@@ -394,6 +407,10 @@ POST_ADAPTERS: Dict[str, Callable[[Dict[str, Any], Dict[str, Any]],
     "c/mode": act_adapt.post_c_mode,
     "c/answer": act_adapt.post_c_answer,
     "c/draft": act_adapt.post_c_draft,
+    # HR-71 自由文本兜底三步：draft(未校验) → confirm(人工确认) → materialize(落 config)
+    "c/freeform": methods_api.post_freeform,
+    "c/freeform/confirm": methods_api.post_confirm,
+    "c/freeform/materialize": methods_api.post_materialize,
     "c/finalize": act_adapt.post_c_finalize,
     "d/liquidate": act_adapt.post_d_liquidate,
     "e/lock": act_adapt.post_e_lock,
@@ -595,6 +612,19 @@ ROUTES: Dict[str, Dict[str, Endpoint]] = {
     "/api/trace/runs": {"GET": ("trace/runs", trace_api.get_runs)},
     # ---- 探针结果（只读）R46：看板上墙的数字必须读这里，不许写死 ----
     "/api/probes/latest": {"GET": ("probes/latest", probe_api.get_latest)},
+    # ---- HR-71 方法论库 / 自由文本兜底（三步闸门，未确认不许落 config）----
+    "/api/c/methods": {"GET": ("c/methods", methods_api.get_methods)},
+    "/api/c/freeform": {"POST": ("c/freeform", methods_api.post_freeform)},
+    "/api/c/freeform/confirm": {"POST": ("c/freeform/confirm", methods_api.post_confirm)},
+    "/api/c/freeform/materialize": {"POST": ("c/freeform/materialize",
+                                             methods_api.post_materialize)},
+    # ---- HR-70 因子挖掘工具目录 + 九步链路（状态读 state/pipeline，产物只做加严）----
+    "/api/mining/tools": {"GET": ("mining/tools", mining_api.get_tools)},
+    "/api/mining/pipeline": {"GET": ("mining/pipeline", mining_api.get_pipeline)},
+    # ---- HR-119 参数六段说明书（缺失段逐段标 missing，不编）----
+    "/api/params/six": {"GET": ("params/six", param_six.get_six)},
+    # ---- NF72 参数依赖图（全图 / 1 跳子图）----
+    "/api/params/graph": {"GET": ("params/graph", param_graph.get_graph)},
 }
 
 
@@ -634,8 +664,14 @@ class Handler(BaseHTTPRequestHandler):
 
     def _send_error_json(self, code: int, message: str, detail: str = "",
                          head_only: bool = False) -> None:
-        self._send_json(code, {"ok": False, "error": {"code": code, "message": message,
-                                                     "detail": detail}}, head_only=head_only)
+        # v2.8.32 已修过「409 吞原因」（nav_common.js 只认 body.error）；
+        # R52 补齐另一半：业务错误码原来被塞在 `detail` 里，客户端要拿它分支
+        # 只能做字符串比较。`detail` 形如 CONFIRM_REQUIRED 时同时给出 error_code，
+        # 其他情况（长句说明）保持原样，不改变既有字段含义与顺序。
+        err: Dict[str, Any] = {"code": code, "message": message, "detail": detail}
+        if detail and re.fullmatch(r"[A-Z][A-Z0-9_]{2,}", detail):
+            err["error_code"] = detail
+        self._send_json(code, {"ok": False, "error": err}, head_only=head_only)
 
     def _read_payload(self) -> Dict[str, Any]:
         length = int(self.headers.get("Content-Length") or 0)

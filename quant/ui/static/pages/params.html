@@ -378,6 +378,34 @@ button:disabled{cursor:not-allowed;opacity:.45}
   <div class="grid" id="grid"></div>
 </main>
 
+<!-- HR-119 六段说明书：悬停气泡只够快查，这里是要能交付给人的完整说明 + 依赖箭头。
+     数据来自 /api/params/six（d/param_docs.json + state/run_trace 真实 callsite）；
+     某段抽不到就画红标「缺」，不许用「暂无说明」糊过去。 -->
+<article class="card" style="margin:16px auto;max-width:1180px" id="six-card">
+  <div class="card__head"><h2>参数说明书 · 六段 + 依赖箭头</h2>
+    <div class="card__head-right" id="six-right"></div></div>
+  <div class="card__body">
+    <div class="field">
+      <label for="six-pick">选一个参数</label>
+      <select id="six-pick"><option value="">加载中…</option></select>
+      <span class="hint">六段：它是什么 / 输入契约 / 运行时运算 / 输出契约 / 连锁 / 决策依据。
+        标红「缺」的段落是真的抽不到，不是没写。</span>
+    </div>
+    <div id="six-out" style="margin-top:12px"></div>
+  </div>
+</article>
+
+<!-- NF72 参数依赖图：实线=declared（设计上的配合），虚线=co_site（同一行代码共读）。
+     共现不是因果，所以两类边必须能分清，不许糊成一张网。 -->
+<article class="card" style="margin:16px auto;max-width:1180px" id="graph-card">
+  <div class="card__head"><h2>参数依赖图 · 谁和谁一起动</h2>
+    <div class="card__head-right" id="graph-right"></div></div>
+  <div class="card__body">
+    <div class="small muted">实线 = 设计上的配合（<code>pairs_with</code>）；虚线 = 同一行代码共读
+      （静态扫描 <code>call_sites</code>，共现不等于因果）。点一个节点看它的 1 跳邻居。</div>
+    <div id="graph-out" style="margin-top:10px"></div>
+  </div>
+</article>
 <!-- 问 dsh 内联对话条：参数台。放在网格之后——改完/想问哪一项的时候，
      对话区就在同一屏底部，不用跳走。悬停参数名可看四块说明（含义/配合/影响/连锁）。 -->
 <div data-ask-slot="params"></div>
@@ -1658,9 +1686,149 @@ async function saveCutover() {
 
 $("cut-save").addEventListener("click", saveCutover);
 
+/* ---------- HR-119 六段说明书 ---------- */
+function sixEsc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadSixIndex() {
+  var sel = $("six-pick");
+  fetch("/api/params/six").then(function (r) { return r.json(); }).then(function (j) {
+    var d = (j && j.data) || {};
+    var list = d.params || [];
+    $("six-right").textContent = list.length + " 个参数 · 逐条标「缺」";
+    sel.innerHTML = list.map(function (p) {
+      return '<option value="' + sixEsc(p.path) + '">' + sixEsc(p.name) + " · " + sixEsc(p.path) + "</option>";
+    }).join("");
+    if (list.length) renderSix(list[0].path);
+  }).catch(function (e) {
+    $("six-right").textContent = "索引加载失败";
+    $("six-out").innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
+function renderSix(path) {
+  if (!path) return;
+  var box = $("six-out");
+  box.innerHTML = '<div class="small muted">读取中…</div>';
+  fetch("/api/params/six?path=" + encodeURIComponent(path)).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  }).then(function (res) {
+    var d = (res.body && res.body.data) || {};
+    if (res.status !== 200 || !d.segments) {
+      box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+        sixEsc((res.body && res.body.error && res.body.error.message) || "取数失败") + "</div></div>";
+      return;
+    }
+    var rows = d.segments.map(function (s) {
+      var bad = s.missing;
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line,#eee)">' +
+        '<div class="small" style="font-weight:600;margin-bottom:3px">' + sixEsc(s.label) +
+        (bad ? ' <span class="tag3" style="color:#b42318">缺</span>' : "") + "</div>" +
+        '<div class="small" style="white-space:pre-wrap;' + (bad ? "color:#b42318" : "") + '">' +
+        sixEsc(bad ? (s.text || "抽不到（不是没写，是真没有）") : s.text) + "</div></div>";
+    }).join("");
+
+    var arrow = (d.arrows || []).map(function (a) {
+      return '<span class="mono small" style="display:inline-block;margin:0 6px 6px 0">' +
+        sixEsc(a.from) + ' --<span class="muted">' + sixEsc(a.label) + "</span>--> " +
+        sixEsc(a.to) + "</span>";
+    }).join('<span class="muted">｜</span>');
+
+    box.innerHTML =
+      '<div class="row"><b>' + sixEsc(d.name || d.path) + '</b>' +
+      '<span class="mono small muted" style="margin-left:8px">' + sixEsc(d.path) + "</span>" +
+      '<span class="spacer"></span><span class="pill-note">' + sixEsc(d.coverage) + "</span></div>" +
+      '<div style="margin-top:8px">' + rows + "</div>" +
+      '<div class="small" style="margin-top:10px"><b>依赖箭头（谁喂它 → 它算什么 → 喂给谁）</b>' +
+      '<div style="margin-top:6px">' + (arrow || '<span class="muted">没有可画的有证据边</span>') + "</div></div>";
+  }).catch(function (e) {
+    box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
+$("six-pick").addEventListener("change", function (ev) { renderSix(ev.target.value); });
+
+/* ---------- NF72 参数依赖图 ---------- */
+function drawGraph(doc) {
+  var W = 900, H = 620, cx = W / 2, cy = H / 2, R = 250;
+  var nodes = doc.nodes || [], edges = doc.edges || [];
+  var pos = {};
+  nodes.forEach(function (n, i) {
+    var a = (2 * Math.PI * i) / Math.max(nodes.length, 1) - Math.PI / 2;
+    pos[n.id] = [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  });
+  var lines = edges.map(function (e) {
+    var p1 = pos[e.a], p2 = pos[e.b];
+    if (!p1 || !p2) return "";
+    var declared = e.kind === "declared";
+    return '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) +
+      '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) +
+      '" stroke="' + (declared ? "#0b6b53" : "#c9cdd4") + '" stroke-width="' +
+      (declared ? 1.6 : 1) + '"' + (declared ? "" : ' stroke-dasharray="3 4"') + "/>";
+  }).join("");
+  var dots = nodes.map(function (n) {
+    var p = pos[n.id];
+    var r = Math.min(4 + Math.sqrt(n.degree || 0) * 1.6, 9);
+    return '<g class="gnode" data-path="' + sixEsc(n.id) + '" style="cursor:pointer">' +
+      '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r.toFixed(1) +
+      '" fill="' + (n.locked ? "#b42318" : "#1f6feb") + '" fill-opacity="0.85"/>' +
+      '<title>' + sixEsc(n.name + " · " + n.id + " · 度数 " + (n.degree || 0)) + "</title></g>";
+  }).join("");
+  return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;background:' +
+    'var(--bg-2,#fafafa);border:1px solid var(--line,#e5e6eb);border-radius:8px">' +
+    lines + dots + "</svg>";
+}
+
+function loadGraph(path) {
+  var url = "/api/params/graph" + (path ? "?path=" + encodeURIComponent(path) : "");
+  var box = $("graph-out");
+  box.innerHTML = '<div class="small muted">绘制中…</div>';
+  fetch(url).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  }).then(function (res) {
+    var d = (res.body && res.body.data) || {};
+    if (res.status !== 200 || !d.nodes) {
+      box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+        sixEsc((res.body && res.body.error && res.body.error.message) || "取图失败") + "</div></div>";
+      return;
+    }
+    var byKind = d.edges_by_kind || {};
+    $("graph-right").textContent = (d.center ? ("子图 · " + d.center + " · ") : "") +
+      (d.nodes_n || 0) + " 节点 / " + (d.edges_n || 0) + " 边（实 " + (byKind.declared || 0) +
+      " / 虚 " + (byKind.co_site || 0) + "）";
+    var warn = "";
+    if (d.dangling_n) {
+      warn = '<div class="banner banner--danger" style="margin-top:8px"><div class="banner__body">' +
+        '悬空边 ' + d.dangling_n + ' 条（端点不在 69 条里，说明 param_docs 有脏数据）：' +
+        sixEsc((d.dangling || []).map(function (x) { return x.edge + " 缺 " + x.missing; }).join("；")) +
+        "</div></div>";
+    }
+    var iso = d.isolated_n
+      ? '<div class="small muted" style="margin-top:8px">孤立节点 ' + d.isolated_n + " 个：" +
+        sixEsc((d.isolated || []).join("、")) + "</div>" : "";
+    box.innerHTML = drawGraph(d) + warn + iso +
+      (d.center ? '<div class="row" style="margin-top:8px"><button class="btn btn--sm" id="graph-all">看全图</button></div>' : "");
+    var back = $("graph-all");
+    if (back) back.addEventListener("click", function () { loadGraph(""); });
+    Array.prototype.forEach.call(box.querySelectorAll(".gnode"), function (g) {
+      g.addEventListener("click", function () { loadGraph(g.getAttribute("data-path")); });
+    });
+  }).catch(function (e) {
+    box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
 initTheme();
 boot();
 loadCutover();
+loadSixIndex();
+loadGraph("");
 </script>
 
 </body>

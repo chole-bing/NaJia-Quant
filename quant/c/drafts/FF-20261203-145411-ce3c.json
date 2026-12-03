@@ -1,0 +1,53 @@
+{
+ "schema": "njquant.freeform_draft/v1",
+ "draft_id": "FF-20261203-145411-ce3c",
+ "created_at": "2026-12-03T14:54:11",
+ "status": "confirmed",
+ "input_text": "510300.SH 突破新高买，跌破20日线卖，仓位 150%",
+ "skeleton": {
+  "pool": [
+   "510300.SH"
+  ],
+  "entry": "post_close > rolling_max(high, lookback)",
+  "exit": "close < MA(close, exit_ma)",
+  "sizing": 1.5,
+  "stop_loss_pct": null,
+  "timeframe": "1d"
+ },
+ "mapped": [
+  {
+   "field": "pool",
+   "rule_id": "P-CODE",
+   "matched": "510300.SH"
+  },
+  {
+   "field": "entry",
+   "rule_id": "E-BREAKOUT",
+   "matched": "突破"
+  },
+  {
+   "field": "exit",
+   "rule_id": "X-MA",
+   "matched": "跌破20日线"
+  },
+  {
+   "field": "sizing",
+   "rule_id": "S-PCT",
+   "matched": "仓位 150%"
+  }
+ ],
+ "unresolved": [],
+ "missing_required": [],
+ "source": "自由文本",
+ "unverified": true,
+ "recognizer": "keyword-rules/v1（不是语义理解，认错是常态，务必人工核）",
+ "gate": {
+  "can_backtest": false,
+  "blocked_reason": "已确认但尚未落 config，下一步 materialize",
+  "next": [
+   "materialize"
+  ]
+ },
+ "confirmed_by": "control-group",
+ "confirmed_at": "2026-12-03T14:54:11"
+}
