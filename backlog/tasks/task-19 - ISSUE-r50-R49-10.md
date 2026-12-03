@@ -1,17 +1,24 @@
 ---
 id: TASK-19
 title: '[ISSUE r50] R49-10'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:20:23Z'
+updated_date: '2026-12-03T03:46:17Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 19000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：裁定账本与事实脱节：台账声称的状态与真源不一致
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：R49-10 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

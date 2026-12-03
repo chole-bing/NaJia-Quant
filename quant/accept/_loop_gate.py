@@ -1336,6 +1336,59 @@ def main():
         _lim_src, _ev_txt)
     add("G29", "风控传导完整性：比例削减 + 档位实数（元规则 45）", _g29_v, _g29_d)
 
+    # ---------- G30 看板闭环（v2.8.33 / 老板 2026-12-03 11:42 回执"设置"）----------
+    # 病根：backlog 若只写不改，两周后就与 state/loop 对不上，重演「两处不一致」。
+    # 判据必须同时验「认领 -> 执行 -> 回执」三端，缺一端就是假闭环。
+    # 检查器只读：调用 --check 不改看板状态，符合「检查者不改被检对象」。
+    _bs = res.get("backlog_sync") if isinstance(res, dict) else None
+    _claim = load(sd / f"backlog_claim_{NN}.json")
+    _receipt = load(sd / f"backlog_receipt_{NN}.json")
+    _problems = []
+    if not isinstance(_bs, dict):
+        _problems.append("result 缺 backlog_sync 声明")
+    else:
+        if _bs.get("check_exit") != 0:
+            _problems.append("backlog_sync.check_exit != 0（实际 {0!r}）".format(_bs.get("check_exit")))
+        if not str(_bs.get("check_out") or "").strip():
+            _problems.append("backlog_sync 缺 check_out 真实输出")
+    if not isinstance(_claim, dict) or not (_claim.get("claimed") or []):
+        _problems.append("缺 backlog_claim_{0}.json 或认领为空".format(NN))
+    if not isinstance(_receipt, dict) or not (_receipt.get("receipts") or []):
+        _problems.append("缺 backlog_receipt_{0}.json 或无回执".format(NN))
+    else:
+        _bad = [x for x in _receipt["receipts"] if not x.get("cmd") or not x.get("out")]
+        if _bad:
+            _problems.append("{0} 条回执缺命令或输出（不许只写『已做完』）".format(len(_bad)))
+    # 真跑一次只读 check（不依赖自报）：脚本缺失视为无法判定，不误判为通过
+    _chk_py = Path(__file__).resolve().parent.parent / "scripts" / "sync_backlog.py"
+    _chk_real = "skip"
+    if _chk_py.is_file():
+        import subprocess as _sp
+        try:
+            _r = _sp.run([sys.executable, str(_chk_py), "--check"],
+                         cwd=str(Path(__file__).resolve().parents[2]),
+                         capture_output=True, text=True, timeout=30)
+            _chk_real = _r.returncode
+            if _r.returncode != 0:
+                _problems.append("实跑 sync_backlog.py --check exit={0}: {1}".format(
+                    _r.returncode, (_r.stdout or _r.stderr)[-160:]))
+        except Exception as _e:                                    # noqa: BLE001
+            _problems.append("sync_backlog.py --check 无法执行：{0}".format(_e))
+    else:
+        _problems.append("scripts/sync_backlog.py 不存在（无法验证两账一致）")
+    if NN < 51:
+        # 祖父条款：G30 自 r51（v2.8.33 生效轮）起强制；历史轮复核不追溯，只提示
+        _g30_v = WARN
+        _g30_d = "G30 自 r51 起生效（老板 2026-12-03 11:42 回执），本轮 {0} 不追溯".format(NN)
+    else:
+        _g30_v = PASS if not _problems else FAIL
+        _g30_d = ("看板认领/回执三端齐全；--check 实跑 exit={0}；认领 {1} 条 / 回执 {2} 条"
+                  .format(_chk_real,
+                          len((_claim or {}).get("claimed") or []) if isinstance(_claim, dict) else 0,
+                          len((_receipt or {}).get("receipts") or []) if isinstance(_receipt, dict) else 0)
+                  if not _problems else "；".join(_problems))
+    add("G30", "每轮必须认领看板待办 + 回执写回 + --check 通过（老板 11:42 回执）", _g30_v, _g30_d)
+
     # ---------- 汇总 ----------
     n_pass = sum(1 for c in checks if c["verdict"] == PASS)
     n_warn = sum(1 for c in checks if c["verdict"] == WARN)

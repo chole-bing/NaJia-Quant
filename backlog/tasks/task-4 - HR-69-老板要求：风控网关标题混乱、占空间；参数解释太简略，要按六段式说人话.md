@@ -1,17 +1,22 @@
 ---
 id: TASK-4
 title: '[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:14:10Z'
+updated_date: '2026-12-03T03:48:24Z'
 labels:
-  - boss
+  - 老板亲提
 dependencies: []
 ordinal: 4000
 ---
-
 ## Description
+**前因**：老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-裁定 HR-69。老板结论：先 20 个高频打样，你验收规范后全量
-<!-- SECTION:DESCRIPTION:END -->
+**老板结论**：先 20 个高频打样，你验收规范后全量
+
+**要求与现状**：① 风控网关改两列网格+分组折叠，向参数台看齐；② 参数说明按六段式重写，且必须由脚本从真源生成，不许手写——手写一定会过期。先 20 个打样，验收后全量。
+
+**验收标准**：python scripts/gen_param_docs.py --check → exit=0；20 条六段齐全，chain 首句是人话（抽 3 条确认）；反例 cmd+out；风控网关截图一张
+
+**当前状态**：未执行——按元规则 48 每轮优先轮到

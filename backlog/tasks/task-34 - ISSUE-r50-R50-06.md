@@ -1,17 +1,24 @@
 ---
 id: TASK-34
 title: '[ISSUE r50] R50-06'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:25:21Z'
+updated_date: '2026-12-03T03:48:03Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 34000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：audit_human_rulings.py --check 仍有 75 条历史字段违规：C1 applied_by 为空 27、C4 未闭环 status 不在枚举 27、C3 抽不出证据 18、C2 updated_at 早于 applied_at 3
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：R50-06 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

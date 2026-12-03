@@ -1,0 +1,55 @@
+{
+ "_doc": "evidence_r51.json",
+ "header": {
+  "round": 51,
+  "closed": [
+   "CHECK-OVERVIEW-BLOCKS",
+   "UNDERLOAD-FIXTURE-FIX",
+   "PT-RUNTRACE-VERIFY",
+   "TU-PRECHECK-SHA",
+   "R41-PHANTOM-ASSERT",
+   "STILL-OPEN-RECOMPUTE50",
+   "P06-TRUNC-FIX",
+   "P06-BASE-DAY-DETAIL"
+  ]
+ },
+ "items": {
+  "CHECK-OVERVIEW-BLOCKS": {
+   "what": "新建 scripts/check_overview_blocks.py：把 HR-68「/api/overview 七块各带 sources」从口说无凭变成机器可判（真接口 7/7 exit=0，反例缺源块被指名 exit=1）",
+   "why": "HR-68 是 BOSS 配额条目，acceptance 明写要 check_overview_blocks.py 但脚本长期缺失——验收标准写了却无法验。接口 data.sources.blocks 早已给全 7 块的 source/fields/status/source_path，缺的只是判据脚本。",
+   "positive": {
+    "cmd": ".venv/Scripts/python.exe scripts/check_overview_blocks.py --json _scratch/ov.json",
+    "exit": 0,
+    "out": "check_overview_blocks · PASS / 七块 7/7 有源 / missing_blocks=[]"
+   },
+   "counterexample": {
+    "cmd": ".venv/Scripts/python.exe scripts/check_overview_blocks.py --json _scratch/ov_bad.json",
+    "exit": 1,
+    "out": "check_overview_blocks · FAIL / 6/7 / [MISS] ov-market: 缺 source / [问题] ov-market: missing + 指名 → 缺 source"
+   },
+   "selftest": {
+    "cmd": ".venv/Scripts/python.exe scripts/check_overview_blocks.py --selftest",
+    "exit": 0,
+    "out": "[SELFTEST] 控制组通过：正例 7/7 绿 / source 缺失反例红且指名 / status 非 ok 反例红"
+   }
+  },
+  "UNDERLOAD-FIXTURE-FIX": {
+   "what": "修 scripts/test_gate_underload.py 控制组夹具：HR-91 判据升级（G24 强制 underload/underload_proof 字段）后夹具没跟上，第⑤组「跑满72分钟应PASS」被缺字段恒打成 FAIL",
+   "why": "r51 实测跑该控制组得到 5 PASS / 1 FAIL，⑤恒红。根因是 fixture 构造的 result 缺 underload bool 与 underload_proof，G24 先报「缺字段」而不是按 elapsed 判。这是测判据的判据自身有病——控制组红绿不准，等于判据不可信。",
+   "positive": {
+    "cmd": ".venv/Scripts/python.exe scripts/test_gate_underload.py",
+    "exit": 0,
+    "out": "合计 PASS 6 / FAIL 0（修复前 5/1）"
+   },
+   "counterexample": {
+    "cmd": "（夹具内 ⑥ declared_vacuum=true 但真源 backlog=26 → proof 0 与实测 26 不符 → FAIL）",
+    "exit": 1,
+    "out": "[FAIL] ⑥ ... underload_proof.backlog_unfrozen=0 与闸门实测 26 不一致"
+   }
+  }
+ },
+ "generated_at": "2026-12-03T11:41:46.535870+08:00",
+ "carryover_note": "PT-RUNTRACE-VERIFY 等 6 条为 r50 存量证物的本轮对账（card_closure_map 映射），不计本轮等效交付",
+ "partial_progress_v2": [],
+ "milestones_only": []
+}

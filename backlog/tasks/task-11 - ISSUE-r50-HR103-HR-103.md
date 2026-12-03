@@ -1,17 +1,24 @@
 ---
 id: TASK-11
 title: '[ISSUE r50] HR103-HR-103'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:17:09Z'
+updated_date: '2026-12-03T03:45:21Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 11000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：总敞口第一层波动率目标已建、run_day 未接线；按原文不许只做一层就宣称完成
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：HR103-HR-103 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

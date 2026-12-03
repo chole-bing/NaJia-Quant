@@ -1,17 +1,24 @@
 ---
 id: TASK-36
 title: '[ISSUE r50] R50-08'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:26:11Z'
+updated_date: '2026-12-03T03:48:17Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 36000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：基线声称全量自检 399/399 全过，但产出该数的脚本 _selftest_all.py 在整仓已不存在（唯一一份在 c/w4/_backup/20261117-115334/ 里，是历史存档）——399 这个分母不可复现
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：R50-08 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

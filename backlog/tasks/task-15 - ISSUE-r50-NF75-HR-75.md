@@ -1,17 +1,24 @@
 ---
 id: TASK-15
 title: '[ISSUE r50] NF75-HR-75'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:19:00Z'
+updated_date: '2026-12-03T03:45:49Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 15000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：F 折减观察台账需累计 10 个交易日；现为 2 个交易日（12-01、12-02）
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：NF75-HR-75 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

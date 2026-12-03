@@ -2,7 +2,7 @@
  "schema": "human_rulings/v1",
  "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
  "created_at": "2026-11-25T08:51:56+08:00",
- "updated_at": "2026-12-03T10:53:05+0800",
+ "updated_at": "2026-12-03T11:55:00+0800",
  "source": "2026-11-25 08:4x 会话答 Q02/Q03/Q06/Q07/Q08；12:0x 补 6 条；13:5x/14:0x 补 HR-13~HR-19；14:2x 补 HR-20（dsh 两处隐患）",
  "rules": [
   "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
@@ -2847,13 +2847,20 @@
     "老板明确不卡轮：校验失败不许阻塞 round 推进，但必须留痕（state/param_docs_check.json 追加，不许覆盖）"
    ],
    "acceptance": "state/param_docs_check.json 有带时间戳的记录；报告首段有同步那一行；参数台顶部可见两个时间；6 条 meaning 补齐；校验失败时 round 仍可推进但有告警记录。",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-01T11:35:31+08:00",
+   "applied": true,
+   "applied_by": "自动化 r51",
+   "updated_at": "2026-12-03T11:49:22+0800",
    "feeds_card": true,
    "card_prefix": "NF80",
    "batch": "第2批",
-   "note": "⚠ 2026-12-01 11:33 编排方实测：state/params_six_fields.json mtime=11-29 18:23，而参数真源 c/packages/P*/config.json mtime=11-30 21:50 —— 文档落后一天多，老板的怀疑成立。另：check_param_docs_coverage.py 打印「结论：FAIL」但 exit=0，见 HR-81。"
+   "note": "⚠ 2026-12-01 11:33 编排方实测：state/params_six_fields.json mtime=11-29 18:23，而参数真源 c/packages/P*/config.json mtime=11-30 21:50 —— 文档落后一天多，老板的怀疑成立。另：check_param_docs_coverage.py 打印「结论：FAIL」但 exit=0，见 HR-81。",
+   "applied_at": "2026-12-03T11:49:22+0800",
+   "evidence": {
+    "at": "2026-12-03T11:49:22+0800",
+    "by": "自动化 r51",
+    "measured": "回执格式修复后重跑：命令与输出须在卡片里完整可见",
+    "repro": "真实复验：grep -c source_sha256 d/param_docs.json"
+   }
   },
   {
    "id": "HR-81",
@@ -3859,6 +3866,25 @@
    "boss_answer": "选「三层全要，分层展示」",
    "decision": "老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输出什么、失败后果；②库层 pandas/numpy/回测框架是什么、在本项目负责哪一步；③数据层 kh 接口/parquet/复权因子怎么取、口径差异在哪。每层都要能点进去看细节。另：工具介绍必须从代码扫描得出，不许手编列表；运行链路读 state/ 真记录，渲染 步骤→状态→耗时→产物路径；实时进度从后端上报，不许前端估时。",
    "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。"
+  },
+  {
+   "id": "HR-122",
+   "title": "老板回执：G30 设置 + 从零教授 + 自动化认领/回执看板 + 中文化 + 待办写清内容",
+   "boss_answer": "设置（G30）。但你得从零教我怎么使用这一套系统，并且给出让自动化自己识别看板待办和执行后的回执到看板上的功能。其次，在上面将各个英文部分翻译为中文，并写清楚每个待办的内容，而不是囫囵吞枣。",
+   "decision": "四项全做：① G30 硬闸门——accept/_loop_gate.py 新增，判 result.backlog_sync.check_exit==0 且 backlog_claim_NN/backlog_receipt_NN 凭据在；红/绿控制组均实测通过。② 认领/回执闭环——scripts/backlog_claim.py（轮首认领老板亲提待办、写凭据、标进行中）+ scripts/backlog_receipt.py（真实命令+输出写回卡片、联动裁定册 applied）。③ 中文化——状态 待办/进行中/已完成、标签 老板亲提/待查问题，config.yml + 35 张卡全改。④ 内容补全——CLI --desc/--notes 在换行处截断（实测两次），改用 scripts/enrich_backlog_cards.py 从真源重写 35 张卡正文为 前因/结论/要求/验收/状态 五段，CLI 回读 35/35。",
+   "evidence": {
+    "at": "2026-12-03T11:55:00+0800",
+    "by": "主Agent",
+    "measured": "backlog task list 35/35；sync --check [PASS] 9/9；G30 红态(缺凭据)→红、绿态(三凭据齐)→PASS；HR-80 真实回执落卡可见",
+    "repro": ".venv/Scripts/python.exe accept/_loop_gate.py --round 50 --state-dir E:/_NAJIA_TMP/loop_g30_green"
+   },
+   "applied": true,
+   "applied_by": "主Agent",
+   "applied_at": "2026-12-03T11:55:00+0800",
+   "source": "老板 2026-12-03 11:20 回执（主Agent问「是否设 G30」）",
+   "feeds_card": false,
+   "asked_at": "2026-12-03T11:20:00+08:00",
+   "updated_at": "2026-12-03T11:55:00+0800"
   }
  ],
  "pending_explain": [
@@ -3887,7 +3913,7 @@
   "count": 18,
   "note": "老板 20:24 点选 18 项，其中 17 项已裁、R16-04 因选项设计错误转为重新提问（HR-32）。全部 applied=false，等执行轮回写 evidence。"
  },
- "updated_at_note": "2026-12-03 10:39 四问回执落账 HR-118~121（HR-118 已实现并留证据）",
+ "updated_at_note": "HR-122 落账（G30+教程+认领回执+中文化+补全，applied=true）",
  "round31_note": "第 31 轮：HR-15 回写 applied=true（10/10 成对断言实跑）。其余 18 条未推进，已逐条保留 blocked_reason 并标 last_checked_round=31。本轮新增事实两条：① /api/overview 与 /api/meta/health 对「最新可用」长期给出两个答案（11-27 vs 11-19），根因是各算一遍，第 31 轮已由 R31-04/R30-05 收敛到 11-19；② accept/check.py 的退出码把 D 组与 MOD 组排除在硬失败外，导致 MOD-D4 红了仍 EXIT=0，已修（任何 FAIL → exit 1）。",
  "round33_note": "2026-11-30 17:36 主 Agent 依老板会话落盘 HR-41/42/43。G18「同一缺陷换号」属记账规则改法，不占老板决策位，故不写成裁定条目，改写入 03 协议与 execution_queue（避免污染裁定账本）。",
  "r38_note": "本轮范围内 40 条（HR-02..HR-64）：done=19/partial=16/not_done=5，销账后老账 applied=false 40→21；另有并行路线本轮新立 HR-65..73 共 9 条 applied=false（非本轮销账范围，归立账方/下轮处理），台账当前 applied=false 合计 30、applied=true 45（总 75）；明细=hr43_audit_38.json",

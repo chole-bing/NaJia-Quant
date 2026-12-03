@@ -56,9 +56,22 @@ def fixture(root: Path, *, elapsed: float | None, backlog_open: int, hr_unapplie
     if elapsed is not None:
         res["round_elapsed_min"] = elapsed
         res["active_minutes"] = elapsed
+    # HR-91 / NF91：闸门 G24 强制 result.underload 必须是 bool，缺字段会先于 elapsed
+    # 判据报「缺 underload 字段」。控制组夹具必须带上它，否则「跑满 72 分钟应 PASS」
+    # 这组会被缺字段恒打成 FAIL——判据升级后夹具没跟上（r51 实测抓出）。
+    # 语义（与闸门 _measured_ul 完全一致）：underload = elapsed<70 且三数非全 0。
+    # ①三数全0→false（真空例外）; ②③④→true; ⑤跑满→false; ⑥声明false但真源backlog=26
+    #    → 闸门实测 true，声明 false 不一致 → FAIL（这正是⑥要验的「声明≠实测」）。
+    res["underload"] = bool(elapsed is not None and elapsed < 70
+                            and not (backlog_open == 0 and hr_unapplied == 0 and probes_red == 0))
+    # G24（HR-91）无条件要求 underload_proof 是 dict 且三键与闸门实测一致——
+    # 即便跑满 70 分钟（⑤）也必须带，否则「缺 proof」恒红。⑥故意把 proof 填 0/0/0
+    # 而真源 backlog=26，用来验「声明≠实测」仍会红。
     if declared_vacuum:
-        res["underload_proof"] = {"measured": {"backlog_frozen_items": 0, "probes_red": 0,
-                                               "probes_blocked": 0}}
+        res["underload_proof"] = {"backlog_unfrozen": 0, "hr_unapplied": 0, "probes_red": 0}
+    else:
+        res["underload_proof"] = {"backlog_unfrozen": backlog_open,
+                                  "hr_unapplied": hr_unapplied, "probes_red": probes_red}
     write(sd / "result_48.json", res)
     write(sd / "result_47.json", {"round": 47, "generated_at": "2026-12-02T12:00:00+08:00"})
     write(sd / "issues_48.json", {"round": 48, "issues": []})

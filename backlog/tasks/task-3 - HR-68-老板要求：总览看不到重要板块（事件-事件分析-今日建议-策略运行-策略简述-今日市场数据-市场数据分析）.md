@@ -1,17 +1,22 @@
 ---
 id: TASK-3
 title: '[HR-68] 老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:13:27Z'
+updated_date: '2026-12-03T03:47:37Z'
 labels:
-  - boss
+  - 老板亲提
 dependencies: []
 ordinal: 3000
 ---
-
 ## Description
+**前因**：老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-裁定 HR-68。老板结论：（模块范围全选）
-<!-- SECTION:DESCRIPTION:END -->
+**老板结论**：（模块范围全选）
+
+**要求与现状**：总览重建成 7 块，顺序按「先结论→再依据→最后明细」：今日建议、事件、事件分析、策略运行情况、策略简述、今日市场数据、市场数据分析。每块必须真数据，不许空壳。
+
+**验收标准**：curl /api/overview 返回 7 key 且各带 sources；python scripts/check_overview_blocks.py → exit=0 且 7/7 有源；反例 cmd+out；1440 截图一张
+
+**当前状态**：未执行——按元规则 48 每轮优先轮到

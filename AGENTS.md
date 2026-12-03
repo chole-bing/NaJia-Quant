@@ -80,9 +80,15 @@ backlog task edit <id> -s In_Progress / Done
 2. `backlog instructions overview`（Backlog.md 标准工作流，一次会话只需读一次）
 3. `backlog board` 看当前任务
 4. 跑第 3 节的两条命令，确认环境没坏
-5. 从带 `boss` 标签且未完成的任务开始做
+5. 从带「老板亲提」标签且状态非「已完成」的任务开始做
 
 不需要安装 WorkBuddy、不需要读 `.workbuddy/` 私有状态、不需要原来的定时任务。
+
+**本项目对 Backlog.md 的两条例外（与下方官方指引冲突时以本节为准）**：
+1. CLI 的 `--desc` / `--notes` 在第一个换行处截断（实测两次）——写多行正文必须用
+   `quant/scripts/enrich_backlog_cards.py` 从真源重写卡片文件，写完用 `backlog task list` 回读验证；
+2. 看板是视图不是真源（元规则 50）：完成与否只认 `quant/state/loop` 的 `applied` / `closed`，
+   每轮收尾跑 `quant/scripts/sync_backlog.py --check`（G30）保证两账一致。
 
 <!-- BACKLOG.MD GUIDELINES START -->
 <!-- backlog.md-instructions-version: 1.57.4 -->

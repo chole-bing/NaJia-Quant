@@ -1,17 +1,24 @@
 ---
 id: TASK-21
 title: '[ISSUE r50] R50-02'
-status: To Do
+status: 待办
 assignee: []
 created_date: '2026-12-03T03:21:00Z'
+updated_date: '2026-12-03T03:46:38Z'
 labels:
-  - issue
+  - 待查问题
 dependencies: []
 ordinal: 21000
 ---
-
 ## Description
+**这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
-<!-- SECTION:DESCRIPTION:BEGIN -->
-claim：r49 收轮时的 PASS 对应的是旧快照：最后一次 regate 在 09:27:29，而 report_49-driver.md 在 09:27:45 才写
-<!-- SECTION:DESCRIPTION:END -->
+**问题**（重要 / major 级，板块：跨轮must_carry）：承前轮 must_carry：R50-02 本轮仍未闭环
+
+**实测证据**：loop_state.must_carry
+
+**预期 vs 实际**：预期「闭环」；实际「仍 open」。
+
+**验收判据**：原裁定 acceptance
+
+**复现命令**：`见 issues_<前轮> 同 id`

@@ -75,3 +75,13 @@
   曾因「真表红」从未跑过一次（已改种子行+负控制）。
 - 下轮注意：must_carry 15 条；task_card_51 尚不存在（HR-95 missing_card 停轮线）；
   R50-03（调度互斥）与 R50-07（基线重签）两条 L2 等老板。
+
+## 2026-12-03 11:29-11:46 · 第 51 轮（v2.8.32 · sweep · 单次对话 · 12.7 分钟）
+- 闸门终态 **FAIL 25/2/2 exit=1**（G23 等效 2<12 + G24 工时 12.7<70），round **不推进**（保持 51）。红条原文写入 loop_state.gate_51_open_red 供 r52 带回。
+- 版本闸 v2.8.32 通过；preflight exit=0（C5 指纹无漂移）；探针 17/17 全绿（P04 由 r50 的 RED 转 GREEN）。
+- **解 P04**：r50 跨账 26 vs 36（10 条 R49-xx 用 id 后缀）→ r51 result/recheck closed 统一口径 8==8，非改历史消红。过程中 P04 走 BLOCKED(自指)→RED(result.probe.red 非数组)→GREEN 两遍收敛。
+- 真交付 3 条：①CHECK-OVERVIEW-BLOCKS（新建判据脚本，BOSS 配额 HR-68，接口7/7+反例+selftest）；②UNDERLOAD-FIXTURE-FIX（test_gate_underload 控制组⑤夹具没跟 HR-91 判据升级，5/1→6/6，备份 _bak_test_gate_underload_113905.py）；③P04-LEDGER-UNIFY。等效只认前 2 条=2。
+- 新发现 1 条 PARAM-SIX-SEGMENTS-GAP：param_docs 69 条缺 inputs/runtime/outputs/basis 四段，gen_param_docs --check 只验旧字段假绿 69/69；已进 issues_51+consecutive_open。
+- 修复 3 个事实错误（非造假）：G12 补 consecutive_open、G16 补 report_51-audit.md、G24 probes_red 1→0；复跑后剩 G23/G24 两条真实红。
+- G25 WARN：距 r50 收工 7 分钟（automation 每小时触发 vs 105 分钟盒结构性冲突，承 R50-03 待裁）。
+- 教训：单次对话内等效 2<12、工时 12.7<70，硬凑会重蹈 r44「空转凑指标」。诚实判 underload、round 不推进。r52 优先解六段假绿；工时达标须老板在 R50-03 二选一。

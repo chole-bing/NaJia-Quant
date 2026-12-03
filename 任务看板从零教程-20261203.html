@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>任务看板从零教程 · 纳佳量化工作台 · 2026-12-03</title>
+<style>
+  :root { --ink:#1f2430; --muted:#5b6472; --line:#e3e6ec; --bg:#f6f7f9; --card:#ffffff;
+          --blue:#2563eb; --blue-bg:#eff6ff; --green:#15803d; --green-bg:#f0fdf4;
+          --amber:#b45309; --amber-bg:#fffbeb; --red:#b91c1c; --red-bg:#fef2f2; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+         font:15px/1.75 "Microsoft YaHei","PingFang SC",sans-serif; }
+  .wrap { max-width:980px; margin:0 auto; padding:32px 20px 80px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:20px; margin:44px 0 12px; padding-bottom:8px; border-bottom:2px solid var(--line); }
+  h3 { font-size:16px; margin:22px 0 8px; }
+  .sub { color:var(--muted); font-size:13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px;
+          padding:18px 22px; margin:14px 0; }
+  table { border-collapse:collapse; width:100%; margin:10px 0; font-size:14px; }
+  th,td { border:1px solid var(--line); padding:8px 12px; text-align:left; vertical-align:top; }
+  th { background:#eef1f5; }
+  code { background:#eef1f5; border-radius:4px; padding:1px 6px; font:13px/1.5 Consolas,monospace; }
+  .tip  { border-left:4px solid var(--blue);  background:var(--blue-bg);  padding:10px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .warn { border-left:4px solid var(--amber); background:var(--amber-bg); padding:10px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .stop { border-left:4px solid var(--red);   background:var(--red-bg);   padding:10px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .ok   { border-left:4px solid var(--green); background:var(--green-bg); padding:10px 16px; border-radius:0 8px 8px 0; margin:12px 0; }
+  .pill { display:inline-block; border-radius:999px; padding:1px 12px; font-size:13px; margin-right:6px; }
+  .p-blue  { background:var(--blue-bg);  color:var(--blue);  border:1px solid #bfdbfe; }
+  .p-green { background:var(--green-bg); color:var(--green); border:1px solid #bbf7d0; }
+  .p-amber { background:var(--amber-bg); color:var(--amber); border:1px solid #fde68a; }
+  .step { display:flex; gap:14px; margin:14px 0; }
+  .step .n { flex:0 0 30px; height:30px; border-radius:50%; background:var(--blue); color:#fff;
+             text-align:center; line-height:30px; font-weight:700; }
+  .step .b { flex:1; }
+  ol li, ul li { margin:6px 0; }
+  .kbd { background:#111827; color:#e5e7eb; border-radius:6px; padding:8px 14px;
+         font:13px/1.6 Consolas,monospace; display:block; white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>任务看板从零教程</h1>
+<div class="sub">纳佳量化工作台 · 2026-12-03 · 面向老板的大白话版 · 读完约 8 分钟</div>
+
+<div class="card">
+<b>先说这套系统是什么，一句话：</b>
+您提的每一条需求、自动化查出的每一个问题，都是一张<b>卡片</b>，贴在一面<b>网页便利贴墙</b>上。
+您打开网页就能看到有什么活、干到哪了、谁干的、拿什么证据证明干完了。
+它不是另一个记录本——它是机器账本（state/loop）的<b>中文视图</b>，两边由脚本对账（G30 闸门保证），永远不会出现「看板说做完了、账本说没做」。
+</div>
+
+<h2>一、怎么打开（三种方式，选最顺手的）</h2>
+
+<div class="step"><div class="n">1</div><div class="b">
+<b>双击一个文件（推荐）</b>：项目根目录 <code>E:\Deepseek Harness Project\纳佳量化工作台\打开任务看板.bat</code>。
+会弹出一个黑色小窗口（那是服务，<b>别关</b>）并自动打开浏览器，地址是
+<code>http://127.0.0.1:8991/</code>。
+</div></div>
+
+<div class="step"><div class="n">2</div><div class="b">
+<b>让 AI 帮您开</b>：在任何 AI 会话里说一句「打开任务看板」即可。
+</div></div>
+
+<div class="step"><div class="n">3</div><div class="b">
+<b>不开网页时</b>：让 AI 跑 <code>backlog task list</code>，直接在对话里给您列清单。
+</div></div>
+
+<div class="warn"><b>为什么只有本机能访问：</b>看板的改动会触发本地命令，故意绑定 127.0.0.1，不暴露到网上，这个限制不要解除。</div>
+
+<h2>二、看板长什么样，每个词什么意思</h2>
+
+<div class="card">
+<h3>三栏（状态）——卡片站的位置就是进度</h3>
+<table>
+<tr><th>栏位</th><th>意思</th><th>您需要做什么</th></tr>
+<tr><td><span class="pill p-blue">待办</span></td><td>登记了，还没轮到</td><td>什么都不用做；想知道什么时候轮到，问 AI「这张卡第几轮做」</td></tr>
+<tr><td><span class="pill p-amber">进行中</span></td><td>自动化已认领，正在做</td><td>点开卡片，看「执行回执」一节是不是已经出现</td></tr>
+<tr><td><span class="pill p-green">已完成</span></td><td>有真实命令和输出作证</td><td>可以抽查：复现命令贴给任何 AI，应得出相同结果</td></tr>
+</table>
+
+<h3>两种标签——卡片右上角的小圆片</h3>
+<table>
+<tr><th>标签</th><th>来源</th><th>优先级</th></tr>
+<tr><td><span class="pill p-blue">老板亲提</span>（现 10 张）</td><td>您在对话里亲自提的需求，每一条有 HR-xx 编号</td><td><b>每轮强制先做 2 条</b>（元规则 48，写进协议）</td></tr>
+<tr><td><span class="pill p-amber">待查问题</span>（现 25 张）</td><td>自动化检查自己查出来的问题单</td><td>排「老板亲提」之后</td></tr>
+</table>
+</div>
+
+<h2>三、点开一张卡，里面五段怎么读</h2>
+
+<div class="card">
+每张卡按 <b>前因 → 结论 → 要求与现状 → 验收标准 → 当前状态</b> 五段写，全部从机器账本原文提取，<b>没有一句是手编的</b>：
+
+<ul>
+<li><b>前因</b>：您当初在什么场景提的这条（或自动化当时查出了什么）</li>
+<li><b>老板结论</b>：您当时的原话/选择</li>
+<li><b>要求与现状</b>：现在做没做、做到哪、卡在哪</li>
+<li><b>验收标准</b>：满足什么才算完——是可执行命令或可核对数字，不是「看起来好了」</li>
+<li><b>当前状态</b>：已执行（带证据）/ 未执行（第几轮轮到）</li>
+</ul>
+
+<b>执行回执</b>：自动化做完后会写进卡片，固定格式——<br>
+<code>[执行回执 r轮号 · HR编号] ｜ 命令：… ｜ 输出：… ｜ 时间：…</code><br
+>命令是真实跑过的，输出是真实产生的；您把命令复制给任何 AI 重跑，结果应当一致。不一致就是假回执，直接问我。
+</div>
+
+<h2>四、您的日常只有三个动作</h2>
+
+<div class="step"><div class="n">1</div><div class="b"><b>提需求</b>：照常在对话里说。我会落账成 HR-编号 + 同步成看板卡片，您不用自己动手建卡。</div></div>
+<div class="step"><div class="n">2</div><div class="b"><b>看进度</b>：打开看板，看「老板亲提」标签的卡片往右移了几张；点开卡看回执。</div></div>
+<div class="step"><div class="n">3</div><div class="b"><b>抽查</b>：随机挑一张「已完成」的卡，把它的复现命令发给我（或任何 AI）重跑——跑得出同样输出，这账就是真的。</div></div>
+
+<div class="stop"><b>一个重要提醒：在网页上拖卡片不算完成。</b>
+看板是「显示屏幕」，机器账本才是「账」。您拖动只是视图变化，真正的完成只认账本里的 <code>applied</code> / <code>closed</code> 标记。
+拖完想算数，跟我说一声，我跑同步把状态对齐并贴出对账输出。这个设计是防「两边各记各的、两周后对不上」——这正是 G30 闸门存在的理由。</div>
+
+<h2>五、自动化是怎么自己认活、干完、写回执的</h2>
+
+<div class="card">
+每轮自动化的固定流程（v2.8.33 起，写进了协议，闸门强制）：
+
+<table>
+<tr><th>步骤</th><th>干什么</th><th>留下什么证据</th></tr>
+<tr><td>① 认领</td><td>脚本自动从看板挑「老板亲提」待办，改标「进行中」</td><td><code>state/loop/backlog_claim_轮号.json</code></td></tr>
+<tr><td>② 干活</td><td>按任务卡做开发、修缺陷</td><td>代码 + 测试</td></tr>
+<tr><td>③ 回执</td><td>把真实命令和输出写回对应卡片，同时更新裁定册</td><td>卡片里的「执行回执」行</td></tr>
+<tr><td>④ 对账</td><td><code>sync_backlog.py --check</code>：看板与账本逐条比对</td><td>不一致 → G30 红，本轮不许收工</td></tr>
+</table>
+
+也就是说：<b>您在看板上看到的每一次状态变化，背后都有账本凭据；账本没有凭据的变化，G30 会把它拦下来。</b>
+</div>
+
+<h2>六、常见问题</h2>
+
+<table>
+<tr><th>现象</th><th>解释 / 处理</th></tr>
+<tr><td>黑窗口被我关了，网页打不开了</td><td>正常。双击 <code>打开任务看板.bat</code> 重启即可，数据不会丢（卡片是磁盘上的 Markdown 文件）。</td></tr>
+<tr><td>某张「老板亲提」的卡好几天没动</td><td>看它的「当前状态」段会写第几轮轮到；每轮 2 条、按提出时间先进先出。若超过 5 轮没动，那是违约，直接问我。</td></tr>
+<tr><td>卡上的英文（TASK-12 等）是什么</td><td>编号，用于机器对账。<code>TASK-x</code>=看板卡号、<code>HR-xx</code>=您的裁定号、<code>ISSUE-…</code>=问题单号。界面上所有给人看的内容已全部中文化。</td></tr>
+<tr><td>我想直接改卡片文字</td><td>别直接改——CLI 在换行处截断、手改会破坏对账。想补充内容，在对话里说，我通过脚本改并留痕。</td></tr>
+<tr><td>怎么看「总共有多少活、多久干完」</td><td>问 AI「跑 backlog task list 给我按标签统计」，或直接看板首页三栏的数字。</td></tr>
+</table>
+
+<h2>七、名词小词典</h2>
+
+<table>
+<tr><th>词</th><th>大白话</th></tr>
+<tr><td>机器账本（state/loop）</td><td>系统真正的账，JSON 文件，自动化每轮读写，闸门校验。人一般不用直接看。</td></tr>
+<tr><td>看板（Backlog.md）</td><td>账本的中文网页视图，您看的、也是自动化认活的入口。</td></tr>
+<tr><td>HR-xx（裁定）</td><td>您每一条决定/要求的编号登记。写了裁定不执行 = 白答，所以每条都追踪 applied。</td></tr>
+<tr><td>回执</td><td>自动化做完一件事留下的「命令 + 真实输出」，可复跑验证。</td></tr>
+<tr><td>G30（两账一致性闸门）</td><td>每轮收尾强制对账：看板与账本必须逐条一致，否则本轮不许收工。</td></tr>
+<tr><td>元规则 48</td><td>您亲自提的需求，每轮必须先做 2 条——防止永远排队。</td></tr>
+<tr><td>元规则 50</td><td>看板是视图不是第二本账；完成与否只认机器账本。</td></tr>
+</table>
+
+<div class="ok">
+<b>现在的底账（2026-12-03 11:55 实测）</b>：35 张卡全部中文（待办 35），老板亲提 10 张 /
+待查问题 25 张；对账 <code>[PASS] 9/9</code>；G30 红/绿控制组均验证通过；git 已提交，全部改动可回溯。
+</div>
+
+</div>
+</body>
+</html>
