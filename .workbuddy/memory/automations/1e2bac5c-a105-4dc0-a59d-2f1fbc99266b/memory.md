@@ -1,3 +1,25 @@
+## 2026-12-03 17:06 · 第 54 轮维护（人工要求「检查上一轮并修 bug」）
+
+**结果**：25 条探针全绿 exit=0；账本四项 PASS；审计违规 75→25；首屏 p50 0.138s；提交 `29029c4`/`08b4e5a`。
+
+**抓到并修掉的真 bug**
+1. **账本并发丢更新（critical）**：16:46 另一实例整份重写 `issues_53.json`，抹掉我 16:33 立的 4 条 issue（2 closed/2 open），`result/recheck` 同时被覆盖，P04 仍全绿。修法：`scripts/ledger_io.py`（跨进程锁+原子写+journal）+ 探针 **P25**（4 控制组）。4 条已恢复。局限：锁管不住直接 write_text 的进程。
+2. **审计 C1 假红**：对 `applied=false` 也要求 `applied_by`，25 条裁定长期假红。改成只查 `applied=true`。
+3. **close_cap 回归**：draft_53 变 None（draft_45 有），已补回并加打印行。
+4. **25 条裁定核销**：done 6 / partial 15 / not_done 4，全部带 cmd+exit。
+
+**必须记住的更正**
+- `CHECK-LEDGERS` **不是**假闭环：上轮我查错了文件名（`check_ledgers.py` vs `check_round_ledgers.py`）。脚本在、四项全过 exit=0。教训：判「文件不存在」前先 `ls scripts | grep`，别凭记忆拼文件名。
+
+**仍 open（下轮别忘）**
+- `HR43-C3-NOEVID`：22 条 applied=true 无 cmd/out，必须先禁止增长。
+- `LEDGER-C2-INVERSION`：3 条 updated_at 早于 applied_at（applied_at 同为 12-01 08:10:27，疑批量回填）；不许改时间戳消红。
+- `HR-84` not_done：无 shard/归属清单/归并器；P25 只是事后检测，根治要它。
+
+**下轮开工先核**：`loop_state.round` 与 `issues_53` 条数（47 条）、P25 是否 GREEN；若 P25 红了先查是不是又有实例整份重写。
+
+---
+
 ## 2026-12-03 16:23 · 第 53 轮段二（同号续跑，不新开 54）→ round 53→54（PASS）
 
 **结果**：闸门 **exit=0 / PASS=28 WARN=2 FAIL=0**，round 53→**54**，提交 `2a9af27`。段一（15:23:48–16:22:16，58.5′）因 G24 判 underload 未推进；本次触发距其收工仅 2.3 分钟（G25 碎片化连跑），故按同号续跑补量到 70.2′，而不是再开一轮把坑挖深。
