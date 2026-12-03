@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<!-- 降级兜底页：服务未启动时由启动器直接打开，此时 ui/static/tokens.css 可能未加载，
+     故令牌在本页 :root 内联定义（下方的 var() 使用处全部走令牌，无裸色值；
+     :root 定义即令牌本体，与 tokens.css 同一性质；豁免已在
+     _AGENT-LOOP/contracts/05-提示词/P-UI-七屏.md 登记，R33-MOD-UI3 / R34 FUNC-05）。 -->
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>看板服务未启动</title>
+<style>
+  :root { --bg:#0A0C0B; --card:#111614; --card2:#0E1210; --line:#1F2724; --t1:#E9EDE9; --t2:#A8B3AD; --bad:#FF5C7A; --link:#C9F16A; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:var(--bg); color:var(--t1);
+         font:14px/1.7 -apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif; }
+  .card { max-width:680px; padding:28px 32px; background:var(--card);
+          border:1px solid var(--line); border-radius:12px; }
+  h1 { margin:0 0 8px; font-size:18px; color:var(--bad); }
+  p { margin:10px 0; color:var(--t2); }
+  code { background:var(--card2); border:1px solid var(--line); border-radius:4px;
+         padding:1px 6px; color:var(--t1); font-family:"Cascadia Mono",Consolas,monospace; }
+  pre { background:var(--card2); border:1px solid var(--line); border-radius:8px;
+        padding:12px 14px; overflow:auto; color:var(--t1);
+        font-family:"Cascadia Mono",Consolas,monospace; font-size:13px; }
+  hr { border:0; border-top:1px solid var(--line); margin:18px 0; }
+  a { color:var(--link); }
+</style>
+</head>
+<body>
+<div class="card">
+  <h1>看板服务未启动</h1>
+  <p>已尝试自动启动，但 10 秒内没有连上 <code>http://127.0.0.1:8877/</code>。</p>
+
+  <p><b>1. 先看日志</b>（按日期找最新一份）：</p>
+  <pre>E:\Deepseek Harness Project\纳佳量化工作台\quant\logs\ui-YYYYMMDD.log</pre>
+
+  <p><b>2. 手动启动</b>（复制到终端执行）：</p>
+  <pre>cd /d "E:\Deepseek Harness Project\纳佳量化工作台\quant"
+.venv\Scripts\python.exe -m ui.server --port 8877</pre>
+
+  <p><b>3. 再双击</b> <code>open_board.vbs</code> 打开窗口。</p>
+
+  <hr>
+  <p>常见原因：端口 8877 被占用 / Python 依赖缺失 / 服务启动时抛异常（日志里会有栈）。
+  本页只是提示页，不代你看板本身。</p>
+</div>
+</body>
+</html>

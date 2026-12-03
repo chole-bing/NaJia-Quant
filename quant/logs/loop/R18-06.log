@@ -1,0 +1,40 @@
+# R18-06 · M1 验收链 gen_params_doc + gate_report
+# 2026-11-25 round19 · 命令与输出均为实跑
+
+$ cd quant && .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo rc=$?
+[OK] 产物与真源一致：param_docs.json sha256=a5b891f6cc23ab5f 条数=63
+     source_sha256=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889 覆盖=65/65
+rc=0
+
+$ .venv/Scripts/python.exe -c "from pathlib import Path; p=Path('d/param_docs.json'); b=p.read_bytes(); p.write_bytes(b.replace(b'\"count\": 63', b'\"count\": 62', 1))"
+已篡改 count 63->62
+
+$ .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo tamper_rc=$?
+[FAIL] 产物与真源不一致（被手改过，或生成后真源变过）
+  产物 sha256=ba42912bfc0fa6ba  期望=a5b891f6cc23ab5f
+  产物内 source_sha256=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889  期望=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889
+  修法：不要手改产物，重跑 python scripts/gen_params_doc.py
+tamper_rc=1
+
+$ .venv/Scripts/python.exe scripts/gen_params_doc.py
+[OK] 已生成 d/param_docs.json（57755 字节，63 条，source_sha256=d2228701733a0d92）
+     gate_report 覆盖 65/65
+
+$ .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo restore_rc=$?
+[OK] 产物与真源一致：param_docs.json sha256=a5b891f6cc23ab5f 条数=63
+     source_sha256=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889 覆盖=65/65
+restore_rc=0
+
+$ cat state/gate_report.json
+{
+  "milestone": "M1",
+  "param_coverage": {
+    "resolved": 63,
+    "ghost_dropped": 2,
+    "expected_total": 65,
+    "covered": 65,
+    "note": "63 条真参数 + 2 条三真源均不存在的幽灵 = 65 条账面覆盖；幽灵不产出条目。"
+  },
+  "param_source_sha256": "d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889",
+  "param_docs_count": 63
+}

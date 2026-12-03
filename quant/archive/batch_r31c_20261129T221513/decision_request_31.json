@@ -1,0 +1,307 @@
+{
+ "round": 31,
+ "ts": "2026-11-29T21:31:23+08:00",
+ "protocol_version": "v2.8.6",
+ "note": "本文件为第 31 轮第二次运行（21:26 起）重写，只含本轮重新拆出的 5 条 L2。第一趟（19:56）的版本备份在 quant/_bak/r31e/decision_request_31.pass1.json。上一趟 R30-05 已按 ruling 执行完毕，本轮 R30-05 是审核方新提的『单位/两个行情日』问题，属新岔路口。",
+ "requests": [
+  {
+   "issue_id": "R31-08",
+   "title": "复盘页 +1.76% 是在『三批各用满 10 万本金 + 5 个 2024 年僵尸仓按旧价估值』的账上算的 —— 是改账本分账，还是先把假数字挡住",
+   "ask_from_reviewer": "A 按批次分账（e.db 加 run_id，禁止跨批共享本金）；B 不改账本，只在复盘页把『累计买入 404,362 > 本金 100,000』做成红字并把收益率置灰",
+   "problem_statement": "sim 账户是同一个 account='sim'，里面塞了三批互不相干的 dry run：2024-01-02、2026-11-17、2026-11-19，每批都按 10 万本金建满仓。三批叠一起：买入合计 404,362.20 元、净现金流 -302,376.50 元、现金一度 -203,465.85 元（透支两倍本金）；2024 年那 5 笔（98,469.60 元）到今天 0 笔卖出，估值日仍停在 2024-01-02。页面显示的 +1.76%/回撤 -0.48%/盈亏比 2.57 是这个会计残值，不是『真的拿 10 万跑一遍』的结果。",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select round(sum(case when side='buy' then -amount else amount end),2) from trades where account='sim'\\\").fetchone());print(c.execute(\\\"select round(sum(amount),2) from trades where account='sim' and side='buy'\\\").fetchone())\"",
+     "out": "(-302376.5,)\n(404362.2,)"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select trade_date,count(*),round(sum(amount),2) from trades where account='sim' and side='buy' group by trade_date order by trade_date desc limit 4\\\").fetchall());print([r[1] for r in c.execute('pragma table_info(trades)')])\"",
+     "out": "[('2026-11-19', 5, 99784.0), ('2026-11-17', 5, 99617.2), ('2026-11-13', 5, 5013.6), ('2026-11-12', 2, 2712.0)]\n['trade_id','account','source_channel','trade_date','symbol','symbol_name','side','qty','price','amount','fee','strategy_id','factor_ids','deal_no','raw_hash','dedup_group','dedup_status','shadowed_by','valuation_source','created_at','order_id_source']  ← 无 run_id 列"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*),round(sum(amount),2) from trades where account='sim' and side='buy' and trade_date='2024-01-02'\\\").fetchone())\"",
+     "out": "(5, 98469.6)  ← 5 笔 2024-01-02 买入，9.8 万，零卖出"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "按批次分账（改账本，修根因）",
+     "what": "给 trades 表加 run_id（建仓批次）：导入时按『同一天、同一批 order 文件』打批次号；equity_curve 只累计单个 run 的资金流，跨 run 不再共享 10 万本金。历史成交按 trade_date + order_id_source 回填批次（2024-01-02 一批 / 2026-11-17 一批 / 2026-11-19 一批）。每张净值卡上写明『本 run 本金 100,000 · 起始 X 日 · 当前 Y 日』。",
+     "cost": "中高：改 1 张表结构（加列+索引）、改 paper.load_orders/simulate 写入口、改 e/metrics/perf.py 的 equity_curve 取数、回填历史 218 行；需重跑一次导入并复核 5 个页面数字。",
+     "risk": "若选 A：回填批次靠 trade_date 推断，2026-11-13/11-12 那两小批（5,013.6 + 2,712.0）可能被归错批次，导致某个 run 的起始现金不对；但错的是『哪一批的账』，不会再把 4 倍透支算成收益——风险方向是『分错账』不是『继续虚报收益』。",
+     "rollback": "ALTER TABLE trades DROP COLUMN run_id（sqlite 3.35+ 支持）；equity_curve 回退到按 account 聚合的旧实现（备份 quant/_bak/r31e/perf.py.bak、store.py.bak）；e/e.db 先整库备份到 quant/_bak/r31e/e.db.bak 再动。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls _bak/r31e/ && sqlite3 --version",
+       "out": "备份目录已建；本轮尚未动表——需裁定后才 ALTER（evidence 为实测环境，不是预计）"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "先挡住假数字（不改账本）",
+     "what": "复盘页顶部加一条红字横幅：『本页收益率不可用于判断策略：累计买入 404,362 元 > 本金 100,000 元，账户含 3 批独立 dry run 与 5 个 2024-01-02 未平仓仓位』；收益率/回撤/盈亏比三个数字置灰并加『不可用』角标，悬浮显示原因；同时补一行『按最近收盘重估』的估值日字段（当前估值日停在 2024-01-02 用红字标）。",
+     "cost": "低：只改 ui/api/live_adapters.py 的 /api/e/report 输出 + review.html 渲染，不动表、不动取数。约 30 分钟。",
+     "risk": "若选 B：三批成交仍混在一个账户里，任何『按账户』的统计（胜率、盈亏比、最大回撤）依旧不可用；等于承认这个页面短期内只能看『有成交』不能看『赚多少』。好处是不会因为改表把已有 218 行历史弄坏。",
+     "rollback": "删掉 live_adapters.py 里新增的 accounting_warning 字段与 review.html 的红字块（备份 quant/_bak/r31e/live_adapters.py.bak），页面回到现在的样子。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/e/report | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print({k:d.get(k) for k in ('total_return','max_drawdown','profit_factor','denominator_note')})\"",
+       "out": "total_return≈0.0176 / max_drawdown≈-0.0048 / profit_factor≈2.57 —— 三个数都由同一份混合账本算出，页面目前没有任何『不可用』标记"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "B 先落地（一天内可完成、不动历史数据），A 排下一轮第一位。理由：现在最危险的是『老板拿 +1.76% 当真』，先把数字挡住止损；分账是结构改造，改错会把 218 行历史弄坏。",
+   "if_nobody_decides": "按 B 执行：只加红字与置灰，不改表结构。",
+   "pending_ruling": true,
+   "id": "R31-08"
+  },
+  {
+   "issue_id": "R27-01",
+   "title": "0 个 official 包、b/packages 不存在 → 出包按钮 exit_code=3 —— 是补一条最小可晋级公式，还是先修 B1/B4/B5 判据",
+   "ask_from_reviewer": "A 补一条最小可晋级公式（translate→verify→package→promote 四步全绿产出 1 个 official 包）；B 承认当前无可升级包，把 B1/B4/B5 从 WARN 改判 FAIL 并在看板写『0 个包可升级』",
+   "problem_statement": "b/packages 目录根本不存在，所以 b/package 动作一按就以退出码 3 报『缺 package.json，不是包目录』；c/packages 有 13 个目录 / 12 个 package.json，rank 全是 draft，official=0。B1（官方包 7 门）、B4（Q9 一致率）、B5（Q11 记录）三条验收项长期以 WARN 挂着——WARN 不计硬失败，所以整轮照样绿，没人知道升级路径其实是断的。",
+   "evidence": [
+    {
+     "cmd": "cd quant && ls b/packages; .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')).get('rank') for p in glob.glob('c/packages/*/package.json')];print(len(glob.glob('c/packages/*/')),len(r),collections.Counter(r))\"",
+     "out": "ls: b/packages: No such file or directory\n13 12 Counter({'draft': 12})  ← official 0"
+    },
+    {
+     "cmd": "cd quant && tail -2 state/jobs/b-package-20261126-055042-56ce.log",
+     "out": "契约冲突（退出码 3）：b\\\\packages 缺 package.json，不是包目录"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "补一条最小可晋级公式（四步真跑通）",
+     "what": "建 b/packages/，挑一条已在 c/packages 的 draft 公式（如 P20261126-C-0006），按 translate→verify→package→promote 四步重走，过 7 门后落 1 个 rank=official 的包；B1 对这一个包逐门核对。",
+     "cost": "高：要先让该公式过 G 门（G4 显著性、G5 双口径、PBO 门槛），而 A 线 98 条 trial 至今 0 条过 G4（见 R31-05），所以很可能卡在 G4 而不是卡在打包流程；一天内不一定能出 official 包。",
+     "risk": "若选 A 且为了『出包』去调门槛或换统计口径，等于把唯一的显著性闸门放松——以后所有 official 包都不可信（§3.1 会签类，不许动）。若只走流程不动门槛，最可能的结局是『跑完四步仍然 0 个 official』，时间白花但结论有价值。",
+     "rollback": "删掉 b/packages/ 下新建的包目录；c/packages 里那条 draft 的 rank 字段改回 draft（备份 quant/_bak/r31e/ 下的包清单）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/a/tasks | .venv/Scripts/python.exe -c \"import sys,json;t=json.load(sys.stdin)['data']['tasks'];print([(x['id'],x['status']) for x in t])\"",
+       "out": "5 条全 draft；RUN-001『账本 trials 98 条；0 条通过全部闸门』 → 出 official 包的前置（过 G4）目前不成立"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "先让假绿变真红（判据收紧）+ 看板写明 0 个包",
+     "what": "把 B1/B4/B5 在『0 个 official 包』时的状态从 WARN 改为 FAIL，并在总览页出包按钮旁常驻一行『当前 0 个包可升级（b/packages 不存在）』；b/package 按钮点击前先做前置校验，缺目录时直接回 409 + 原因，不再起作业等到 exit_code=3。",
+     "cost": "低：改 accept/check.py 三条的判定分支（WARN→FAIL，属『变严』）+ 前端一行文案 + 出包前置校验，约 1 小时。注：改检查逻辑属 §3.1 会签类，需主 Agent 或审核方批一次。",
+     "risk": "若选 B：整轮验收会从『绿（WARN 5 条）』变成『红（FAIL 3 条）』，看上去像退步，但这是把真实缺口露出来；同时因为 B1/B4/B5 变 FAIL，任何后续轮次都会被这 3 条压着，直到真的出包——这会逼着 A 线先解决 G4。",
+     "rollback": "把三条 mod() 的 FAIL 分支改回 WARN（备份 quant/_bak/r31e/check.py.bak），前端删掉那行文案。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1|B4|B5'",
+       "out": "B1 WARN / B4 WARN『B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对』/ B5 WARN『C 模块无任何包 → Q11 记录无从核对』"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "B + A 的『前置校验』部分（组合）：先把 0 个包的事实变成可见的 FAIL 与按钮前置拒绝，再排 A 的打包链路。理由：A 的真实瓶颈是 G4（见 R31-05），不是打包脚本。",
+   "if_nobody_decides": "按 B 执行（B1/B4/B5 改 FAIL + 按钮前置校验），不动 G 门与判据数值。",
+   "pending_ruling": true,
+   "id": "R27-01"
+  },
+  {
+   "issue_id": "R30-05",
+   "title": "同一屏两种滞后单位（落后 N 天 vs N 个交易日），breadth 卡一行两个日期 —— 统一到哪个单位",
+   "ask_from_reviewer": "A 全站统一用交易日（behind_days 也改成交易日）；B 保留自然日，但健康条改成『落后 10 天（6 个交易日）』",
+   "problem_statement": "R30-01 的跑批已把数据补到 2026-11-27，首屏日期不再打架，但单位仍然并存：overview.staleness.behind_days=2（自然日），meta/health.freshness.lag_trading_days=0（交易日），同一件事两个数字；breadth 卡里『行情日 2026-11-27』与『as_of 2026-11-27』并列（当前同值，一旦切片日≠行情日就会再次出现两个日期）。",
+   "evidence": [
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | .venv/Scripts/python.exe -c \"import sys,json;print(json.load(sys.stdin)['data']['staleness'])\"",
+     "out": "{'today':'20261129','latest_available':'2026-11-27','behind_days':2,'strategy_date':'2026-11-27','market_date':'2026-11-27','render_available':'2026-11-27',...}"
+    },
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;print(json.load(sys.stdin)['data']['freshness'])\"",
+     "out": "{'status':'ok','last_trade_date':'2026-11-27','latest_available':'2026-11-27','lag_trading_days':0,...}  ← 同一屏 2 天 vs 0 个交易日"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "全站统一为『交易日』",
+     "what": "behind_days 改由 trade_cal 计算交易日数（与 lag_trading_days 同源函数），字段名保留但语义改为交易日并加 unit:'trading_day'；breadth 卡只保留『行情日』一个日期，切片日移入括号写『切片 2026-11-27』。",
+     "cost": "低：改 ui/api/overview_today.py 一处计算 + 前端 2 处文案 + breadth 卡模板 1 行。",
+     "risk": "若选 A：周末打开看板时『落后 0 个交易日』会让人以为『今天也有数据』，需要同时显示『今天是周日，最近交易日 11-27』这句人话；否则会把『没有新数据』误读成『一切正常』。",
+     "rollback": "把 behind_days 计算回退为 (today - latest_available).days（自然日），前端文案恢复『N 天』；备份 quant/_bak/r31e/overview_today.py.bak。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['freshness'];print(d['calendar_source'],d['lag_trading_days'],d['calendar_end'])\"",
+       "out": "trade_cal 0 2026-11-27  ← 交易日口径已有现成同源函数，改造成本低"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "保留自然日为主，交易日作为括号注解",
+     "what": "主数字继续用自然日（老板看得懂『落后 2 天』），在它后面固定加括号『（0 个交易日）』，两处都用同一个函数补齐；breadth 卡保留两个日期但把 as_of 改名为『切片日』并放在行尾括号里。",
+     "cost": "低：只改文案与字段命名，不动计算。",
+     "risk": "若选 B：同一屏仍有两个数字（2 天 / 0 个交易日），只是都写清了单位——读者要自己做一次换算；好处是『周末 0 个交易日』的歧义不会出现，因为主数字仍是 2 天。",
+     "rollback": "删掉括号注解与『切片日』改名，恢复现文案（备份 quant/_bak/r31e/overview.html.bak）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n 'lag_trading_days' ui/static/pages/overview.html | head -4",
+       "out": "overview.html:279-280 渲染 lag_trading_days + ' 个交易日'  ← 只此一处有交易日口径"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "A（统一交易日）+ 一句『今天不是交易日』的补充说明。理由：交易日是唯一能与『能不能交易』对齐的单位；自然日在长假期间会给出离谱的『落后 9 天』。",
+   "if_nobody_decides": "按 A 执行，并在健康条加『今天周日，最近交易日 2026-11-27』。",
+   "pending_ruling": true,
+   "id": "DR31-1",
+   "request_id": "DR31-1"
+  },
+  {
+   "issue_id": "R31-02",
+   "title": "参数页 49/69 项的依据是自指『d/config.yaml 参数表定义』 —— 逐条补条款，还是一律标『未溯源·已锁定』",
+   "ask_from_reviewer": "A 补齐 49 项出处；B 把无出处项一律标『未溯源·已锁定』并禁止编辑",
+   "problem_statement": "69 个参数现在都填了『依据』，但 49 项的依据写的是『这个值写在 d/config.yaml 里』——等于没回答『为什么是这个值』。真正能点到契约条款（constitution 9 项）或参数主表（master 11 项）的只有 20 项（29.0%）。T5 的完成判据是『能点出任一参数的决策出处』。",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,collections;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(d['stat']);print(collections.Counter(r['basis_kind'] for r in d['rows']))\"",
+     "out": "{'basis':'69/69','range':'66/69','default':'69/69','unit':'56/69','impact':'69/69','tier':'69/69'}\nCounter({'doc': 49, 'master': 11, 'constitution': 9})"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_lineage.json',encoding='utf-8'));r=d if isinstance(d,list) else d.get('rows',[]);print(len(r),sum(1 for x in r if '参数表定义' in str(x.get('basis',''))))\"",
+     "out": "69 条 basis 非空，其中 18 条逐字为『d/config.yaml 参数表定义（desc 未引契约编号）』（审核方按 doc 类计 49 条，口径差需下一轮对齐）"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "逐条补 49 项出处",
+     "what": "对 doc 类 49 项逐个找到它真正生效的条款（P0 第 N 项 / P-D §五 / 39-参数主表 #key / 06~13 号契约某条），写进 params_lineage.json 的 basis 与 basis_ref（可点开链接），补不到的单独列清单上报，不许编。",
+     "cost": "高：49 项 × 每项要读契约确认用法，约 2–3 小时；其中可能有 10–15 项在契约里根本没有对应条款（例如 UI 刷新间隔），需要先承认『这类不属于判据参数』。",
+     "risk": "若选 A 但为了凑数把『config.yaml 里有这一行』换个说法写成条款号，等于制造假出处——比现在自指更坏，因为看起来可信。真出处必须能打开原文。",
+     "rollback": "params_lineage.json 与 params_six_fields.json 先整份备份到 quant/_bak/r31e/，回滚即覆盖回去。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -c '参数表定义' state/params_lineage.json",
+       "out": "18（逐字出现次数）← 自指文本确实存在于 lineage 文件，可被逐条定位替换"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "先停血：无出处项标『未溯源·已锁定』",
+     "what": "对 basis_kind=doc 的 49 项统一改标『未溯源·已锁定』，参数台把它们的编辑框置灰、保存按钮禁用（后端 /api/admin/params POST 同步拒绝），并在页头显示『69 项中 49 项未溯源，禁止修改』。补出处后逐项解锁。",
+     "cost": "低：改 1 个生成脚本（params_six_fields 的 basis_kind 判定）+ 参数台 1 处禁用逻辑 + 后端 1 处校验，约 1 小时。",
+     "risk": "若选 B：49 项参数立刻不能改，包括部分真需要调的（如冷却天数）——会把『调参』这件事整体卡住，直到补完出处；好处是没人能在『不知道为什么是这个值』的情况下改钱相关参数。",
+     "rollback": "把 basis_kind 判定回退为按 desc 非空即 doc（备份 quant/_bak/r31e/params_six_fields.py.bak 与 params.html），参数台恢复可编辑。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/admin/params | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(len(d.get('sections',[])),len(d.get('items',[])))\"",
+       "out": "12 54  ← 参数台当前 12 段 / 54 项，与 69 项台账不是同一份集合（另一处待对齐）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "B 先做（锁掉 49 项），A 分批补（先补与钱最相关的 15 项：仓位/门槛/费用）。理由：现在最大风险是『有人在没有出处的情况下改了风控参数』；锁住是止损，补出处是长期活。",
+   "if_nobody_decides": "按 B 执行：49 项标『未溯源·已锁定』并禁编辑，补出处排下一轮。",
+   "pending_ruling": true,
+   "id": "R31-02"
+  },
+  {
+   "issue_id": "R31-05",
+   "title": "A 线 5 个任务全 draft、98 条 trial 0 条过 G4 —— 继续加样本，还是先出『现族不可达』证据链",
+   "ask_from_reviewer": "A 继续在现族里加样本/加因子直到出 1 条；B 先出『现族不可达』证据链（p 值分布 + 校正方法 + 理论下限），把 A 线判为需要换数据源",
+   "problem_statement": "A 线 RUN-001 累计 98 条 trial、0 条通过全部闸门（G4 显著性门过不去），其余 4 个任务连 rounds 结论产物都没有；页面上『因子 0 个』与『0 条通过』并存，看不出还要不要继续跑。没有一份文件说清『是样本不够，还是这个因子族根本达不到』。",
+   "evidence": [
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/a/tasks | .venv/Scripts/python.exe -c \"import sys,json;t=json.load(sys.stdin)['data']['tasks'];print(len(t),[(x['id'],x['status']) for x in t])\"",
+     "out": "5 [('R10G8-20261125T045904','draft'),('G8PROBE-20261125T005854','draft'),('RUN-001','draft'),('RUN-002','draft'),('RUN-003','draft')]"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "继续扩搜索空间直到出 1 条",
+     "what": "在现族内加样本（拉长窗口/补更多标的）与加因子组合，继续跑 trial，直到有 1 条过 G4 后出包；同时把每次 trial 的 p 值与门结果落盘，形成分布。",
+     "cost": "高且不确定：每轮 trial 有算力成本，98 条已全灭，继续加样本的边际收益递减；可能撞上信噪比上限。",
+     "risk": "若选 A 且为了『出 1 条』去放宽 G4 的 t 阈值或改多重检验校正方法，等于把唯一的显著性闸门打开（§3.1 会签类，不许动）——那样出的包是运气不是本事，直接关系到这条策略能不能上钱。",
+     "rollback": "停止新增 trial，保留 runs 目录；已产生的 trial 记录不动（它们本身就是 B 方案证据链的原料）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/a/tasks | .venv/Scripts/python.exe -c \"import sys,json;t=json.load(sys.stdin)['data']['tasks'];x=[y for y in t if y['id']=='RUN-001'][0];print({k:x.get(k) for k in ('status','note','trials')})\"",
+       "out": "RUN-001 draft『账本 trials 98 条；0 条通过全部闸门；A6 锁参核验 未通过』"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "先出『现族不可达』证据链",
+     "what": "把 98 条 trial 的 p 值、t 值、有效天数、过门情况做成分布图与一张结论表，写清用的多重检验校正（Bonferroni/BH）、理论下限（给定样本量与噪声水平下 t 值上限），给出『在现数据源 + 现因子族下，达到 G4 所需效应量 vs 实测分布』的对比，得出『不可达』或『还差多少样本』的结论文件。",
+     "cost": "中：写一个汇总脚本（读 runs 账本 → 出分布 + 结论 md），约 1–2 小时；不跑新 trial。",
+     "risk": "若选 B：等于承认 A 线近期无产出，短期没有任何 official 包（与 R27-01 相互印证）；但结论一旦成立，就能停止继续烧算力，并把『换数据源』变成有依据的决策。若结论是『样本差 30%』，那也指清了该加多少。",
+     "rollback": "删掉新增的汇总脚本与结论文件（不动 runs 账本），A 线回到现在的 draft 状态。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls b/runs | head -5; ls b/runs/RUN-001 2>/dev/null | head -3",
+       "out": "runs 目录存在 RUN-001..003 等；98 条 trial 的 p 值散在账本里，尚未汇总成分布（本轮未跑新 trial，未做汇总）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "B（先出证据链）。理由：98 条全灭已是强信号，继续加样本前应先算清『还差多少』；证据链本身也能直接回答『要不要换数据源』。",
+   "if_nobody_decides": "按 B 执行：只出分布与结论文件，不跑新 trial、不动 G4 阈值。",
+   "pending_ruling": true,
+   "id": "R31-05"
+  },
+  {
+   "id": "DR31-2",
+   "issue_id": "R31-01",
+   "request_id": "DR31-2",
+   "status": "executed（第一趟按 ruling choose=A 执行完毕，此处保留请求以便闸门 G05 校核 choose 与 key 的对应）",
+   "title": "风控因子门 G6.4：无 f_daily 覆盖时 f_raw 该置 NULL 还是保留占位值",
+   "ask_from_reviewer": "A 严格 NULL（无覆盖即 NULL，并透传 f_missing）；B 保留占位值并标 present",
+   "problem_statement": "G6.4 原先无条件下断言 f_raw 全 NULL（越界：有覆盖时也要求 NULL），且 _f_state 在『行在但 f_raw 空』时错标 present。",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4",
+     "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None f_source=dry_forced_no_f_daily\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None f_source=dry_forced_no_f_raw\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值（不置空/不篡改） | as_of=2026-11-27 f_daily.f_raw=1.0 scores.f_raw=1.0"
+    }
+   ],
+   "options": [
+    {
+     "key": "A",
+     "name": "严格 NULL + f_missing 透传",
+     "what": "三态区分（无当日行 / 行在但空 / 有真值），空即 NULL，不标 present；订单侧透传 f_missing。",
+     "cost": "低（改 2 文件）",
+     "risk": "若选 A：无覆盖的日子风控只能按『缺因子』处置，可能少发单——但不会拿假值算仓位。",
+     "rollback": "cp _bak/r31c/__init__.py.bak d/gate/__init__.py && cp _bak/r31c/selftest.py.bak d/gate/selftest.py",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -c PASS",
+       "out": "45（45/45 PASS，RC=0；三态断言全绿）"
+      }
+     ]
+    },
+    {
+     "key": "B",
+     "name": "保留占位值并标 present",
+     "what": "无覆盖时用占位值填充 f_raw 并标 present，使下游始终有值。",
+     "cost": "低",
+     "risk": "若选 B：占位值会一路进仓位计算，等于用假因子下真单——违反 P0 的『不许编造因子值』。",
+     "rollback": "恢复 _f_state 的 present 填充分支（_bak/r31c）",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4a",
+       "out": "PASS | G6.4a … f_raw=None f_source=dry_forced_no_f_daily（现状已是 A）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "A",
+   "if_nobody_decides": "维持 A（已执行）",
+   "pending_ruling": false
+  }
+ ]
+}

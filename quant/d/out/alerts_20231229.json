@@ -1,0 +1,190 @@
+{
+  "as_of": "2023-12-29",
+  "generated_at": "2026-11-17T14:46:01",
+  "note": "三层突变：single(|z|≥阈值) / cusum(累积≥阈值) / drift(N 日累积≥阈值)。tracking 天数取该源 registry.yaml 的档位；同 theme 快慢共存取最长。",
+  "thresholds": {
+    "z_window": 60,
+    "z_threshold": 3.0,
+    "cusum_k": 0.5,
+    "cusum_h": 4.0,
+    "drift_n": 20,
+    "drift_threshold": 3.0
+  },
+  "series": [
+    {
+      "name": "etf_amount_sum",
+      "desc": "全市场成交额（ETF 池汇总占位）",
+      "points": 2915,
+      "first_date": "2012-01-04",
+      "last_date": "2023-12-29",
+      "last_value": 135807694462.0,
+      "last_z": 1.1014,
+      "last_cusum": 14.482,
+      "last_drift": 0.2062,
+      "hits": [
+        {
+          "date": "2023-08-28",
+          "value": 202851769014.0,
+          "type": "single",
+          "z": 4.2726
+        },
+        {
+          "date": "2023-12-15",
+          "value": 149235708295.0,
+          "type": "cusum",
+          "cusum": 5.3905
+        },
+        {
+          "date": "2023-12-22",
+          "value": 167273279428.0,
+          "type": "single",
+          "z": 3.1508
+        }
+      ],
+      "hit_types": [
+        "cusum",
+        "single"
+      ],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2023-12-22",
+        "end_date": "2023-12-26",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 94,
+        "tier_days": 3
+      },
+      "status": "alert",
+      "source_sid": "tencent"
+    },
+    {
+      "name": "etf_up_down_ratio",
+      "desc": "涨跌家数比",
+      "points": 2886,
+      "first_date": "2012-01-04",
+      "last_date": "2023-12-29",
+      "last_value": 3.173469387755102,
+      "last_z": 0.2147,
+      "last_cusum": 2.5955,
+      "last_drift": 0.0102,
+      "hits": [
+        {
+          "date": "2023-10-27",
+          "value": 20.783783783783782,
+          "type": "single",
+          "z": 4.4958
+        }
+      ],
+      "hit_types": [
+        "single"
+      ],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2023-10-27",
+        "end_date": "2023-10-31",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 73,
+        "tier_days": 3
+      },
+      "status": "alert",
+      "source_sid": "tencent"
+    },
+    {
+      "name": "etf_median_pct",
+      "desc": "ETF 池中位涨跌幅",
+      "points": 2915,
+      "first_date": "2012-01-04",
+      "last_date": "2023-12-29",
+      "last_value": 0.3434,
+      "last_z": 0.575,
+      "last_cusum": 2.8982,
+      "last_drift": null,
+      "hits": [],
+      "hit_types": [],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2022-11-04",
+        "end_date": "2022-11-10",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 50,
+        "tier_days": 5
+      },
+      "status": "normal",
+      "source_sid": "tdx"
+    }
+  ],
+  "alerts": [
+    {
+      "date": "2023-08-28",
+      "value": 202851769014.0,
+      "type": "single",
+      "z": 4.2726,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2023-12-15",
+      "value": 149235708295.0,
+      "type": "cusum",
+      "cusum": 5.3905,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2023-12-22",
+      "value": 167273279428.0,
+      "type": "single",
+      "z": 3.1508,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2023-10-27",
+      "value": 20.783783783783782,
+      "type": "single",
+      "z": 4.4958,
+      "series": "etf_up_down_ratio",
+      "source_sid": "tencent",
+      "tier_days": 3
+    }
+  ],
+  "tracking": {
+    "active_days_max": 0,
+    "per_series": {
+      "etf_amount_sum": {
+        "active": false,
+        "trigger_date": "2023-12-22",
+        "end_date": "2023-12-26",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 94,
+        "tier_days": 3
+      },
+      "etf_up_down_ratio": {
+        "active": false,
+        "trigger_date": "2023-10-27",
+        "end_date": "2023-10-31",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 73,
+        "tier_days": 3
+      },
+      "etf_median_pct": {
+        "active": false,
+        "trigger_date": "2022-11-04",
+        "end_date": "2022-11-10",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 50,
+        "tier_days": 5
+      }
+    }
+  },
+  "suspect": [],
+  "coverage_note": "as_of 当日 breadth_daily / f_daily 无覆盖时，只用 etf_daily 的派生序列（真实数据，不编造）"
+}

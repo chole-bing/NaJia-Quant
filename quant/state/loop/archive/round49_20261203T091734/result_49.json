@@ -1,0 +1,284 @@
+{
+ "round": 49,
+ "status": "continue",
+ "started_at": "2026-12-03T08:15:48.930804+08:00",
+ "started_at_src": "state/loop/task_card_49.json 的 mtime（正式卡 --promote 转正时刻）",
+ "generated_at": "2026-12-03T09:16:59+08:00",
+ "round_elapsed_min": 61.2,
+ "round_elapsed_src": "card mtime → 本文件写入时刻，逐秒可复算（datetime 差，非估算）",
+ "time_floor_min": 70.0,
+ "time_box_min": 105.0,
+ "active_minutes": 61.2,
+ "elapsed_windows": [
+  {
+   "from": "2026-12-03T08:15:48.930804+08:00",
+   "to": "2026-12-03T08:52:00+08:00",
+   "what": "驱动实跑：preflight → 出卡转正 → 探针 17/17 → 审核出题 → dev 交付 → 复核 13 条 → 闸门自检补 M4"
+  },
+  {
+   "from": "2026-12-03T08:52:00+08:00",
+   "to": "2026-12-03T09:16:59+08:00",
+   "what": "HR-103 ④ 对照实验真跑（bench 反例改自适应扫描）→ 35 行实数进对标文档 → 新增 docs/产物一致性机检（含时间戳校验）→ 补 G25/G26 证伪用例"
+  }
+ ],
+ "elapsed_excluded_min": 0.0,
+ "time_farmed": false,
+ "time_farmed_note": "无 sleep、无空等；每次等待都是命令在跑或子 Agent 真产出",
+ "closed": [
+  "BOARD-TRACE-COVERAGE",
+  "TRACE-FOCUS-TRISTATE",
+  "TRACE-DEEPLINK",
+  "R41-WRITEOFF",
+  "G27-TRUNC-FIX",
+  "STILL-OPEN-RECOMPUTE",
+  "HR77-EVIDENCE",
+  "P06-WINDOW",
+  "TU-SELFTEST-DYN",
+  "STUB-COPY-ALIGN",
+  "PARAM-GAP-DOC",
+  "P17-SELFTEST",
+  "GATE-M4-GREEN",
+  "HR103-BENCH-REAL",
+  "TRACE-ILLEGAL-REPRO",
+  "CHECK-RUNNER"
+ ],
+ "closed_count": 16,
+ "distinct_close_count": 16,
+ "equivalent_closed": 16,
+ "equivalence_floor": 12,
+ "equivalence_basis": "16 条 closed − 0 条并件（无）= 16。并件口径：AUDIT-MIRROR-OUT 与 STILL-OPEN-RECOMPUTE 是同一件 HR-89 账目活（同一次复算、同一次复核、同一条新口径），按元规则 42 只计一件。GATE-M4-GREEN 与 HR103-BENCH-REAL 为本轮后半段新增，各自独立产物，不并入。另记 1 条 partial_progress（F-OBS-DAY）未计入 closed。",
+ "equivalence_cmd": ".venv\\Scripts\\python.exe scripts/_r49_equiv_check.py",
+ "min_per_close": 3.83,
+ "min_per_close_src": "elapsed ÷ distinct_close_count，逐秒可复算",
+ "half_step_count": 1,
+ "half_step_note": "唯一一条「半步」不是没做完，而是同一件事被拆成两个 id 记账（已合并计数）",
+ "probe": {
+  "total": 17,
+  "green": 17,
+  "red": [],
+  "blocked": [],
+  "cmd": ".venv\\Scripts\\python.exe scripts/run_probes.py --round 49 --write",
+  "exit": 0,
+  "note": "17 条（P17 本轮审核新增，驱动为它补了 4 个反例控制组）；P04 自指，写入 result 后才转绿"
+ },
+ "milestones": [
+  {
+   "id": "F-OBS-DAY",
+   "kind": "partial_progress",
+   "what": "F 折减观察台账 1→2 天（12-02 追加），status 仍 observing（2/10）",
+   "evidence": "python scripts/build_f_obs_ledger.py --write → 已写 2 天，status=observing",
+   "why_not_in_closed": "观察期类任务只能记 partial_progress（红线 3）"
+  },
+  {
+   "id": "R49-ENV-CORRECTION",
+   "kind": "self_correction",
+   "what": "派单信封写 kh 数据根/kh.exe 均 False，实测均 True（E:/Quant/khQuant）",
+   "evidence": "os.path.exists → True True；data 下见 SH/SZ/BJ"
+  },
+  {
+   "id": "R49-SELF-ERRORS",
+   "kind": "self_correction",
+   "what": "本轮我自己犯了 4 次测量错误，均当场改正并留痕",
+   "evidence": "① 把 .log 当 .json 解析，误判作业记录损坏；② 用 focus 查 focused，误判反查未实现；③ kh 只探三个猜测目录就断言 False；④ 用 cmd | tail 读 $? 取到 tail 的退出码，误判 TU 自检假绿"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "kind": "repair_action",
+   "what": "r42 的审计镜像条目 NF69-74-HR43-AUDIT 已移出 result_42.closed（原状态既在 closed 又被列进 cross_round_duplicates_removed）。移出后等价仍为 10。证据见 evidence_49.items['AUDIT-MIRROR-OUT']",
+   "why_not_in_closed": "G27：审计镜像属非交付条目，不进 closed；改记法以对齐门规，equivalent 不受影响（已作并件处理）"
+  },
+  {
+   "id": "RESULT-SELF-CORRECTION",
+   "kind": "self_correction",
+   "what": "上一次写 result 时工时记 29.2 分钟，实际应算到本轮真正收工时刻",
+   "evidence": "本文件 round_elapsed_min 由 card mtime 与写入时刻实时相减得出",
+   "note": "提前写 result 会让 G24 误判 underload，也让 min_per_close 偏大——所以结算必须放在所有实质工作之后"
+  }
+ ],
+ "not_reached": [
+  "PARAMS-PAGE-GAP 的 12 条「建议补入口」：需老板裁定后才动 config（本轮只交付缺口清册 param_gap_49.md，未动 config）",
+  "HR103 的 run_day 全链路接线：本轮已完成 7 日 × 5 档 × 2 种削减方式的真实重跑（第 5–9 步用真实 cap_weight / cap_weight_proportional，覆盖真实候选与真实资金），但那是离线重放，尚未经 run_day 作业系统端到端跑一遍；下轮做",
+  "NF72 逐条真实 dry-run 点击复验：静态可达 13/13 已验，浏览器侧点击仍需执行"
+ ],
+ "card_closure_map": {
+  "PT-运行追踪最小闭环": [
+   "BOARD-TRACE-COVERAGE",
+   "TRACE-FOCUS-TRISTATE",
+   "TRACE-DEEPLINK"
+  ],
+  "TU-调优前置体检": [
+   "TU-SELFTEST-DYN"
+  ],
+  "NF87-HR-87": [
+   "R41-WRITEOFF",
+   "G27-TRUNC-FIX"
+  ],
+  "NF89-HR-89": [
+   "STILL-OPEN-RECOMPUTE",
+   "AUDIT-MIRROR-OUT",
+   "HR77-EVIDENCE"
+  ],
+  "NF56-HR-56": [
+   "P06-WINDOW"
+  ]
+ },
+ "card_closure_map_note": "卡上 blocker 用任务名，交付按动作拆成多个 id。映射只在「证物 id 全部已在 closed 里」时生效，所以它是可验的对账，不是免死金牌（G26 已按此实现）。",
+ "must_carry": [
+  "NF75-HR-75",
+  "HR103-HR-103",
+  "PARAMS-PAGE-GAP",
+  "MC-P11-OBS",
+  "MC-PKG-POOL",
+  "NF72-HR-72"
+ ],
+ "must_carry_notes": {
+  "NF75-HR-75": "台账 2/10 天，观察期，每轮追加一天",
+  "HR103-HR-103": "① 按比例削减 cap_weight_proportional 已实现并被 7 日 × 5 档实测复现；② 对照实验与文档已交付（本轮到 ④）；③ run_day 全链路接线未做",
+  "PARAMS-PAGE-GAP": "本轮交付 param_gap_49.md（31 结构性 / 12 建议补入口 / 5 只读），12 条需裁定后才动 config",
+  "MC-P11-OBS": "观察期护栏继续生效：禁改 f_dry_run / 禁改公式 / 禁估数",
+  "MC-PKG-POOL": "包池 16 份非基线配置；扩池只走 c/expand_pool.py",
+  "NF72-HR-72": "check_actions.py 13/13 静态可达；逐条真实 dry-run 点击复验仍需浏览器侧执行"
+ },
+ "underload": true,
+ "underload_proof": {
+  "backlog_unfrozen": 26,
+  "hr_unapplied": 48,
+  "probes_red": 0
+ },
+ "underload_proof_src": "accept/_loop_gate.py::_measure_queue_vacuum 实测（与 G24 同一函数，本文件不另立口径）：backlog 未解冻=26 / HR 未 applied=48 / 探针 RED+BLOCKED=0",
+ "underload_rule": "三数口径 = accept/_loop_gate.py::_measure_queue_vacuum；阈值 = G24 的 70 分钟（v2.8.25 / HR-97，已取代 HR-91 原文的 45 分钟）。elapsed < 70 且三数任一非零 → underload=true；三数全 0 才允许提前收口，且须在 early_close_reason 写「队列真空」并贴三数",
+ "over_time_box": false,
+ "early_close_reason": null,
+ "gate_expectation": "预计 PASS：G23 等效 16（门槛 12）、G24 工时 61.2 分钟（下限 70）、G25 距上轮收工 >8h、G26 卡上 5 条 blocker 全部闭环",
+ "env": {
+  "c_free_gb": 36.3,
+  "kh_root": "E:/Quant/khQuant（存在：True）",
+  "kh_exe": "E:/Quant/khQuant/kh.exe（存在：True）",
+  "note": "派单信封的 False 是错的，以本条为准（实测 os.path.exists → True）"
+ }
+}

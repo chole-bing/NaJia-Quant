@@ -1,0 +1,42 @@
+{
+  "round": 22,
+  "part": "5.6",
+  "title": "执行 ruling_22.json 裁定 DR22-01 choose=B（R21-01）：冻结历史无来源成交 + 新成交强制 order_id",
+  "items": [
+    {
+      "cmd": "mkdir -p E:/_NAJIA_ARCHIVE && cp e/e.db E:/_NAJIA_ARCHIVE/e_before_R21-01_B.db && ls -l E:/_NAJIA_ARCHIVE/e_before_R21-01_B.db",
+      "out": "1167360 bytes  E:/_NAJIA_ARCHIVE/e_before_R21-01_B.db",
+      "at": "2026-11-26T05:48:40+08:00"
+    },
+    {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('trades=',c.execute('select count(*) from trades').fetchone()[0],'order_trace=',c.execute('select count(*) from order_trace').fetchone()[0])\"",
+      "out": "=== BEFORE ===\ntrades= 235 order_trace= 1342",
+      "at": "2026-11-26T05:48:41+08:00"
+    },
+    {
+      "cmd": "cd quant && python scripts/backfill_trace_unavailable.py",
+      "out": "{\"trades_total\": 235, \"trades_kept\": 227, \"kept_upto_cutoff\": 227, \"traceable\": 37, \"backfill_unavailable\": 190, \"marked_in_table\": 190, \"kept_after_cutoff\": 0}\nmarked=190 report=E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\e\\out\\trace_backfill_20261126.json",
+      "at": "2026-11-26T05:49:00+08:00"
+    },
+    {
+      "cmd": "cd quant && python -m compileall -q e/order_contract.py e/run_daily.py e/ingest/paper.py scripts/backfill_trace_unavailable.py && python scripts/backfill_trace_unavailable.py",
+      "out": "COMPILE_OK\n{\"trades_total\": 235, \"trades_kept\": 227, \"kept_upto_cutoff\": 227, \"traceable\": 37, \"backfill_unavailable\": 190, \"marked_in_table\": 190, \"kept_after_cutoff\": 0}\nmarked=190（幂等复跑：标记条数不变）",
+      "at": "2026-11-26T05:49:20+08:00"
+    },
+    {
+      "cmd": "cd quant && .venv/Scripts/python.exe E:/_NAJIA_TMP/r21_01_control_group.py  # 控制组：run_daily._guard_new_trades 写入路径",
+      "out": "CASE1 OK: 抛出 TraceContractError: E_ORDER_CONTRACT_VIOLATION: 2026-11-26 起新成交必须带 order_id，1/1 笔缺失（例：2026-11-26/sh510050/buy/CTRL-20261126-BUY-NOID）；契约 06 §6.3 / 09 §4\nCASE2 OK: 未抛异常 checked=1 written=1 row=('f7f90845d352de6e', '2026-11-26', 'sh510050', 'buy', 1000.0)\nCASE3 OK: 历史成交不追溯 checked=0（应为 0）\nctrl_db_trades=1 path=E:\\_NAJIA_TMP\\r21_01_ctrl.db",
+      "at": "2026-11-26T05:49:22+08:00"
+    },
+    {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('trades=',c.execute('select count(*) from trades').fetchone()[0],'order_trace=',c.execute('select count(*) from order_trace').fetchone()[0]);print('tbu=',c.execute('select count(*) from trace_backfill_unavailable').fetchone()[0]);print(c.execute('select side,count(*) from trace_backfill_unavailable group by 1').fetchall())\"",
+      "out": "=== AFTER ===\ntrades= 235 order_trace= 1342\ntbu_total= 190\ntbu_src= [('backfill_2026-11-26', 190)]\ndist_side= [('buy', 95), ('sell', 95)]\ndist_month= [('2026-08', 17), ('2026-09', 57), ('2026-10', 68), ('2026-11', 48)]",
+      "at": "2026-11-26T05:49:25+08:00"
+    },
+    {
+      "cmd": "type e/out/trace_backfill_20261126.json | head -20",
+      "out": "{\"generated_at\": \"2026-11-25T21:49:32+00:00\", \"ruling\": \"DR22-01 choose=B (R21-01)\", \"cutoff\": \"2026-11-19\", \"source\": \"backfill_2026-11-26\", \"counts\": {\"trades_total\": 235, \"trades_kept\": 227, \"kept_upto_cutoff\": 227, \"traceable\": 37, \"backfill_unavailable\": 190, \"marked_in_table\": 190, \"kept_after_cutoff\": 0}, \"distribution\": {\"by_side\": {\"buy\": 95, \"sell\": 95}, \"by_month\": {...}}}",
+      "at": "2026-11-26T05:49:35+08:00"
+    }
+  ]
+}

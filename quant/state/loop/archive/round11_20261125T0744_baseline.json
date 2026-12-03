@@ -1,0 +1,56 @@
+{
+  "ts": "2026-11-25T06:13:05+08:00",
+  "round": 11,
+  "round_type": "fast",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=30.55GB;py=3.12.10",
+  "selftest": {
+    "total": 368,
+    "pass": 368,
+    "failed": []
+  },
+  "group_count": 23,
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB",
+  "env_blockers": [],
+  "selftest_source": "第 11 轮审核方亲手实跑（快轮额外跑了一次全量）：Set-Location quant; $env:KH_DATA_ROOT='E:\\Quant\\khQuant\\data'; .\\venv\\Scripts\\python.exe -m _selftest_all → EXIT=0，末行「合计 368/368 全部通过」，失败组 0，枚举 23 组。非引用历史数字。",
+  "self_check": "pass(368) + len(failed)(0) == total(368) → 自洽",
+  "baseline_shift": {
+    "happened": false,
+    "why": "分母 total=368 与 checklist_hash（check.py=DB3A92D530FE / _selftest_all.py=33FE5DBF9BEB）均与第 10 轮登记值逐字相同；env_fingerprint 亦未变（sh=3280/sz=3686/bj=0/disk 30.55GB/py 3.12.10）。pass 未下降 → 无删断言迹象。"
+  },
+  "env_items": {
+    "disk_c_gb": 30.55,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data → Test-Path True（旧根 E:\\量化\\khQuant\\数据 按 2026-11-24 登记已不存在，未再测）",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe → Test-Path True",
+    "db_counts": "data\\SH\\*.db=3280，data\\SZ\\*.db=3686，data\\BJ\\*.db=0（标的池无 .BJ 后缀，BJ 已按 00 §五 T0 登记豁免）",
+    "kh_data_root_env": "Process=[]，User=[]，Machine=[] → 路径来源单处（d/kh_paths.py 进程内推导，属正常用法，不记 issue）",
+    "tmpdir": "E:\\_NAJIA_TMP（tempfile.gettempdir() 实返回，未落 C 盘）",
+    "python": "3.12.10（quant/.venv）",
+    "console": "打印 '⚠ ok' 成功，未抛 UnicodeEncodeError；仍全程设 PYTHONIOENCODING=utf-8 / PYTHONUTF8=1"
+  },
+  "round_scope": {
+    "type": "fast",
+    "whitelist": [
+      "上轮 closed 三条逐条重跑（R1-13 / R6-01 / R10-01）",
+      "carryover + frozen.json 未闭环项（R1-07 / R3-04 / R1-08 / R1-10 / R1-18）",
+      "本轮新发现主缺陷（R11-04 展开；另记 R11-01/02/03/05）",
+      "自检分母与 checklist_hash 变化",
+      "主流程日志 data\\_test 路径"
+    ],
+    "deferred_scope": "白名单外的慢轮项（G5 双口径在线/离线、promote 门、PBO 块均值、S₀ 上游、看板）本轮不展开，写入 task_card 待慢轮"
+  },
+  "extra_measurements": {
+    "g8_ledger": "verdicts 中 G8：RETIRED/None/None=102 行 + ACTIVE/True/0.7373576524116219=2 行，共 104；trials 总数 106 → 2 个 trial 无任何 G8 行（T-fc5a711dc2a7 / T-3675528b395a）；假绿（passed=true 且 value=0.0）=0",
+    "g8_dup_rho": "两条 ACTIVE 行 value 到小数点后 16 位完全相同（0.7373576524116219），但 reason 声称比对对象不同（ts_rank(close,20) / ts_delta(close,5)）",
+    "bars_split": "b/_ledger/bars.csv 1225 行，date > 2023-12-31 的行数 693，MAX=2026-11-13",
+    "test_lock": "data/_test/_LOCK.json 255 字节，仅 locked/max_unlock/unlock_count/history 四键，无逐文件 path/sha256/bytes 清单；history 仅 init 一条（2026-11-16）",
+    "reports_dir": "quant/reports 递归文件数 = 0",
+    "doc_numbers_repo": "对 _AGENT-LOOP + 交付包 + quant/accept 递归（排除 state/loop|archive|_bak）跑 '360项|368项|22组|23组' → 0 命中（R1-13 仓内已清干净）",
+    "doc_numbers_upstream": "重建脚本上游源目录 E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词 内同正则 → 5 行命中（360 项/22 组），且该目录是 交付包/_工具-重建脚本.py 的 src，脚本一跑即把旧数字写回交付包",
+    "checker_baseline": "accept/_check_baseline.sha256=e2d02bf120610cf6…；当前 check.py sha256=db3a92d530feeb6c…（mtime 2026-11-20 16:08）→ accept/last_report.md 每份都自报「检查器完整性告警…本次结果不可采信」",
+    "last_report_sync": "accept/last_report.md 与 accept/_last_check.json 的 mtime 均为 2026-11-25 02:25:14 → 两者同步（旧的 _last_check_20261120-*.json 是历史副本）",
+    "evidence_timing": "evidence_10.json mtime=2026-11-25 05:03:01；它所声称改完的 18 份交付包 md mtime=05:03:46 → 证据先于事实 45 秒",
+    "validate_issues": "quant/scripts/validate_issues.py 全仓引用数=1（只有它自己的说明字符串），未挂进 accept/check.py 或任何写盘路径；ALLOWED_STATUS 含 closed/rejected_by_dev、缺 doing；并把 deferred+L3 判错",
+    "data_test_logs": "quant/logs 递归 'data\\_test|data/_test' 仅命中 logs/loop/R7-01.log（审核方自建 TEMP 沙箱演示），主流程日志 0 命中"
+  }
+}

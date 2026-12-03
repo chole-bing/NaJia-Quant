@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F 折减是空的 · 修法四选 · 2026-12-02</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --sub:#5b636e; --line:#e3e6ea;
+    --red:#c0392b; --amber:#b9770e; --green:#1e7d4f; --blue:#1f5fa8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:1000px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:24px;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .card h2{font-size:17px;margin:0 0 10px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+  .kpi div{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .kpi b{display:block;font-size:21px;line-height:1.3}
+  .kpi span{color:var(--sub);font-size:12px}
+  .red{color:var(--red)} .amber{color:var(--amber)} .green{color:var(--green)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:600;font-size:13px}
+  code{background:#eef1f5;border-radius:4px;padding:1px 5px;font-size:13px}
+  .opt{border:2px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0;cursor:pointer;background:#fff;transition:.15s}
+  .opt:hover{border-color:#c9d3e0}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,168,.12)}
+  .opt h3{margin:0 0 8px;font-size:16px}
+  .opt p{margin:6px 0;color:var(--sub)}
+  .opt .cost{border-left:3px solid var(--amber);padding-left:10px;color:#6b4b0f;background:#fffaf0}
+  .opt .nochange{border-left:3px solid var(--red);padding-left:10px;color:#7a241b;background:#fdf1ef}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2f7;color:var(--sub);margin-left:6px}
+  .receipt{background:#0f1720;color:#d7e2ee;border-radius:12px;padding:16px;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .muted{color:var(--sub);font-size:13px}
+  .hl{background:#fff7e6;padding:0 3px;border-radius:3px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>F 折减：检查完了，它是<span class="red">空的</span></h1>
+  <p class="lead">不是公式写错，是乘错了层。落款 2026-12-02，全部数字当场跑的命令，复现命令在页尾。</p>
+
+  <div class="card">
+    <h2>三句话讲完问题</h2>
+    <p><b>1. 它现在对账户零影响。</b>把折减系数从 1.0 打到 <b>0.70</b>（比设计里最狠的 0.80 还狠），
+       7 个交易日、每一档，发单名单和金额<span class="hl">一分不变</span>。</p>
+    <p><b>2. 原因是三层截断。</b>入选票分数中位数 0.50，乘 0.9 得 0.45，而单票上限只有 0.20，
+       <code>min(0.45, 0.20)</code> 还是 0.20 —— 乘数被吃干净。它唯一踢掉的 12 只，
+       本来就排在 300 名开外、因为总敞口 40% 满了被整笔拒掉。</p>
+    <p><b>3. 它该管的是仓位，不是分数。</b>业界（AQR / Man Group / 华泰金工 / 平安证券）
+       一律把市场状态指标做成<span class="hl">仓位乘数或敞口上限</span>，不放进个股打分。
+       2024 微盘股危机的复盘原话：「应先用仓位/敞口上限降温，而不是去改选股打分」。</p>
+
+    <div class="kpi">
+      <div><b class="red">0 元</b><span>F 从 1.0 打到 0.70，发单金额变化（7 个交易日）</span></div>
+      <div><b class="amber">322 → 2</b><span>过 t_low 的门槛票 vs 实际发单数</span></div>
+      <div><b class="amber">3 天</b><span>0.85 深档样本，T+20 平均 <b>+1.62%</b>（方向反了）</span></div>
+      <div><b class="red">0 次</b><span>0.80 极端档在 311 个交易日里触发次数</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>F 换到四个位置，各试了一遍</h2>
+    <p class="muted">同一份 <code>d.gate</code> 实现，只改乘法位置。F 固定 0.90，看 2026-12-01 的发单。</p>
+    <table>
+      <tr><th>F 乘在哪</th><th>发单金额</th><th>连续可调？</th><th>说明</th></tr>
+      <tr><td><b>S_final</b>（现状）</td><td>39857 → <b>39857</b></td><td class="red">无反应</td><td>被单票上限 0.20 吃掉</td></tr>
+      <tr><td>w_target（H 那层）</td><td>39857 → <b>39857</b></td><td class="red">无反应</td><td>同上，0.45 仍 &gt; 0.20</td></tr>
+      <tr><td>总敞口上限</td><td>39857 → <b>19921（−50%）</b></td><td class="amber">跳变</td><td>整笔拒单不做部分成交，减 10% 变减 50%</td></tr>
+      <tr><td><b>截断之后</b>（post_cap）</td><td>39857 → <b>35964（−9.8%）</b></td><td class="green">连续 ✓</td><td>名单不变，仓位按比例压</td></tr>
+    </table>
+    <p class="muted">复现：<code>python scripts/shadow_f_compare.py --date 2026-12-01 --mode post_cap</code></p>
+  </div>
+
+  <div class="card">
+    <h2>方向验证：浅档对，深档可能是反的</h2>
+    <table>
+      <tr><th>f_raw</th><th>触发后 T+5</th><th>T+10</th><th>T+20</th><th>样本</th><th>读法</th></tr>
+      <tr><td>0.90</td><td>−0.48%</td><td>−1.05%</td><td><b>−1.69%</b></td><td>84 天</td><td class="green">方向对：冷完确实跌</td></tr>
+      <tr><td>0.85</td><td><b>+2.65%</b></td><td>+1.19%</td><td><b>+1.62%</b></td><td><b>3 天</b></td><td class="amber">最恐慌时减仓 = 减在底部</td></tr>
+      <tr><td>1.00</td><td>+0.05%</td><td>+0.09%</td><td>−0.08%</td><td>212 天</td><td>基准</td></tr>
+    </table>
+    <p class="muted">3 个样本不足以下结论，但这正是业界反复写的经典失败模式：V 型反转里在底部减仓。
+      去重成 38 段独立事件后，T+5 均值 −0.41%、胜率 47.4%，接近抛硬币。</p>
+  </div>
+
+  <div class="card">
+    <h2>四个选项，四列摆开</h2>
+    <p class="muted">点一块选中，底部生成可直接粘回来的回执。代价写在每块里，不藏在正文角落。</p>
+
+    <div class="opt" data-opt="A">
+      <h3>A · 什么都不改，直接转正<span class="tag">把红灯变绿灯</span></h3>
+      <p><b>改什么</b>：<code>f_dry_run</code> 置 false，P11 转绿，251 天超期记录归档。</p>
+      <p><b>改完会怎样</b>：账面上「折减生效了」，探针不再红。</p>
+      <p class="nochange"><b>真实代价</b>：<b>什么都没变，只是把 1.0 换成 0.9 写进数据库。</b>
+        实测零影响。这是唯一一个「改了等于没改，但会让人以为有保护」的选项。</p>
+      <p><b>不改会怎样</b>：继续红，但至少没撒谎。</p>
+    </div>
+
+    <div class="opt" data-opt="B">
+      <h3>B · 只换层：切到 post_cap<span class="tag">代码已就绪，5 条断言全过</span></h3>
+      <p><b>改什么</b>：<code>dry.f_apply_mode: score → post_cap</code>，一行配置。
+        F 不再进 S_final，改为在单票/总敞口截断<b>之后</b>乘到仓位上。</p>
+      <p><b>改完会怎样</b>：F=0.90 → 仓位 −9.8%，F=0.70 → −30%，连续可调、名单不变；
+        t_low 准入门槛不再被污染（现在会被踢掉 12 只边缘票）。</p>
+      <p class="cost"><b>真实代价</b>：幅度只有 10~20%，<b>这不是危机保护，是微调</b>。
+        4 万变 3.6 万。而且深档方向可能反（0.85 那 3 天涨了）。<b>补偿办法</b>：同时把
+        <code>scripts/f_signal_check.py</code> 挂进周度巡检，方向转负就回退。</p>
+      <p><b>不改会怎样</b>：保持零影响，等于装了个假开关。</p>
+    </div>
+
+    <div class="opt" data-opt="C">
+      <h3>C · 换层 + 重新标定幅度<span class="tag">1.0 / 0.85 / 0.70 / 0.50</span></h3>
+      <p><b>改什么</b>：B 的基础上，把折减档位从 0.80~1.00 改成 0.50~1.00，对齐业界 VIX 状态表
+        （低波 1.2× / 常态 1.0× / 升高 0.8× / 高 0.6× / 极端 0.4×）。</p>
+      <p><b>改完会怎样</b>：真遇上恐慌能减半仓，而不是只减 20%。</p>
+      <p class="cost"><b>真实代价</b>：<b>0.50 档没有任何历史样本支撑</b>——0.80 档 311 天零触发，
+        0.50 更是从未出现过。这等于拿一个没验过的数字去管最危险的时刻。要做就得先做历史回推
+        （用 2015/2018/2022 的 ETF 数据），工作量 = 一个独立任务，不是一次改配置。</p>
+      <p><b>不改会怎样</b>：每次大跌只减 20%，聊胜于无。</p>
+    </div>
+
+    <div class="opt" data-opt="D">
+      <h3>D · 承认它救不了你，另做真正的风控层<span class="tag">下一轮的真活</span></h3>
+      <p><b>改什么</b>：独立做「总敞口档位」——按波动率目标 / 回撤阶梯 / 相关性覆盖三条业界标准路径，
+        F 降级成其中一个输入信号。</p>
+      <p><b>改完会怎样</b>：这才是有实际保护力的东西。而且能顺手解决「组合只有 2 只票」这个更大的洞。</p>
+      <p class="cost"><b>真实代价</b>：工作量大，要重走 P-D 契约、加验收、可能要动 5–7 步链。
+        <b>至少要 2–3 个完整轮次</b>，不是今天能落地的。</p>
+      <p><b>不改会怎样</b>：继续用「2 只 × 20% 固定结构」扛所有行情，任何风控都只能做整数级跳变。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>我的推荐：B 今天切，D 排下一轮</h2>
+    <p><b>为什么不是 A</b>：A 的唯一效果是把红灯变绿灯，代价是让后面所有人以为这里有保护。这比红灯更危险。</p>
+    <p><b>为什么不是 C</b>：0.50 这个数字没有任何样本。用没验过的数字管最危险的时刻，是把「没验证」换成「假装验证过」。</p>
+    <p><b>为什么 B 现在就能切</b>：代码已就绪，默认行为一个字没改（dry 期 F=1.0，两口径完全等价），
+      5 条断言全过，全量验收 42/42 PASS。切它只是把 <code>score</code> 改成 <code>post_cap</code>。</p>
+    <p class="muted">但要说清楚：<b>B 让这个功能从「假」变成「真」，但它仍然很弱</b>——
+      减 10% 挡不住任何一次真正的下跌。真正的保护要靠 D。</p>
+  </div>
+
+  <div class="card">
+    <h2>回执（选好后复制这一段发回）</h2>
+    <div class="receipt" id="receipt">请在上面选一个选项…</div>
+    <p style="margin-top:12px">
+      <button onclick="copyIt()">复制回执</button>
+      <button class="ghost" onclick="clearIt()">清空</button>
+    </p>
+  </div>
+
+  <p class="muted">
+    数据来源：<code>d/out/scores_*.parquet</code>（7 个交易日）、<code>d/out/f_daily.parquet</code>（299 个有效交易日）、
+    <code>d/out/etf_daily_full_archive.parquet</code>（池内等权收益）。<br>
+    复现：<code>shadow_f_compare.py --mode score|post_cap</code>、<code>f_signal_check.py</code>、<code>check_f_apply_mode.py</code>。<br>
+    本页不改变任何系统行为。
+  </p>
+</div>
+
+<script>
+let picked = null;
+const LABEL = {A:"直接转正（不改）", B:"切 post_cap", C:"换层+重标定", D:"另做风控层"};
+document.querySelectorAll('.opt').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel');
+    picked = el.dataset.opt;
+    document.getElementById('receipt').textContent =
+`裁定回执 · 2026-12-02 · F折减修法
+decision_id: DEC49-F-APPLY-MODE
+选项: ${picked} (${LABEL[picked]})
+日期: ${new Date().toISOString().slice(0,19)}
+附条件: ${picked==='A' ? '转正但不改传导层；开发方须在报告注明「实测零影响」，不许写成「风控已生效」' :
+        picked==='B' ? '切 post_cap；f_signal_check 挂周度巡检，方向转负即回退；幅度标定留待 C/D' :
+        picked==='C' ? '须先出 2015/2018/2022 历史回推材料，0.50 档有样本支撑后才切' :
+        'F 保持 dry + score，不改任何行为；下一轮开「总敞口档位」独立任务'}
+生效方式: 开发方按此回执执行；协议版本同轮升一版（元规则39）`;
+  });
+});
+function copyIt(){
+  const t = document.getElementById('receipt').textContent;
+  navigator.clipboard.writeText(t).then(()=>alert('已复制'), ()=>alert('复制失败，请手动选中'));
+}
+function clearIt(){ picked=null; document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('receipt').textContent='请在上面选一个选项…'; }
+</script>
+</body>
+</html>

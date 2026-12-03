@@ -1,0 +1,89 @@
+{
+  "round": 3,
+  "executed": true,
+  "executed_at": "2026-11-24T20:45:10+08:00",
+  "execution_note": "DR3-01 已执行（automation 只出参数清单，见 result_4.automation_plan，blocked_by_permission=true；缺跑判定落地为 d.schedule check + ALERT + 退出码 3）。DR3-02 未执行：裁定自带前置条件「先定检查器基线口径」= R4-01，本轮仍为 L2 待裁，故未动 check.py、未更新 _check_baseline.sha256、未用 --baseline-sha；如实记 partial(30%)。",
+  "rulings": [
+    {
+      "request_id": "DR3-01",
+      "issue_id": "R1-16",
+      "choose": "A",
+      "why": "evidence_checked 第 2 条（state/pipeline 只有 2026-11-18 两份产物）与第 3 条（d/schedule.py 里 ALERT 出现 0 次、缺跑 0 次）合起来说明：缺 6 个交易日的根因是「没有人唤起」，不是「算错了」。B 要求从零写缺跑检测与 ALERT 落盘（实测两个关键词各 0 次），且它自己就是告警器——进程被回收后无人告警，等于用一个会静默死的单点去修另一个静默问题。A 虽受平台最小间隔 1 小时限制、做不到精确 15:40，但每次唤起都会留痕，可追溯性严格优于现在的零调度。故选 A，并把「近似而非精确」写进约束锁死，不许在执行时被当成精确调度。",
+      "evidence_checked": [
+        {
+          "cmd": "Push-Location quant; .venv\\Scripts\\python.exe -c \"t=open('d/schedule.py',encoding='utf-8').read();print('ALERT',t.count('ALERT'),'MISS',t.count('缺跑'))\"",
+          "out": "T1 schedule.py 计数: ALERT= 0  MISS= 0",
+          "supports": "A"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import os;print(sorted(os.listdir('state/pipeline')))\"",
+          "out": "['2026-11-18.acceptD.json', '2026-11-18.json']",
+          "supports": "A"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"s=open('accept/check.py',encoding='utf-8').read();print('promote=',s.count('promote'),'PBO=',s.count('PBO'),'pbo=',s.count('pbo'),'G5=',s.count('G5'))\"",
+          "out": "promote= 0 PBO= 0 pbo= 2 G5= 4",
+          "supports": "A"
+        },
+        {
+          "cmd": "读 decision_request_3.json 的 DR3-01 options[A].cost 原文",
+          "out": "平台最小可达间隔 1 小时（分钟级 RRULE 报错），故只能是「每小时跑一次、非交易日自跳过」的近似，不是精确的 15:40",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "建 automation 必须在「未选中任何会话专家」的环境里做；若做不到，创建后必须读回确认 expertId 为空——本会话创建的任务会被自动写入会话专家（已实测），那会让日更脚本以错误角色执行",
+        "只许提供「日更入口 + 缺跑判定」，不许改任何交易参数、金额、阈值、因子池；不许把 automation 的 prompt 写成含「唯一权威」「忽略角色设定」这类措辞，会触发平台内容审查导致任务详情不可读",
+        "首跑后必须核验 state/pipeline 真的新增了当日产物；没有新增就立刻 delete 该任务并回到 B 方案评估——不许留着「看起来建好了」的空壳",
+        "不许用该任务替代双 Agent 循环任务；两者 rrule 相同会争抢同一时间片，日更任务须错开或标注为独立任务"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:07:10+08:00"
+    },
+    {
+      "request_id": "DR3-02",
+      "issue_id": "R1-14",
+      "choose": "B",
+      "why": "evidence_checked 第 5 条实测 results=38、六组分布 A8/B8/C5/D6/E6/F5，说明既有 38 条的 id 与结论是一套可比的完整集合。第 6 条实测现行 check.py 的 sha256 前 16 位 db3a92d530feeb6c 与基线文件 e2d02bf120610cf6 不一致——已经存在一个「检查器完整性告警」。A 会让分母（38→41）与指纹同时变，按方案 A 自己写的 risk 会与这个既有告警叠成两个告警，审核方极可能判该轮 aborted，白丢一整轮。B 既有的 38 条一条不动，历史结论完全可比，复议成本为零；它带来的「38 与 41 两种说法并存」有现成的钉法（合计只在一处出现），代价可控。故选 B。",
+      "evidence_checked": [
+        {
+          "cmd": "$j=Get-Content accept\\_last_check.json | ConvertFrom-Json; $j.results.Count + $j.summary 各组分布",
+          "out": "results 总数 = 38 ; A:PASS=8 / B:PASS=5,WARN=3 / C:PASS=3,WARN=1,FAIL=1 / D:PASS=6 / E:PASS=6 / F:PASS=5",
+          "supports": "B"
+        },
+        {
+          "cmd": "Get-FileHash accept\\check.py -Algorithm SHA256 与 accept\\_check_baseline.sha256 对比",
+          "out": "cur = db3a92d530feeb6c ; base = e2d02bf120610cf6 ; 一致 = False",
+          "supports": "B"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"s=open('accept/check.py',encoding='utf-8').read();print('promote=',s.count('promote'),'PBO=',s.count('PBO'),'pbo=',s.count('pbo'),'G5=',s.count('G5'))\"",
+          "out": "promote= 0 PBO= 0 pbo= 2 G5= 4  —— 三条要抓的缺陷确实一条断言都没有",
+          "supports": "B"
+        }
+      ],
+      "constraints": [
+        "执行前置：必须先定「检查器基线口径」——接受 11-20 那次对 check.py 的改动并更新基线，还是回滚 check.py 到基线版本。这一条属老板待定项，开发方不许自行更新 _check_baseline.sha256，也不许用 report.py --baseline-sha 把告警抹平",
+        "G 组三条断言必须各自能被一个「构造的坏输入」触发变红，提交时附上该坏输入与红→绿对照；只写 assert 不验它会红，等于又加三条装饰",
+        "文档只在一处给出合计 41（建议 P-Z §三），其余位置写「38 条 + G 组 3 条」，禁止在两个地方各写一次合计数字",
+        "改完 check.py 后必须重跑 accept/check.py --all 覆盖 _last_check.json，并让 last_report.md 与之一并重生成，不许出现报告与结果文件不同期"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:07:44+08:00"
+    }
+  ],
+  "rulings_not_made": {
+    "count": 10,
+    "ids": ["R1-03", "R1-04", "R1-05", "R1-06", "R1-09", "R1-10", "R1-17", "R3-01", "R3-02", "R1-08"],
+    "note": "这 10 条 L2 本轮开发方未拆方案（20 分钟时间盒只拆到 T0/T1 两条），已在 result_3.partial 里逐条记 progress=0。无方案即无裁定，按协议不算已裁，第 4 轮由审核方重新出题后回到第 5.5 步。"
+  },
+  "request_schema_deviations": [],
+  "notes": [
+    "开发方本轮对上一轮裁定 R2-01 做了事实纠正：我第 2 轮裁定时写的是「26 项新增来自 W4 槽位契约 43 项 + W4 落盘与包校验 26 项」，实测只有 c.build 那 26 项原本是 0/0，W4 槽位契约那组分母一直是 43、其中 1 项红；287+43+26=356 才闭合。结论（按合法增长处理、选 A）仍成立，但裁定书的事实描述有误，记在此处供审核方复议。",
+    "本轮审核方的全部时间戳整体偏晚约 35 分钟（task_card.generated_at 写 20:33、baseline.ts 写 20:31，而实际产出时刻是 19:54），导致它自报「超时 13 分钟」而真实耗时 5 分 40 秒。产物内容未受影响，但时间戳不可作为「同期性」证据。"
+  ]
+}

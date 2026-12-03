@@ -1,0 +1,39 @@
+{
+  "round": 30,
+  "agent": "dev30",
+  "generated_at": "2026-11-29T18:26:17+08:00",
+  "items": [
+    {
+      "id": "R30-01",
+      "title": "L3 测试集隔离一致性实测",
+      "cmd": "python -c \"读 data/etf_daily.parquet 与 data/_test/etf_daily_test.parquet 的 date 列\"",
+      "out": "train rows 712503 min 2012-01-04 max 2023-12-29 | test rows 819295 min 2024-01-02 max 2026-11-13 | overlap_days 0 | gap_calendar_days 4",
+      "log": "logs/loop/R30-01.log",
+      "note": "训练段末日 2023-12-29；验证(测试)段起日 2024-01-02；重叠交易日 0；embargo = 0 个交易日（中间只有周末+元旦，无交易日）。grep shift(-1)/fwd_ret 在 d/b/c/e 生产路径 0 命中 → 无前瞻标签，0 天禁运不构成泄漏。切分真源 scripts/p1_5_t6_split.py::CUTOFF=2023-12-31，与实测一致。已把 split_contract 写进 state/test_isolation_policy.json（原文件不含任何切分日期，无法从策略文件核对 → 这是本条的缺陷面，已补）。"
+    },
+    {
+      "id": "R15-03",
+      "title": "bars 坏数据必须停机（文件缺失/字段缺失/类型错）",
+      "cmd": ".venv/Scripts/python.exe scripts/repro_R15_03.py",
+      "out": "[A_file_missing] 断言 路径=True 字段=True 期望vs实际=True -> PASS | [B_column_missing] PASS（缺 close，实际字段 ['date','open','high','low','volume']）| [C_type_error] PASS（close 有 1 行非数值 'abc'）| [D_exit_code] main() 返回 1 -> PASS | RESULT: ALL_PASS",
+      "log": "logs/loop/R15-03.log",
+      "note": "文件缺失分支上轮已改为 raise；本轮补的是**字段缺失仍 return None,[]**（静默降级）与类型错无校验两个洞，并给 main() 加了 except BarsConfigError → 干净非 0 退出（原来会落到 traceback）。"
+    },
+    {
+      "id": "R23-06",
+      "title": "MOD-D6 列名兼容（verify_first 复跑：已修）",
+      "cmd": "python -c \"import accept/check as m; m._judge_orders_df(pd.read_csv('d/out/orders_20261126_liquidate.csv'))\"",
+      "out": "orders_20261126_liquidate.csv (True, '(14, 9)；原因列=reason；已发单 14 行、未发单 0 行')；orders_20261118.csv (True, '(436, 15)；原因列=suppressed_reason；已发单 5 行')；反向控制组(删 reason 列) → (False, '★无 reason / suppressed_reason 列（无法核对抑制原因）')",
+      "log": "logs/loop/R23-06.log",
+      "note": "already_fixed：R24-12 已把判定抽成 _judge_orders_df 并兼容两种列名，且列缺时判 FAIL 而非置 0。本轮只做复跑确认 + 反向控制组，不计入闭环条数。"
+    },
+    {
+      "id": "R23-05",
+      "title": "清仓指令喂进账本（缺 trade_date 列）",
+      "cmd": "python -c \"from e.ingest.paper import ingest; ingest('20261126','paper-main',path='d/out/orders_20261126_liquidate.csv')\"",
+      "out": "⚠ load_orders: orders_20261126_liquidate.csv 无 trade_date 列，依据文件名取交易日 = 2026-11-26（date_source=filename）| orders 14 traces 14 fills 0 skips 14 | dates {'2026-11-26'}",
+      "log": "logs/loop/R23-05.log",
+      "note": "选方案②（E 侧推断 + 明确打印），理由：D 侧产物是已发出的历史指令文件，给它补列等于改写已发证据；且日期本就编码在文件名里（R24-08）。14 行进 trace；0 成交的原因是 2026-11-26 缺次日行情（skip_no_next_day），不是被丢单。本轮新增的是「明确打印用了哪一天」，原来只落 date_source 字段不打印 = 静默。"
+    }
+  ]
+}

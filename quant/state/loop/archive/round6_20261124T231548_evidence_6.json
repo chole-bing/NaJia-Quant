@@ -1,0 +1,145 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:08:30+08:00",
+  "interpreter": "quant/.venv/Scripts/python.exe",
+  "items": [
+    {
+      "index": 1,
+      "id": "R1-04",
+      "title": "在线 G5 的方差项接了 trial Sharpe 分布（runner 轮末重算）",
+      "log": "logs/loop/R1-04.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r104_g5_trial_sharpes.py",
+        "out": "无 Sharpe 分布(var_sr=0)      DSR = 0.998256\n窄分布 var_sr=0.000117  DSR = 0.994762\n宽分布 var_sr=0.225750  DSR = 0.000000\nPASS 不同 trial Sharpe 分布给出不同 DSR  | |Δ|=9.948e-01\nPASS 方差越大 DSR 越小（sr0 单调）  | 0.0000 < 0.9948 < 0.9983\nPASS n_trials=5 与 30 结果不同  | 0.996669 vs 0.994762\nPASS runner 轮末调用 g5_recompute\nPASS runner 轮末把 trial Sharpe 数组传入\nOK (fail=0)"
+      },
+      "code_change": [
+        "engine/gates.py 新增 g5_recompute(daily_returns, trial_sharpes, n_trials)：用 GateContext 只带这三个字段复算 _g5",
+        "engine/runner.py run_round 轮末（PBO 回写之后）：sr_arr = 本轮全部 trial 的日频 Sharpe（mean/std(ddof=1)，std>0 才收），len>2 时逐条重算 G5 并 write_verdicts"
+      ],
+      "why_assertion_can_fail": "第 1 条断言「不同分布给出不同 DSR」在旧实现上必然红：旧实现 var_sr 恒 0.0，三行完全相等；第 4/5 条直接扫 runner 源码是否还有 g5_recompute 接线，回滚代码即红。",
+      "before": "runner.py:150 的 GateContext(...) 无 trial_sharpes 实参 → gates.py:233-234 条件不成立 → var_sr=0.0，DSR 的方差项整块消失",
+      "after": "轮末补齐：var_sr 由本轮实际分布决定（示例 0.000117 / 0.225750），DSR 随分布与 N 变化",
+      "not_verified": "未跑完整 run_round 端到端（需要造 3+ 条 trial 的批次与行情面板），逐值一致性靠「与 pa4_regrade.py:89-91 同一公式 + 同一 GateContext 入口」保证；端到端对拍留给下一轮或审核方"
+    },
+    {
+      "index": 2,
+      "id": "R6-03",
+      "title": "R1-09 复现脚本的旧口径对照臂改回另一个序列",
+      "log": "logs/loop/R6-03.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+        "out": "总交易日 = 120  有仓日 = 55  净收益序列长度 = 120\nrun_portfolio 返回 sharpe = -1.725794\n含空仓日手算 sharpe     = -1.725794\n仅按有仓日年化（旧口径） = -2.554531  （有仓日 55 天，分母差 65 天）\nOK: 空仓日按 0 收益计入，年化分母为全样本交易日\nOK: 旧口径（-2.554531）与新口径（-1.725794）已分离，差值 = 修复量\nexit=0"
+      },
+      "code_change": [
+        "scripts/t2_r109_empty_day_sharpe.py:53 旧口径行改用 net_active = net[factor.notna().any(axis=1)]（55 行有仓日），不再复用全样本 net",
+        "新增断言 1：len(net_active) == res['n_days']（口径对得上，防再次拿错序列）",
+        "新增断言 2：abs(旧口径 - 新口径) > 1e-6（两口径相等即脚本自报红，对照臂失效会被立刻发现）"
+      ],
+      "why_assertion_can_fail": "把第 53 行改回 net 即可让第 2 条断言红（两值都是 -1.725794，差 0），这正是本轮要防的复发形态。",
+      "before": "三行输出全等 -1.725794（旧口径复用了修复后的全样本序列）",
+      "after": "旧口径 -2.554531 / 新口径 -1.725794，差值 0.828737 即可读的修复量"
+    },
+    {
+      "index": 3,
+      "id": "R1-06 / DR4-03",
+      "title": "补执行第 4 轮裁定 DR4-03（choose=A）：备份 + 改 end_time + 三包全部重跑",
+      "log": "logs/loop/R1-06.log",
+      "constraints_check": {
+        "① 旧 kh_result 先整体移走": {
+          "cmd": "Move-Item C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338 -> E:\\_NAJIA_ARCHIVE\\round4_kh_old\\",
+          "out": "moved=1\nTest-Path(原路径)=False\nTest-Path(归档路径)=True",
+          "verdict": "pass，无新旧并存"
+        },
+        "② 单包 15 分钟上限": {
+          "out": "C-0001 elapsed_s=7.3 / C-0002 elapsed_s=6.5 / C-0003 elapsed_s=6.9，三包全部完成，未触发上限",
+          "verdict": "pass，3/3 已重跑，0 包未动"
+        },
+        "③ 收工核验 end_time 与成交明细": {
+          "cmd": "读三包 kh_plan.json + 读新产物 trades.csv 末行日期",
+          "out": "P20261117-C-0001 end_time= 20231229\nP20261117-C-0002 end_time= 20231229\nP20261117-C-0003 end_time= 20231229\n---\nstrategy_c0089e65-32168566_20200101_20231229_20261124_225917 trades_rows= 36 last= 2023-08-15\nstrategy_c0089e65-383d19db_20200101_20231229_20261124_230105 trades_rows= 36 last= 2023-08-15\nstrategy_c0089e65-526967d0_20200101_20231229_20261124_230113 trades_rows= 36 last= 2023-08-15",
+          "verdict": "pass：end_time ≤ 20231229 且成交明细最后一日 2023-08-15 不晚于它"
+        }
+      },
+      "retagged": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m c.w4.run_kh_c --pkg c/packages/P20261117-C-000X",
+        "out": "C-0001 exit_code=0 run_id=KHC-20261124-225921-644 dir=..._20200101_20231229_20261124_225917\nC-0002 exit_code=0 run_id=KHC-20261124-230109-609 dir=..._20200101_20231229_20261124_230105\nC-0003 exit_code=0 run_id=KHC-20261124-230117-962 dir=..._20200101_20231229_20261124_230113"
+      },
+      "why_still_partial": "裁定要求的「三包改窗口并重跑」已 100% 完成，但 issues_6 的 R1-06 缺陷根因在代码层默认窗口（b/batch.py:986 与 b/translate/emit_kh.py:698 仍默认 end=20241231），默认口径 A/B 属岔路口，已拆成 DR6-03 等裁，故该条不记 closed，progress=70%",
+      "side_findings": [
+        "三包重跑结果完全相同（final_capital=918804.084、total_return=-8.1196、n_trades=36、trades 末行 2023-08-15），说明三个 C 包渲染出的策略在实际行为上等价；审核方若要区分三包，需看 expr/参数而非回测结果",
+        "产物目录多出 1 个 strategy_c0089e65-917d8bc9_..._225842（22:58:42）：本轮首次启动因日志路径写错而中途失败时留下的部分产物，路径已如实登记，不作为任何结论依据",
+        "三包 package.json 的 kh_result_dir 仍是 C:\\Users\\... 库外绝对路径（R3-04 未动），本轮只是把指针更新到新产物"
+      ]
+    },
+    {
+      "index": 4,
+      "id": "R1-13",
+      "title": "自检分母本轮实跑复核（文档尚未改，记 partial）",
+      "log": "logs/loop/R1-13.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all",
+        "out": "UI 端点接线     PASS      7/7    端点走内存状态机编造成功；首屏展示假数；presenter 抹掉适配\nT2 G8 相关性门  PASS      3/3    有库仍返回 0.0 常量的装饰门；无库不记 RETIRED 却算通过\n------------------------------------------------------------------------------\n合计 360/360全部通过。"
+      },
+      "verdict": "本轮实跑 360/360、22 组，与 issues_6 记录一致；文档 4 处仍写 356/21 组，本轮时间盒内未改，记 partial"
+    },
+    {
+      "index": 5,
+      "id": "R1-03",
+      "title": "promote（draft→official）前强制包校验，缺门必抛",
+      "log": "logs/loop/R1-03.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r103_promote_gate.py",
+        "out": "PASS 缺门草稿抛 ContractGap\nPASS 报错列出不通过的检查 id\nPASS 报错写明 verdict != PASS\nPASS 失败后 rank 仍为 draft\nCLI exit_code=3\nPASS CLI 退出码 = 3（契约冲突）\nPASS promote 内调用 _run_check_pkg >= 1 次\nPASS check_pkg 在写 rank=official 之前\nOK: 0 条断言未通过"
+      },
+      "code_change": [
+        "b/batch.py _promote_official：在 official 去重检查之后、params_locked_at 之前插入 _run_check_pkg(pkg_dir)，verdict != PASS 抛 ContractGap 并列出 failed id",
+        "顺序：包校验 → params_locked_at 矛盾检查 → 写 rank（不许先写再校验）"
+      ],
+      "why_assertion_can_fail": "旧实现 promote 段 check_pkg 调用次数=0；断言「promote 内调用 >=1 且先于写 rank」在旧代码上直接红；构造的缺门草稿在旧代码上会被升成 official，`抛 ContractGap`/`CLI exit=3`/`rank 仍为 draft` 三条同时红。",
+      "side_note": "三包当前缺 kh 产物，A 上线后暂时都升不了级，如实记在此，未放宽 check_pkg 任何一项。"
+    },
+    {
+      "index": 6,
+      "id": "R6-02",
+      "title": "年化换手改按全样本日均（sum/len(span)），唯一口径",
+      "log": "logs/loop/R6-02.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r602_turnover_span.py",
+        "out": "总交易日 span=120 有仓日 active=55 累计换手 sum=25.500000\n新口径 turnover_mean = 0.212500  annual=53.550000\n旧口径（有仓日均值）     = 0.463636  annual=116.836364  放大 2.1818 倍\nPASS turnover_mean = sum/span\nPASS 放大幅度 = span/active\nPASS annual 仍 ×252\nOK: 0 条断言未通过"
+      },
+      "code_change": [
+        "engine/backtest.py:119 turnover_mean = turn.sum()/max(len(net),1)；新增 turnover_sum 原始量供复算",
+        "scripts/pa4_four_tables.py annual_turnover 保持 turnover_mean×252；main 开头把旧产物复制成 *_legacy 并写 LEGACY_已废弃_不得再读取.txt",
+        "contracts/05-提示词/P-E-绩效复盘.md 新增 §3.2：唯一对外口径"
+      ],
+      "why_assertion_can_fail": "旧实现 turnover_mean=sum/n_active，断言 turnover_mean==sum/span 在旧值上差 2.18 倍即红。",
+      "side_note": "runs/RUN-001~003 下无 audit 目录，即当前不存在旧四张表；*_legacy 逻辑用于下一次重算时保留可追溯副本。"
+    },
+    {
+      "index": 7,
+      "id": "R1-06",
+      "title": "kh 默认回测终点从切分配置派生，越界拒绝",
+      "log": "logs/loop/R1-06.log",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r106_window_cutover.py",
+        "out": "切分点 cutover_date=2023-12-29 → 上限 20231229（来源 yaml）\n默认档: start=20200101 end=20231229 source=default(no-bars,cutover)\nPASS 无 bars 默认 end = 切分点\nPASS 越界 cli end 抛 ContractGap\nPASS bars.csv 越界抛 ContractGap\nPASS 合法 end 正常返回\nPASS b/batch.py 无写死 20241231\nPASS b/translate/emit_kh.py 无写死 20241231\nOK: 0 条断言未通过"
+      },
+      "code_change": [
+        "b/batch.py 新增 _resolve_backtest_window()：默认 end=cutover，任何来源越界抛 ContractGap；cmd_run_s3_s7 改调它",
+        "b/translate/emit_kh.py:698 _selftest G9 的窗口改用 cutover_date()，不再写死 2024 年末",
+        "不提供 --allow-test 或任何绕过开关"
+      ],
+      "why_assertion_can_fail": "旧实现默认 end=20241231，断言「默认 end==cutover」与「两文件无写死终点」均直接红；越界不抛错的实现会在第 2/3 条断言红。"
+    }
+  ],
+  "decision_request_evidence": {
+    "DR6-01_R1-03": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"…seg='\\n'.join(b[1331:1375]); print('promote_seg_check_pkg_calls=',seg.count('check_pkg'))\"",
+      "out": "promote_seg_check_pkg_calls= 0\ncheck_pkg_checks_def= ['def check_pkg(pkg_dir: str | Path, kh_root: str | Path | None ...']"
+    },
+    "DR6-07_R6-02": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"… 打印 turnover_mean / annual_turnover 所在行\"",
+      "out": "engine/backtest.py:119 \"turnover_mean\": float(turn.dropna().mean()) if turn.notna().any() else float(\"nan\"),\nscripts/pa4_four_tables.py:65 \"turnover_mean\": float(bt[\"turnover_mean\"]),\nscripts/pa4_four_tables.py:66 \"annual_turnover\": float(bt[\"turnover_mean\"] * 252) if np.isfinite(bt[\"turnover_mean\"]) else float(\"…"
+    }
+  }
+}

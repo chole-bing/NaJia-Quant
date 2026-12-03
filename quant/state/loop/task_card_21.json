@@ -1,0 +1,107 @@
+{
+  "round": 21,
+  "created_at": "2026-11-26T04:22:36+08:00",
+  "mode": "backbone",
+  "milestone": "M3",
+  "rule": "单选任务单：本轮只做 M3（指令表契约字段 + reason_trace + 回填）。清单 M3 的验收命令写的是 orders 表，实测 e/e.db 无此表（CatalogException），真表是 order_trace；本卡所有验收命令一律改指 order_trace，并补一条『只加列不校验』的控制组——否则加完列全 NULL 也能被 describe 判过。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "体检全绿：kh_root/kh.exe True，SH 3280 / SZ 3686 / BJ 0，TEMP=E:/_NAJIA_TMP，C 盘 159.2GB"},
+    {"t": "T1", "state": "0 项", "note": "主验收 41 条本轮只读不修；C1 FAIL 属 T3"},
+    {"t": "T2", "state": "2 项（1 主 1 同根）", "note": "R18-03 字段与生成侧；R21-01 回填与人工单归因"},
+    {"t": "T3", "state": "0 项", "note": "C1 测试集读取未登记 9 条，需人在场，本轮不碰"},
+    {"t": "T4", "state": "0 项", "note": "本轮无新增"},
+    {"t": "T5", "state": "1 项", "note": "R1-15 属 M4，只记录不修"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R18-03",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "milestone_main",
+      "area": "e/store.py:115 + e/run_daily.py:158 + e/ingest/paper.py + d/gate",
+      "why_now": "06 §6.3 规定 6 个字段，order_trace 只有 side/created_at；reason_trace 与 valid_until 全仓 0 命中；唯一写入点 e/run_daily.py:164 无任何必填校验；主验收 41 条 + 自检 23 组 0 条覆盖本缺口（grep accept/ 0 行，GROUPS 无 e 模块组）。",
+      "do": [
+        "1. e/store.py:115 DDL 增列：order_id TEXT NOT NULL、valid_until TEXT NOT NULL、audit_id TEXT、reason_trace TEXT NOT NULL；order_id 建唯一索引；老表迁移用 ALTER + 回填，不许 DROP 重建（e/e.db 是唯一账本）",
+        "2. order_id 按 09 §4 编码 O<yyyymmdd>-<四位序号>，序号按 (trade_date, strategy_id, symbol, side, decision) 排序生成，同一批次重跑必须得到同一 order_id（幂等）",
+        "3. valid_until 取 t+1 开盘时刻（09 §4「t+1 开盘后失效」）；audit_id 先写 audit_log 再回填其 id，写不进就整笔拒绝落库",
+        "4. reason_trace 由 paper.simulate 的 orders 行生成 JSON：{factor_id, factor_value, rule_id, params_hash, decided_at}；源字段缺失的写 {\"backfill_unavailable\":true,\"why\":\"<原因码>\"}，不许留 NULL、不许编值",
+        "5. e/run_daily.py:_write_traces 落库前逐行校验：6 字段任一为空即 raise TraceContractError（带 order_id 与缺失字段名），整批回滚",
+        "6. accept/check.py 新增一条断言（A12）：describe order_trace ⊇ 6 字段 + 空值计数=0；并在 _selftest_all.GROUPS 新增 e 组，把 ①~⑤ 作为用例"
+      ],
+      "accept": [
+        "① .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);cols={r[0] for r in c.execute('describe order_trace').fetchall()};need={'order_id','side','valid_until','audit_id','created_at','reason_trace'};print(sorted(need-cols))\"  → []（空集）",
+        "② .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) from order_trace where order_id is null or valid_until is null or audit_id is null or reason_trace is null or order_id='' or reason_trace=''\\\").fetchone())\"  → (0,)",
+        "③ .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute('select count(*)-count(distinct order_id) from order_trace').fetchone())\"  → (0,)",
+        "④ 控制组（最关键）：.venv/Scripts/python.exe scripts/probe_m3_trace.py --case missing_reason → 必须抛 TraceContractError 且订单不落库；--case missing_audit 同理；--case ok 正常写入 1 行。只加列不校验时，probe 必须红（探针判据：缺字段必须抛）",
+        "⑤ .venv/Scripts/python.exe scripts/probe_m3_trace.py --case trace_shape → 输出一条 place 行 reason_trace 解析后的键集合，必须含 factor_id/factor_value/rule_id/params_hash/decided_at 或 backfill_unavailable 二选一",
+        "⑥ .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) from order_trace where reason_trace is null\\\").fetchone(), c.execute(\\\"select count(*) filter (where json_extract_string(reason_trace,'$.backfill_unavailable')='true'), count(*) from order_trace\\\").fetchone())\"  → 第一个 (0,)；第二个给出不可回填计数（必须报数，不许不报）",
+        "⑦ 回归护栏：.venv/Scripts/python.exe -m _selftest_all  → 新增 e 组 PASS；把 reason_trace 列临时改名再跑 → 该组必须 FAIL（证明断言有区分力，不是恒绿）"
+      ],
+      "pass_criteria": "①–⑦ 全绿；且 ④ 的反证成立（缺字段必须抛、正常行必须能写）。只改 DDL 不改 _write_traces、或只加列全填 NULL，判不通过。",
+      "baseline_this_round": {
+        "order_trace_cols": 18,
+        "present": ["side", "created_at"],
+        "missing": ["order_id", "valid_until", "audit_id", "reason_trace"],
+        "reason_trace_grep": 0,
+        "valid_until_grep": 0,
+        "write_sites": ["e/run_daily.py:164"],
+        "accept_coverage": 0,
+        "selftest_groups_with_e": 0,
+        "describe_orders": "CatalogException: Table with name orders does not exist"
+      }
+    },
+    {
+      "rank": 2,
+      "id": "R21-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "milestone_same_root",
+      "area": "e/e.db order_trace + trades + audit_log",
+      "why_now": "227 笔 kept 成交只有 37 笔能反查 place 行（16.3%）；f_factors 非空仅 28/1342 且是裸因子名（无值无权重），events 非空 12/1342 且无 event_id/level；audit_log 67 行全为包号/干预号，与订单零关联；15/37 条 place 为人工执行且无 operator。",
+      "do": [
+        "1. 回填 order_id/valid_until：1342 行全量，由主键派生（必须与新增写入用同一函数，不许另写一套）",
+        "2. 回填 reason_trace：能确定 factor 的 28 行写降级结构（factor_id 有、factor_value 写 null 并标 degraded=true）；其余写 backfill_unavailable=true + why",
+        "3. 回填 audit_id：先建 order↔audit_log 关联，无法关联的写 NULL 并在计数表里单列（NULL 允许，但必须计数）",
+        "4. 人工执行单补 operator='manual'；trades 侧把 source_channel 与是否可归因写进一份计数报告 state/order_trace_backfill.json",
+        "5. 不许改历史价格与数量；只增列与标记"
+      ],
+      "accept": [
+        "① .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) from order_trace where decision='place' and (order_id is null or valid_until is null)\\\").fetchone())\"  → (0,)",
+        "② .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/order_trace_backfill.json',encoding='utf-8'));print(d['total'],d['filled'],d['backfill_unavailable'],d['audit_null'],d['manual_orders'])\"  → 五数齐全，total=1342，filled+backfill_unavailable=total",
+        "③ .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) from trades where dedup_status='kept' and factor_ids is null or factor_ids=''\\\").fetchone())\"  → 数字必须与 ② 的 manual/不可归因计数一致（当前 15 笔 paper + 12 笔导入）"
+      ],
+      "pass_criteria": "①②③ 成立，且回填函数与新增写入共用同一 order_id 生成器（用同一行数据跑两次得到同一 id）。只写标记不计数、或把不可回填行留 NULL 不报数，判不通过。",
+      "depends_on": "R18-03 的 DDL 与生成器"
+    },
+    {
+      "rank": 3,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "record_only",
+      "area": "ui/server.py + state/jobs",
+      "claim": "13 个动作仍 13/13 NOT_BUILT，state/jobs 不存在，api/job 0 命中",
+      "this_round": "本轮不要求修（属 M4），只记录，不进验收",
+      "hr_ref": "HR-18/HR-23"
+    }
+  ],
+  "m3_acceptance_summary": {
+    "core": "6 字段在位 + 值非空 + reason_trace 结构化或显式 backfill_unavailable + 缺字段必抛（控制组）",
+    "must_run": [
+      "describe order_trace ⊇ 6 字段",
+      "空值计数 = 0",
+      "count(*)-count(distinct order_id) = 0",
+      "scripts/probe_m3_trace.py --case missing_reason（必须抛）",
+      "scripts/probe_m3_trace.py --case ok（必须写入）",
+      "state/order_trace_backfill.json 五数齐全",
+      ".venv/Scripts/python.exe -m _selftest_all（新增 e 组）"
+    ],
+    "not_sufficient": "只看 describe 出 6 列；清单原文的 describe orders / reason_trace is null 两条命令一律不可执行（orders 表不存在）"
+  },
+  "not_in_card": ["R1-15 的修复（M4）", "六维评分（backbone 期不打分，M6 后整体一次）", "C1 测试集读取登记（T3，需人在场）"]
+}

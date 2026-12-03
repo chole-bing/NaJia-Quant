@@ -1,0 +1,77 @@
+{
+ "agent": "DRIVER43",
+ "round": 43,
+ "items": [
+  {
+   "id": "SELF-INQ-43",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && python -c \"import json,glob,collections; c=collections.Counter(); [c.update([json.load(open(p,encoding='utf-8-sig')).get('logic_class','MISSING')]) for p in glob.glob('c/packages/P*/package.json')]; print('production 套数:', c.get('production',0), '总包:', sum(c.values()))\"",
+     "out": "logic_class 分布: {'test_scaffold': 16} 包总数: 16 / production 套数: 0",
+     "exit": 0,
+     "note": "问1：今天交付客户，第一句会骂——16 个包全部 test_scaffold，可交付生产 0 套，对外不能称『有生产策略』"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p01_account_truth.py; echo EXIT=$?",
+     "out": "P01 GREEN：本金 100,000.00；真成交 69 笔（filled）；风控拦掉 145 笔（suppressed 不参与回放）；独立复算现金 61,698.00；对外声明 cash=61698.0 negative_positions={} 一致",
+     "exit": 0,
+     "note": "问2：对外数 sim.json cash=61698.0 回溯为真。naive 全量复算 -359,662.37 是把 145 笔 suppressed 单算进去的口径混淆（DOC-SIM-FEE 正治）；P01 权威口径对平差 0.0"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py; echo EXIT=$?  && .venv/Scripts/python.exe scripts/audit_c_pkg_sha.py; echo EXIT=$?",
+     "out": "P03 exit=0 GREEN：strategy_type 硬编码 0 处 []、strategy_type 2 种 {'ma_cross': 10, 'breakout': 6}、distinct config_sha256=12；audit_c_pkg_sha exit=0",
+     "exit": 0,
+     "note": "问3：抽 r42 closed 的 FUNC-03（策略注册表）真重跑——注册表真修成立（硬编码 0 处、双策略、12 sha），不是没修的"
+    }
+   ]
+  },
+  {
+   "id": "SELF-REPAIR-43",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py; echo EXIT=$?",
+     "out": "修复前 exit=1 十条假红（HR-15×5/HR-03×5「疑似编造」）；根因=param_decisions.load_registry 用 utf-8 读带 BOM 的 human_rulings.json，ValueError 被 except 静默吞掉 → 登记簿缺全部 HR-*。修复（utf-8-sig + 解码错不再静默）后：PASS 73/73，可追到裁定/契约 30/73，exit=0",
+     "exit": 0,
+     "note": "C43 FUNC-08 发现 → 编排方当轮修复 + 元规则35 固化 scripts/probes/p13_decision_ref_resolves.py（反例必败：假 ref HR-999999 → exit=1 点名 anomaly.sources_registry）"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p12_must_carry_wiring.py; echo EXIT=$? && .venv/Scripts/python.exe scripts/probes/p13_decision_ref_resolves.py; echo EXIT=$?",
+     "out": "P12：issues_43 建账前 RED（抓到 MC-LOST11-REGLOST42 未兑现），建账后 GREEN；P13：登记簿 90 id 齐 / 真源 exit=0 / 反例 exit=1 点名，GREEN",
+     "exit": 0,
+     "note": "D43 发现 must_carry str 形态被 check_lost_issues/G17 静默忽略 → 编排方补两处 str 分支（判据语义不变）+ 固化 p12。两探针均 GREEN"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py; echo EXIT=$?",
+     "out": "已收口 333 / 仍活跃 162 / 失联 0，exit=0（修复前失联 10、exit=1）",
+     "exit": 0,
+     "note": "D 路 MC-LOST11-REGLOST42 独立复跑证实：失联 10→0 真兑现（supersede 接管登记 + 建账）"
+    }
+   ]
+  },
+  {
+   "id": "PROBE-TERMINAL-43",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/run_probes.py --round 43 --write; echo EXIT=$?",
+     "out": "合计 11 条：RED/BROKEN 2（P06 日更九步历史 / P11 F折减超期240交易日） / BLOCKED 0 / GREEN 9；exit=1",
+     "exit": 1,
+     "note": "终态与 r42 一致。P06 属实：本轮执行窗口 14:38 起，15:30 盘后包未发布；15:30 后编排方重跑当日九步验证回绿。P11 如实保留待 HR-65，不洗绿。两条 RED 已由 P00 管道立账 PROBE-P06/PROBE-P11（G20）"
+    }
+   ]
+  },
+  {
+   "id": "PREFLIGHT-43",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/preflight.py --write; echo EXIT=$?",
+     "out": "C1 OK cwd=quant 子目录 / C2 OK 9/9 关键件 / C3 OK v2.8.21≥v2.8.21 / C4 OK e.db trades=235 / C5 OK 指纹无漂移无洗白 / C6 WARN TEMP 未指向 _NAJIA_TMP（不阻塞）；exit=0",
+     "exit": 0
+    }
+   ]
+  }
+ ]
+}

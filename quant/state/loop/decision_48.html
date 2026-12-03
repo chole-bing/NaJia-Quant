@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>F 折减要不要真打折 · 第 48 轮</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --sub:#5b636e; --line:#e3e6ea;
+    --red:#c0392b; --amber:#b9770e; --green:#1e7d4f; --blue:#1f5fa8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:980px;margin:0 auto;padding:28px 20px 80px}
+  h1{font-size:24px;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .card h2{font-size:17px;margin:0 0 10px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+  .kpi div{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .kpi b{display:block;font-size:22px}
+  .kpi span{color:var(--sub);font-size:12px}
+  .red{color:var(--red)} .amber{color:var(--amber)} .green{color:var(--green)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 8px;text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:600;font-size:13px}
+  .opt{border:2px solid var(--line);border-radius:12px;padding:16px 18px;margin:12px 0;cursor:pointer;background:#fff;transition:.15s}
+  .opt:hover{border-color:#c9d3e0}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,168,.12)}
+  .opt h3{margin:0 0 8px;font-size:16px}
+  .opt p{margin:6px 0;color:var(--sub)}
+  .opt .cost{border-left:3px solid var(--amber);padding-left:10px;color:#6b4b0f;background:#fffaf0}
+  .tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:#eef2f7;color:var(--sub);margin-left:6px}
+  .receipt{background:#0f1720;color:#d7e2ee;border-radius:12px;padding:16px;font:13px/1.6 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .muted{color:var(--sub);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>F 折减要不要真打折</h1>
+  <p class="lead">第 48 轮 · 2026-12-02 · 这件事必须你书面批，开发方不许自己打开（HR-65 原文）</p>
+
+  <div class="card">
+    <h2>先说人话：F 折减是什么、为什么一直没生效</h2>
+    <p><b>F 折减</b>是一个「市场不好就自动减少下注」的开关。系统每天算一个 0~1 的系数
+       <code>f_total</code>，1.0 表示按原计划买，0.9 表示整体只买九成。这个系数由几个风险因子
+       合成（成交量、涨跌家数、涨跌停、利率、汇率等），<b>f_raw</b> 是算出来的原始值。</p>
+    <p>现在系统处在 <b>dry（只算不用）</b> 状态：<code>f_dry_run=true</code>，
+       系数照算、也照写进日志，但下单时一律当成 1.0 —— 也就是<b>风险从来没被压过</b>。
+       设计上 dry 观察 <b>60 个交易日</b>（校准期）就该转正。</p>
+    <div class="kpi">
+      <div><b class="red">311</b><span>已连续 dry 的交易日</span></div>
+      <div><b class="red">251</b><span>超出校准期的交易日（判据 180 即红）</span></div>
+      <div><b class="amber">97</b><span>「该压却压了没生效」的天数</span></div>
+      <div><b class="red">12</b><span>2026-12-01 若真打折，会掉出买入阈值的标的数</span></div>
+    </div>
+    <p class="muted">最后那个 12 是本轮从真数据算的：读 <code>d/out/scores_20261201.parquet</code>，
+      逐票比较 <code>s_final</code>（现在）与 <code>s_final_if_live</code>（真打折），
+      435 只里 435 只分数都变，其中 12 只跌破 <code>t_low</code> 买入线。
+      复算命令：<code>python scripts/build_f_obs_ledger.py --write</code>。</p>
+  </div>
+
+  <div class="card">
+    <h2>四个选项，各自的正向结果与真实代价</h2>
+    <p class="muted">点一块选中，底部会生成一段可直接粘回来的回执。代价我写在每块里，不藏在正文角落。</p>
+
+    <div class="opt" data-opt="A">
+      <h3>A · 立即转正（本轮批，本轮生效）<span class="tag">风险敞口马上被压</span></h3>
+      <p><b>改什么</b>：<code>f_dry_run</code> 置 false，协议版本同轮升一版，记批复日期。</p>
+      <p><b>改完会怎样</b>：明天起风险系数真的进下单，251 天的「该压没压」立刻停止；P11 红灯转绿。</p>
+      <p class="cost"><b>真实代价</b>：转正后 12-01 这种日子会少买约 12 只，其中有多少是「本该买却被砍」目前<b>无法证明</b>——
+        因为 dry 期没有任何一天真打过折，没有对照样本。补偿办法：转正后先跑 20 个交易日的「折减 vs 不折减」影子对拍（只记账不下单），
+        差异超过阈值就回退。</p>
+      <p><b>不改会怎样</b>：风险敞口继续裸奔，红灯每天亮着，久而久之没人看。</p>
+    </div>
+
+    <div class="opt" data-opt="B">
+      <h3>B · 再观察 20 个交易日（影子对拍）后再转正<span class="tag">先要样本，再要动作</span></h3>
+      <p><b>改什么</b>：不改 <code>f_dry_run</code>；新增影子对拍——每天同时记「真打折」与「不打折」两套候选池，20 个交易日后出对照。</p>
+      <p><b>改完会怎样</b>：转正前就有 20 天真实对照，代价可量化；P11 仍红，但红得有理由、有期限。</p>
+      <p class="cost"><b>真实代价</b>：风险继续不压 20 个交易日（约 4 周）；且影子对拍本身要每天跑两遍选股，多一份算力与一份可能不一致的账。</p>
+      <p><b>不改会怎样</b>：等于选 A 但没有样本，出问题说不清是折减错了还是运气差。</p>
+    </div>
+
+    <div class="opt" data-opt="C">
+      <h3>C · 承认设计过时，重定校准期（关掉超期红灯）<span class="tag">改判据，不改行为</span></h3>
+      <p><b>改什么</b>：把「60×3=180 天」判据改成新的校准期定义，或明确宣布长期 dry 是设计选择；P11 判据同步改，并在探针文件写明依据。</p>
+      <p><b>改完会怎样</b>：红灯消失，看板干净。</p>
+      <p class="cost"><b>真实代价</b>：红灯消失 ≠ 风险被压。这是<b>把报警器拆掉</b>，必须有你的书面理由，否则下一轮我又会把它建回来。
+        且 251 天的事实仍在，只是没人再提。</p>
+      <p><b>不改会怎样</b>：每天一条红灯，长期红等于没有红。</p>
+    </div>
+
+    <div class="opt" data-opt="D">
+      <h3>D · 保持现状，我先自己看数据<span class="tag">不批，继续观察</span></h3>
+      <p><b>改什么</b>：什么都不改。观察台账继续每日追加。</p>
+      <p><b>改完会怎样</b>：无变化，你可以随时回来看。</p>
+      <p class="cost"><b>真实代价</b>：P11 继续红，G26（blocker 未闭环）每轮都会判红 → 轮次不推进，
+        自动化会一直停在同一个号上等我。这条代价是<b>流程层面</b>的，不是钱的层面。</p>
+      <p><b>不改会怎样</b>：同 D 本身。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>我的推荐：B</h2>
+    <p>理由只有一句：<b>这个开关一旦打开就会改变真金白银的下单量，而现在没有任何一天的对照证据。</b>
+      251 天超期说明流程坏了，但「流程坏了」不等于「现在立刻打开就对」。B 用 4 周换一份能看的对照，
+      既止住「永远观察」的拖延（有明确期限），也不拿账户当试验品。</p>
+    <p class="muted">如果你更在意「马上把风险压住」，选 A 我也照做——只是转正当天我会同时开影子对拍，
+      出问题能回退。</p>
+  </div>
+
+  <div class="card">
+    <h2>回执（选好后复制这一段发回）</h2>
+    <div class="receipt" id="receipt">请在上面选一个选项…</div>
+    <p style="margin-top:12px">
+      <button onclick="copyIt()">复制回执</button>
+      <button class="ghost" onclick="clearIt()">清空</button>
+    </p>
+  </div>
+
+  <p class="muted">数据来源：<code>d/out/f_daily.parquet</code>（311 行，至 2026-12-01）、
+    <code>d/out/scores_20261201.parquet</code>（435 只）、
+    <code>state/loop/f_reduction_observation.json</code>。
+    探针：<code>python scripts/probes/p11_f_dry_expiry.py</code>（当前 RED）。
+    本页不改变任何系统行为。</p>
+</div>
+
+<script>
+let picked = null;
+const LABEL = {A:"立即转正", B:"再观察20个交易日", C:"重定校准期", D:"保持现状"};
+document.querySelectorAll('.opt').forEach(el=>{
+  el.addEventListener('click', ()=>{
+    document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel');
+    picked = el.dataset.opt;
+    document.getElementById('receipt').textContent =
+`裁定回执 · 第48轮 · F折减转正
+decision_id: DEC48-F-REDUCTION
+选项: ${picked} (${LABEL[picked]})
+日期: ${new Date().toISOString().slice(0,19)}
+附条件: ${picked==='A' ? '转正当天同步开20日影子对拍，差异超阈值即回退' :
+        picked==='B' ? '20个交易日后出对照材料，再定转正/回退' :
+        picked==='C' ? '须在本回执后补一句理由，探针判据按理由改并留档' : '不改任何行为，P11 保持 RED'}
+生效方式: 开发方按此回执执行；协议版本同轮升一版（元规则39）`;
+  });
+});
+function copyIt(){
+  const t = document.getElementById('receipt').textContent;
+  navigator.clipboard.writeText(t).then(()=>alert('已复制'), ()=>alert('复制失败，请手动选中'));
+}
+function clearIt(){ picked=null; document.querySelectorAll('.opt').forEach(x=>x.classList.remove('sel'));
+  document.getElementById('receipt').textContent='请在上面选一个选项…'; }
+</script>
+</body>
+</html>

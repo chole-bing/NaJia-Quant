@@ -1,0 +1,252 @@
+{
+  "generated_at": "2026-11-26T09:05:53",
+  "quant": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+  "checker_sha256": "6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b",
+  "checker_path": "accept/check.py",
+  "results": [
+    {
+      "id": "C1",
+      "group": "C",
+      "status": "FAIL",
+      "evidence": "未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\logs\\loop\\test_access.jsonl"
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；13 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\\\RUN-001\\\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\\\packages\\\\P20261117-C-0001\\\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\\\packages\\\\P20261117-C-0002\\\\kh_plan.json: end_time=2023-12-29→2023-12-29']）"
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）"
+    },
+    {
+      "id": "C5",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "开锁 0/1；history 1 条"
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "status": "WARN",
+      "evidence": "研发输入含切分点 2023-12-29（来源 yaml） 之后的日期：1 个 / 扫描 1177；Top: b/_ledger/bars.csv×693（如 2024-01-02, 2024-01-03, 2024-01-04） → 这是真泄漏嫌疑（对拍的输入行情吃了测试段），必须处理"
+    }
+  ],
+  "modules": [
+    {
+      "id": "MOD-D1",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d/out/probe_20261117_114513.json: total=34 rows=34 每行有 verdict=True；summary={'available': 26, 'degraded': 4, 'unavailable': 4} tier={'必选': {'total': 7, 'available': 7, 'degraded': 0}, '建议': {'total': 6, 'available': 6, 'degraded': 0}, '可选': {'total': 21, 'available': 13, 'degraded': 4}}"
+    },
+    {
+      "id": "MOD-D2",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d/out/f_daily.parquet: (300, 22)；因子列 16（应 16）；关闭 13 列全 NULL=True；日期重复 0 行；区间 2025-08-21~2026-11-18"
+    },
+    {
+      "id": "MOD-D3",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "dry 行 300，f_total 全 1.0=True；f_raw 非 1.0 90 行"
+    },
+    {
+      "id": "MOD-D4",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d.gate.selftest rc=0；三层突变 types='cusum', 'drift', 'single' tier=3；42 项自检 未全过"
+    },
+    {
+      "id": "MOD-D5",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d/out/scores_20261118.parquet: (436, 32)；十列缺 无；自检含手算复现=True；发单 5 只 / 池 436"
+    },
+    {
+      "id": "MOD-D6",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d/out/orders_20261126_liquidate.csv: (14, 9)；原因列=reason；已发单 14 行、未发单 0 行；原因分布={'': 14}"
+    },
+    {
+      "id": "MOD-D7",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "d/config.yaml 参数 50 个；缺 default/range/desc 的 0 个[]"
+    },
+    {
+      "id": "MOD-D8",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "注入 W_L2=0.5 > W_L1=0.4 后独立进程 rc=0：REJECTED: W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动"
+    },
+    {
+      "id": "MOD-E1",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-1 三通道入账 + 去重笔数 :: paper=11 csv=3 ocr=3 → kept=13 shadowed=4 （paper 11 / csv 1 / ocr 1），OCR 未覆盖任何驱动记录"
+    },
+    {
+      "id": "MOD-E2",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-2 OCR 来源 enqueue 抛 PermissionError :: ocr_screenshot→PermissionError(E_OCR_CANNOT_TRIGGER: …)；manual_external→PermissionError(E_OCR_CANNOT_TRIGGER: …)；ocr.to_intervention→PermissionError；缺 channel/空理由/force"
+    },
+    {
+      "id": "MOD-E3",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-3 sim/live 各 10 笔，指标隔离 :: sim 10 胜(胜率100%,权益100,400) / live 10 负(胜率0%,权益99,600)；混算守卫 E_ACCOUNT_MIX_FORBIDDEN: 指…；SQL 守卫生效"
+    },
+    {
+      "id": "MOD-E4",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-4 health_report 四档 verdict 各 1 例 :: 4 档各 1 例（权重 {'healthy': 1.0, 'watch': 0.7, 'degraded': 0.4, 'broken': 0.0}）+ 冷启动 N=5 强制 warmup + broken 锁 + 无原因降权被拒；health_report.json 字段严格 §3.1"
+    },
+    {
+      "id": "MOD-E5",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-5 队列 pending→applied→verified + 回滚 :: pending→cooling→verifying→approved→applying→applied→verified→rolled_back；快照 20261116T130200Z_sim_50c4d31c86716252.json；回滚后权重 1.0"
+    },
+    {
+      "id": "MOD-E6",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-6 全局锁：信号照常 / 调参停止 :: 锁 on/off 两次 run 的 health_report 完全一致（6 策略）；锁下新增指令 0 条、建议全部记 suppressed；apply 抛 LockActiveError，解锁后可继续"
+    },
+    {
+      "id": "MOD-E7",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "[PASS] P-E §九-7 daily_review 五节齐全 :: 五节齐全（3940 字符），第 2 节含 S₀→S_final 推导 + 不买原因"
+    },
+    {
+      "id": "MOD-E0",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "e.selftest 合计 11/11 PASS（rc=0）"
+    },
+    {
+      "id": "MOD-UI1",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "port=8878；7 页状态={'/': 200, '/a': 200, '/b': 200, '/c': 200, '/d': 200, '/e': 200, '/help': 200}"
+    },
+    {
+      "id": "MOD-UI5",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "/api/meta/enums count=13（应 ≥6）；enums 键=['strategy_type', 'timeframe', 'status', 'level', 'channel', 'verdict', 'rank', 'side', 'alert_level', 'mode', 'gate', 'factor']"
+    },
+    {
+      "id": "MOD-UI3",
+      "group": "MOD",
+      "status": "FAIL",
+      "evidence": "pages/ 硬编码 #RRGGBB 色值 4 处['lab.html:152', 'lab2.html:310', 'lab2.html:311']"
+    },
+    {
+      "id": "MOD-UI4",
+      "group": "MOD",
+      "status": "WARN",
+      "evidence": "@keyframes 出现在 ['ui/static/ui_common.css', 'ui/static/pages/lab2.html', 'ui/static/pages/params.html']（应只有 ui/static/ui_common.css）"
+    },
+    {
+      "id": "MOD-UI6",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "nav_common.js 统一错误态含『加载失败+重试』=True（全站共用，不白屏）"
+    },
+    {
+      "id": "MOD-UI7",
+      "group": "MOD",
+      "status": "WARN",
+      "evidence": "实际发起 fetch 但无 .catch 的页面 ['params.html']（help.html 的 /api/ 只是文档表格文字，不 fetch，不计入）"
+    },
+    {
+      "id": "MOD-UI8",
+      "group": "MOD",
+      "status": "FAIL",
+      "evidence": "overview.html 内 input/button/select/textarea 数量=1（应为 0，只允许跳转链接）"
+    },
+    {
+      "id": "MOD-UI2",
+      "group": "MOD",
+      "status": "FAIL",
+      "evidence": "每页 /api/ 引用数={'admin.html': 7, 'convert.html': 6, 'help.html': 12, 'lab.html': 0, 'lab2.html': 4, 'mining.html': 8, 'overview.html': 5, 'params.html': 20, 'pitch.html': 8, 'review.html': 6, 'risk.html': 6}"
+    },
+    {
+      "id": "MOD-C1",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "c.build --selftest 26/26 PASS（rc=0）"
+    },
+    {
+      "id": "MOD-C2",
+      "group": "MOD",
+      "status": "WARN",
+      "evidence": "c/packages 共 12 个，--check 全 PASS 6 个：P20261117-C-0001: PASS pass=14 fail=0; P20261117-C-0002: PASS pass=14 fail=0; P20261117-C-0003: PASS pass=14 fail=0; P20261126-C-0001: FAIL pass=13 fail=1; P20261126-C-0002: PASS pass=14 fail=0; P20261126-C-0003: FAIL pass=13 fail=1; P20261126-C-0004: FAIL pass=13 fail=1; P20261126-C-0005: PASS pass=14 fail=0; P20261126-C-0006: FAIL pass=13 fail=1; P20261126-C-0007: FAIL pass=13 fail=1; P20261126-C-0008: PASS pass=14 fail=0; P20261126-C-0009: FAIL pass=13 fail=1"
+    },
+    {
+      "id": "MOD-C3",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "c/verify 落地文件：['c/verify/q12.py', 'c/verify/q8_trace.py', 'c/verify/run_kh.py', 'c/verify/__init__.py']（P-C 状态表仍写 run_kh.py / q8_trace.py『未实现』→ 文档滞后）"
+    },
+    {
+      "id": "MOD-C4",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "c/slots/extract.py 存在=True（P-C 状态表标『未实现』）"
+    },
+    {
+      "id": "MOD-POOL",
+      "group": "MOD",
+      "status": "PASS",
+      "evidence": "check_pool.py 22/22 PASS、FAIL 0（rc=0）；含量纲逐点对拍、in_pool 独立重算、池宽红线"
+    }
+  ],
+  "summary": {
+    "A": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "B": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "C": {
+      "PASS": 3,
+      "WARN": 1,
+      "FAIL": 1,
+      "BLOCKED": 0
+    },
+    "D": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "E": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "F": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

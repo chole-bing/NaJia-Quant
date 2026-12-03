@@ -1,0 +1,28 @@
+{
+ "round": 18,
+ "written_at": "2026-11-25T22:53:45+08:00",
+ "note": "本轮 decision_request_18.json 沿用上一趟（22:37）的 DR18-01，2 个方案齐全；裁定 A 已由开发方在 5.0 补执行并回写。",
+ "requests": [
+  {
+   "request_id": "DR18-01",
+   "issue_id": "R15-02",
+   "options_count": 2,
+   "choose": "A",
+   "why": "evidence_checked 第 1 条实测 e/out 只有 2026-11-19 与 2026-11-25 两个目录、账本 17 行、d/out 0 个目录；方案 B 要求先改前沿取数再重跑 11-19，会在 append-only 账本上造同日行（R17-04 同类病），而 A 只需追加新日期目录。第 2 条实测证明本轮已按 A 落出 11-19~11-25 五个连续交易日切片且无效行已标 voided，无重复日期行。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && ls -d e/out/*/ ; ls -d d/out/*/ | wc -l",
+     "out": "e/out/2026-11-19/\ne/out/2026-11-20/\ne/out/2026-11-23/\ne/out/2026-11-24/\ne/out/2026-11-25/\n0"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv;rows=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(list(rows[0].keys()));print(len(rows));[print(r['item_id'],r['status'],r['exit_code']) for r in rows if 'daily' in r['item_id']]\"",
+     "out": "cols 含 status 列；n=17；daily-2026-11-23 voided 0；daily-2026-11-24 voided 0；daily-2026-11-19 ok 0；daily-2026-11-20 ok 0；daily-2026-11-23 ok 0；daily-2026-11-24 ok 0；daily-2026-11-25 ok 0"
+    }
+   ],
+   "deviation_note": "开发方额外补了 11-20（A 原文写 11-21~11-25）。实测 11-20 此前无 e/out 目录、账本无同日行，属「从未产出」而非「重跑」，不构成 B 的风险，故不判违规；但 11-21/11-22 为周末非交易日，A 的「五个交易日」实际落成 11-20/23/24/25 + 11-19 存量。",
+   "rollback": "账本 append-only：不删行，把新追加的 daily-2026-11-2x 行标 status=voided，并删对应 e/out/<D> 目录（本轮新建，可逆）",
+   "executed": true,
+   "executed_at": "2026-11-25T22:53:45+08:00"
+  }
+ ]
+}

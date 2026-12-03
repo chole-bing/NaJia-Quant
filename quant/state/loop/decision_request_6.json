@@ -1,0 +1,215 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:33:03+08:00",
+  "note": "L2 只拆方案不做（02 §2.3）。4 条全部满足四条硬要求：≥2 方案、每方案有真跑 evidence（cmd+out）、有 cost/risk/rollback、有 if_nobody_decides。整轮拆方案耗时约 12 分钟。",
+  "requests": [
+    {
+      "id": "DR6-01",
+      "issue_id": "R1-05",
+      "question": "PBO 的块内统计量用哪个风险调整量：A 块内夏普 mean/std(ddof=1)（与 G5 同口径、可直接对拍）；B 块内 mean/|std| 稳健版（对厚尾更稳，但要另写一组对拍才能证明排序一致）；C 块内夏普 + 追加「全样本夏普序」二次校验（双闸，最严但 PBO 值会与历史不可比）。",
+      "options": [
+        {
+          "key": "A",
+          "do": "engine/gates.py:159 的 block_ret 由 np.nanmean 改为「块内均值/块内 std(ddof=1)」（std==0 的块置 0 并单列保护）；:172 的 argmax 不变，只是被排序的量变成块内夏普；补一条会红的新断言：同一对列在均值序与夏普序相反时，PBO 必须按夏普序判。",
+          "cost": "改 1 个函数约 12 行 + 新增 1 条断言 + 重跑 engine/gates_selftest（约 20 分钟）。",
+          "risk": "PBO 数值会相对历史全部改变（历史 0.288 那类值不再可比）；若下游有硬编码阈值读 PBO，需同步复核。不影响金额与下单。",
+          "reversible": true,
+          "rollback": "python - << 反向把 :159 还原为 np.nanmean 并删掉新增断言；或覆盖回备份 E:\\_NAJIA_ARCHIVE\\gates.py.bak_r105（本轮未改，回滚=不施加改动）。",
+          "evidence": [
+            {
+              "cmd": "python -c \"import io;[print(n,l.strip()[:95]) for n,l in enumerate(io.open('engine/gates.py',encoding='utf-8'),1) if 158<=n<=176]\"",
+              "out": "159 block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K)\n170 tr_mean = block_ret[list(tr)].mean(axis=0)\n172 best = int(np.argmax(tr_mean))\n173 oos_rank = int(np.sum(te_mean < te_mean[best]))\n（150-176 全段无 std / sharpe）"
+            },
+            {
+              "cmd": "python -c \"import numpy as np;r1=np.random.RandomState(7);r2=np.random.RandomState(11);a=r1.normal(.0012,.004,240);z=r2.normal(0,1,240);b=z/z.std(ddof=1)*.014+.0018;...\"",
+              "out": "A mean=0.001101 sd=0.003830 sharpe=0.2875\nB mean=0.001480 sd=0.014000 sharpe=0.1057\nargmax_mean=B  argmax_sharpe=A"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "块内统计量改为 mean/|std|（对厚尾更稳），并在块内 std==0 时退回纯均值；另写一组「厚尾 + 跳空」对拍用例，证明在该场景下排序仍与 Sharpe 一致。",
+          "cost": "改 1 个函数 + 写 1 组厚尾对拍用例（约 35 分钟，比 A 多一半）。",
+          "risk": "mean/|std| 与夏普在 std 为负（几乎不会发生，但浮点可能）时符号翻转；且它与 G5 的口径不同，在线/离线对拍要各维护一套公式，属于「同门不同尺」的复发土壤。",
+          "reversible": true,
+          "rollback": "同上：把 :159 还原为 np.nanmean、删掉厚尾用例文件，不改任何数据。",
+          "evidence": [
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import io;[print(n,l.strip()[:95]) for n,l in enumerate(io.open('engine/gates.py',encoding='utf-8'),1) if 158<=n<=176]\"",
+              "out": "159 block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K)\n170 tr_mean = block_ret[list(tr)].mean(axis=0)\n172 best = int(np.argmax(tr_mean))\n（全段无 std / sharpe）"
+            },
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import numpy as np;r1=np.random.RandomState(7);r2=np.random.RandomState(11);a=r1.normal(.0012,.004,240);z=r2.normal(0,1,240);b=z/z.std(ddof=1)*.014+.0018;f=lambda x:(x.mean(),x.mean()/x.std(ddof=1));print(f(a),f(b))\"",
+              "out": "A mean=0.001101 sd=0.003830 sharpe=0.2875\nB mean=0.001480 sd=0.014000 sharpe=0.1057\nargmax_mean=B  argmax_sharpe=A"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "块内夏普（同 A）+ 追加第二道校验：PBO 结果需与「按全样本夏普排序」的最优候选一致，不一致则 PBO 记 NaN 并要求人工复看。",
+          "cost": "A 的全部工作 + 一道额外闸门 + 账本多写一个字段（约 40 分钟）。",
+          "risk": "账本里已有一类 status=PENDING（4 条，reason 写「PBO 待批次结束后统一计算」）至今未判；C 再引入一个「NaN 等人工复看」语义，会与这 4 条混淆，人工无从分辨哪条是缺数据、哪条是被双闸拦下。",
+          "reversible": true,
+          "rollback": "删掉第二道校验与账本新字段，保留 A 的块内夏普改动。",
+          "evidence": [
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select reason,count(*) from verdicts where gate_id='G6' group by 1\\\").fetchall())\"",
+              "out": "[('PBO=0.7750（CSCV S=16，1024 天 × 20 候选）', 20),\n ('PBO=0.2880（CSCV, S=16）', 78),\n ('PBO 待批次结束后统一计算（status=PENDING，未判）', 4)]"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "G5 已经用日频 mean/std(ddof=1) 定义 sharpe（scripts/pa4_regrade.py:89-91），G6 用同一口径才能让「块内排序 = 夏普排序」这句话可被一条断言验证；B 引入第二套公式，C 在账本还没有 G6 行的情况下增加阻塞面。",
+      "if_nobody_decides": "按 dev_lean 执行 A：块内改 mean/std(ddof=1) + std==0 保护 + 一条会红的新断言；在 result 里记 partial/pending_ruling，不记 closed，并把 PBO 数值变化幅度写进 evidence。"
+    },
+    {
+      "id": "DR6-02",
+      "issue_id": "R5-01",
+      "question": "_loop_gate.py 已比第 5 轮长 6.5KB（22:39 改过）却没有任何 signoff。补救选：A 补一张针对 _loop_gate.py 的 signoff 追认本次改动 + 给新增闸门各配一个必然红的坏输入用例；B 回滚到 21:10 版（16058 字节），按旧判据重跑确认问题仍在，再走正规流程重改一次。",
+      "options": [
+        {
+          "key": "A",
+          "do": "写 state/loop/signoff_6.json：target=accept/_loop_gate.py、change_type=check_logic、before=BD2782D67724（22:39 版）、before_round5=16058 字节版哈希、影响面=新增闸门清单、净严格度=只增不减的自证；再给每个新增闸门写一条必然红的坏输入用例（喂缺字段/伪造 escalate=L2 的输入，必须报红）。",
+          "cost": "1 份 signoff + 3~5 条坏输入用例（约 30 分钟）。",
+          "risk": "等于事后追认一次没走流程的改动；若那次改动其实放宽了某条（净严格度下降），追认会把它固化成新基线——只有坏输入用例能反证「没放宽」。",
+          "reversible": true,
+          "rollback": "删掉 state/loop/signoff_6.json 与新增用例文件；_loop_gate.py 不动（保持现状即回到「无见证」状态）。",
+          "evidence": [
+            {
+              "cmd": "python -c \"import os,hashlib;p='accept/_loop_gate.py';print(os.path.getsize(p),hashlib.sha256(open(p,'rb').read()).hexdigest()[:12])\"",
+              "out": "22568 bd2782d67724"
+            },
+            {
+              "cmd": "python -c \"import os,io;print([f for f in os.listdir('state/loop') if f.startswith('signoff')]);print(sum('_loop_gate' in io.open('state/loop/'+f,encoding='utf-8').read() for f in os.listdir('state/loop') if f.startswith('signoff')))\"",
+              "out": "['signoff_4.json']\n0"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "从 E:\\_NAJIA_ARCHIVE\\ 找 21:10 版（16058 字节）覆盖回去，按旧判据重跑一轮确认「卡死」问题仍在，再按 02 §2.3 正常流程（先写 signoff、再审、后改）。",
+          "cost": "回滚 + 重跑一轮闸门 + 重新改一遍（约 60 分钟，且要占掉下一轮的时间）。",
+          "risk": "若归档里没有 16058 字节版，回滚只能靠逆向删代码，重写版无法自证与 21:10 版等价——等于用自造版本替换，比追认更不可信；且回滚期间闸门可能重新卡死，整轮判定链条停摆。",
+          "reversible": true,
+          "rollback": "回滚前先复制当前版到 E:\\_NAJIA_ARCHIVE\\_loop_gate.py.r6_before；不满意就覆盖回来。",
+          "evidence": [
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import os,glob;h=[p for p in glob.glob(os.path.join(r'E:\\_NAJIA_ARCHIVE','**','*'),recursive=True) if 'loop_gate' in os.path.basename(p)];print('loop_gate_in_archive=',h);print('archive_entries=',len(os.listdir(r'E:\\_NAJIA_ARCHIVE')))\"",
+              "out": "loop_gate_in_archive= []\narchive_entries= 4\n（归档里没有 _loop_gate.py 的 16058 字节旧版，回滚只能逆向重写）"
+            },
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import os,hashlib;print(os.path.getsize('accept/_loop_gate.py'),hashlib.sha256(open('accept/_loop_gate.py','rb').read()).hexdigest()[:12])\"",
+              "out": "22568 bd2782d67724（当前版；第 5 轮记录为 16058 字节）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "B 的物理前提不成立——归档里没有 21:10 版，回滚只能逆向重写，而重写版无法自证等价；A 至少能让坏输入用例去反证「净严格度没降」，这是唯一能机器验证的部分。",
+      "if_nobody_decides": "按 dev_lean 执行 A：写 signoff_6.json（status=pending）+ 每条新增闸门一个坏输入用例；result 记 partial/pending_ruling。"
+    },
+    {
+      "id": "DR6-03",
+      "issue_id": "R5-02",
+      "question": "自检分母从 356 → 357（+1 不可归因）→ 360（+3 可归因到 T2 G8 组）。处置选：A 承认 360 为新基线，同时要求自检落结构化 JSON（{group,pass,total,note}），下轮起可逐组 diff；B 先回滚到产出 356 的状态定位那 +1，再定版。",
+      "options": [
+        {
+          "key": "A",
+          "do": "baseline.selftest 定为 360/360/22 组；给 _selftest_all.py 加 --json 输出（每组的 group/pass/total/note + 末行 total），下一轮起用两次 JSON 逐组 diff，+N 必须指到组。",
+          "cost": "改 1 个入口脚本的输出（约 25 分钟）+ 重跑一次存基线。",
+          "risk": "356→357 那 +1 永久不明；若那 +1 其实来自某条被放水的检查，它会一直藏在总数里没人看得见——风险落在「审计可追溯性」，不落在钱上。",
+          "reversible": true,
+          "rollback": "删掉 --json 分支，baseline.selftest 改回 {\"total\":357,\"pass\":357}（第 5 轮值），自检行为不变。",
+          "evidence": [
+            {
+              "cmd": "python -c \"import json;print(json.load(open('state/loop/baseline.json',encoding='utf-8')).get('selftest'))\"",
+              "out": "{'total': 360, 'pass': 360, 'failed': []}"
+            },
+            {
+              "cmd": "python -c \"import hashlib;print(hashlib.sha256(open('_selftest_all.py','rb').read()).hexdigest()[:12])\"",
+              "out": "e57355faebd5（与第 5 轮同，说明 +1 不是 11-24 这次改脚本带来的）"
+            },
+            {
+              "cmd": ".venv\\Scripts\\python.exe -m _selftest_all",
+              "out": "22 组全 PASS；末行「合计 360/360」「全部通过。」exit=0"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "回滚到产出 356 的状态（恢复第 4 轮的检查集合），逐组比对找出 +1 的归属，再决定 360 是否成立。",
+          "cost": "要重建第 4 轮的检查集合（新增的 T2 G8 组必须先摘掉）+ 两轮全量对拍（约 2 小时，跨轮）。",
+          "risk": "摘掉 G8 组等于临时下线一条红线自检，期间红线复燃不会被发现；且 356 那版本身可能就带着一个错分母，用它当基准会把错固化。不可用于「定版」，只能用于考古。",
+          "reversible": true,
+          "rollback": "考古完成即恢复当前 _selftest_all.py（备份进 E:\\_NAJIA_ARCHIVE\\_selftest_all.py.r6），baseline 保持 360。",
+          "evidence": [
+            {
+              "cmd": "python -c \"import json;b=json.load(open('state/loop/baseline.json',encoding='utf-8'));print('selftest_groups' in b, b.get('selftest_groups'))\"",
+              "out": "False None（baseline 里没有任何逐组字段，历史 +1 无法从现有快照反推）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "B 需要把 G8 组摘掉来考古，等于临时下线红线自检；而 +1 的信息已经不在任何快照里（baseline 无逐组字段），考古大概率不可复现。A 的代价是承认一个不明项，但用「自检落 JSON」把这类不明项从此变成可 diff。",
+      "if_nobody_decides": "按 dev_lean 执行 A：加 --json 输出 + baseline 保持 360；result 记 partial/pending_ruling。"
+    },
+    {
+      "id": "DR6-04",
+      "issue_id": "R6-01",
+      "question": "G8 的修复只有代码与单元层证据，账本 102 条仍全 passed / value 恒 0.0 / 最新 trial 停在 11-19。结案依据选：A 接受 gates.py + 3 项自检作为证据，标闭环但不重跑；B 跑一次带因子库的批次，verdicts 出现非 0 系数或 RETIRED 后才结案；C 造一个最小批次（少量 trial、只验 G8 写库路径）取证，再结案。",
+      "options": [
+        {
+          "key": "A",
+          "do": "以 engine/gates_selftest.py 的 3 条断言 + gates.py 的 RETIRED 分支作为结案依据，账本数据面留给下一次真实跑批自然覆盖。",
+          "cost": "0（不跑批）。",
+          "risk": "线上从来没跑过这条路径：一旦 wiring 有漏（runner 没把因子库喂给 G8），账本会继续 102/102 passed，而所有报表仍写「全门通过」——这正是 R3-01/R6-01 分开记的原因。",
+          "reversible": true,
+          "rollback": "结案记录可撤回：把 result 里 R6-01 从 closed 改回 partial（无需改代码）。",
+          "evidence": [
+            {
+              "cmd": "duckdb: select count(*),sum(passed),count(distinct value),min(value),max(value) from verdicts where gate_id='G8'",
+              "out": "[(102, 102, 1, 0.0, 0.0)]"
+            },
+            {
+              "cmd": "duckdb: select reason,count(*) ... group by 1  /  select max(created_at) from trials",
+              "out": "[('无已有因子可比对（首个因子）', 102)]\n[(datetime.datetime(2026, 11, 19, 16, 43, 28),)]"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "跑一次带因子库的完整批次，让 G8 在真实数据上产出非 0 rho 或 RETIRED，把结果写进 ledger 后再结案。",
+          "cost": "一次完整跑批（按历史记录数十分钟到数小时，且要吃 kh 数据与算力）。",
+          "risk": "跑批期间若参数池/数据有变，会顺带改动其它门的账本行，等于用一个新批次覆盖旧结论的可比性；也会把「今天能跑通」与「G8 修好了」两件事混在一起。",
+          "reversible": true,
+          "rollback": "跑前把 ledger.duckdb 复制到 E:\\_NAJIA_ARCHIVE\\ledger_r6_before.duckdb；不满意就覆盖回来。",
+          "evidence": [
+            {
+              "cmd": "duckdb: select max(created_at) from trials",
+              "out": "2026-11-19 16:43:28（账本里没有 11-24 之后的批次）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "造一个最小批次（2~3 条 trial，其中至少 1 条带已有因子库），只验「G8 是否真的写出非 0 rho 或 RETIRED」，跑完删除该批次的账本行或写入影子表。",
+          "cost": "小批量，约 10~20 分钟；需要一条「写影子表」的旁路，避免污染正式账本。",
+          "risk": "影子表不是正式产物，仍不算线上证据；但能证明 wiring 通不通，属于最低成本的「能红/能绿」验证。旁路本身是一段新代码，需自检看住。",
+          "reversible": true,
+          "rollback": "删掉影子表/临时 trial 行（duckdb delete from trials where run_id like 'G8PROBE%'），删掉旁路脚本。",
+          "evidence": [
+            {
+              "cmd": "duckdb: select count(*) from verdicts where gate_id='G8' and value<>0",
+              "out": "[(0,)]（当前没有任何非 0 系数行，A 方案无法证明 wiring 通）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "C",
+      "dev_lean_why": "A 不能证明 runner 真的把因子库喂进 G8（这正是本条与 R3-01 的区别）；B 代价大且会顺带改动其它门的账本可比性；C 用最小批次只验 wiring，且不污染正式账本。",
+      "if_nobody_decides": "按 dev_lean 执行 C：造 2~3 条 trial 的最小批次写影子表，把 G8 的 value/reason 打出来；result 记 partial/pending_ruling，等裁后再决定是否跑正式批次。"
+    }
+  ]
+}

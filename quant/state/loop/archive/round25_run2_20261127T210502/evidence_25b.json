@@ -1,0 +1,77 @@
+{
+  "round": 25,
+  "pass": "b",
+  "generated_at": "2026-11-27T20:57:00+08:00",
+  "evidence": [
+    {
+      "id": "E25b-01",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8'));print('alias',d['aliases']['R24-11']['alias_of'],'items',d['count'])\"",
+      "out": "alias R18-09 items 26"
+    },
+    {
+      "id": "E25b-02",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8'));print([i['id'] for i in d['items'] if i['id']=='R24-11'])\"",
+      "out": "[]   ← 复核裁定要求『在 R24-11 条目加字段』：本文件 items 26 条里没有 R24-11（只有 R18-09），该条目从来不存在"
+    },
+    {
+      "id": "E25b-03",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;m=json.load(open(r'E:/_NAJIA_ARCHIVE/round25b/manifest_2026-11-25.json',encoding='utf-8'));print(m['date'],m['calendar_end'],m['stale_days'])\"",
+      "out": "2026-11-25 2026-11-19 0   ← 改前（备份件），目标日比日历末日新 4 个交易日却报 0"
+    },
+    {
+      "id": "E25b-04",
+      "cmd": "cd quant && .venv/Scripts/python.exe E:/_NAJIA_TMP/fix_manifest_stale_25b.py",
+      "out": "2026-11-19: calendar_end=2026-11-19 stale_days 0 -> 0\n2026-11-20: calendar_end=2026-11-19 stale_days 0 -> 1\n2026-11-23: calendar_end=2026-11-19 stale_days 0 -> 2\n2026-11-24: calendar_end=2026-11-19 stale_days 0 -> 3\n2026-11-25: calendar_end=2026-11-19 stale_days 0 -> 4"
+    },
+    {
+      "id": "E25b-05",
+      "cmd": "cd quant && for d in 2026-11-19 2026-11-20 2026-11-23 2026-11-24 2026-11-25; do .venv/Scripts/python.exe -c \"import json;m=json.load(open('d/out/$d/manifest.json',encoding='utf-8'));print('$d',m['calendar_end'],m['stale_days'],m['status'])\"; done",
+      "out": "2026-11-19 2026-11-19 0 ok\n2026-11-20 2026-11-19 1 partial\n2026-11-23 2026-11-19 2 partial\n2026-11-24 2026-11-19 3 partial\n2026-11-25 2026-11-19 4 partial"
+    },
+    {
+      "id": "E25b-06",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.frontier import trading_day_gap;print([trading_day_gap(d,'2026-11-19') for d in ['2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25']])\"",
+      "out": "[0, 1, 2, 3, 4]   ← 唯一实现自测；trade_cal 末日=2026-11-19 未覆盖目标日，按工作日兜底（不含法定节假日）"
+    },
+    {
+      "id": "E25b-07",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules --json accept/_last_check.json",
+      "out": "== 汇总（A–F）==\n  A: 11 条 → PASS 11 / WARN 0 / FAIL 0 / BLOCKED 0\n  B: 8 条 → PASS 5 / WARN 1 / FAIL 2 / BLOCKED 0\n  C: 5 条 → PASS 3 / WARN 1 / FAIL 1 / BLOCKED 0\n  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  合计 41 条 → {'PASS': 36, 'WARN': 2, 'FAIL': 3, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 24, 'WARN': 3, 'FAIL': 2, 'BLOCKED': 0}\n耗时 69.9s\n结果 → accept/_last_check.json"
+    },
+    {
+      "id": "E25b-08",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/report.py --no-run",
+      "out": "结果来源：accept/_last_check.json（标准名）（--no-run：只重渲染，未重跑检查）\n报告 → ...\\accept\\last_report.md\n总判定：🔴 不可信：B/C 组存在 FAIL（A 组 FAIL = 全部结论作废；C/F FAIL = 全系统红）"
+    },
+    {
+      "id": "E25b-09",
+      "cmd": "cd quant && grep -E \"^\\| [A-F] \" accept/last_report.md",
+      "out": "| A 账本 | 11/11 | 11 | 0 | 0 | 0 | 🟢 ← 实跑 11 条（P-Z 表列 8 条，以实跑为准） |\n| B 闸门 | 8/8 | 5 | 1 | 2 | 0 | 🔴  |\n| C 测试集 | 5/5 | 3 | 1 | 1 | 0 | 🔴 ← 任一 FAIL 直接全红 |\n| D 数据 | 6/6 | 6 | 0 | 0 | 0 | 🟢  |\n| E 流程 | 6/6 | 6 | 0 | 0 | 0 | 🟢  |\n| F 金标准 | 5/5 | 5 | 0 | 0 | 0 | 🟢 ← 任一 FAIL 直接全红 |"
+    },
+    {
+      "id": "E25b-10",
+      "cmd": "cd quant && grep -c \"0/0\" accept/last_report.md ; echo rc=$?",
+      "out": "0\nrc=1   ← grep 无命中（退出码 1 即『0 次命中』）"
+    },
+    {
+      "id": "E25b-11",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/report.py --in E:/_NAJIA_TMP/drill_empty_groups.json --out E:/_NAJIA_TMP/drill_report.md && grep -E \"^\\| [A-F] \" E:/_NAJIA_TMP/drill_report.md",
+      "out": "总判定：🔴 未执行：B/C/D/E/F 组 0 条用例（空集不等于通过，按红线 16 判不通过）\n| A 账本 | 2/2 | 2 | 0 | 0 | 0 | 🟢 ← 实跑 2 条（P-Z 表列 8 条，以实跑为准） |\n| B 闸门 | 0 | 0 | 0 | 0 | 0 | 🔴 ← 0 条用例未执行（应 8 条），按红线 16 不计通过 |\n| C 测试集 | 0 | 0 | 0 | 0 | 0 | 🔴 ← 0 条用例未执行（应 5 条），按红线 16 不计通过 |\n| D 数据 | 0 | 0 | 0 | 0 | 0 | 🔴 ← 0 条用例未执行（应 6 条），按红线 16 不计通过 |\n| E 流程 | 0 | 0 | 0 | 0 | 0 | 🔴 ← 0 条用例未执行（应 6 条），按红线 16 不计通过 |\n| F 金标准 | 0 | 0 | 0 | 0 | 0 | 🔴 ← 0 条用例未执行（应 5 条），按红线 16 不计通过 |\n（演练件在 E:/_NAJIA_TMP，不进仓）"
+    },
+    {
+      "id": "E25b-12",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/baseline.json',encoding='utf-8-sig'));s=d['selftest'];assert s['pass']+len(s['failed'])==s['total'],(s['pass'],len(s['failed']),s['total']);print('OK',s['pass'],len(s['failed']),s['total'])\"",
+      "out": "OK 386 1 387   ← pass 386 + failed 1 == total 387"
+    },
+    {
+      "id": "E25b-13",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,hashlib;from pathlib import Path;r=json.load(open('accept/_last_check.json',encoding='utf-8'));print(hashlib.sha256(Path('accept/check.py').read_bytes()).hexdigest()[:16],r['checker_sha256'][:16],open('accept/_check_baseline.sha256').read().strip()[:16]);e=[x['id'] for x in r['results'] if not (x.get('evidence') or '').strip()];print('empty_evidence',e);print('rows',len(r['results']))\"",
+      "out": "6e2e70cf8b2036da 6e2e70cf8b2036da 6e2e70cf8b2036da\nempty_evidence []\nrows 41   ← 当前 check.py / 运行记录 / 人工基线 三者同 sha，无完整性告警；41 条用例 evidence 全部非空"
+    },
+    {
+      "id": "E25b-14",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m py_compile accept/report.py d/frontier.py e/ledger.py && echo \"compile OK\"",
+      "out": "compile OK"
+    }
+  ]
+}

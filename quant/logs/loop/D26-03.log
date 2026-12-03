@@ -1,0 +1,35 @@
+$ .venv/Scripts/python.exe scripts/build_execution_queue.py --write --check
+原始 44 条 → 去冲突后 20 条 → 同根因合并后 20 条
+  按类: {'verify_first': 5, 'executable': 13, 'needs_boss': 1, 'blocked_external': 1}  合计 20（必须 == 20）
+  按级: {'major': 17, 'minor': 1, 'blocker': 2}  合计 20（必须 == 20）
+  上一版 total_after_merge: 20（本版 20）
+  [结构缺陷] id 冲突 13 个：已合并 10，两条都留 3
+  同根因合并 R15-12@backlog ← ['R18-07', 'R18-08', 'R18-04']
+  同根因合并 R15-02 ← ['R16-04']
+
+类                级        id         claim
+----------------------------------------------------------------------------------------------------
+verify_first     major    R15-09     G8 覆盖/分母口径：106 个 trial 只有 2 行有真实秩相关，DR13-03=A（补 106×8 有效
+verify_first     major    R15-05     HR-12 契约留痕（sha256+diff 双轨）仍只落一半：diff 存档与闸门接线未做，复核仍判 stil
+verify_first     major    R16-02     w_min 钳制 + sources_registry 成对断言只做到 90%，DR16-01/02 的收尾未完
+verify_first     major    R16-07     主表 FAIL 必须映射 issue id，需改闸门规则（L4），开发方无权动，连续 4 轮停在「只能人裁」。
+verify_first     major    R16-14     HR-35 已裁 B（真页面改坏再还原），可执行未执行
+executable       major    R1-07      测试集隔离,Q08 已裁 B+C，需确认锁定清单口径
+executable       major    R15-12     看板 T5 相关项连续 5 轮未闭环（与 R1-15 同族）。
+executable       major    R15-12@backlog 分母口径不统一（同一个数存在 65/66/234/38/41/342/343 多个来源）：参数六字段 65 vs
+executable       major    R16-03@backlog 四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COM
+executable       major    R17-03     首屏 /api/overview 仍是 25 个 GET 里唯一 source=empty，四卡全「今日无数据」
+executable       major    R18-02     两份健康报告除 date/since 外逐位相同：顶栏 date=2026-11-25 的那份与 11-19 切
+executable       major    R18-09     测试集访问闸 C1 判红：11 条访问记录全部 authorized=false，其中 9 条被判「未登记读取」
+executable       major    R20-05     风控账户状态只在单次 simulate 调用内累计；同一交易日的多个 orders 文件分别 ingest 时各
+executable       major    R21-B01    M3 的验收命令查 orders 表，但 e/e.db 无 orders 表（真表 order_trace）；且
+executable       major    R21-B02    37 条 place 中 15 条 reason=已发单（人工执行）、factor_ids 为空、无 opera
+executable       major    R22-B01    M4 验收命令 grep -rn "NOT_BUILT" --include=*.py --include=*.
+executable       major    R3-04      khQuant 本身算得对不对，审核方仍无法独立验证：仓内无成交明细入仓，也没有「人眼核对 kh 成交 vs 通
+executable       minor    R20-06     --control-off 打桩函数签名 (p, qty, symbol) 与真实 check_intent 的
+needs_boss       blocker  R15-07     HR-25 已裁 B（三票同批重跑约 6 分钟 + 核验台回执），单次约 6 分钟但需老板本人核对成交明细（HR
+blocked_external blocker  R15-02     行情数据前沿只到 2026-11-19，11-20~11-25 无数据（HR-24 裁 B：从 11-21 起逐
+
+[写出] E:\Deepseek Harness Project\纳佳量化工作台\quant\state\loop\execution_queue.json  17897 bytes / 20 条
+[CHECK OK] 回读一致、无重复 id、必填字段齐全、两类例外均有交代
+rc=0

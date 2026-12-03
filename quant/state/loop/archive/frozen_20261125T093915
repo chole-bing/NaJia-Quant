@@ -1,0 +1,42 @@
+{
+  "generated_at": "2026-11-25T06:32:39+08:00",
+  "round": 11,
+  "criterion": "00 §六 局部熔断：blocker 连续 6 轮 / major 4 轮 / minor 2 轮 open，触发即冻结该条（只冻该条，其余继续）",
+  "frozen": [],
+  "frozen_count_this_round": 0,
+  "unfrozen_this_round": [],
+  "not_counted": [
+    {
+      "id": "R1-07",
+      "severity": "blocker",
+      "consecutive_open": 9,
+      "why": "escalate=L3 且已在问题单 Q08（测试集隔离属不可逆/需人在场，命中 §2.6①）。本轮审核方实测未变（bars.csv 693 行越界、_LOCK 仍开关位），开发方按 L3 记 deferred 未动。按 §六「deferred 不计熔断」不属冻结对象；计数原值保留。"
+    },
+    {
+      "id": "R3-04",
+      "severity": "major",
+      "consecutive_open": 8,
+      "why": "同上：escalate=L3、已在 Q03（kh 成交人眼核对，机器无法替代）。reports/ 仍 0 文件。计数原值保留。"
+    },
+    {
+      "id": "R1-08",
+      "severity": "major",
+      "consecutive_open": 4,
+      "why": "escalate=L2，已达 major 阈值 4，但已在 loop_state.frozen_disposition 转人工（issue_ref=Q06），按 §六 熔断豁免不计入「连续 3 条冻结」的触发数；计数原值保留。"
+    },
+    {
+      "id": "R1-10",
+      "severity": "major",
+      "consecutive_open": 4,
+      "why": "同 R1-08（Q06）。"
+    },
+    {
+      "id": "R1-18",
+      "severity": "major",
+      "consecutive_open": 4,
+      "why": "同 R1-08（Q06）。"
+    }
+  ],
+  "circuit_breaker_triggered": false,
+  "circuit_breaker_note": "本轮新冻结 0 条（R11-01~05 计数均为 1）；历史豁免 3 条（R1-08/R1-10/R1-18）仍按 §六 不计触发数。累计被冻结条数 0，远低于 3 条阈值。"
+}

@@ -1,0 +1,77 @@
+{
+  "round": 6,
+  "executed": true,
+  "executed_at": "2026-11-24T23:08:30+08:00",
+  "rulings": [
+    {
+      "request_id": "DR6-01",
+      "issue_id": "R1-03",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条我自己跑出 promote 段 check_pkg 调用次数=0，说明 A/B 都要新增调用，B 并不更省；而 06/21 两份契约都写「缺门必抛」，B 的「5 项拦、其余 warn」正是 S-3 那类「没降阈值只是改了检查实现」的入口。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import io;b=io.open('b/batch.py',encoding='utf-8').read().splitlines();seg=chr(10).join(b[1331:1375]);print('promote_seg_check_pkg_calls=',seg.count('check_pkg'))\"",
+          "out": "promote_seg_check_pkg_calls= 0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "必须带一条能失败的断言：造一个缺门草稿调 promote，必须抛 ContractGap 且退出码非 0；断言在坏实现上要能红",
+        "三包因缺 kh 数据暂不可升级的，如实记 partial 并写明原因，不许为了让断言变绿去放宽 check_pkg"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:04:14+08:00"
+    },
+    {
+      "request_id": "DR6-02",
+      "issue_id": "R6-02",
+      "choose": "A",
+      "why": "evidence_checked 第 2 条实测 annual_turnover = turnover_mean × 252，而 turnover_mean 在第 1 条里是 turn.dropna().mean()（只算有仓日）；第 3 条实跑给出 120 个交易日 / 55 个有仓日，等于年化被放大 2.18 倍。这是与 R1-09 同一处的分母错位，必须一次修掉，不是「另加一列」能解决的。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import io;... 打印 turnover_mean/annual_turnover 所在行\"",
+          "out": "engine/backtest.py:119 \"turnover_mean\": float(turn.dropna().mean())\nscripts/pa4_four_tables.py:66 \"annual_turnover\": float(bt[\"turnover_mean\"] * 252)",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+          "out": "总交易日 = 120  有仓日 = 55\nOK: 旧口径（-2.554531）与新口径（-1.725794）已分离",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "不回退开发方的 dev_lean=B：两套口径并存正是 R1-08 / R1-10 / Q06 那一类病的复发土壤，问题单里已经有三条同类冲突，不许再加第四条",
+        "旧表不必销毁：重算前把旧 parquet 复制成 *_legacy 供追溯，并在字段说明里标「已废弃、不得再被读取」，这样既保留历史又不形成第二口径",
+        "annual_turnover 改按 sum(turn)/len(span) × 252 之后，必须在 P-E 契约写明这是唯一对外口径"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:04:14+08:00"
+    },
+    {
+      "request_id": "DR6-03",
+      "issue_id": "R1-06",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条我自己读三包 kh_plan 全是 end_time=20231229（切分点 2023-12-29），第 2 条开发方实测窗口收到 20231229 后单包回测 7.3 秒即完成，说明 A 不会拖慢日常链路；而 B 的 --allow-test 等于给测试集污染开正门，与 T3 隔离收口方向相反。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import glob,json;... 打印三包 kh_plan backtest.end_time\"",
+          "out": "P20261117-C-0001 end_time= 20231229\nP20261117-C-0002 end_time= 20231229\nP20261117-C-0003 end_time= 20231229",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "默认 end 必须从切分配置派生，不许再出现任何写死的 20241231",
+        "不许留 --allow-test 之类的绕过开关；确需跑测试段时走改配置 + 在 `_AGENT-LOOP/人工改动登记.md` 留痕",
+        "改完要有一条能失败的断言：给一个越界 end，跑批必须拒绝"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:04:14+08:00"
+    }
+  ]
+}

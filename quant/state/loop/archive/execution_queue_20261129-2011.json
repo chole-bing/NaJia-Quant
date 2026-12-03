@@ -1,0 +1,173 @@
+{
+ "generated_from": [
+  "state/loop/frozen.json",
+  "state/loop/backlog_frozen.json"
+ ],
+ "policy": {
+  "rule": "排队清空制：本轮 12 条闭环里至少一半（≥6 条）必须来自本队列头部；背压：队列条数每轮必须下降，只做新活不做旧账即判 underload",
+  "never_again": "不允许再出现 R18-10 那种『回执说 closed 但被复核对象一字未改』",
+  "only_two_excuses": "needs_boss / blocked_external 可暂不进轮次，但每条必须写『卡在什么具体东西上 + 本轮替它做了什么（压缩清单/给替代方案）』",
+  "underload_exemption": "当 by_class.executable == 0（队列里没有开发方可独立闭环的条目）时，underload 不成立——此时队列条数不再下降属正常，不许把它记成执行方欠活。判定口径：先看 executable 计数，再看条数变化。",
+  "underload_exemption_at": "2026-11-28T01:24:00+08:00"
+ },
+ "counts": {
+  "total_after_merge": 3,
+  "items_count": 3,
+  "by_class": {
+   "blocker_pending": 0,
+   "verify_first": 0,
+   "executable": 0,
+   "needs_boss": 2,
+   "blocked_external": 1
+  },
+  "by_severity": {
+   "blocker": 2,
+   "major": 1,
+   "minor": 0
+  },
+  "class_sum": 3,
+  "severity_sum": 3,
+  "previous_total": 4,
+  "previous_items": 4,
+  "retired_count": 10,
+  "retired_ids": [
+   "R1-15",
+   "R15-06",
+   "R15-13",
+   "R16-03",
+   "R16-04@backlog",
+   "R16-05",
+   "R16-10",
+   "R16-13",
+   "R18-05",
+   "R18-10"
+  ],
+  "retired_with_head": [
+   "R16-13",
+   "R1-15"
+  ],
+  "raw_before_merge": 44,
+  "id_collided": [
+   "R16-02",
+   "R16-03",
+   "R16-04",
+   "R16-07",
+   "R15-05",
+   "R15-09",
+   "R15-12",
+   "R16-13",
+   "R16-14",
+   "R15-13",
+   "R15-06",
+   "R1-07",
+   "R18-07"
+  ],
+  "id_collision_note": "以下 id 在 frozen.json 与 backlog_frozen.json 中内容不同，属同一编号装两个缺陷。SAME_DEFECT 表内的已合并，其余两条都保留（backlog 侧加 @backlog 后缀）。这条本身就是待修缺陷：编号必须唯一。",
+  "same_defect_merged": [
+   "R16-02",
+   "R16-07",
+   "R15-05",
+   "R15-09",
+   "R16-13",
+   "R16-14",
+   "R15-13",
+   "R15-06",
+   "R1-07",
+   "R18-07"
+  ],
+  "same_defect_not_merged": [
+   "R16-03",
+   "R16-04",
+   "R15-12"
+  ],
+  "merged_pairs": [
+   {
+    "head": "R15-12@backlog",
+    "absorbed": [
+     "R18-07",
+     "R18-08",
+     "R18-04"
+    ]
+   },
+   {
+    "head": "R15-02",
+    "absorbed": [
+     "R16-04"
+    ]
+   }
+  ],
+  "round26_dequeued_closed": [
+   "R16-04@backlog",
+   "R18-05",
+   "R20-05",
+   "R16-03@backlog",
+   "R15-12@backlog"
+  ],
+  "round26_note": "R16-04@backlog/R18-05/R20-05/R16-03@backlog/R15-12@backlog 本轮 recheck_26 判 closed 出队（每条带 cmd+out）；17→12。",
+  "counts_note": "2026-11-27 手工对齐：items_count/class_sum/severity_sum 一律 = len(items)=12；未跑 build_execution_queue.py --write（会把 5 条已退役项回填）",
+  "round27_dequeued_closed": [
+   "R1-07",
+   "R15-12",
+   "R17-03",
+   "R18-02",
+   "R18-09",
+   "R20-06",
+   "R21-B01",
+   "R22-B01",
+   "R21-B02"
+  ],
+  "round27_note": "9 条出队：8 条经 recheck_27 首判 closed，R21-B02 经第二趟真修后补复核判 closed（伪造留痕已消除）。留 3 条：R3-04(L3)/R15-07(needs_boss)/R15-02(blocked_external)。未跑 --write。",
+  "total": 3
+ },
+ "items": [
+  {
+   "id": "R3-04",
+   "severity": "major",
+   "area": "reports/kh_fills_check.csv + 人工核对",
+   "claim": "khQuant 本身算得对不对，审核方仍无法独立验证：仓内无成交明细入仓，也没有「人眼核对 kh 成交 vs 通达信图」的留档；对拍文件 reviewer 列 36/36 为空",
+   "source": "backlog",
+   "consecutive_open": null,
+   "last_seen_round": null,
+   "hr_ref": null,
+   "orig_release": null,
+   "merged_from": [],
+   "class": "needs_boss",
+   "class_reason": "",
+   "order_rank": 0,
+   "class_fixed_at": "2026-11-28T01:24:00+08:00",
+   "class_fixed_why": "R28-15 裁定 A：内容为老板人眼核对 kh 成交 vs 通达信，系统不可代判，记 executable 会让背压读数长期说谎"
+  },
+  {
+   "id": "R15-07",
+   "severity": "blocker",
+   "area": "T5",
+   "claim": "HR-25 已裁 B（三票同批重跑约 6 分钟 + 核验台回执），单次约 6 分钟但需老板本人核对成交明细（HR-04 明确不许系统代判）",
+   "source": "frozen",
+   "consecutive_open": 6,
+   "last_seen_round": 17,
+   "hr_ref": "Q11",
+   "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+   "merged_from": [],
+   "class": "needs_boss",
+   "class_reason": "HR-04 明令不许系统代判；需老板人眼核对 kh 成交 vs 通达信。本轮动作：把待核对清单压缩到最小可判集并生成核验台，不许再原样挂着",
+   "order_rank": 6
+  },
+  {
+   "id": "R15-02",
+   "severity": "blocker",
+   "area": "T1",
+   "claim": "行情数据前沿只到 2026-11-19，11-20~11-25 无数据（HR-24 裁 B：从 11-21 起逐日补）。DR16-04=A 裁定后从未起跑。本轮动作：给出「缺哪天/缺几只/影响哪些指标」清单 + 用现有数据可先做的部分",
+   "source": "frozen",
+   "consecutive_open": 6,
+   "last_seen_round": 17,
+   "hr_ref": "Q11",
+   "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+   "merged_from": [
+    "R16-04"
+   ],
+   "class": "blocked_external",
+   "class_reason": "依赖行情数据前沿。本轮动作：把 11-20~11-25 缺口做成「缺哪天、缺几只、影响哪些指标」的清单，并给出用现有数据可先做的部分",
+   "order_rank": 6
+  }
+ ]
+}

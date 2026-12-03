@@ -1,0 +1,14 @@
+[job] b-package-20261129-220109-f70e
+[job] action=b/package date=2026-11-29
+[job] argv=E:\Deepseek Harness Project\纳佳量化工作台\quant\.venv\Scripts\python.exe E:\Deepseek Harness Project\纳佳量化工作台\quant\scripts\b_upgrade.py --date 2026-11-29 --run-id ui-2026-11-29
+[job] started_at=2026-11-29T22:01:09
+
+[b_upgrade] b/packages 为空 → 先跑 translate（S3→S7），单飞锁由作业层保证
+[b_upgrade] $ E:\Deepseek Harness Project\纳佳量化工作台\quant\.venv\Scripts\python.exe -m b.batch run --from S3 --to S7
+[b_upgrade] rc=0
+[b_upgrade] translate 完成但**仍无可升级包**。各工作项终态：
+   - 1d3da57179f7=X3 对拍不过（一致率 0.992）
+   - 9260a991b8e4=X9 非交易系统公式：无买卖信号候选（B 模块边界 2026-11-19：只收有买卖信号的交易系统，指标类公式不纳入）
+[b_upgrade] 结论：不是按钮坏了，是上游没有能出包的项（对拍未达阈值 / 超出模块边界）
+
+[job] status=failed exit_code=3 finished_at=2026-11-29T22:01:10

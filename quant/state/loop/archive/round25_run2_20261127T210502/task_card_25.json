@@ -1,0 +1,118 @@
+{
+ "round": 25,
+ "round_type": "slow",
+ "mode": "backbone",
+ "backbone_next": "M5",
+ "sort_rule": "先按 class 顺序 blocker_pending -> verify_first -> executable，取 execution_queue.json 头部 6 条占前 6 位；其后才是本轮新发现（03 §1.2 背压：12 条闭环里 ≥6 条须来自队列头部且队列条数下降）",
+ "items": [
+  {
+   "slot": 1,
+   "id": "R16-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "queue_class": "blocker_pending",
+   "from_queue": true,
+   "why": "自检 342/343 与 R18-07 同族；先核当前真实分母"
+  },
+  {
+   "slot": 2,
+   "id": "R15-12",
+   "queue_item": "T5",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "看板 T5 相关项连续 5 轮未闭环（与 R1-15 同族）。"
+  },
+  {
+   "slot": 3,
+   "id": "R1-07",
+   "queue_item": "T3",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "测试集隔离,Q08 已裁 B+C，需确认锁定清单口径"
+  },
+  {
+   "slot": 4,
+   "id": "R15-12@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "分母口径不统一（同一个数存在 65/66/234/38/41/342/343 多个来源）：参数六字段 65 vs 页面 "
+  },
+  {
+   "slot": 5,
+   "id": "R16-03@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISS"
+  },
+  {
+   "slot": 6,
+   "id": "R16-04@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml"
+  },
+  {
+   "slot": 7,
+   "id": "R25-38",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "账本「只追加」校验第 [3] 条反例不红（移走 d/out 仍 exit=0），M5 的验收依赖它"
+  },
+  {
+   "slot": 8,
+   "id": "R25-34",
+   "queue_item": "T4",
+   "severity": "major",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "daily-2026-11-25 一日 4 行有效账，M5 幂等"
+  },
+  {
+   "slot": 9,
+   "id": "R25-33",
+   "queue_item": "T4",
+   "severity": "major",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "run_id 重号，账本主键不唯一，同批次问题"
+  },
+  {
+   "slot": 10,
+   "id": "R25-35",
+   "queue_item": "T4",
+   "severity": "major",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "manifest stale_days=0 自证不老 + 绝对路径"
+  },
+  {
+   "slot": 11,
+   "id": "R25-37",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "编号唯一性（B1/B7 稳定 id、C1 收口 R18-09），G18 三处同型病之一"
+  },
+  {
+   "slot": 12,
+   "id": "R25-32",
+   "queue_item": "T4",
+   "severity": "minor",
+   "queue_class": "new",
+   "from_queue": false,
+   "why": "runs.csv 表头 BOM，一行可修"
+  }
+ ],
+ "note": "前 6 位全部来自 execution_queue.json 头部（class 顺序 blocker_pending->executable；队列里 class=verify_first 实际 0 条，与 counts.by_class 的 7 不符，已立 R25-39）；R25-36（dsh 3/7）不进 task_card 前 12，因为它需要先把进程拉起来，属环境前置"
+}

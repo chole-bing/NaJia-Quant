@@ -1,0 +1,108 @@
+{
+ "round": 25,
+ "mode": "backbone",
+ "status": "partial",
+ "generated_at": "2026-11-27T09:10:48+08:00",
+ "deadline_note": "20 分钟硬限（09:02 起跑），M5 全线打通；队列只吃了 3 条。",
+ "partial": [],
+ "deferred": [
+  {
+   "id": "R25-28",
+   "reason": "L3（00 §2.6），本轮不做"
+  },
+  {
+   "id": "R25-13",
+   "reason": "老板明确不做"
+  },
+  {
+   "id": "R25-17",
+   "reason": "老板明确不做"
+  }
+ ],
+ "already_fixed": [
+  {
+   "id": "R15-06",
+   "at": "2026-11-27T09:10:48+08:00",
+   "evidence": "#11",
+   "why": "21 个 ruling 中 applied=false 为 0，原 claim 已过期"
+  },
+  {
+   "id": "R15-13",
+   "at": "2026-11-27T09:10:48+08:00",
+   "evidence": "#10",
+   "why": "md 头 sha = _last_check.json checker_sha256 = check.py sha（6e2e70c…）"
+  },
+  {
+   "id": "R1-15",
+   "at": "2026-11-27T09:10:48+08:00",
+   "evidence": "#9",
+   "why": "ui/api/jobs.py 用 Popen+Thread，state/jobs 44 个作业含 success/exit_code"
+  },
+  {
+   "id": "R16-13",
+   "at": "2026-11-27T09:11:34+08:00",
+   "evidence": "#12",
+   "why": "已改读 bars_train.csv 并按 cutover 硬过滤；250 根窗口末日=2023-12-29，越界 0"
+  }
+ ],
+ "changed_files": [
+  "d/frontier.py",
+  "e/ledger.py",
+  "e/run_daily.py",
+  "b/daily.py",
+  "scripts/check_ledger_append_only.py",
+  "b/_ledger/runs.csv",
+  "state/loop/execution_queue.json",
+  "state/loop/ledger_snapshot.json",
+  "d/out/2026-11-19..25/manifest.json"
+ ],
+ "tree_state": {
+  "compileall": "rc=0",
+  "git": "无仓库（目录非 git），以 compileall + 实跑为准"
+ },
+ "queue_after": 18,
+ "underload_reason": "本轮总预算被压到 20 分钟（09:02–09:25），M5 四条 + 反例/控制组占满；队列完成 4 条 verify 类复核（22→18），未达 ≥6 条；R16-10/R1-07/R15-12 需改数据或改口径，如实记 partial。",
+ "backup": "E:\\_NAJIA_ARCHIVE\\e_before_R25-M5_20261127-010709",
+ "automation_plan": [],
+ "milestones": [
+  {
+   "id": "M5-1",
+   "evidence": "#1/#2",
+   "note": "d/frontier.py 唯一实现；frontier=2026-11-19，反例重命名→11-18 后还原"
+  },
+  {
+   "id": "M5-2",
+   "evidence": "#3/#4",
+   "note": "e/ledger.py 写 d/out/<date>/+manifest 并追账；5 天回填 backfilled_from=e/out/<date>"
+  },
+  {
+   "id": "M5-3",
+   "evidence": "#5/#6",
+   "note": "check_ledger_append_only.py 四条断言，控制组删行 exit=1、还原 exit=0"
+  },
+  {
+   "id": "M5-4",
+   "evidence": "#7/#8",
+   "note": "真跑 11-25 rc=0；4 天 ok→partial+reason；d/out=5；rows=18；check exit=0"
+  }
+ ],
+ "closed": [],
+ "partial_from_queue": [
+  {
+   "id": "R16-10",
+   "reason": "M6 六组用例接真实断言，本轮时间已被 M5 吃满",
+   "progress": "0%"
+  },
+  {
+   "id": "R1-07",
+   "reason": "bars.csv 693 行越切分点需重导数据，不可在 3 分钟内安全完成",
+   "progress": "0%"
+  },
+  {
+   "id": "R15-12",
+   "reason": "分母口径统一牵动 5 处产物，未动",
+   "progress": "0%"
+  }
+ ],
+ "bookkeeping_note": "驱动 09:17 分类账修正：M5-1..4 是里程碑号非 issue（移入 milestones）；R1-07/R15-12/R16-10 属 execution_queue 非 issues_25（移入 partial_from_queue）。原始内容未改，仅分类位置调整。"
+}

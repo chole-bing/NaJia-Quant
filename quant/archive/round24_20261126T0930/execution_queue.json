@@ -1,0 +1,487 @@
+{
+  "generated_from": [
+    "state/loop/frozen.json",
+    "state/loop/backlog_frozen.json"
+  ],
+  "policy": {
+    "rule": "排队清空制：本轮 12 条闭环里至少一半（≥6 条）必须来自本队列头部；背压：队列条数每轮必须下降，只做新活不做旧账即判 underload",
+    "never_again": "不允许再出现 R18-10 那种『回执说 closed 但被复核对象一字未改』",
+    "only_two_excuses": "needs_boss / blocked_external 可暂不进轮次，但每条必须写『卡在什么具体东西上 + 本轮替它做了什么（压缩清单/给替代方案）』"
+  },
+  "counts": {
+    "total_after_merge": 22,
+    "by_class": {
+      "blocker_pending": 2,
+      "verify_first": 7,
+      "executable": 16,
+      "needs_boss": 1,
+      "blocked_external": 1
+    },
+    "by_severity": {
+      "blocker": 4,
+      "major": 20,
+      "minor": 3
+    },
+    "raw_before_merge": 44,
+    "id_collided": [
+      "R16-02",
+      "R16-03",
+      "R16-04",
+      "R16-07",
+      "R15-05",
+      "R15-09",
+      "R15-12",
+      "R16-13",
+      "R16-14",
+      "R15-13",
+      "R15-06",
+      "R1-07",
+      "R18-07"
+    ],
+    "id_collision_note": "以下 id 在 frozen.json 与 backlog_frozen.json 中内容不同，属同一编号装两个缺陷。SAME_DEFECT 表内的已合并，其余两条都保留（backlog 侧加 @backlog 后缀）。这条本身就是待修缺陷：编号必须唯一。",
+    "same_defect_merged": [
+      "R16-02",
+      "R16-07",
+      "R15-05",
+      "R15-09",
+      "R16-13",
+      "R16-14",
+      "R15-13",
+      "R15-06",
+      "R1-07",
+      "R18-07"
+    ],
+    "same_defect_not_merged": [
+      "R16-03",
+      "R16-04",
+      "R15-12"
+    ],
+    "merged_pairs": [
+      {
+        "head": "R16-13",
+        "absorbed": [
+          "R18-10"
+        ]
+      },
+      {
+        "head": "R15-12@backlog",
+        "absorbed": [
+          "R18-07",
+          "R18-08",
+          "R18-04"
+        ]
+      },
+      {
+        "head": "R1-15",
+        "absorbed": [
+          "R16-05",
+          "R16-03"
+        ]
+      },
+      {
+        "head": "R15-02",
+        "absorbed": [
+          "R16-04"
+        ]
+      }
+    ],
+    "previous_total": 27,
+    "by_class_note": "round24 由 5 条 closed 后手工出队；注意 build_execution_queue.py 重跑会回填到 27（合并表依赖头条目，R1-15 出队后 R16-05/R16-03 复位），这是新发现的结构缺陷，见 round24_handoff"
+  },
+  "items": [
+    {
+      "id": "R1-15",
+      "severity": "blocker",
+      "area": "T5",
+      "claim": "13 个动作的作业模型（HR-23 裁 B：引真 job 队列）。M4 已交付 13/13 POST 200，但需核实是否为真异步作业还是同步假实现 —— 先验后修。DR16-03=A 裁定后两趟都没起跑",
+      "source": "frozen",
+      "consecutive_open": 6,
+      "last_seen_round": 17,
+      "hr_ref": "Q11",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+      "merged_from": [
+        "R16-05",
+        "R16-03"
+      ],
+      "class": "blocker_pending",
+      "class_reason": "M4（r22）已交付 13/13 POST 200，must_carry 已清空；先核是否为真作业队列而非同步假实现",
+      "order_rank": 6
+    },
+    {
+      "id": "R16-10",
+      "severity": "blocker",
+      "area": "T1",
+      "claim": "自检 342/343，W3 端到端 0/0 空集仍被算通过、UI 端点接线 6/7；本轮未动，达 blocker 6 轮线",
+      "source": "frozen",
+      "consecutive_open": 6,
+      "last_seen_round": 18,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "blocker_pending",
+      "class_reason": "自检 342/343 与 R18-07 同族；先核当前真实分母",
+      "order_rank": 6
+    },
+    {
+      "id": "R15-06",
+      "severity": "minor",
+      "area": "T1",
+      "claim": "minor 长挂：契约/文档细节项连续 5 轮未闭环。",
+      "source": "frozen",
+      "consecutive_open": 5,
+      "last_seen_round": 16,
+      "hr_ref": "HR-36",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ 转执行项，issue_ref=Q10；不计入熔断触发数",
+      "merged_from": [],
+      "claim_alt": "台账与事实仍脱节：39 条裁定 25 条 applied=false；HR-36 要求的 HR-13a/13b 拆分仍 0 处，HR-13 单条挂着 applied=false",
+      "merged_sources": [
+        "frozen",
+        "backlog"
+      ],
+      "same_defect_reason": "frozen 只写『契约/文档细节项连续 5 轮未闭环』无独立内容，backlog 给了具体项（39 条裁定 25 条 applied=false / HR-13a 13b 未拆）→ 以前者为准合并",
+      "class": "verify_first",
+      "class_reason": "已标 released→Q10 转执行项；且 HR-36 的 HR-13a/13b 拆分未做",
+      "order_rank": 5
+    },
+    {
+      "id": "R15-13",
+      "severity": "minor",
+      "area": "T1",
+      "claim": "验收产物两份不同步：DR16-06=A 本轮已执行（md 重渲染，19:20:39），但仍 partial 70%——md 头 sha 6c7e3155 与 json 9315aa31 不一致（DR16-05 刚改过 check.py）。",
+      "source": "frozen",
+      "consecutive_open": 5,
+      "last_seen_round": 16,
+      "hr_ref": "HR-37",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ 转执行项，issue_ref=Q10；不计入熔断触发数",
+      "merged_from": [],
+      "claim_alt": "验收两份产物仍不同步：报告正文写「结果生成于 16:32:45」，文件 mtime 19:20；_last_check.json mtime 19:23；check.py mtime 19:16 —— 报告比检查器还旧",
+      "merged_sources": [
+        "frozen",
+        "backlog"
+      ],
+      "same_defect_reason": "验收两份产物不同步：一侧说 sha 不一致、一侧说报告比检查器还旧 —— 同一件事",
+      "class": "verify_first",
+      "class_reason": "已标 released→Q10；先核两份产物 mtime 现在是否还差",
+      "order_rank": 5
+    },
+    {
+      "id": "R1-07",
+      "severity": "major",
+      "area": "T3",
+      "claim": "测试集隔离,Q08 已裁 B+C，需确认锁定清单口径",
+      "source": "frozen",
+      "consecutive_open": 10,
+      "last_seen_round": 17,
+      "hr_ref": "Q11",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+      "merged_from": [],
+      "claim_alt": "测试集隔离前半已闭环（逐文件 sha256 清单存在且比对通过），后半仍开：bars.csv 1225 行里 693 行落在切分点 2023-12-29 之后",
+      "merged_sources": [
+        "frozen",
+        "backlog"
+      ],
+      "same_defect_reason": "测试集隔离：frozen 记裁定进度、backlog 记后半 693 行越界 —— 同一件事",
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 10
+    },
+    {
+      "id": "R15-12",
+      "severity": "major",
+      "area": "T5",
+      "claim": "看板 T5 相关项连续 5 轮未闭环（与 R1-15 同族）。",
+      "source": "frozen",
+      "consecutive_open": 5,
+      "last_seen_round": 16,
+      "hr_ref": "HR-29",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ 转执行项，issue_ref=Q10；不计入熔断触发数",
+      "merged_from": [],
+      "id_collision": true,
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 5
+    },
+    {
+      "id": "R16-13",
+      "severity": "major",
+      "area": "T3",
+      "claim": "b/batch.py 对拍窗口仍落在测试集（用 _ledger/bars.csv 的 tail(250)）；且 R18-10 已实证上一轮回执把 R16-13 误判 closed 而代码一字未改 —— 修完必须给改前/改后两段证据",
+      "source": "frozen",
+      "consecutive_open": 4,
+      "last_seen_round": 17,
+      "hr_ref": "Q11",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+      "merged_from": [
+        "R18-10"
+      ],
+      "claim_alt": "Q9 对拍判定窗口仍落在测试集：b/batch.py 用 bars.csv 的 tail(250)，该账本末条 2026-11-13，693 行越过切分点 2023-12-29",
+      "merged_sources": [
+        "frozen",
+        "backlog"
+      ],
+      "same_defect_reason": "对拍窗口落在测试集：frozen 记 HR-34 已裁、backlog 记具体代码行 —— 同一件事",
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 4
+    },
+    {
+      "id": "R15-12@backlog",
+      "severity": "major",
+      "area": "state/params_six_fields.json + ui 参数页",
+      "claim": "分母口径不统一（同一个数存在 65/66/234/38/41/342/343 多个来源）：参数六字段 65 vs 页面 66 vs 旧 234；验收文档写 38 实跑 41；自检 342/343；报告 A 组 11/8 倒挂。要求指定单一分母真源，其余全部改为从它派生",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [
+        "R18-07",
+        "R18-08",
+        "R18-04"
+      ],
+      "id_original": "R15-12",
+      "id_collision": true,
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R16-03@backlog",
+      "severity": "major",
+      "area": "e/config.yaml + d/config.yaml + ui 参数台",
+      "claim": "四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml（18 键），d/config.yaml 只有 11 键且 commission 0 命中；参数台 66 行与六字段 65 行两个分母并存",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "id_original": "R16-03",
+      "id_collision": true,
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R16-04@backlog",
+      "severity": "major",
+      "area": "ui 参数页 + d/config.yaml",
+      "claim": "三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "id_original": "R16-04",
+      "id_collision": true,
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R17-03",
+      "severity": "major",
+      "area": "ui/server.py + /api/overview + d/out",
+      "claim": "首屏 /api/overview 仍是 25 个 GET 里唯一 source=empty，四卡全「今日无数据」；8877/8890/8888 三个端口实测全部无监听，浮层入口不可用",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R18-02",
+      "severity": "major",
+      "area": "e/out/health_report.json + e/out/2026-11-19/health_report.json",
+      "claim": "两份健康报告除 date/since 外逐位相同：顶栏 date=2026-11-25 的那份与 11-19 切片同源同值，而输入流水（e.db trades）末日只有 2026-11-19",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R18-05",
+      "severity": "major",
+      "area": "c/kh_plan.py + c/w4/run_kh_c.py + b/_ledger/runs.csv",
+      "claim": "C 层 kh 回测默认本金 1,000,000，与参数主表「10 万本金」和 e/config.INIT_CAPITAL=100000 差 10 倍；账本里每条 KH 记录的初始资产都是 1,000,000",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R18-09",
+      "severity": "major",
+      "area": "logs/loop/test_access.jsonl + data/_test 锁登记",
+      "claim": "测试集访问闸 C1 判红：11 条访问记录全部 authorized=false，其中 9 条被判「未登记读取」，来源是自检探针与只读核对脚本，而非主流程——但闸门分不清「合法探针」与「越界读取」",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R20-05",
+      "severity": "major",
+      "area": "e/ingest/paper.py + e/run_daily.py（多文件 ingest）",
+      "claim": "风控账户状态只在单次 simulate 调用内累计；同一交易日的多个 orders 文件分别 ingest 时各自从账本 load_state，同一批成交会被重复计入现金/持仓（重复扣现金或重复加仓）。探针只覆盖单批单文件，未覆盖跨文件续算。",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R21-B01",
+      "severity": "major",
+      "area": "_AGENT-LOOP/主干攻坚清单.md M3 段",
+      "claim": "M3 的验收命令查 orders 表，但 e/e.db 无 orders 表（真表 order_trace）；且『218 笔成交』与实测不符：order_trace place 37 / skip 1305，trades 235（kept 227）",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R21-B02",
+      "severity": "major",
+      "area": "e/e.db order_trace + trades",
+      "claim": "37 条 place 中 15 条 reason=已发单（人工执行）、factor_ids 为空、无 operator 字段，审计链回答不了『被谁』",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R22-B01",
+      "severity": "major",
+      "area": "_AGENT-LOOP/主干攻坚清单.md M4 验收命令",
+      "claim": "M4 验收命令 grep -rn \"NOT_BUILT\" --include=*.py --include=*.js . | wc -l 要求 =0，但 .venv/Lib/site-packages/curl_cffi/const.py 有 NOT_BUILT_IN（两处）且 scripts/verify_board.py:319、scripts/make_round_confirm.py:53 自身含该词，即使 13 动作全接完也永远 >0，命令不可满足；同理 actions.txt 未定义谁生成",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R3-04",
+      "severity": "major",
+      "area": "reports/kh_fills_check.csv + 人工核对",
+      "claim": "khQuant 本身算得对不对，审核方仍无法独立验证：仓内无成交明细入仓，也没有「人眼核对 kh 成交 vs 通达信图」的留档；对拍文件 reviewer 列 36/36 为空",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R20-06",
+      "severity": "minor",
+      "area": "scripts/probe_sim_risk.py",
+      "claim": "--control-off 打桩函数签名 (p, qty, symbol) 与真实 check_intent 的关键字调用不匹配，禁用态抛 TypeError，控制组只覆盖 overrun_total/overrun_industry/oversell 三类、未覆盖全部关键字路径；应改为 **kwargs 透传。",
+      "source": "backlog",
+      "consecutive_open": null,
+      "last_seen_round": null,
+      "hr_ref": null,
+      "orig_release": null,
+      "merged_from": [],
+      "class": "executable",
+      "class_reason": "",
+      "order_rank": 0
+    },
+    {
+      "id": "R15-07",
+      "severity": "blocker",
+      "area": "T5",
+      "claim": "HR-25 已裁 B（三票同批重跑约 6 分钟 + 核验台回执），单次约 6 分钟但需老板本人核对成交明细（HR-04 明确不许系统代判）",
+      "source": "frozen",
+      "consecutive_open": 6,
+      "last_seen_round": 17,
+      "hr_ref": "Q11",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+      "merged_from": [],
+      "class": "needs_boss",
+      "class_reason": "HR-04 明令不许系统代判；需老板人眼核对 kh 成交 vs 通达信。本轮动作：把待核对清单压缩到最小可判集并生成核验台，不许再原样挂着",
+      "order_rank": 6
+    },
+    {
+      "id": "R15-02",
+      "severity": "blocker",
+      "area": "T1",
+      "claim": "行情数据前沿只到 2026-11-19，11-20~11-25 无数据（HR-24 裁 B：从 11-21 起逐日补）。DR16-04=A 裁定后从未起跑。本轮动作：给出「缺哪天/缺几只/影响哪些指标」清单 + 用现有数据可先做的部分",
+      "source": "frozen",
+      "consecutive_open": 6,
+      "last_seen_round": 17,
+      "hr_ref": "Q11",
+      "orig_release": "L2 豁免（00 §六 升级给人）→ frozen_disposition，issue_ref=Q11；不计入熔断触发数，计数原值保留",
+      "merged_from": [
+        "R16-04"
+      ],
+      "class": "blocked_external",
+      "class_reason": "依赖行情数据前沿。本轮动作：把 11-20~11-25 缺口做成「缺哪天、缺几只、影响哪些指标」的清单，并给出用现有数据可先做的部分",
+      "order_rank": 6
+    }
+  ],
+  "round24_cleared": [
+    {
+      "id": "R15-09",
+      "why": "recheck_24 verdict=closed（见 recheck_24.items）"
+    },
+    {
+      "id": "R15-05",
+      "why": "recheck_24 verdict=closed（见 recheck_24.items）"
+    },
+    {
+      "id": "R16-02",
+      "why": "recheck_24 verdict=closed（见 recheck_24.items）"
+    },
+    {
+      "id": "R16-07",
+      "why": "recheck_24 verdict=closed（见 recheck_24.items）"
+    },
+    {
+      "id": "R16-14",
+      "why": "recheck_24 verdict=closed（见 recheck_24.items）"
+    }
+  ]
+}

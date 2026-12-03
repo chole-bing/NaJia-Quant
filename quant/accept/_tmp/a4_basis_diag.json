@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-11-19T16:38:13",
+  "data_manifest": [
+    {
+      "file": "etf_list.parquet",
+      "actual": "3334a453a6fba611a5b4017cfa63c2c6ebdc7be2fb02411636e788cabf181239",
+      "manifest": "3334a453a6fba611a5b4017cfa63c2c6ebdc7be2fb02411636e788cabf181239",
+      "identical": true
+    },
+    {
+      "file": "etf_daily.parquet",
+      "actual": "802a2b824e735340db580c68f352eaa516b37ebdab6c0c947514b15b1b167fe9",
+      "manifest": "802a2b824e735340db580c68f352eaa516b37ebdab6c0c947514b15b1b167fe9",
+      "identical": true
+    },
+    {
+      "file": "index_map.parquet",
+      "actual": "01e686d8cca47b69fd17848808caada1d28e57b493af12139d080a9321e8c684",
+      "manifest": "01e686d8cca47b69fd17848808caada1d28e57b493af12139d080a9321e8c684",
+      "identical": true
+    },
+    {
+      "file": "_test/etf_daily_test.parquet",
+      "actual": "368e27751b10ab2b70986e4287220fa712e3df0a9ed85fbbd60ef928165dd143",
+      "manifest": "368e27751b10ab2b70986e4287220fa712e3df0a9ed85fbbd60ef928165dd143",
+      "identical": true
+    },
+    {
+      "file": "etf_daily_full_archive.parquet",
+      "actual": "1d941e568d53d8911c0a031626206cd32f26fff33ea96a76a20c4b00135113b7",
+      "manifest": "1d941e568d53d8911c0a031626206cd32f26fff33ea96a76a20c4b00135113b7",
+      "identical": true
+    }
+  ],
+  "recompute": [
+    {
+      "basis": "new",
+      "trial_id": "T-bf2d5e8a20f6",
+      "expr": "rank(ts_delta(close, 5))",
+      "n_overlap": 1024,
+      "max_abs_diff": 0.10082771853550365,
+      "n_nonzero": 1018,
+      "ref_rank_ic_mean": -0.0012645230706032503,
+      "got_rank_ic_mean": -0.0015975740568283962,
+      "mean_abs_diff": 0.012442327382892191,
+      "both_nan_rows": 190
+    },
+    {
+      "basis": "new",
+      "trial_id": "T-ddda25f8aee5",
+      "expr": "rank(decay_linear(low, 20))",
+      "n_overlap": 1024,
+      "max_abs_diff": 0.0699050640880361,
+      "n_nonzero": 1023,
+      "ref_rank_ic_mean": 0.015684103727740296,
+      "got_rank_ic_mean": 0.016611475055370507,
+      "mean_abs_diff": 0.019988081797654034,
+      "both_nan_rows": 190
+    },
+    {
+      "basis": "legacy",
+      "trial_id": "T-bf2d5e8a20f6",
+      "expr": "rank(ts_delta(close, 5))",
+      "n_overlap": 1024,
+      "max_abs_diff": 0.004858791400538021,
+      "n_nonzero": 285,
+      "ref_rank_ic_mean": -0.0012645230706032503,
+      "got_rank_ic_mean": -0.0012605363462231153,
+      "mean_abs_diff": 0.00011516807728079998,
+      "both_nan_rows": 190
+    },
+    {
+      "basis": "legacy",
+      "trial_id": "T-ddda25f8aee5",
+      "expr": "rank(decay_linear(low, 20))",
+      "n_overlap": 1024,
+      "max_abs_diff": 0.005199616131704346,
+      "n_nonzero": 8,
+      "ref_rank_ic_mean": 0.015684103727740296,
+      "got_rank_ic_mean": 0.015678862200992894,
+      "mean_abs_diff": 7.245964980731378e-06,
+      "both_nan_rows": 190
+    }
+  ],
+  "hypothesis_legacy_basis_reproduces_run001": false
+}

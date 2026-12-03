@@ -1,0 +1,73 @@
+{
+  "round": 3,
+  "state_dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\loop",
+  "generated_at": "2026-11-24T20:14:32.598552+08:00",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "id": "G01",
+      "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
+      "verdict": "PASS",
+      "detail": "23 个 id 全部单条"
+    },
+    {
+      "id": "G02",
+      "name": "issues 全部 id 必须落在 closed/partial/deferred/rejected 里",
+      "verdict": "WARN",
+      "detail": "4 条无处理记录但驱动已补记为 still_open：['R1-09', 'R1-10', 'R1-11', 'R1-12']"
+    },
+    {
+      "id": "G03",
+      "name": "result 里的 id 必须都存在于 issues",
+      "verdict": "PASS",
+      "detail": "无幽灵 id"
+    },
+    {
+      "id": "G04",
+      "name": "deferred 只装 L3，L2 不许挂起",
+      "verdict": "PASS",
+      "detail": "deferred 1 条，均非 L2"
+    },
+    {
+      "id": "G05",
+      "name": "ruling.choose 必须逐字属于 options[].key",
+      "verdict": "PASS",
+      "detail": "2 条裁定全部合法"
+    },
+    {
+      "id": "G06",
+      "name": "ask 里不许写「由开发方定」",
+      "verdict": "PASS",
+      "detail": "无"
+    },
+    {
+      "id": "G07",
+      "name": "baseline 自洽 pass+len(failed)==total",
+      "verdict": "PASS",
+      "detail": "356+0=356 vs total=356"
+    },
+    {
+      "id": "G08",
+      "name": "recheck 覆盖 issues 的 open/doing",
+      "verdict": "WARN",
+      "detail": "无 recheck_3.json（快轮未跑复核轮，闭环结论未经独立验证）"
+    },
+    {
+      "id": "G09",
+      "name": "裁定已出 → executed 必须为 true",
+      "verdict": "WARN",
+      "detail": "有可执行裁定但 executed=false（可能断在 5.5→5.6 之间，或留给下一轮补执行）"
+    },
+    {
+      "id": "G10",
+      "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
+      "verdict": "PASS",
+      "detail": "21 条齐全"
+    }
+  ],
+  "summary": {
+    "PASS": 7,
+    "WARN": 3,
+    "FAIL": 0
+  }
+}

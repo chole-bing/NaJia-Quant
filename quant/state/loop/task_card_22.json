@@ -1,0 +1,105 @@
+{
+  "round": 22,
+  "created_at": "2026-11-26T05:38:08+08:00",
+  "mode": "backbone",
+  "milestone": "M4",
+  "rule": "单选任务单：本轮只做 M4（看板 13 个动作的 HTTP 入口）。清单 M4 的验收命令 `grep -rn \"NOT_BUILT\" ... | wc -l` 要求 =0 不可满足（.venv 内 curl_cffi 有 NOT_BUILT_IN 两处，verify_board.py:319 与 make_round_confirm.py:53 自身含该词，接完也 >0），已冻结为 R22-B01；本卡改用「按行为判」的等价命令：13 个 action 逐个 POST 必须回 job_id、GET 必须回五字段、verify_board 的 stats.actions 不得再出现 NOT_BUILT。`state/jobs/actions.txt` 由开发方本轮生成（13 行），不假定已存在。",
+  "t_summary": [
+    {
+      "t": "T0",
+      "state": "pass",
+      "note": "C 36.76GB；kh 根/kh.exe True；SH 3280 / SZ 3706 / BJ 0；TEMP=E:/_NAJIA_TMP；⚠ 正常"
+    },
+    {
+      "t": "T1",
+      "state": "0 项",
+      "note": "主验收只读不修；自检分母 343→352 为 M3 新增 e 组 9 条，按 baseline_shift 待确认"
+    },
+    {
+      "t": "T2",
+      "state": "1 项（M3 尾巴）",
+      "note": "R21-01 历史成交反查率 37/227；R18-03 本轮独立复核已闭环"
+    },
+    {
+      "t": "T3",
+      "state": "0 项",
+      "note": "C 包重跑需人在场，本轮不碰"
+    },
+    {
+      "t": "T4",
+      "state": "0 项",
+      "note": "本轮无新增"
+    },
+    {
+      "t": "T5",
+      "state": "1 项（主项）",
+      "note": "R1-15 = M4，本卡唯一施工目标"
+    },
+    {
+      "t": "T6",
+      "state": "0 项",
+      "note": "本轮无新增"
+    }
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "milestone_main",
+      "area": "ui/api/adapt_actions.py + ui/server.py 路由表 + ui/static/nav_common.js + state/jobs",
+      "why_now": "M1/M2/M3 已闭环，backbone.next=M4；13 个动作 13/13 未接线，_selftest_all『UI 端点接线 6/7』唯一 FAIL 组，HR-18 老板裁定为『全部真接上』，M4 不达成就无法进入 M5。",
+      "do": [
+        "1. 作业模型：POST /api/job/<action> 校验 action 在 13 项注册表内 → 生成 job_id → 落 state/jobs/<job_id>.json 与 .log → 立即返回 {job_id}；GET /api/job/<id> 返回 {status, started_at, finished_at, exit_code, log_tail}",
+        "2. 单飞锁：同一 action 已有 running → 409 + 现有 job_id，不起第二个进程；进程退出必须释放锁",
+        "3. 命令白名单：13 个 action 各绑一条固定模板，日期参数 YYYY-MM-DD 且 ≤ 今天，禁止 shell 拼接；超时跑批 900s、其余 120s",
+        "4. 清仓（d/liquidate）：只生成 d/out/orders_<日期>.csv + 干预台账，界面提示人工执行，不许显示『已清仓』",
+        "5. 前端：13 个按钮改真调用，点击置灰 + 已用时 + 2s 轮询；成功绿/失败红 + 日志尾部 + 重试；刷新按 state/jobs 恢复 running",
+        "6. 删除 nav_common.js:106 的『N 个动作没有 HTTP 执行入口』横幅；adapt_actions 的 13 处 return _not_wired 全部移除",
+        "7. 生成 state/jobs/actions.txt（13 行，与 verify_board.ACTIONS 同集合）"
+      ],
+      "accept_cmds": [
+        "cd quant && grep -c 'return _not_wired(' ui/api/adapt_actions.py    # 期望 0",
+        "cd quant && ls -d state/jobs && wc -l < state/jobs/actions.txt       # 目录存在且 13 行",
+        "cd quant && (起服务后) for a in $(cat state/jobs/actions.txt); do curl -s -X POST localhost:8877/api/job/$a | grep -q job_id || echo \"FAIL $a\"; done   # 期望无 FAIL",
+        "cd quant && curl -s localhost:8877/api/job/<job_id> | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin);print(sorted(d))\"   # 期望含 status/started_at/finished_at/exit_code/log_tail",
+        "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 23   # 期望 EXIT=0 且 stats.job_system_built=true、13 项 actions 无 NOT_BUILT",
+        "cd quant && .venv/Scripts/python.exe -m _selftest_all   # 期望『UI 端点接线』7/7"
+      ],
+      "constraint": "不许用『点一下返回成功』的内存状态机冒充作业；job 状态必须来自 state/jobs 落盘文件与真实进程退出码。",
+      "blocked_by": "无"
+    },
+    {
+      "rank": 2,
+      "id": "R21-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "tail",
+      "area": "e/e.db order_trace + trades + audit_log",
+      "why_now": "M3 已按『能回填的填、不能的标 backfill_unavailable』验收，但实测 190/227 既无关联也无标记，属 M3 尾巴；backbone 不新增清扫，只允许把它随 M4 一起收口。",
+      "do": [
+        "1. 按 HR/issue ask 选定 A 或 B 后执行口径",
+        "2. 不可归属的成交写 backfill_unavailable 标记并出计数报告",
+        "3. operator 补来源（执行通道/干预台账），不再全为 manual"
+      ],
+      "accept_cmds": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from trades where dedup_status='kept'\\\").fetchone(), c.execute(\\\"select count(*) from trades tr where tr.dedup_status='kept' and exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))\\\").fetchone())\"   # 两者之和需能解释 227，或差额有 backfill_unavailable 计数"
+      ],
+      "constraint": "不许把 190 笔直接算成已回填；不许静默留空。",
+      "blocked_by": "需先回答 issues_22 R21-01 的 ask（A/B）"
+    }
+  ],
+  "not_in_scope": [
+    "R22-B01（M4 验收命令不可满足）已冻结进 backlog_frozen，本轮不修",
+    "R15-13 报告与检查器不同步、R17-03 /api/overview 空——均属冻结清单，backbone 期间不动",
+    "六维评分：backbone 期间不打分，M6 完成后整体打一次"
+  ],
+  "_ts_fix": {
+    "by": "driver",
+    "old": "2026-11-26T05:58:00+08:00",
+    "why": "原值 05:58:00 超前真实落盘时刻 05:38:08（未来时间戳），按 00 §10.4 改为文件真实 mtime"
+  }
+}

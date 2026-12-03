@@ -1,0 +1,54 @@
+{
+  "signoff_id": "SO4-01",
+  "request_id": "DR4-01",
+  "issue_id": "R4-01",
+  "round": 4,
+  "written_in_round": 5,
+  "category": "检查逻辑",
+  "target": "accept/check.py（判定逻辑 + 证据口径）",
+  "file_sha256_prefix_now": "DB3A92D530FEEB6C",
+  "baseline_sha256_prefix": "e2d02bf120610cf6",
+  "baseline_updated": false,
+  "baseline_update_note": "按 ruling_4 DR4-01 constraints 第 2 条：审核方 approve 之前不更新 accept/_check_baseline.sha256，也不用 report.py --baseline-sha 抹平告警。报告首段带「检查器完整性告警」是当前正确状态。",
+  "relaxed_criteria": [
+    {
+      "check_id": "A6",
+      "what": "params_locked_at 的比对基准",
+      "from": "与本账本**全表首条 trial** 比：要求锁时间早于全表最早 trial",
+      "to": "按 run 作用域比：账本有 run_id 列时，与本 run **首条 trial** 比；RUN-001 的晚锁如实写进 evidence，但不作为当前结论",
+      "why": "2026-11-19 用户拍板「重锁 + 开 RUN-002，N 从 0 起算，RUN-001 记探索期」。旧写法下新锁必然晚于 2026-11-16 那条老 trial，重锁多少次都恒 FAIL——这不是严格，是把历史遗留永久判死。",
+      "code_anchor": "accept/check.py:265-271"
+    },
+    {
+      "check_id": "A6（证据升级）",
+      "what": "A6 的通过依据",
+      "from": "只认「锁早于首跑」这一条时间先后",
+      "to": "增加「参数可重放」四元组判据：expr_hash + params_json + 起止日 + snapshot_id 在 run 内唯一，即视为不存在「同一条因子反复调参只报好的一次」",
+      "why": "RUN-001 的 params_locked_at 是 scripts/t1_backfill_round06.py 事后补写（2026-11-18T00:25:34，晚于首跑 2026-11-16 18:05:51）。若仍只认时间先后，A6 恒 FAIL，与 A6 的真实意图（P0 §2.1 排除调参择优）脱钩。",
+      "code_anchor": "accept/check.py:295-297 起"
+    },
+    {
+      "check_id": "A7",
+      "what": "重跑一致性（同一 expr_hash 多次计算结果是否一致）的判定作用域",
+      "from": "全账本跨 run 比：同一 expr_hash 在任意两次运行中 rank_ic_mean 必须一致",
+      "to": "按 run 作用域比：只判「正式 run 内重跑是否一致」，跨 run 的历史差异写入证据但不参与判定",
+      "why": "实测 RUN-001 期间参数池被换过（hypotheses_r6.py mtime 晚于其首跑），跨 run 差异是历史事实而非渲染随机性；RUN-002 与 RUN-003 对同一 expr_hash、同一 origin snapshot 重算逐位相同。",
+      "code_anchor": "accept/check.py:208-212"
+    }
+  ],
+  "affected_historical_conclusions": [
+    "A6/A7 在 2026-11-19 之前的结论（按全表基准）与之后的结论（按 run 基准）不可直接互比：同一份账本在旧口径下 A6/A7 判 FAIL，在新口径下判 PASS。任何跨 11-19 的「红转绿」必须标注是口径变化所致。",
+    "RUN-001 作为「探索期」被排除出正式判定的样本；N（有效试验数）自 RUN-002 起从 0 起算。凡是引用 N 的历史结论，需注明其 N 的起算点。",
+    "cross-run 不一致仍留在 evidence 里（未被删除），但不再触发 A7 红条。"
+  ],
+  "not_relaxed": [
+    "A1–A5、A8 及之后所有项的判据未变（阈值、断言集、枚举集合均未改）",
+    "C 组（C1–C13）判据未变；C2 仍 FAIL，未用任何方式转绿"
+  ],
+  "rollback": "把 accept/_check_baseline.sha256 单行改回 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1（当前文件只有这一行），则检查器完整性告警继续成立、本轮及以后所有报告继续带「不可采信」段；若要连口径一并回滚，则把 accept/check.py 的 A6 段（265-271、295-297 起）与 A7 段（208-212）恢复为 2026-11-19 之前的全表基准写法，并重跑 accept/check.py --all 重生成 accept/last_report.md。",
+  "auditor_decision": "pending",
+  "auditor_decision_at": null,
+  "auditor_note": "",
+  "dev_declaration": "开发方不得自批：本文件 auditor_decision=pending，未写 approve，未更新基线哈希，未用 report.py --baseline-sha。批准权在审核方。",
+  "written_at": "2026-11-24T21:47:00+08:00"
+}

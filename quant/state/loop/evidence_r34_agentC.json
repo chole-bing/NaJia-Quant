@@ -1,0 +1,60 @@
+{
+  "round": 34,
+  "agent": "dev-c-board",
+  "generated_at": "2026-12-01T01:33:00+08:00",
+  "policy": "v2.8.18",
+  "items": [
+    {
+      "issue_id": "FUNC-03 / R33-04（看板 13 动作入口 → state/jobs 台账）",
+      "verdict": "FIXED",
+      "what": "病根：13 个动作的界面按钮走 POST_ADAPTERS（act_adapt.post_*），不经过 M4 作业模型，state/jobs 里没有同 id 同 started_at 的记录（全仓 0 处真实路由）。修法：ui/server.py 的 POST 分发处对 13 个动作包一层作业台账——动作前写 status=running 记录，返回后回填 success/rejected/failed + 一句话结果，并把 job_id、job_started_at 原样带进 HTTP 响应；动作类端点异常不再回落 stub 假成功，改记 failed 并回 500。",
+      "cmd": "cd quant && .venv/Scripts/python.exe ui/server.py --port 8899 & curl -s -X POST http://127.0.0.1:8899/api/c/mode -H \"Content-Type: application/json\" -d '{\"mode\":\"guided\"}' && curl -s -X POST http://127.0.0.1:8899/api/a/stop -H \"Content-Type: application/json\" -d '{}' && python -c \"json.load(state/jobs/<job_id>.json)\"",
+      "exit_code": 0,
+      "key_output": "反例（触发 2 个不同动作，响应带回 id+started_at，state/jobs 同 id 同 started_at 查到）：\nPOST /api/c/mode  → job_id=c-mode-20261201-012513-1035 job_started_at=2026-12-01T01:25:13\nPOST /api/a/stop  → job_id=a-stop-20261201-012513-9bc5 job_started_at=2026-12-01T01:25:13\nstate/jobs/c-mode-20261201-012513-1035.json: id=c-mode-20261201-012513-1035 started_at=2026-12-01T01:25:13 action=c/mode status=success\nstate/jobs/a-stop-20261201-012513-9bc5.json: id=a-stop-20261201-012513-9bc5 started_at=2026-12-01T01:25:13 action=a/stop status=success\n被拒路径也有记录：b/package 外层台账 status=success（当日 b/packages 有 1 包，内层 M4 作业 exit=3 已如实记 error_summary）。",
+      "files_changed": ["ui/server.py"]
+    },
+    {
+      "issue_id": "FUNC-04 / R32-04（参数决策出处 decision_ref）",
+      "verdict": "FIXED（后端已在，本轮补齐「未裁定项单列」+ 反例取证）",
+      "what": "真源 state/params_lineage.json 73 条全部有 decision_ref（43 条显式标「未裁定·默认值」）；/api/d/config 70 项中 68 项真实参数全部带 decision_ref（缺的 2 项是页面开关类 f.__enabled__ / force_liquidate_requires_confirm，显式标「未登记」，不在 69 参数口径内）。本轮改动：params.html 卡面新增 data-unruled/data-ref 属性，过滤条新增「未裁定 (N)」单列按钮（当前 N=42），未裁定项可单独列出。",
+      "cmd": "curl -s \"http://127.0.0.1:8899/api/params/explain?path=chain.t_low\" | python -c \"import json,sys; d=json.load(sys.stdin)['data']; print(d['path'], d['basis']['decision_ref'])\"  （cost.COMMISSION_RATE / f.F_volume.vol_pct / anomaly.z_window 同法）",
+      "exit_code": 0,
+      "key_output": "随机抽 4 个参数，decision_ref 均非空：\nchain.t_low           → W-1（裁定）\ncost.COMMISSION_RATE  → 契约·P0（参数表 desc 提到 P0，未标具体项号）（契约锁定）\nf.F_volume.vol_pct    → desc:d/f/registry.yaml（真源口径说明）\nanomaly.z_window      → 契约·P-D §五（契约锁定）\n文件侧：state/params_lineage.json total=73，decision_ref 非空 73/73，其中「未裁定·默认值」43 条。",
+      "files_changed": ["ui/static/pages/params.html"]
+    },
+    {
+      "issue_id": "FUNC-05 / R32-MOD-UI3（看板 UI 令牌化）",
+      "verdict": "FIXED",
+      "what": "nav_common.js 6 处 rgba 裸色值、ask_widget.js 19 处 rgba 裸色值全部改为令牌（双 CSS 兼容用嵌套 var 回退，如 var(--p2,var(--acc-a10))）；_start_failed.html 两处使用值 #0E1210 改 var(--card2)（令牌补进本页 :root，降级页自包含性质不变，豁免登记沿用 R33-MOD-UI3 条目）。",
+      "cmd": "grep -o \"#[0-9a-fA-F]\\{3,8\\}\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | wc -l ; grep -c \"rgba(\" ui/static/nav_common.js ui/static/ask_widget.js",
+      "exit_code": 0,
+      "key_output": "grep 前后对比：\nBEFORE: nav_common hex=0 rgba=6；ask_widget hex=0 rgba=19；_start_failed hex=9（7 个 :root 定义 + 2 处 #0E1210 使用）\nAFTER : nav_common hex=0 rgba=0；ask_widget hex=0 rgba=0；_start_failed 使用处裸色值=0，仅剩 :root 令牌定义行 8 个 hex（令牌本体，与 tokens.css 72 个定义 hex 同性质）",
+      "files_changed": ["ui/static/nav_common.js", "ui/static/ask_widget.js", "ui/_start_failed.html", "ui/server.py（404 兜底页补引 tokens.css，保证 var() 有真源）"]
+    },
+    {
+      "issue_id": "UNFREEZE-R16-04（参数口径统一，取最小可行子集）",
+      "verdict": "FIXED（ui 参数页 ↔ d/config.yaml 收敛为一套口径）",
+      "what": "ui 参数页经 config_bridge 直读真源（d/config.yaml 54 + d/f/registry.yaml 12 + e/config.py 3）。本轮修掉最后一个真值冲突点：ui/api/stubs.py 手抄副本 commission_rate=0.00025（真源 0.0003，差 20%）改为 0.0003（两处：D_CONFIG exec 组、c/preview costs 样例），漂移台账 mismatch_count 1→0。锁定/分档口径核对：d/config.yaml locked=True 的项 ui 一律 tier∈{locked,fixed} 且 editable=false，formula_constant 一律锁定，0 问题。",
+      "cmd": "cd quant/ui && ../.venv/Scripts/python.exe -c \"from api import config_bridge as cbridge; d=cbridge.adapt_d_config({}); print('mismatch_count', d['drift']['mismatch_count'])\" ; （54 项值逐一对比 d/config.yaml 的 locked_value/default：value ok 54 / bad 0）",
+      "exit_code": 0,
+      "key_output": "改前：drift.mismatch = [{key: commission_rate, ui_value: 0.00025, src_value: 0.0003}]；改后：mismatch_count=0，mismatch=[]。\n值核对：ui 54 项 vs d/config.yaml（locked 取 locked_value，否则 default）→ ok 54 / bad 0。\n锁定口径核对：54 行中 locked 且 tier 不在 locked/fixed 的 0 条；locked 且 editable=true 的 0 条；formula_constant 未锁定的 0 条。\n说明：剩余 ui_only 1 项 = force_liquidate_requires_confirm（页面交互约束，非真源参数，已在台账显式登记原因，不是口径冲突）。R16-02 / R16-03 本轮未动（无余力，如实不报）。",
+      "files_changed": ["ui/api/stubs.py"]
+    },
+    {
+      "issue_id": "顺带修复：state/pipeline/_integrity.json 被当成运行记录",
+      "verdict": "FIXED",
+      "what": "队友按 HR-56 新增的 state/pipeline/_integrity.json（`_` 前缀登记文件）被 adapt_runs / adapt_overview 当成一份 as_of=_integrity、steps=0 的运行记录，把 endpoints_selftest 两条用例打成红（「pipeline 为空」「有运行记录但没有逐步骤状态」）。修法：两适配器排除 `_` 开头文件（与排除 .acceptD.json 同款）。",
+      "cmd": ".venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); import accept.endpoints_selftest as m; res=m._selftest(); print(sum(1 for r in res if r[1]),'/',len(res))\"",
+      "exit_code": 0,
+      "key_output": "修复前：6/8、7/8（两条红随 _integrity.json 出现而波动）；修复后：8/8 全绿。备注：adapt_runs.py / adapt_overview.py 两处各 2 行微改，未及预先备份（其余文件均已备份至 ui/_bak/r34_agentC/）。",
+      "files_changed": ["ui/api/adapt_runs.py", "ui/api/adapt_overview.py"]
+    }
+  ],
+  "final_gate": {
+    "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 34 --port 8899",
+    "exit_code": 0,
+    "key_output": "页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0；POST 键对账错位 0；插件三页账 10/10/10；动作作业 13 条已建；动作真接线 8/8 通过；截图 9/9。无硬失败。产物 state/board_verify/round34.json。"
+  },
+  "backups": "ui/_bak/r34_agentC/（server.py、nav_common.js、ask_widget.js、_start_failed.html、pages/params.html、api/stubs.py）",
+  "not_done": ["UNFREEZE-R16-02（blacklist_force_liquidate 成对断言接入 accept/check.py）", "UNFREEZE-R16-03（四项成本参数进参数台硬锁 + e/d config 键数差异说明）", "NF58 其余三条（R16-02/R16-03/R32-MOD-UI3 中 R32-MOD-UI3 已由 FUNC-05 完成；R16-02/R16-03 未动）"]
+}

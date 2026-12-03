@@ -1,0 +1,21 @@
+[job] a-task-20261126-055041-9f74
+[job] action=a/task date=2026-11-26
+[job] argv=E:\Deepseek Harness Project\纳佳量化工作台\quant\.venv\Scripts\python.exe -m d.pipeline --as-of 2026-11-26 --dry-run
+[job] started_at=2026-11-26T05:50:41
+
+计划：as_of=2026-11-26  选中 9/9 步
+key       名称            stage    需as_of  依赖             调用方式
+-------------------------------------------------------------------------------------------
+probe     数据源连通性    source   否       -                import d.sources._probe.main(--no-save)
+flow      资金流落盘      collect  仅当日   -                import d.collect.flow.collect+write
+ingest    事件候选采集    collect  仅当日   -                import d.events.ingest.collect+write
+events    事件层 E_score  events   是       -                import d.events.resolve.load_events+resolve
+breadth   市场广度        f        是       -                subprocess -m d.f.backfill_tdx --end
+factors   F 因子          f        是       -                subprocess -m d.f.compute --end
+config    配置闸门        gate     否       -                import d.gate.load_config+values
+chain     九步传导链      gate     是       config,factors   import d.gate.run_day
+accept    验收 D 组       verify   是       chain            subprocess accept/check.py --groups D
+
+--dry-run：未执行、未写 state
+
+[job] status=success exit_code=0 finished_at=2026-11-26T05:50:41

@@ -1,0 +1,220 @@
+{
+ "round": 48,
+ "status": "pending_gate",
+ "started_at": "2026-12-02T09:38:00+08:00",
+ "started_at_src": "09:38 为 r48a 记录开工时点（gate_48.json 首跑 09:56:20、决策页 decision_48.html 09:49 落盘）。**不是**建卡 mtime：建卡在 11:13 被重跑过，用它起算会少报 32 分钟",
+ "generated_at": "2026-12-02T18:26:01+08:00",
+ "round_elapsed_min": 71.0,
+ "active_minutes": 71.0,
+ "elapsed_windows": [
+  [
+   "2026-12-02T09:38+08:00",
+   "2026-12-02T09:55+08:00"
+  ],
+  [
+   "2026-12-02T11:13+08:00",
+   "2026-12-02T12:00+08:00"
+  ],
+  [
+   "2026-12-02T18:19+08:00",
+   "2026-12-02T18:26+08:00"
+  ]
+ ],
+ "elapsed_excluded_min": 379.0,
+ "round_elapsed_src": "task_card_48.json mtime → report_48-driver.md mtime；实测按落盘聚窗（gap>30′ 切开，空档不计）：09:38→09:55 + 11:13→12:00 + 18:19→收尾。12:00→18:19 共 379 分钟为会话限流中断、工具零调用、零产物落盘，已剔除；不把断线当工时，也不靠 sleep 补时间",
+ "closed": [
+  "BOARD-STALE-FAILREG",
+  "CONTRACT-DUAL-TRACK",
+  "ELAPSED-BUSY-WINDOW",
+  "EXIT-CONTRACT-GUARD",
+  "F-OBS-LEDGER",
+  "FUNC-01",
+  "FUNC-02",
+  "FUNC-03",
+  "FUNC-07",
+  "FUNC-09",
+  "G29-JUDGE-FIX",
+  "G8-EVIDENCE-GUARD",
+  "GATE-FALSIFY-6",
+  "HEALTH-FALSE-NEGATIVE",
+  "MC-C3-LEAK",
+  "NF87-HR-87",
+  "NF89-HR-89",
+  "NF92-HR-92",
+  "NF95-HR-95",
+  "PARAM-DOCS-COVERAGE",
+  "PARAM-DRIFT-TRUNC",
+  "PARAM-TRUTH-CONVERGE",
+  "PKG-13",
+  "PKG-14",
+  "PKG-15",
+  "PKG-16",
+  "PKG-POOL-DUP-GUARD",
+  "PKG-POOL-EXPAND",
+  "PKG-POOL-INTEGRITY",
+  "PROBE-P04",
+  "PROBE-P06-TWO-NUMBERS",
+  "PT-运行追踪最小闭环",
+  "R16-02",
+  "R16-03",
+  "R16-13",
+  "TU-调优前置体检",
+  "VERIFY-PKG-MAP-FIX"
+ ],
+ "closed_count": 37,
+ "distinct_close_count": 37,
+ "equivalent_closed": 24,
+ "equivalence_basis": "r48 累计真交付 25 条（38 closed − 13 条镜像/销账类，见 equiv_rules_48.json）；本轮自纠把 HR103-HR-103 从误判 closed 退回 doing → 24。r48c 新增交付暂不并入：复核账 recheck_48.json 尚未复验它们，宁可少报",
+ "equivalence_cmd": "python scripts/equiv_48b.py --check",
+ "min_per_close": 1.92,
+ "time_farmed": false,
+ "probe": {
+  "total": 16,
+  "red": [],
+  "red_count": 0,
+  "blocked": 0,
+  "green": 16,
+  "repro": "python scripts/run_probes.py --round 48 --write",
+  "note": "以 recheck/result 对齐后的实跑为准；上一版 red=[P11] 是旧快照"
+ },
+ "must_carry": [
+  "NF75-HR-75",
+  "HR103-HR-103",
+  "PARAMS-PAGE-GAP",
+  "MC-P11-OBS",
+  "MC-PKG-POOL",
+  "NF72-LOCK-MATRIX"
+ ],
+ "must_carry_notes": {
+  "NF75-HR-75": "F 观察台账仅 1/10 个交易日，每日追加",
+  "HR103-HR-103": "must_do 3 T+1 时序断言（链侧无成交价字段）；must_do 4 current_exposure 组合层接线（无持仓市值源）",
+  "PARAMS-PAGE-GAP": "决策页 decision_48c-params.html 已送审；12 条参数入口未获裁定前不动 config",
+  "MC-P11-OBS": "观察期护栏：禁改 f_dry_run / 禁改公式 / 禁估数",
+  "MC-PKG-POOL": "包池 16 份非基线配置；扩池只走 c/expand_pool.py",
+  "NF72-LOCK-MATRIX": "并发矩阵 38/38 已过；check_actions 交叉一致，仍需生产端实际点击复验"
+ },
+ "underload": false,
+ "underload_proof": {
+  "note": "elapsed 已超 70 分钟硬底线，按协议无需队列真空例外；三数由闸门自测",
+  "measured": {
+   "elapsed_windows": 3,
+   "excluded_minutes": 379.0,
+   "probe_red_before_alignment": 1,
+   "probe_red_after_alignment": "以重跑为准"
+  }
+ },
+ "early_close_reason": "非提前收口；三段实测窗口合计 71.0 分钟（空档 379.0 分钟剔除）。",
+ "milestones": [
+  {
+   "id": "HR103-THROTTLE",
+   "note": "档位 5 档、相邻 10pp、比例削减路径落地",
+   "evidence": [
+    "scripts/test_exposure_trim.py 14/14 exit=0",
+    "scripts/verify_throttle_wiring.py exit=0（30/20/10/0%）"
+   ]
+  },
+  {
+   "id": "EXPOSURE-BENCH-7x5",
+   "note": "7 个交易日 × 5 个档位 × reject/trim 两路径实数对照",
+   "evidence": [
+    "docs/exposure_levels_bench.json (10953 B)"
+   ]
+  },
+  {
+   "id": "FULL-ACCEPT-42",
+   "note": "accept/check.py --all 42/42 PASS",
+   "evidence": [
+    "EXIT=0，耗时 31.9s（A8 首次 FAIL 已修：d/gate 内不许 *100）"
+   ]
+  },
+  {
+   "id": "G29-JUDGE-8",
+   "note": "G29 判据修复 + 8 组控制组",
+   "evidence": [
+    "scripts/gate_g29_selftest.py 8/8 exit=0"
+   ]
+  },
+  {
+   "id": "G24-QUEUE-VACUUM-GATE",
+   "note": "G24 三数由闸门实测，禁止声明替代",
+   "evidence": [
+    "scripts/test_gate_underload.py 6/6 exit=0"
+   ]
+  },
+  {
+   "id": "P11-RESCOPE",
+   "note": "P11 按 HR-102 明令分流 + 协议 v2.8.28",
+   "evidence": [
+    "scripts/test_p11_rescope.py 7/7 exit=0"
+   ]
+  },
+  {
+   "id": "VOL-LAYER-1",
+   "note": "第一层波动率目标 + 两层相乘 + 默认关闭接线",
+   "evidence": [
+    "scripts/test_vol_target.py 13/13",
+    "scripts/test_two_layer.py 10/10",
+    "scripts/verify_throttle_wiring.py exit=0"
+   ]
+  },
+  {
+   "id": "REBALANCE-TOL",
+   "note": "2pp 容差带；纯档位无效、叠第一层后 43/130 变抖",
+   "evidence": [
+    "scripts/test_rebalance_tol.py 10/10",
+    "docs/rebalance_tolerance_bench.json"
+   ]
+  },
+  {
+   "id": "THEME-CONTRAST",
+   "note": "两套主题真实对比度不达标（neon 4.35 / tool 2.93），已改色并机判",
+   "evidence": [
+    "scripts/check_theme_contrast.py --all 40/40 exit=0"
+   ]
+  },
+  {
+   "id": "GLOBAL-THEME",
+   "note": "全站皮肤切换 + 局部页不重复挂载",
+   "evidence": [
+    "ui/static/_selftest_theme_switch.js 17/17 exit=0"
+   ]
+  },
+  {
+   "id": "JOB-LOCK-REPAIR",
+   "note": "_release 吞异常 / _pid_alive 误判活进程 / LOCK_STUCK 无提示，三处修复",
+   "evidence": [
+    "scripts/test_job_lock_matrix.py 38/38 exit=0",
+    "scripts/check_actions.py 13/13"
+   ]
+  },
+  {
+   "id": "PARAMS-DECISION-PAGE",
+   "note": "12 条参数送审页，逐条写往大调/往小调，回执可机读",
+   "evidence": [
+    "scripts/check_param_page.py --selftest 5/5 / --check exit=0",
+    "docs/theme_shots/decision_48c_params.png"
+   ]
+  },
+  {
+   "id": "PIPELINE-1202-9OF9",
+   "note": "九步 9/9 使连续达标达到 3 天",
+   "evidence": [
+    "python -m d.pipeline --as-of 2026-12-02 --resume → 9/9 exit=0",
+    "state/pipeline/2026-12-02.json"
+   ]
+  }
+ ],
+ "not_reached": [
+  "HR-103 must_do 3/4 未做（链侧无成交价 / 无持仓市值源），已自纠退回 doing",
+  "12 条参数入口等老板勾回执；未擅自改配置",
+  "本次会话限流中断 379 分钟，已剔除，不冒充工时"
+ ],
+ "gate_expectation": "不写预计。闸门命令与实际 exit code 在报告第六节与 gate_48.json",
+ "half_step_count": 0,
+ "half_step_note": "r48c 新增交付一律不塞进 equivalent_closed（复核账未复验）；半步计数为 0",
+ "elapsed_window_minutes": [
+  17.0,
+  47.0,
+  7.0
+ ]
+}

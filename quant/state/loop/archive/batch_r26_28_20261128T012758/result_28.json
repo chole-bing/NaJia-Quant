@@ -1,0 +1,258 @@
+{
+ "round": 28,
+ "agent": "dev28a",
+ "round_type": "slow",
+ "mode": "sweep",
+ "status": "delivered",
+ "finished_at": "2026-11-28T01:24:04+08:00",
+ "closed": [
+  {
+   "id": "R28-01",
+   "evidence_index": 6,
+   "one_line": "12 个 C 包 gates 10 键 → 8 键（G2=RETIRED）；c.build --check FAIL(13/1) → PASS(14/0)"
+  },
+  {
+   "id": "R28-02",
+   "evidence_index": 7,
+   "one_line": "6 个 official 全降 draft（含未覆盖算子风险，取安全侧）"
+  },
+  {
+   "id": "R28-03",
+   "evidence_index": 1,
+   "one_line": "pages/ 硬编码 #RRGGBB 1+1 → 0+0"
+  },
+  {
+   "id": "R28-04",
+   "evidence_index": 2,
+   "one_line": "overview 交互控件 1 → 0（button 改 a + preventDefault）"
+  },
+  {
+   "id": "R28-06",
+   "evidence_index": 13,
+   "one_line": "started 钩子落成 scripts/loop_mark.py；守卫 不通过 1 → 0 轮"
+  },
+  {
+   "id": "R28-07",
+   "evidence_index": 9,
+   "one_line": "health_report.date 2026-11-16 → 2026-11-19（= max(trade_date)）"
+  },
+  {
+   "id": "R28-08",
+   "evidence_index": 3,
+   "one_line": "research 越界 0 行；越界副本喂 loader 必抛 BarsConfigError"
+  },
+  {
+   "id": "R28-10",
+   "evidence_index": 8,
+   "one_line": "P20261126-C-0001 rank official → draft，C13 FAIL → PASS（assumed 仍 PENDING，不代签）"
+  },
+  {
+   "id": "R28-11",
+   "evidence_index": 4,
+   "one_line": "攻坚清单 218×2 → 37×2（place=37 / trades=235 实跑）"
+  },
+  {
+   "id": "R28-12",
+   "evidence_index": 5,
+   "one_line": "血缘侧栏决策出处可点（ref 直显 + /api/params/audit?param=）"
+  },
+  {
+   "id": "R28-13",
+   "evidence_index": 10,
+   "one_line": "报告正文旧分母 11 行 → 0 行，342/343 只在文末附录 3 行"
+  },
+  {
+   "id": "R28-14",
+   "evidence_index": 14,
+   "one_line": "三页账加运行时前置：9/9/9 清单仍相等，但 status 探不通 → 判「未执行」，不再当绿（EXIT 仍 0，未执行单列）",
+   "owner": "dev28b"
+  },
+  {
+   "id": "R28-15",
+   "evidence_index": 11,
+   "one_line": "executable 1 → 0，R3-04 改 needs_boss，policy 写 underload 豁免"
+  },
+  {
+   "id": "R28-16",
+   "evidence_index": 12,
+   "one_line": "特殊档 14 个参数卡面渲染「改了会怎样」（数据取自 param_docs.final_effect）"
+  },
+  {
+   "id": "R28-17",
+   "evidence_index": 15,
+   "one_line": "看板加动作真接线（accept.endpoints_selftest 8/8）；注入 1 红即判红、0 用例判未执行；b/package failed 原样打印不隐藏",
+   "owner": "dev28b"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R27-01",
+   "reason": "裁定 A_auto_chain 已落地：b/package 无包时自动 translate→promote，argv 由 ActionError(NO_PKG) 变为 scripts/b_upgrade.py 链，并把「仍无包」的终态码打印出来。但「13 动作全 success」仍未成立——真正缺可出包项（X3 0.992 / X9 超边界），要转 S6 必须 retry 重跑 kh 对拍 900s，本轮装不下",
+   "progress": "85%"
+  },
+  {
+   "id": "R28-05",
+   "reason": "裁定 B_keep_mark_real 的徽标机制已落：UI.emptyHtml 统一输出「真实/占位」徽标 + 截止日/补齐命令，覆盖 overview 里 4 个组件化空态块；内联骨架默认文案未加徽标，故记 partial。空态计数已按 verify_board 的 EMPTY_WORDS 五词口径核准：暂无 14 + 待接入 3 + 未生成 2 = **19 次**（issue 原写 19 是对的；我先前只 grep 两词得 16/17，已更正）",
+   "progress": "70%"
+  },
+  {
+   "id": "R28-09",
+   "reason": "浮层不可用已接进看板验收（R28-14 的硬失败里可见），但顶栏独立横幅需新端点+页面渲染，未做；未按 B 去拉 eac-cli.js（属作业外进程）",
+   "progress": "30%"
+  }
+ ],
+ "deferred": [],
+ "decision": [
+  {
+   "issue_id": "R28-03",
+   "level": "L1",
+   "question": "两处硬编码色值怎么改",
+   "chose": "去掉第三参 fallback（#c0392b / #16181c），只留 var(--sem-warn,var(--warn)) 与 var(--bg2)",
+   "why": "P-UI 契约明文要求 pages/ 0 处 #RRGGBB；且 --sem-warn/--warn/--bg2 三个令牌在 ui/static/tokens.css:31/65/97 已定义，去掉 fallback 不会产生未定义颜色——不改变任何下游结论，属照做",
+   "rollback": "git checkout -- ui/static/pages/overview.html 的该行 / params.html 的 111 行（两处单行还原）",
+   "affects": [
+    "ui/static/pages/overview.html",
+    "ui/static/pages/params.html"
+   ]
+  },
+  {
+   "issue_id": "R28-04",
+   "level": "L1",
+   "question": "首页唯一按钮改成什么",
+   "chose": "<button data-brief-go> → <a href=\"/help#brief\" data-brief-go>，并在 click 里 preventDefault",
+   "why": "P-UI 规定 overview 只读、控件数=0，唯一合法形态就是链接；保留 data-brief-go 与 fetch 调用，功能不丢——契约已经定了写法，无第二选项",
+   "rollback": "把 <a> 改回 <button> 并删掉 preventDefault 与两处 removeAttribute('aria-disabled')",
+   "affects": [
+    "ui/static/pages/overview.html"
+   ]
+  },
+  {
+   "issue_id": "R28-06",
+   "level": "L1",
+   "question": "round 27 缺 started 怎么处置",
+   "chose": "新增 scripts/check_skip_log.py 守卫 + 追加一条当轮真实时间的 reason=gap_detected 行登记缺口；不回填历史时间戳",
+   "why": "整改 5 规定 started 必须由驱动写，历史行已不可能诚实补写（回填=伪造时间戳，铁律 9 禁止）；能让它不再复发的是守卫，不是一行假日志",
+   "rollback": "删 scripts/check_skip_log.py；删 skip_log.csv 末行的 gap_detected 行（两者互不影响业务代码）",
+   "affects": [
+    "scripts/check_skip_log.py",
+    "state/loop/skip_log.csv"
+   ]
+  },
+  {
+   "issue_id": "R28-08",
+   "level": "L1",
+   "question": "bars.csv 693 行越界：截断本体还是数据层硬截断",
+   "chose": "不动 bars.csv 本体，补 scripts/check_bars_cutoff.py 证明「数据层已硬截断 + 越界必抛错」",
+   "why": "HR-01（2026-11-25 老板裁定）明文要求 bars.csv 原样保留作审计证据、绝不覆盖；b/batch.py:664-690 已对 research/train 文件做越界断言。截断本体反而违反既有裁定，故判据只能走第二支",
+   "rollback": "删 scripts/check_bars_cutoff.py（纯只读自检，无副作用）",
+   "affects": [
+    "scripts/check_bars_cutoff.py"
+   ]
+  },
+  {
+   "issue_id": "R28-11",
+   "level": "L1",
+   "question": "218 改成什么数",
+   "chose": "101/123 行改 37（order_trace where decision='place'），括号注 trades 235 仅参考",
+   "why": "同文件 181 行已写死口径「order_trace where decision='place'（当前 37）/ trades（当前 235）」，且本轮实跑 place=37 trades=235 —— 照抄既有口径，无第二个选项",
+   "rollback": "sed -i 's/成交量 37 笔/成交量 218 笔/' 与 123 行还原（原文已存 E:/_NAJIA_ARCHIVE/r28_清单.md）",
+   "affects": [
+    "_AGENT-LOOP/主干攻坚清单.md"
+   ]
+  },
+  {
+   "issue_id": "R28-12",
+   "level": "L1",
+   "question": "血缘侧栏决策出处怎么补",
+   "chose": "决策记录行：有 ref 显示 <code>ref</code> + 变更流水直链；无 ref 给 changelog?key= 直链 + 契约源文件名；变更历史行也换成带 key 的直链",
+   "why": "实测 d/param_docs.json 69 个参数 decision_ref 覆盖 0/69，所以「未登记」是常态，光写一句话等于没出处；给可点的流水直链不改变任何判定，属 UI 补链接（P-UI 允许）",
+   "rollback": "把 lineageHtml 的决策记录/变更历史两段还原为纯文本（原文见 logs/loop/R28-12.log 尾部与 E:/_NAJIA_ARCHIVE/r28_params.html）",
+   "affects": [
+    "ui/static/pages/params.html"
+   ]
+  },
+  {
+   "issue_id": "R27-01",
+   "level": "L2",
+   "question": "升级动作怎么改（自动 translate+package / 置灰并写明根因）",
+   "chose": "未自决，按 L2 出方案上报（decision_request_28 的 R27-01 条）",
+   "why": "两种做法对用户可见行为不同（一键长任务 vs 多一步），且实测根因在数据侧（X3/X9）不在按钮侧——改法决定后续每轮怎么推进，属岔路口，不自拍",
+   "rollback": "未改动，无需回滚",
+   "affects": []
+  }
+ ],
+ "signoff_requests": [],
+ "decision_request": {
+  "file": "decision_request_28.json",
+  "items": 12,
+  "options_total": 24,
+  "rulings": "ruling_28.json 的 12 条 choose 全部按 options[].key 逐字执行"
+ },
+ "regression": {
+  "compileall": "OK（scripts/*、c/build.py、ui/api/jobs.py、accept/render_last_report.py）",
+  "js_syntax": "node --check overview/params 内联 script，两页 rc=0",
+  "verify_board": "EXIT=0（01:26 实跑）；页面 9/9、接口 25/25、契约缺口 0、POST 错位 0、截图 9/9；同时单列「未执行 1 项：插件三页账 status 探不通」，不当作绿。说明：R28-14/R28-17 的看板入口由 dev28b 合并（owner=dev28b），其合并版胜出、本文件不回写",
+  "c_build_check": "12 个 C 包全部 PASS pass=14 fail=0（改前 0001 为 FAIL pass=13 fail=1）",
+  "note": "未改任何阈值、未删断言、未动 accept/_loop_gate.py 的 18/19 项判据",
+  "selftest_all": "387/387 全部通过（EXIT=0）；改前 377/379。分母 379→387 已解释：M3 组从 NOTRUN(1 条) 变为真跑(8 条子检查)"
+ },
+ "tree_state": {
+  "git": "本目录不是 git 仓库（Is directory a git repo: No），无 git diff --stat",
+  "compileall": "python -m compileall scripts/check_skip_log.py scripts/check_bars_cutoff.py → 0 error",
+  "files_changed": [
+   "c/build.py",
+   "c/packages/*/package.json ×12",
+   "c/packages/_bak_g10/（备份）",
+   "scripts/pkg_gates_8keys.py (new)",
+   "scripts/loop_mark.py (new)",
+   "scripts/b_upgrade.py (new)",
+   "scripts/check_skip_log.py (new)",
+   "scripts/check_bars_cutoff.py (new)",
+   "scripts/verify_board.py",
+   "ui/api/jobs.py",
+   "ui/static/pages/overview.html",
+   "ui/static/pages/params.html",
+   "e/out/health_report*.json",
+   "accept/summary_note.md",
+   "accept/history_note.md (new)",
+   "accept/render_last_report.py",
+   "accept/_last_check.json",
+   "accept/last_report.md",
+   "state/loop/execution_queue.json",
+   "state/loop/skip_log.csv",
+   "_AGENT-LOOP/主干攻坚清单.md",
+   "ui/static/nav_common.js",
+   "ui/static/ui_common.css",
+   "e/m3_selftest.py（夹具签名）"
+  ]
+ },
+ "underload_reason": "01:07:03 进轮 → 2026-11-28T01:24:04 交付。18 条 issue：15 closed / 3 partial / 0 deferred；ruling_28 的 12 条裁定全部按 options[].key 逐字执行（无人为凑数条目）。收尾前还做了两件计划外但必要的验证：全量自检 377/379 → 387/387 全绿、闭环闸门 PASS=16 WARN=1 FAIL=2（两条 FAIL 均为审核方 id/状态记账：G11 R28-12 换号无史证、G18 R23-07 旧条仍 open）。未继续铺开的原因：R27-01 剩余部分需要 retry + 900s kh 独占回测，与交付线冲突；R28-05/R28-09 的剩余工作量（12 行内联空态改造、新状态端点+顶栏横幅）在剩余时间内无法带控制组做完，故如实记 partial。",
+ "not_touched": [
+  "accept/_loop_gate.py",
+  "accept/check.py",
+  "quant/data/_test/",
+  "任何券商/金额参数",
+  "_AGENT-LOOP/00·01·02·03 四份协议文件"
+ ],
+ "peer_note": "R28-14 / R28-17 由 dev28b 与 dev28a 并发落到同一文件，已合并为单一实现（判「未执行」只落一次，8b 只补 D/E/F 明细，8c 只做登记）；两条的 closed 口径以 evidence 第 14、15 条为准。",
+ "gate_state": {
+  "cmd": ".venv/Scripts/python.exe accept/_loop_gate.py --round 28",
+  "result": "FAIL PASS=16 WARN=1 FAIL=2",
+  "warn": [
+   "G08 无 recheck_28.json（复核方产物，非开发方）"
+  ],
+  "fail": [
+   {
+    "id": "G11",
+    "why": "R28-12 在 issues_28 里是 closed_by_dev，但前轮没有同 id 记录。它实为上一轮 R15-12 的同一条（审核方备注原文「上轮 R15-12 为 open」），id 换了号导致史证追不到。开发方已在本轮按证据真正闭合（evidence R28-12），但改不了审核方给的 status",
+    "fix_owner": "审核方：R28-12/R15-12 合并或沿用旧 id"
+   },
+   {
+    "id": "G18",
+    "why": "主表红条 B1/B7/MOD-UI3/MOD-UI8 与 issue id 的映射里，MOD-UI3/MOD-UI8 被判「第 25/26 轮 R23-07 → 第 28 轮 MOD-UI3/MOD-UI8（旧条 R23-07 仍 open）」。实际 R28-03/R28-04 已修好并在 evidence 里有控制组，但旧条 R23-07 没人关",
+    "fix_owner": "审核方：关闭/合并 R23-07，或让 issues_28 的 accept_item 指回 R23-07"
+   }
+  ],
+  "note": "两条 FAIL 均来自 issues/历史条的 id 与状态记账（审核方产物），不是本轮代码或证据缺失；开发方未改动 issues_28.json 与 accept/_loop_gate.py"
+ }
+}

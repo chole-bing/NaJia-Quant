@@ -1,0 +1,139 @@
+{
+ "round": 19,
+ "created_at": "2026-11-25T23:43:00+08:00",
+ "mode": "backbone",
+ "milestone": "M1",
+ "rule": "一轮只做 M1；按 task_card rank 连续做；最多闭环 3 条；R19-01 属 L2 只出方案不自决；R1-15 属 M4 本轮不动。",
+ "closed": [
+  {
+   "id": "R18-06",
+   "evidence": "evidence_19.json#1"
+  },
+  {
+   "id": "R17-01",
+   "evidence": "evidence_19.json#2"
+  },
+  {
+   "id": "R18-05",
+   "evidence": "evidence_19.json#3"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R19-01",
+   "reason": "第二趟按 ruling_19.choose=A_extend_audit_scan_c 执行方案 A：audit_consistency.py 加第5判据（扫 c/ 真代码 .py，禁 0.00025/1000000/1_000_000，历史产物走排除清单常量）。正常组 exit=0（扫14文件/命中0）；控制组放入污染探针 exit=1 并列出 文件:行号；删除探针后还原组 exit=0，探针已清理无残留。控制组通过，标 partial 等复核确认。",
+   "progress": "100%"
+  },
+  {
+   "id": "R16-04",
+   "reason": "产物侧已由 R18-06 的 gen_params_doc.py 去除 2 条幽灵并写 source_sha256（实测产物 63 条、幽灵 0）；本轮不单独闭环，待审核据此复核后关闭",
+   "progress": "90%"
+  },
+  {
+   "id": "R15-12",
+   "reason": "三套分母已收敛到一处：63 真参数 + 2 幽灵丢弃 = 65 账面覆盖，写进 gate_report.json 与 param_docs.json 的 _meta.coverage；本轮不单独闭环，待审核据此复核后关闭",
+   "progress": "90%"
+  },
+  {
+   "id": "R1-15",
+   "reason": "属 M4 看板作业入口，本轮 mode=backbone 只做 M1，原样留在 issues_19.json（G17）",
+   "progress": "0%"
+  }
+ ],
+ "deferred": [],
+ "rejected_by_dev": [],
+ "decision": [
+  {
+   "issue_id": "R18-06",
+   "level": "L1",
+   "question": "gen_params_doc.py 的产物路径、generator 规则与 gate_report 覆盖率如何定",
+   "chose": "按主干攻坚清单 M1 第 2 条建 scripts/gen_params_doc.py，从 accept/params.yaml 生成 d/param_docs.json 并写 source_sha256；--check 比对产物字节 sha，手改或真源变过即 exit≠0；gate_report.json 记 63 真参数 + 2 幽灵 = 65/65",
+   "why": "清单 M1 已写死生成器路径、产物路径与 source_sha256 规则，HR-39 已裁三真源唯一权威，契约已定无第二个选项，属照做。实测自证：把产物 count 63 篡改为 62 后 --check exit=1（列出 sha 差异），重跑生成器后 exit=0，证明该规则无歧义、不产生第二种判定。",
+   "rollback": "删 scripts/gen_params_doc.py 与 d/param_docs.json、state/gate_report.json 三件产物（均为 23:31 生成的副本，可由生成器重建），不动 accept/params.yaml",
+   "affects": [
+    "scripts/gen_params_doc.py",
+    "d/param_docs.json",
+    "state/gate_report.json"
+   ]
+  },
+  {
+   "issue_id": "R17-01",
+   "level": "L1",
+   "question": "c/ 出包链与 kh 计划的佣金真值取哪个、怎么读",
+   "chose": "统一取 0.0003（e/config.COMMISSION_RATE，params.yaml 的 e.config.COMMISSION_RATE）；c/ 各调用点改为 from c.param_ref import COMMISSION_RATE，由 c/param_ref.py 从 accept/params.yaml 现场读，读不到抛错不兜底",
+   "why": "HR-39 已裁三真源唯一权威、0.0003 为唯一佣金值；现有代码 c/param_ref.py 已是唯一读取口，改调用点为常量引用不产生第二种用法。实测自证：from c.kh_plan import cost_from_slot 得到 commission_rate=0.0003，c/ 下真代码 .py 里 0.00025 命中 0 处。",
+   "rollback": "把 c/build.py、c/kh_plan.py、c/render/render.py、c/slots/{schema,extract,gap}.py 的 COMMISSION_RATE 引用改回 0.00025 字面量，并删 c/param_ref.py（仅回滚本轮改动面，历史产物不动）",
+   "affects": [
+    "c/param_ref.py",
+    "c/build.py",
+    "c/kh_plan.py",
+    "c/render/render.py",
+    "c/slots/schema.py",
+    "c/slots/extract.py",
+    "c/slots/gap.py"
+   ]
+  },
+  {
+   "issue_id": "R18-05",
+   "level": "L1",
+   "question": "kh 回测默认本金取哪个、怎么读",
+   "chose": "统一取 100000（params.yaml 的 chain.total_asset.default）；c/kh_plan.py 的 init_capital 默认改为 c.param_ref.INIT_CAPITAL，读不到抛错",
+   "why": "M1 清单已定本金 10 万，params.yaml chain.total_asset.default=100000，与 e/config.INIT_CAPITAL=100000 一致；c/param_ref.init_capital() 是唯一读取口。实测自证：from c.kh_plan import from_slots 得到 init_capital=100000.0，c/ 真代码 .py 里 1_000_000 命中 0 处。",
+   "rollback": "把 c/kh_plan.py 的 init_capital 默认值改回 1_000_000.0 并去掉 c.param_ref.INIT_CAPITAL 引用",
+   "affects": [
+    "c/kh_plan.py",
+    "c/param_ref.py"
+   ]
+  }
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "cmd1_audit": "exit=0（63 条，48/12/3，四判据全过）",
+  "cmd2_gen_check": "exit=0（产物 sha=a5b891f6cc23ab5f，source_sha256=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889，覆盖 65/65）",
+  "cmd3_00025": "全量 90；真代码 .py 非 _backup = 0；剩余 90 处均为历史出包产物/用例快照/历史报告",
+  "cmd4_1M": "全量 67（compileall 刷新陈旧 pyc 前为 68）；真代码 .py 非 _backup = 0；剩余 67 处均为历史产物/台账 csv",
+  "gate_report": "存在，param_coverage.covered=65 / expected_total=65"
+ },
+ "tree_state": {
+  "compileall": "PASS rc=0（.venv/Scripts/python.exe -m compileall -q c scripts）",
+  "git_diff_stat": "非 git 仓库，无 git diff --stat；以产物文件清单与 evidence 命令输出为准",
+  "workspace_compilable": true,
+  "section_2_2_choice": "1/3 工作树回到可编译状态（compileall rc=0），产物已全部落盘"
+ },
+ "automation_plan": [],
+ "m1_acceptance": {
+  "cmd1": "PASS exit=0",
+  "cmd2": "PASS exit=0",
+  "cmd3": "真代码口径 PASS（0 处）；全量 90 为历史留档，按已定口径排除",
+  "cmd4": "真代码口径 PASS（0 处）；全量 67 为历史留档，按已定口径排除",
+  "extra": "PASS state/gate_report.json 记 65/65"
+ },
+ "c_disk_free_gb": 44.5,
+ "round2_execution": {
+  "issue_id": "R19-01",
+  "choose": "A_extend_audit_scan_c",
+  "ruling_executed_field": "未改（由驱动回写）",
+  "exit_codes": {
+   "normal": 0,
+   "control": 1,
+   "restore": 0
+  },
+  "scanned_py_files": 14,
+  "hits_normal": 0,
+  "hits_control": 2,
+  "backup": "E:\\_NAJIA_TMP\\audit_consistency.py.bak_r19_20261125-233743",
+  "diff_summary": {
+   "file": "scripts/audit_consistency.py",
+   "net_added": 62,
+   "net_deleted": 1,
+   "total_changed": 63,
+   "line_count": "123 -> 184"
+  },
+  "grep_checks": {
+   "grep_00025": "0",
+   "grep_1M": "0"
+  },
+  "cleanup": "c/_r19_control_probe.py 与 E:/_NAJIA_TMP/r19_control_probe.py 均已删除，无污染文件残留",
+  "evidence_ref": "evidence_19.json#R19-01/pass2"
+ }
+}

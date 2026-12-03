@@ -1,0 +1,262 @@
+{
+  "round": 16,
+  "round_type": "recheck",
+  "checked_at": "2026-11-25T17:16:00+08:00",
+  "source": "issues_16.json（20 open + 1 doing）+ evidence_16.json + 自起 8811 实例实测；未读 result_16.json、未采信 report_16-dev.md",
+  "items": [
+    {
+      "id": "R16-11",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: (PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m ui.server --port 8811 &) ; curl -s http://127.0.0.1:8811/api/meta/not_wired | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['count'],len(d['items']))\" → out: count= 13 items= 13",
+        "cmd: msedge --headless=new --virtual-time-budget=9000 --dump-dom http://127.0.0.1:8811/static/pages/overview.html | grep -o '个动作没有 HTTP 执行入口' → out: 渲染后黄条原文「⚠ 13 个动作没有 HTTP 执行入口：界面上已置灰，点了不会成功。真实入口是命令行（展开看全部）」。另有 1 条通道级未接线，见展开项末尾」",
+        "cmd: .venv/Scripts/python.exe 载入 scripts/verify_board.py::ACTIONS，与渲染后 DOM 黄条展开块内的 13 条 api/x/y 路径做集合比对 → out: ACTIONS n= 13，DOM uniq n= 13，SET_EQ=True（a/task,a/run,a/stop,a/finalize,b/parse,b/translate,b/verify,b/package,c/mode,c/answer,c/draft,c/finalize,d/liquidate）"
+      ],
+      "note": "数字已从清单 items.length 派生：接口 count=13=items 长度，渲染后文本印 13，且与 verify_board ACTIONS 集合逐项相等；通道级 e/import 单列不计入动作数。8811 实例验完已关。"
+    },
+    {
+      "id": "R16-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: Edge headless --dump-dom http://127.0.0.1:8811/static/pages/overview.html 后去标签取页眉文本 → out: 「数据日 暂无 · 今日产物缺失  最近一次产物 20261118（产物日期，非决策数据日）  快照 未构建（今日无产物）  数据源 本地只读」",
+        "cmd: grep -o 'SN20[0-9-]*' help_g3.html | sort | uniq -c ; grep -o 'empty-[0-9]*' help_g3.html ov_g3.html → out: 两条 grep 均无命中（0 行）；help 页现为「数据日 / 最近一次产物 见总览页页眉（本屏不调接口，不写死日期）」"
+      ],
+      "note": "页眉只剩一个机器可算的数据日口径，产物日单独标注「非决策数据日」；empty-2026 假快照号与 help 页硬编码 SN20261116-07 均已从渲染后 DOM 消失，无第三个日期口径残留。"
+    },
+    {
+      "id": "R16-15",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -n '36 条\\|38 条' accept/check.py → out: 无输出，grep_exit=1（两个数已全部删除）",
+        "cmd: sed -n '1,14p' accept/check.py → out: 第 3 行『P-Z 公共验收 · 检查条数不在此处写死，一律以 `--all` 实跑枚举为准。』；第 11 行『python accept/check.py --all  # A–F 全部检查（条数以实跑为准）』"
+      ],
+      "note": "36 与 38 均无残留，改后文件头表述自洽（不再写死条数、不再自相矛盾），未引入新的错误数字。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -rn '/api/job' ui | wc -l ; ls -d state/jobs → out: job_hits=0；『ls: cannot access state/jobs: No such file or directory』",
+        "cmd: .venv/Scripts/python.exe -c \"json 读 state/board_verify/round16.json\" → out: job_system_built False；actions 13；Counter({'NOT_BUILT': 13})",
+        "cmd: .venv/Scripts/python.exe -c \"读 state/loop/ruling_16.json 的 rulings\" → out: n_rulings= 2 ['R16-01','R16-02']；DR16-03（R1-15 的 L2 方案单）无对应裁定"
+      ],
+      "note": "作业系统仍未建（0 路由、无 state/jobs、13 个动作全 NOT_BUILT）；L2 方案单已落盘但未裁，按 §2.9 兜底也未见 dev_lean/pending_ruling 标记。"
+    },
+    {
+      "id": "R16-05",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -rn '/api/job' ui | wc -l → out: 0（ui/server.py 为唯一服务端入口，全仓无 /api/job 路由）",
+        "cmd: ls -d state/jobs ; .venv/Scripts/python.exe -c \"读 board_verify/round16.json 的 stats\" → out: 目录不存在；job_system_built False、13 个动作 last_job_status 全 NOT_BUILT"
+      ],
+      "note": "与 R1-15 同源，作业模型仍未落地，本轮无代码改动。"
+    },
+    {
+      "id": "R15-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: tail -3 b/_ledger/runs.csv → out: 末三条均为 KH-20261125-1205xx/1206xx-q02（510300.SH、510500.SH、159915.SZ），无 daily-2026-11-25 记录",
+        "cmd: ls e/out/2026-11-25 → out: 『ls: cannot access e/out/2026-11-25: No such file or directory』（e/out 下仅 health_report_live.json / health_report_sim.json / interventions.json 等）"
+      ],
+      "note": "11-25 仍无日更入账、当日产物目录不存在；DR16-04 方案单已落盘但 ruling_16 无对应裁定。"
+    },
+    {
+      "id": "R15-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -n '36 条\\|38 条' accept/check.py → out: 无命中，grep_exit=1（并存的文字已消除，与 R16-15 同证）",
+        "cmd: .venv/Scripts/python.exe -c \"读 ruling_16.json\" → out: rulings 仅 R16-01/R16-02；DR16-05（三条断言落 A 组还是新建 G 组、分母怎么算）无裁定"
+      ],
+      "note": "症状文字已消失，但本条待定的是「实跑枚举条数以哪套为准 + 新增断言落哪个组」，L2 未裁前不判闭环。"
+    },
+    {
+      "id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls _AGENT-LOOP/contracts/_contracts_manifest.json → out: 『ls: cannot access ../_AGENT-LOOP/contracts/_contracts_manifest.json: No such file or directory』"
+      ],
+      "note": "契约指纹清单仍不存在，闸门依旧无比对项；evidence_16 未提该条。"
+    },
+    {
+      "id": "R15-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"读 human_rulings.json 的 HR-13\" → out: HR-13 applied= False progress= 20%",
+        "cmd: .venv/Scripts/python.exe -m scripts.g16_selftest 2>&1 | tail -4 → out: 用例A『[PASS] G16 审核报告覆盖矩阵须触达 L1–L7 七层…判定: 符合预期』，随后『[FATAL] 用例B 样本构造失败：L7 行没删掉』"
+      ],
+      "note": "协议侧已升 v2.8.1、用例A 转绿，但控制组用例B 仍红，HR-13 只能记一半落地、applied 保持 false。"
+    },
+    {
+      "id": "R15-07",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"csv 读 reports/kh_fills_check.csv\" → out: rows 36；codes ['510300.SH']（仅 1 只票）；reviewer/reviewed_at/verdict/mismatch_count 非空计数全为 0",
+        "cmd: wc -l < reports/kh_fills_check.csv → out: 37（表头 1 + 36 行）"
+      ],
+      "note": "仍是单票 36 行、四签名栏全空；runs.csv 显示 11-25 12:05–12:06 三票真跑，但 CSV 只落 510300.SH。"
+    },
+    {
+      "id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: find . -maxdepth 3 -name 'gate_report*.json' → out: 仅 ./runs/RUN-001/gate_report.json；issues_16 repro 里写的 state/gate_report.json 已不存在",
+        "cmd: .venv/Scripts/python.exe -c \"json 读 runs/RUN-001/gate_report.json 的 judgements\" → out: judgements 8（与该条 98 判定的口径不同源，无法据此复核 8 条缺口）"
+      ],
+      "note": "缺口 8 条既未补判也未按「未到评估日」豁免，且取证入口（state/gate_report.json）已失效。"
+    },
+    {
+      "id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"json 读 d/param_docs.json 统计字段\" → out: n= 66；{'meaning': 65, 'basis': 0, 'impact': 0, 'tier': 0, 'range': 0, 'default': 0, 'unit': 0}"
+      ],
+      "note": "六类解释性字段仍全为 0/66，参数页仍答不出「这个值为什么是这个值」。"
+    },
+    {
+      "id": "R15-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls -l --time-style=long-iso accept/last_report.md accept/_last_check.json → out: _last_check.json 2026-11-25 16:32（3793 B）而 last_report.md 2026-11-25 09:32（8964 B）"
+      ],
+      "note": "两文件仍不同步（差约 7 小时，机器结果已刷新而人话报告未重生成）；缺陷性质未变，只是从跨日变成同日错时。"
+    },
+    {
+      "id": "R16-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -n 'NotImplementedError' d/gate/__init__.py → out: 750: raise NotImplementedError(f\"watchlist.source={src} 尚未接入（一期无观察名单产物）\")",
+        "cmd: .venv/Scripts/python.exe -c \"读 human_rulings.json 的 HR-15\" → out: 卡点仍为 watchlist.source=none 无样本；acceptance 末句「设 True 后黑名单标的真进清仓清单」无法构造"
+      ],
+      "note": "开发方自述 5 个孤参数已成真开关，但 _watch_state 在 source≠none 时直接抛 NotImplementedError，最关键的清仓清单验收仍未验成。"
+    },
+    {
+      "id": "R16-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"json 读 d/param_docs.json\" → out: n= 66；'INIT_CAPITAL' in docs = False"
+      ],
+      "note": "分母仍 66（目标 86），INIT_CAPITAL 缺席、成本参数无硬锁字段。"
+    },
+    {
+      "id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"json 读 d/param_docs.json 的 impact/tier\" → out: impact 0 / tier 0（共 66 项）"
+      ],
+      "note": "影响面与分档标识仍 0/66，参数页无法区分 global/strategy/execution/ops。"
+    },
+    {
+      "id": "R16-06",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls state/ask/*.answer.json | wc -l → out: 4（仅部分工单有答案文件）",
+        "cmd: .venv/Scripts/python.exe -c \"列 evidence_16.json 的 items id\" → out: 仅 9 条（R16-01/R16-02/R15-06/R15-03/R16-11/R16-12/R16-15，含两条重复），无 dsh 运行时/boot log 证据"
+      ],
+      "note": "源码五副本哈希一致≠运行时加载新版；无 boot log 新记录，运行时验证仍未做。"
+    },
+    {
+      "id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"json 读 issues_16.json 与 issues_15.json 的 id 列表比对\" → out: 本轮沿用旧号（R15-02/04/05/07/09/12/13 保持原 id），但 R15-04↔R14-04、R15-09↔R11-02 的历史断链未合并，熔断计数仍失真"
+      ],
+      "note": "断链是否人工合并回历史号仍未定（属 L2 口径），本轮只做了「不再新造号」的部分缓解。"
+    },
+    {
+      "id": "R16-10",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -4 → out: 『合计 341/343』『失败组：['W3 端到端', 'UI 端点接线']』，其中 W3 端到端为 ERROR 0/0",
+        "cmd: .venv/Scripts/python.exe -m accept.endpoints_selftest 2>&1 | tail -3 → out: 5/7 PASS；FAIL 项「总览四指标为真数据」缺块 ['pnl','breadth','factors','alerts','pipeline','market(资金流)'] 与「/api/runs 给运行进度 + C 组逐条」C 组逐条为空"
+      ],
+      "note": "341/343 与两个失败组复现一致；0/0 的空检查组是否计红仍是未裁口径。"
+    },
+    {
+      "id": "R16-13",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -n '只告警\\|全在切分点之后\\|切分纪律' b/batch.py → out: 687:『# 切分纪律哨兵（2026-11-20 补，**只告警不改数据**）』；689:『# 2025-11-04 ~ 2026-11-13 —— 250 根**全在切分点之后**。』"
+      ],
+      "note": "对拍窗口仍全落在测试段且只打告警，结论照旧进验收；注释与行为均未改。"
+    },
+    {
+      "id": "R16-14",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls state/loop/report_16-audit.md → out: 文件存在（六维评分卡章节在位）",
+        "cmd: .venv/Scripts/python.exe -c \"列 evidence_16.json 全部 case 名\" → out: 无任何「人为改坏→必须报红」控制组执行记录；三条 L1 修复也未附控制组"
+      ],
+      "note": "控制组实验仍未做（审核方不得改代码，开发方也未代做），评分卡可复核但「评分能抓出坏实现」这一点无凭证。"
+    },
+    {
+      "id": "R16-16",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"读 decision_request_16.json 与 ruling_16.json 比对\" → out: requests 5 条（DR16-01..05 → R16-01/R16-02/R1-15/R15-02/R15-04），rulings 仅 2 条（R16-01、R16-02）；DR16-03/04/05 无 choose、无 evidence_checked",
+        "cmd: .venv/Scripts/python.exe -c \"读 ruling_16.json 的 third_pass_note\" → out: 自述『R1-15 / R15-02 / R15-04 的 L2 方案单本轮未产出，如实记在报告里』，而 decision_request_16.json 里三张方案单已存在（14548 B，17:00 落盘）——自述与文件事实相反"
+      ],
+      "note": "决断链缺口（非决断过程违规）：三张已落盘的 L2 方案单无裁定，按 §2.9 兜底应 dev_lean 直接做并标 pending_ruling，本轮既未裁也未标；另 ruling 的 third_pass_note 对「方案单是否存在」的陈述与文件相反，属留痕失真。ruling_16 中已有两条裁定（R16-01/R16-02）合规：choose 逐字命中 options[].key、evidence_checked 非空、重跑 cmd 输出与记载相符。"
+    }
+  ],
+  "coverage": [
+    {"item": "首屏黄条动作数（R16-11）", "method": "自起 8811 实例（非 8877）+ Edge headless --dump-dom 抓渲染后 DOM，数黄条数字与展开清单，并与 verify_board.ACTIONS 做集合比对", "cmd": "curl -s 127.0.0.1:8811/api/meta/not_wired; msedge --headless=new --dump-dom http://127.0.0.1:8811/static/pages/overview.html", "result": "无异常", "kind": "first"},
+    {"item": "页眉日期口径（R16-12）", "method": "抓 overview/help 渲染后文本，确认只剩一个决策日口径、无 empty-2026/SN2026 残留", "cmd": "msedge --dump-dom 两页 + 去标签取页眉段", "result": "无异常", "kind": "first"},
+    {"item": "accept/check.py 文件头条数（R16-15）", "method": "grep 36 条/38 条 + 读文件头 14 行确认新表述自洽", "cmd": "grep -n '36 条\\|38 条' accept/check.py; sed -n '1,14p' accept/check.py", "result": "无异常", "kind": "first"},
+    {"item": "not_wired 三条新断言强度", "method": "读 accept/endpoints_selftest.py::_t_not_wired_honest（count==len(items)、len(items)==len(_NOT_WIRED_FNS)、通道级端点不得入清单）+ 实跑该自检", "cmd": ".venv/Scripts/python.exe -m accept.endpoints_selftest", "result": "PASS", "kind": "deepen"},
+    {"item": "ruling_16 合规性三查", "method": "choose 是否逐字命中 options[].key、evidence_checked 是否为空、重跑 evidence_checked[].cmd 比对 out", "cmd": ".venv/Scripts/python.exe -m d.trade_cal --info; python -c freshness.build()['message']; grep -rn w_min --include=*.py .", "result": "PASS", "kind": "first"},
+    {"item": "作业模型接线（R1-15/R16-05）", "method": "grep /api/job 全仓、查 state/jobs、读 board_verify round16 的 job_system_built 与 13 个动作状态", "cmd": "grep -rn '/api/job' ui | wc -l; ls -d state/jobs", "result": "REJECT", "kind": "routine"},
+    {"item": "日更账本与当日产物（R15-02）", "method": "tail runs.csv、查 e/out/2026-11-25 是否存在", "cmd": "tail -3 b/_ledger/runs.csv; ls e/out/2026-11-25", "result": "REJECT", "kind": "routine"},
+    {"item": "全量自检（R16-10）", "method": "跑 -m _selftest_all 记合计/失败组，与 accept.endpoints_selftest 交叉验证", "cmd": ".venv/Scripts/python.exe -m _selftest_all", "result": "REJECT", "kind": "routine"},
+    {"item": "G16 控制组用例A/B（R15-06）", "method": "跑 scripts.g16_selftest，读 HR-13 的 applied/progress", "cmd": ".venv/Scripts/python.exe -m scripts.g16_selftest", "result": "REJECT", "kind": "deepen"},
+    {"item": "参数页解释性字段（R15-12/R16-03/R16-04）", "method": "统计 d/param_docs.json 六字段非空数、查 INIT_CAPITAL 是否在册", "cmd": "python -c 统计 param_docs.json", "result": "REJECT", "kind": "routine"},
+    {"item": "kh 三票核验台落表（R15-07）", "method": "csv 读 reports/kh_fills_check.csv 数行数/票数/四签名栏非空数", "cmd": "python -c 读 kh_fills_check.csv; wc -l", "result": "REJECT", "kind": "routine"},
+    {"item": "验收报告与机器结果同步（R15-13）", "method": "ls -l 比对 last_report.md 与 _last_check.json 时间戳", "cmd": "ls -l --time-style=long-iso accept/last_report.md accept/_last_check.json", "result": "REJECT", "kind": "routine"},
+    {"item": "契约指纹清单存在性（R15-05）", "method": "ls 契约目录清单文件", "cmd": "ls _AGENT-LOOP/contracts/_contracts_manifest.json", "result": "REJECT", "kind": "routine"},
+    {"item": "决策请求与裁定配对（本轮新查）", "method": "decision_request_16 的 requests 与 ruling_16 的 rulings 逐条配对，查有无未裁方案单", "cmd": "python -c 读两文件比对", "result": "REJECT", "kind": "first"}
+  ],
+  "new_findings_count": 1
+}

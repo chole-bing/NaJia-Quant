@@ -1,0 +1,238 @@
+{
+  "round": 7,
+  "round_type": "recheck",
+  "ts": "2026-11-25T01:07:08+08:00",
+  "items": [
+    {
+      "id": "R7-01",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+        "PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立） / PASS | C4 | 测试集在工作区内，但已建立锁 + 访问登记机制 / === 汇总 === PASS 4 / WARN 0 / FAIL 0 / EXIT=0（2026-11-25 01:08 实跑）",
+        "grep -n '_access_log|access_log\\.jsonl' quant/**/*.py",
+        "accept/endpoints_selftest.py:130（仅注释）; scripts/audit/check_c_group.py:114（读日志）; scripts/testset_lock.py:11,35（锁工具）; ui/api/adapt_runs.py:15,26,54（看板读）—— 0 个数据读取入口写日志",
+        "python -c \"import json;json.load(open('state/loop/ruling_7.json'))\"",
+        "executed=false, executed_at=null, pending_items=[\"DR7-01\"], choose=\"A\""
+      ],
+      "note": "裁定 DR7-01 合规（见 new_findings 的 schema 偏差另记），但 executed=false、本轮未执行：C1 仍以「没有日志文件」判 PASS，全仓仍无读取方写 _access_log.jsonl，缺陷本体未动。"
+    },
+    {
+      "id": "R7-02",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "Get-Item quant\\accept\\last_report.md,quant\\engine\\gates.py | Select Name,LastWriteTime",
+        "last_report.md 2026/11/25 1:01:08；engine/gates.py 2026/11/25 0:55:53（报告晚于最后一次代码改动）",
+        "Get-Content quant\\accept\\last_report.md -TotalCount 3",
+        "# 验收报告 2026-11-25 01:01 / 检查器：`accept/check.py` sha256 `db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856` / 结果生成于 2026-11-25T01:01:01"
+      ],
+      "note": "报告本体已重生成且带检查器 sha256 全值，覆盖当前代码。但 evidence_7 记的「_last_check.json 由 lastcheck.py 同步重写」不实（实测 mtime 仍 2026-11-24 18:53:16，早于 gates.py），另记为 new_findings。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -m engine.gates_selftest",
+        "PASS PBO 块内统计量为夏普：均值序(B)与夏普序(A)相反时按夏普序判（pbo≈0） [mean_order=1 sharpe_order=0 pbo=0.0]\nPASS 旧口径（块内 nanmean）在同矩阵上会选 B 并判过拟合 → 新断言可红 [legacy_best=1 legacy_oos_rank=0]\nPASS PBO 块内 std==0 的候选被记 0，结果仍是有限值（无 inf/NaN） [pbo=0.0]\nEXIT=0",
+        "grep -n 'def pbo_cscv|nanmean|nanstd|tr_sr|argmax' engine/gates.py",
+        "145: def pbo_cscv(...) / 160: 旧实现用块内 nanmean…（R1-05 缺陷本体）/ 162: blk_mu = nanmean / 163: blk_sd = nanstd(ddof=1) / 177: tr_sr = block_sh[list(tr)].mean(axis=0) / 179: best = int(np.argmax(tr_sr))"
+      ],
+      "note": "块内统计量已改为 mean/std 夏普且 argmax 作用在 tr_sr；反转矩阵上「均值序 B 胜、夏普序 A 胜」被固化成断言，且旧口径反证断言证明该断言不是空断言。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json;print(json.load(open('data/_test/_LOCK.json',encoding='utf-8-sig')))\"",
+        "{'locked': True, 'max_unlock': 1, 'unlock_count': 0, 'history': [{'ts': '2026-11-16T15:39:06+08:00', 'action': 'init', ...}]} —— 键只有开关位与 history，无逐文件清单、无 sha256",
+        "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\barq2.py（duckdb 只读 read_csv_auto 统计 b/_ledger/bars.csv）",
+        "cols= ['date','open','high','low','close','volume'] rows= 1225 rows_after_split= 693"
+      ],
+      "note": "两半均未动：锁仍只有开关位；bars.csv 仍有 693 行晚于 2023-12-29。该条 escalate=L3，仍是人工事项。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-ChildItem _AGENT-LOOP -Recurse -Filter *.md | ? FullName -notmatch archive | Select-String '360/360' | Measure-Object",
+        "Count = 0（精确串确实清零）",
+        "Select-String -Path ..\\_AGENT-LOOP\\*.md,..\\_AGENT-LOOP\\contracts\\*\\*.md -Pattern '360' | ? Path -notmatch archive",
+        "00-循环协议.md:1021/1030/1031、03-自动化任务提示词.md:194/609、人工改动登记.md:175/294/373/374/558-563、P0-公共宪法.md、P-B-通达信转换.md、P-C-盘感转策略.md —— 「以实跑为准（当前 360，22 组）」等写现值之处仍有 14+ 行"
+      ],
+      "note": "精确串清零只是改了写法，现值 360/22 组仍在 5 份文件里重复出现，且已过时（本轮实测 368/368、23 组），「只允许在一处出现」仍未做到，且新造了一处漂移。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-ChildItem quant\\reports -Recurse -File | Measure-Object",
+        "0（reports 目录存在但为空）",
+        "Get-ChildItem c\\packages -Directory | ForEach { 数文件 + *trade*,*成交*,*position* }",
+        "P20261117-C-0001 files=9 trade_like=0 / C-0002 files=9 trade_like=0 / C-0003 files=9 trade_like=0"
+      ],
+      "note": "kh 计算正确性仍无人工核对留档，包内也无成交明细可供核对；该条 escalate=L3。"
+    },
+    {
+      "id": "R5-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -m accept._loop_gate_selftest",
+        "PASS 干净 input 下 G11–G14 均不 FAIL（用例不是永远红） [G11=PASS G12=WARN G13=PASS G14=PASS]\nPASS G11 坏输入（terminal 无前轮史证）必须 FAIL [G11=FAIL]\nPASS G12 坏输入（still_open 未计入熔断计数）必须 FAIL [G12=FAIL]\nPASS G13 坏输入（heartbeat_at 超前 2 小时）必须 FAIL [G13=FAIL]\nPASS G14 坏输入（L1 条目拿到熔断豁免）必须 FAIL [G14=FAIL]\nEXIT=0",
+        "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_audit_selftest.json",
+        "合计 368/368；组数 23；末组「循环闸门坏输入 PASS 5/5」→ 坏输入用例确已进常驻自检",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/signoff_6.json',encoding='utf-8-sig'));print(d['auditor_decision'],d['self_approved'])\"",
+        "pending False"
+      ],
+      "note": "坏输入用例已固化且我实跑会红、干净输入不误红；但会签 auditor_decision 仍 pending（我本轮未签，也未改成 approve），且该文件缺 target/before/after/reason/impact/reversible/conditions 六项必填（另记 new_findings）。故维持 open，等下一轮出题轮判。"
+    },
+    {
+      "id": "R5-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_audit_selftest.json",
+        "合计 368/368，组数 23，EXIT=0；JSON 键 = ['groups','total','failed_groups','generated_at']",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open(r'E:\\_NAJIA_TMP\\R7_audit_selftest.json',encoding='utf-8'));print(d['total'],len(d['groups']),d['groups'][-1])\"",
+        "{'pass': 368, 'total': 368, 'group_count': 23} 23 {'group': '循环闸门坏输入', 'verdict': 'PASS', 'pass': 5, 'total': 5}"
+      ],
+      "note": "--json 不再被忽略，逐组 group/verdict/pass/total 真落盘且可解析。第 4→5 轮那个 +1 已如实登记为永久不可归因（无历史逐组快照可复现），不假装已归因。"
+    },
+    {
+      "id": "R6-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\g8q.py（duckdb read_only 查 ledger.duckdb）",
+        "G8 agg: [(102, 102, 1)] —— 102 条 G8 全 passed=True、value 只有 1 个取值；G8 dist values: [(0.0, 102)]；G8 reasons: [('无已有因子可比对（首个因子）', 102)]；G8PROBE trials: [(0,)]",
+        "Read engine/runner.py:186-194",
+        "186: out = self.run_trial(...) / 190: outcomes.append(out) / 191: if out.passed_all: / 192: fac = ops.evaluate(...) / 194: self.existing_factors[expr] = fac —— 入库仍被 passed_all 独占，而 passed_all 含 G8，构成循环依赖"
+      ],
+      "note": "未重跑 G8PROBE 探针（它会往 ledger 插行，属被禁的写数据）；改为只读账本 + 读 loader 代码验证同一结论：G8 从未在真实比对上取值，102 条全为「首个因子」0.0，wiring 未通。开发方自己也判 still_open。"
+    },
+    {
+      "id": "R6-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "Select-String -Path quant\\state\\loop\\问题单-给老板.md -Pattern 'Q0[4-9]'",
+        "303: ### Q07 · 六个「两套口径都说得通」的开关，机器不敢替你定（新，第 6 轮）",
+        "Select-String -Path quant\\state\\loop\\问题单-给老板.md -Pattern 'R1-16|R1-17|R1-14|R1-15|R3-02|R3-03' | ? LineNumber -gt 300 -and LineNumber -lt 340",
+        "313: R1-16 / 314: R1-17 / 315: R1-14 / 316: R1-15 / 317: R3-02 / 318: R3-03 —— 六条逐条在列，每条带两个选项与建议列"
+      ],
+      "note": "Q07 标题与六行表体齐全，编号无缺项，符合「每条 deferred 必须有 issue_ref 指向 Q 号」。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "ruling_7 合规：choose 是否等于 options 里的某个方案",
+      "method": "解析 decision_request_7.json 的 options 标识 + 逐字比对 ruling.choose",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/decision_request_7.json',encoding='utf-8-sig'));print([o['id'] for o in d['requests'][0]['options']])\"",
+      "result": "options 标识为 ['A','B']，ruling.choose='A' 逐字命中（注意：字段名是 id 不是协议要求的 key，另记 new_findings）",
+      "kind": "first"
+    },
+    {
+      "item": "ruling_7 合规：evidence_checked 是否为空",
+      "method": "解析 ruling_7.rulings[0].evidence_checked 条数与内容形态",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/ruling_7.json',encoding='utf-8-sig'));r=d['rulings'][0];print(len(r['evidence_checked']),[e['cmd'][:40] for e in r['evidence_checked']])\"",
+      "result": "2 条，非空；第 1 条是可执行命令，第 2 条是自然语言检索描述（不可直接执行）",
+      "kind": "first"
+    },
+    {
+      "item": "ruling_7 合规：重跑 evidence_checked[0] 与记录的 out 是否相符",
+      "method": "重跑 check_c_group.py --quant . 并逐行比对 C1/C2/C4/C5 与汇总行",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+      "result": "C1/C2/C4/C5 全 PASS、汇总 4/0/0，与 ruling 记录一致（C2 实测多出规范化明细，属更详细非冲突）",
+      "kind": "deepen"
+    },
+    {
+      "item": "ruling_7 合规：重跑 evidence_checked[1] 的检索结论",
+      "method": "全仓 *.py 检索 _access_log / access_log.jsonl，比对文件与行号",
+      "cmd": "grep -n '_access_log|access_log\\.jsonl' quant/**/*.py",
+      "result": "命中 endpoints_selftest.py:130、check_c_group.py:114、testset_lock.py:11/35、adapt_runs.py:15/26/54，与 ruling 记的落点一致，无数据读取方",
+      "kind": "deepen"
+    },
+    {
+      "item": "signoff_6 状态与字段完整性",
+      "method": "解析 signoff_6.json 对照 00 §2.3 schema 必填键",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/signoff_6.json',encoding='utf-8-sig'));print(d['auditor_decision'],d['self_approved'],sorted(d.keys()))\"",
+      "result": "auditor_decision=pending、self_approved=False；缺 target/before/after/reason/impact/reversible/conditions 七个键（用 change_scope/requested_action/dev_argument/risk_if_rejected 代替）",
+      "kind": "first"
+    },
+    {
+      "item": "自检分母与 baseline 分母是否一致",
+      "method": "实跑 _selftest_all --json 与 baseline.json 的 selftest 段对比",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_audit_selftest.json",
+      "result": "本轮 368/368、23 组；baseline 仍记 360/360、22 组，环境指纹未变（C 盘 28.78GB、kh 根与 kh.exe 均在）",
+      "kind": "first"
+    },
+    {
+      "item": "G8 账本真实取值",
+      "method": "duckdb 只读聚合 verdicts 中 gate_id='G8' 的 passed/value/reason",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\g8q.py",
+      "result": "102 条全 passed=True、value 单一取值为 0.0、reason 全为「无已有因子可比对（首个因子）」",
+      "kind": "deepen"
+    },
+    {
+      "item": "bars.csv 越界行（切分点之后）",
+      "method": "duckdb read_csv_auto 只读统计 date > 2023-12-29 的行数",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\barq2.py",
+      "result": "b/_ledger/bars.csv 共 1225 行，其中 693 行晚于 2023-12-29",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 4,
+  "new_findings": [
+    {
+      "id": "R7-A1",
+      "severity": "major",
+      "queue_item": "T1",
+      "claim": "signoff_6.json 不符合 00 §2.3 的会签 schema：缺 target/before/after/reason/impact/reversible/conditions 七项必填，改用自造键名，机器无法据此判定「改了什么、能不能回滚」",
+      "evidence": "keys = ['request_id','round','issue_id','change_type','created_at','change_scope','requested_action','dev_argument','evidence','risk_if_rejected','rollback','auditor_decision','auditor_note','decided_at','self_approved','note']；协议要求的 before/after/target/impact/reversible/conditions 一个都没有",
+      "repro": "cd quant; .venv\\Scripts\\python.exe -c \"import json;print(sorted(json.load(open('state/loop/signoff_6.json',encoding='utf-8-sig')).keys()))\"",
+      "status": "open"
+    },
+    {
+      "id": "R7-A2",
+      "severity": "minor",
+      "queue_item": "T1",
+      "claim": "decision_request_7.json 的 options 用 id 而非 00 §2.9 规定的 key 字段，下游按 options[].key 匹配 choose 会取不到值",
+      "evidence": "OPTPKEYS = ['id','name','do','cost','risk','recoverable','rollback','evidence']；options 的 id 值为 ['A','B']。ruling 的 choose='A' 只能靠值比对，字段名对不上",
+      "repro": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/decision_request_7.json',encoding='utf-8-sig'));print(list(d['requests'][0]['options'][0].keys()))\"",
+      "status": "open"
+    },
+    {
+      "id": "R7-A3",
+      "severity": "major",
+      "queue_item": "T1",
+      "claim": "evidence_7 中 R7-02 的 mtimes 声明不实：称「_last_check.json 由 lastcheck.py 同步重写（均晚于 engine/gates.py 改动）」，实测该文件停留在 2026-11-24 18:53:16，早于 gates.py 的 2026-11-25 00:55:53",
+      "evidence": "last_report.md 2026/11/25 1:01:08；_last_check.json 2026/11/24 18:53:16；engine/gates.py 2026/11/25 0:55:53；accept/ 下最新 _last_check*.json 为 _last_check_20261120-164912.json",
+      "repro": "Get-Item 'E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\_last_check.json','E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\engine\\gates.py' | Select Name,LastWriteTime",
+      "status": "open"
+    },
+    {
+      "id": "R7-A4",
+      "severity": "major",
+      "queue_item": "T1",
+      "claim": "检查集合从 22 组 360 项扩到 23 组 368 项，但 baseline.json 未重新定版，仍记 360/360、failed=[]；按 00 §2.2「分母变了而 env_fingerprint 没变」的判读口径，这属需要人确认的基线漂移，且 baseline 已不能当分母基准用",
+      "evidence": "baseline.selftest = {'total': 360, 'pass': 360, 'failed': []}；实测 total={'pass':368,'total':368,'group_count':23}、failed_groups=[]；环境未变（C 28.78GB、kh 数据根与 kh.exe 均在）",
+      "repro": "cd quant; .venv\\Scripts\\python.exe -c \"import json;b=json.load(open('state/loop/baseline.json',encoding='utf-8-sig'));d=json.load(open(r'E:\\_NAJIA_TMP\\R7_audit_selftest.json',encoding='utf-8'));print(b['selftest'],d['total'])\"",
+      "status": "open"
+    }
+  ]
+}

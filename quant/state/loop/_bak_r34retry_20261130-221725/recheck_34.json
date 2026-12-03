@@ -1,0 +1,490 @@
+{
+  "round": 34,
+  "round_type": "recheck",
+  "recheck_at": "2026-11-30T22:11:23+08:00",
+  "items": [
+    {
+      "id": "R34-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/probes/p01_account_truth.py",
+          "out": "verdict=RED；本金100000；成交218笔；独立复算现金 -203,465.85；负持仓 {'sh512880': -800.0}；对外声明 cash=61688.0 negative_positions={}；首笔超卖2026-11-11",
+          "exit": 1
+        }
+      ],
+      "note": "探针 RED 已立账 PROBE-P01，真账冲正待人工，属 needs_boss；本轮未修真账（属历史成交冲正范畴），不许判 closed。"
+    },
+    {
+      "id": "R34-02",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/probes/p03_strategy_diversity.py",
+          "out": "verdict=GREEN；包12个；distinct config_sha256=12；rank 分布 {'draft': 12}；strategy_type 硬编码 0 处 []",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob; fs=glob.glob('c/packages/*/package.json'); shas=[json.load(open(f,encoding='utf-8')).get('config_sha256') for f in fs]; print('pkg_count=',len(fs),'distinct_pkg_sha=',len(set(shas)))\"",
+          "out": "pkg_count=12; distinct_pkg_sha=12",
+          "exit": 0
+        }
+      ],
+      "note": "假供给现象消失：distinct=12>1、strategy_type 硬编码 0 处；P03 由 RED 转 GREEN，M-C 注册表已接。"
+    },
+    {
+      "id": "R34-03",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/probes/p04_ledger_reconcile.py",
+          "out": "verdict=RED；第33轮 recheck closed 8条；result.closed_count=None；closed 数组长度 0",
+          "exit": 1
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import os,json; f='state/loop/result_34.json'; e=os.path.exists(f); print('result_34.exists=',e,'closed_count=', (json.load(open(f,encoding='utf-8')).get('closed_count') if e else 'MISS'))\"",
+          "out": "result_34.exists= False closed_count= MISS",
+          "exit": 0
+        }
+      ],
+      "note": "result_34.json 尚不存在、closed_count 缺失，P04 探针仍 RED；本轮不替 result 圆谎，收尾由驱动用本文件 closed 汇总数（见文末 N）回填后再转绿。"
+    },
+    {
+      "id": "R34-04",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/check_run_trace.py",
+          "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5；PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5；共2个trace，问题0个",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/check_run_trace.py --run-id PT-R34-002-illegal-total-asset --strict",
+          "out": "PASS ... verdict=red；[STRICT] verdict=red → 判红；共1个trace，问题1个",
+          "exit": 1
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/audit_consistency.py",
+          "out": "条数:69 按源 d/config.yaml54/registry12/e/config.py3；第5判据写死字面量命中0处；[OK] 四条判据全部通过",
+          "exit": 0
+        }
+      ],
+      "note": "HR-44 运行追踪三条全过：正常2个trace exit=0；非法值反例 --strict exit=1 且 verdict=red；params.yaml 还原校验 exit=0。"
+    },
+    {
+      "id": "R34-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/supply_audit.py",
+          "out": "出包线 distinct_pkg_sha=12 / 包12个 -> 供给48条；合计供给73条 / 目标20条 -> OK（缺口0）",
+          "exit": 0
+        }
+      ],
+      "note": "TU 前置体检的 TU_BLOCKED 触发条件（distinct<=1）不成立：实测 distinct_pkg_sha=12>1，供给对象真实存在，命中 acceptance 的『distinct>1 实测输出』分支。"
+    },
+    {
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob,collections; [print(f,'total',len(json.load(open(f,encoding='utf-8'))['steps']),dict(collections.Counter(s.get('status') for s in json.load(open(f,encoding='utf-8'))['steps']))) for f in sorted(glob.glob('state/pipeline/2026-11-2*.json')) if 'steps' in json.load(open(f,encoding='utf-8'))]\"",
+          "out": "11-30.json total9 {'ok':9}；11-27.json total9 {'ok':7,'skipped':2}；11-28.json total1 {'ok':1}；11-20/11-26 各1步（连续9/9=0天）",
+          "exit": 0
+        }
+      ],
+      "note": "must_carry(T4)：11-30 首次 9/9，但 11-27=7ok+2skipped、11-28=1步，连续三个交易日 9/9 判据仍未达成，连续达标天数=0。"
+    },
+    {
+      "id": "R32-B1",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob,collections; fs=glob.glob('c/packages/*/package.json'); print('pkg=',len(fs),'rank=',dict(collections.Counter(json.load(open(f,encoding='utf-8')).get('rank') for f in fs)))\"",
+          "out": "pkg=12 rank= {'draft': 12}（official=0）",
+          "exit": 0
+        }
+      ],
+      "note": "主表红条 B1 仍成立：12/12 候选包 rank 全为 draft，无一个进入 official。"
+    },
+    {
+      "id": "R32-B5",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob; fs=glob.glob('c/packages/*/package.json'); ok=sum(1 for f in fs if (lambda p: bool(p.get('gate_extra',{}).get('Q11',{}).get('sha_a')) and bool(p.get('gate_extra',{}).get('Q11',{}).get('sha_b')))(json.load(open(f,encoding='utf-8')))); print('Q11 dual-sha non-empty pkgs=',ok,'/',len(fs))\"",
+          "out": "Q11 dual-sha non-empty pkgs= 12 / 12",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk_r34.json",
+          "out": "B5 status=PASS evidence=12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致（注：整条命令 exit=1 由 B1/B4/MOD-UI3 硬失败触发）",
+          "exit": 1
+        }
+      ],
+      "note": "Q11 现象消失：12/12 包 gate_extra.Q11 的 sha_a/sha_b 双哈希均非空，check.py B5 项 status=PASS。"
+    },
+    {
+      "id": "R33-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/auto_ingest.py --selftest",
+          "out": "== auto_ingest 自检 20 PASS / 0 FAIL ==（含 T3 幂等 skip_idempotent、T5 退避2次、T6 台账14字段齐）",
+          "exit": 0
+        }
+      ],
+      "note": "HR-42 auto-ingest 模块已落地：scripts/auto_ingest.py 与 d/ingest/scheduler.py 存在，--selftest 20 PASS/0 FAIL，含调度/台账/幂等/退避/完整性闸门。"
+    },
+    {
+      "id": "R32-B4",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "ls b/packages/*/package.json | wc -l",
+          "out": "0",
+          "exit": 0
+        }
+      ],
+      "note": "主表红条 B4 仍成立：b/packages 下 0 个 package.json，B 线出包目录仍为空。"
+    },
+    {
+      "id": "R33-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/loop/human_rulings.json',encoding='utf-8')); items=d if isinstance(d,list) else d.get('items',d.get('rulings',[])); ap=[x for x in items if str(x.get('applied','')).lower() in ('true','yes','1')]; print('total=',len(items),'applied_true=',len(ap),'applied_by空=',sum(1 for x in ap if not x.get('applied_by')),'带evidence=',sum(1 for x in ap if x.get('evidence')))\"",
+          "out": "total=46 applied_true=25 applied_by空=0 带evidence=25",
+          "exit": 0
+        }
+      ],
+      "note": "HR-43 销账质量已补齐：applied=true 25 条 applied_by 全非空、25 条均带 evidence.cmd+out。"
+    },
+    {
+      "id": "R16-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); x=[i for i in (d if isinstance(d,list) else d.get('items',d.get('frozen',[]))) if i.get('id')=='R16-02'][0]; print('R16-02','frozen_at=',x.get('frozen_at'),'unfrozen_at_round=',x.get('unfrozen_at_round'))\"",
+          "out": "R16-02 frozen_at=2026-11-25T22:57:34+0800 unfrozen_at_round=None",
+          "exit": 0
+        }
+      ],
+      "note": "仍 frozen：unfrozen_at_round=None，未回写解冻轮次，card acceptance 的反例 exit!=0→exit=0 未在本轮给出。"
+    },
+    {
+      "id": "R16-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); x=[i for i in (d if isinstance(d,list) else d.get('items',d.get('frozen',[]))) if i.get('id')=='R16-03'][0]; print('R16-03','frozen_at=',x.get('frozen_at'),'unfrozen_at_round=',x.get('unfrozen_at_round'))\"",
+          "out": "R16-03 frozen_at=2026-11-25T22:57:34+0800 unfrozen_at_round=None",
+          "exit": 0
+        }
+      ],
+      "note": "仍 frozen：unfrozen_at_round=None，四项成本参数入参数台并硬锁的反例未销账。"
+    },
+    {
+      "id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); x=[i for i in (d if isinstance(d,list) else d.get('items',d.get('frozen',[]))) if i.get('id')=='R16-04'][0]; print('R16-04','frozen_at=',x.get('frozen_at'),'unfrozen_at_round=',x.get('unfrozen_at_round'))\"",
+          "out": "R16-04 frozen_at=2026-11-25T22:57:34+0800 unfrozen_at_round=None",
+          "exit": 0
+        }
+      ],
+      "note": "仍 frozen：unfrozen_at_round=None，三套口径统一（以 d/config.yaml locked+kind 为唯一权威）的反例未销账。"
+    },
+    {
+      "id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); x=[i for i in (d if isinstance(d,list) else d.get('items',d.get('frozen',[]))) if i.get('id')=='R16-07'][0]; print('R16-07','frozen_at=',x.get('frozen_at'),'unfrozen_at_round=',x.get('unfrozen_at_round'))\"",
+          "out": "R16-07 frozen_at=2026-11-25T22:57:34+0800 unfrozen_at_round=None",
+          "exit": 0
+        }
+      ],
+      "note": "仍 frozen：unfrozen_at_round=None，G18 跨轮 issue id 比对（闸门读 supersede_map）的反例未销账。"
+    },
+    {
+      "id": "R34-06",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/probes/p03_strategy_diversity.py",
+          "out": "verdict=GREEN；distinct config_sha256=12；硬编码0处",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 34",
+          "out": "接口真数据25/25（桩0）；动作真接线通过（8/8）；无硬失败 exit=0",
+          "exit": 0
+        }
+      ],
+      "note": "供给前提已满足：distinct_pkg_sha=12（原=1），第1个不同配置真实存在，后端接口有可重跑命令与输出（verify_board 25/25 真数据、动作真接线8/8）。"
+    },
+    {
+      "id": "R34-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/audit_c_pkg_sha.py --selftest",
+          "out": "逐包 sha_a/py 一致、cfg 各异（24dee269c944..b4b67f346b12）；结论：存在多份不同内容，需逐包比对",
+          "exit": 0
+        }
+      ],
+      "note": "数据与契约落盘已具备：12 包 package.json 双哈希落盘、cfg/template 分化，audit_c_pkg_sha 逐包比对有输出。"
+    },
+    {
+      "id": "R34-08",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk_r34.json",
+          "out": "✗ 硬失败 3 条 → 退出码 1：B1, B4, MOD-UI3",
+          "exit": 1
+        }
+      ],
+      "note": "反例步骤能失败已证：闸门在存在 FAIL（B1/B4/MOD-UI3）时 exit=1，hard_fail 生效。"
+    },
+    {
+      "id": "R34-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob; fs=glob.glob('c/packages/*/package.json'); print('pkg=',len(fs),'dual_sha_present=',sum(1 for f in fs if json.load(open(f,encoding='utf-8')).get('config_sha256') and json.load(open(f,encoding='utf-8')).get('strategy_sha256')))\"",
+          "out": "pkg=12 dual_sha_present=12；distinct_pkg_sha=12（见 R34-02）",
+          "exit": 0
+        }
+      ],
+      "note": "出包与双 sha 签名已具备：12/12 包 config_sha256 与 strategy_sha256 双双落盘且互不相同，P03 GREEN。"
+    },
+    {
+      "id": "R34-10",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/auto_ingest.py --selftest",
+          "out": "== auto_ingest 自检 20 PASS / 0 FAIL ==；临时目录自检产物不碰真实 daily_ext",
+          "exit": 0
+        }
+      ],
+      "note": "FUNC-01 功能级活源已达：auto_ingest 独立跑通并留台账，--selftest 20 PASS/0 FAIL（幂等/退避/台账齐）。"
+    },
+    {
+      "id": "R34-11",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "grep -n 'SR.default_cfg\\|strategy_type' c/build.py c/kh_plan.py",
+          "out": "c/build.py:718 cfg = SR.default_cfg()；c/kh_plan.py:161 cfg = SR.default_cfg()；R34 注释：不再硬编码字面量",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import c.strategy_registry as SR; print(SR.default_key())\"",
+          "out": "default_key= ma_cross",
+          "exit": 0
+        }
+      ],
+      "note": "FUNC-02 策略注册表已接：c/build.py:719 与 c/kh_plan.py:161 改为 SR.default_cfg()，strategy_type 硬编码 0 处，P03 GREEN（distinct=12）。"
+    },
+    {
+      "id": "R33-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 34",
+          "out": "动作作业：已建作业系统（a/task..d/liquidate 共13条状态）；动作真接线：通过（8/8）；exit=0",
+          "exit": 0
+        },
+        {
+          "cmd": "ls state/jobs/ | wc -l",
+          "out": "91",
+          "exit": 0
+        }
+      ],
+      "note": "FUNC-03 13 动作入口已接线：verify_board 13 个动作均在作业系统有状态、动作真接线 8/8、state/jobs 有 91 条记录，原『0 处真实路由』现象消失。"
+    },
+    {
+      "id": "R32-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('state/params_lineage.json',encoding='utf-8')); print('count=',d['count'],'decision_basis_stat=',d['decision_basis_stat'])\"",
+          "out": "count=73 decision_basis_stat={'decision': 11, 'contract_only': 19, 'default_undeclared': 43}；有显式依据30，显式未裁定43",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 34",
+          "out": "exit=0；参数页接口真数据、截图9/9；可进入审核方六维评分",
+          "exit": 0
+        }
+      ],
+      "note": "FUNC-04 参数决策出处已回填：params_lineage count=73（注意：开发方报 26/69，实测为 73 参数、有据30[裁定11+契约19]、显式标未裁定43），全数带 decision_ref/basis_kind，43 条显式标『未裁定·默认值』。六维『参数说明』建议由 2 上到 3 分：30/73 有可点开的决策出处（11 条带逐字引文）+43 条诚实标注未裁定，能区分有据/契约钉死/未裁定，达及格；但 43/73（59%）仍是未裁定默认值、未到 4 分。最终六维分由审核方裁定。"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "grep -cE '#[0-9a-fA-F]{6}' ui/static/nav_common.js ui/static/ask_widget.js；find ui/static -name _start_failed.html",
+          "out": "nav_common.js=0；ask_widget.js=0；_start_failed.html NOT_FOUND",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json; d=json.load(open('E:/_NAJIA_TMP/chk_r34.json',encoding='utf-8')); [print(x.get('id'),x.get('status'),x.get('evidence')) for x in d.get('modules',[]) if 'UI3' in str(x.get('id',''))]\"",
+          "out": "MOD-UI3 FAIL evidence=pages/ 硬编码 #RRGGBB 色值 1 处['trace.html:20']",
+          "exit": 0
+        }
+      ],
+      "note": "FUNC-05 未完全达成：nav_common.js/ask_widget.js 硬编码色值=0，但 _start_failed.html 未在 ui/static 找到；更关键 check.py MOD-UI3 仍 FAIL（trace.html:20 的 var() fallback 含 #4CC38A），闸门判红。"
+    },
+    {
+      "id": "R30-04",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "grep -n 'hard_fail = bool(_fails)' accept/check.py",
+          "out": "1971:    hard_fail = bool(_fails)；sha256=9bca71b47e73246a",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk_r34.json",
+          "out": "MOD 29 条 {'PASS':26,'WARN':2,'FAIL':1}（MOD-UI3 FAIL）；✗ 硬失败3条 B1,B4,MOD-UI3 → 退出码1",
+          "exit": 1
+        },
+        {
+          "cmd": "stat accept/_last_check.json accept/last_report.md",
+          "out": "_last_check.json=2026-11-30 19:02:36.668；last_report.md=2026-11-30 19:02:36.675（同为19:02旧批）；本批 chk_r34.json=22:04 在临时目录，未构成同批 json+md",
+          "exit": 0
+        }
+      ],
+      "note": "must_carry(T0)：静态代码已修（check.py:1971 hard_fail=bool(_fails) 覆盖 RESULTS+MODULES），本轮实跑 check.py 也确证闸门在含 MOD-UI3 的 MOD FAIL 时 exit=1（非仅凭静态代码）。但 G19 同批约束未满足：本次 --json 产物在 E:/_NAJIA_TMP/chk_r34.json，而 accept/_last_check.json 与 last_report.md 均为 19:02 旧批、非本批产物，未用同批 json+md 产物跑闸门验证销账。需下一轮闸门同批验证后方可 closed。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "PROBE-P03/M-C 策略多样性",
+      "method": "探针重跑+独立去重",
+      "cmd": "p03_strategy_diversity.py + 读 package.json 去重",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "PROBE-P04 账本自洽",
+      "method": "探针重跑+文件存在性",
+      "cmd": "p04_ledger_reconcile.py + result_34 存在性",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "PROBE-P01 账户真值",
+      "method": "探针重跑",
+      "cmd": "p01_account_truth.py",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "PT 运行追踪",
+      "method": "正常+反例+还原三条",
+      "cmd": "check_run_trace.py(含--strict反例) + audit_consistency.py",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "C路参数依据/verify_board",
+      "method": "血缘统计+看板验证",
+      "cmd": "读 params_lineage.json + verify_board.py --round 34",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "must_carry R30-01 九步连续",
+      "method": "逐日状态统计",
+      "cmd": "python -c 统计 state/pipeline/2026-11-2*.json",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "must_carry R30-04 G19 同批",
+      "method": "静态代码+闸门实跑+mtime比对",
+      "cmd": "grep hard_fail + check.py --all --modules + stat 产物",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "主表红条 B1/B4/B5",
+      "method": "rank/目录/Q11实查",
+      "cmd": "读 package.json + ls b/packages + check.py",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "HR-42/43 活源与销账",
+      "method": "selftest+字段统计",
+      "cmd": "auto_ingest.py --selftest + 统计 human_rulings.json",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R16 四条 frozen",
+      "method": "backlog_frozen 状态核查",
+      "cmd": "python -c 读 backlog_frozen.json unfrozen_at_round",
+      "result": "REJECT",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 3
+}

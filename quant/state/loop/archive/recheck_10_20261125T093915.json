@@ -1,0 +1,176 @@
+{
+  "round": 10,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd \"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\"; .venv\\Scripts\\python.exe -c \"import csv;d=[r['date'] for r in csv.DictReader(open('b/_ledger/bars.csv',encoding='utf-8-sig'))];print(len(d),sum(1 for x in d if x>'2023-12-31'),max(d))\"",
+        "1225 693 2026-11-13  →  切分点 2023-12-31 之后仍有 693 行；bars.csv LastWriteTime = 2026-11-19 17:17:41（本轮未动）",
+        "Get-Item data\\_test\\_LOCK.json | Select LastWriteTime,Length; Get-Content data\\_test\\_LOCK.json -Raw",
+        "mtime=2026/11/16 15:39:06 bytes=255；内容仅 {\"locked\":true,\"max_unlock\":1,\"unlock_count\":0,\"history\":[{\"ts\":\"2026-11-16T15:39:06+08:00\",\"action\":\"init\",\"by\":\"testset_lock.py\",...}]} —— 仍是开关位，无逐文件 path/sha256/bytes 清单；mtime 11-16 说明本轮确实未改动",
+        "(Get-ChildItem reports -Recurse -File | Measure-Object).Count 与 _LOCK.json 均在 quant/data/_test/ 下；issues_10 里 area 写 quant/data/_LOCK.json，实际文件在 quant/data/_test/_LOCK.json（路径写偏一级）"
+      ],
+      "note": "台账判据两条都未达：越界 693 行仍在、锁无逐文件哈希。本轮无任何改动痕迹（bars 11-19、_LOCK 11-16 均为旧 mtime），与开发方按 L3 记 deferred 一致。已转人工 Q08，不计熔断。另注：issues_10 的 area 路径写错一级（data/_LOCK.json vs data/_test/_LOCK.json），不影响判定。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd \"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\"; (Get-ChildItem reports -Recurse -File | Measure-Object).Count; (Get-Item reports).LastWriteTime",
+        "0 ；目录 LastWriteTime = 2026-11-24 13:51:03 —— reports/ 下仍无任何 kh 成交明细可供人工核对",
+        "cd \"E:\\Deepseek Harness Project\\纳佳量化工作台\"; Select-String -Path \"quant\\state\\loop\\问题单-给老板.md\" -Pattern 'Q03'",
+        "问题单-给老板.md:229: ### Q03 · 我们只验过「两套算法答案一样」，没验过「答案本身对不对」 —— 已在问题单内，追溯链在"
+      ],
+      "note": "reports/ 文件数 0 未变，人工核对留档仍不存在。已转人工 Q03，不计熔断；本轮无改动痕迹。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "05:03:22 首测：Get-ChildItem \"_AGENT-LOOP\",\"交付包\",\"quant\\accept\" -Recurse -Include *.md,*.py | Where-Object { $_.FullName -notmatch '\\\\archive\\\\' } | Select-String -Pattern '360\\s*项|368\\s*项|22\\s*组|23\\s*组' | Measure-Object → 21 处（11 份文件：10 份 01-P0-公共宪法.md 各 2 处 + W3-转换\\02-P-B-通达信转换.md 1 处；行内容如「现为 **360 项 / 22 组**」）",
+        "05:04:36 复测同一命令 → 0；05:05:27 终测同一命令 → 0；同时 交付包\\W0-主控\\01-P0-公共宪法.md LastWriteTime = 05:03:46（evidence_10.json 落盘于 05:03:01）",
+        "Get-FileHash _AGENT-LOOP\\contracts\\05-提示词\\P0-公共宪法.md, 交付包\\W0-主控\\01-P0-公共宪法.md → 两份均 FE5B3DC6AC438BAF17CE352EABEA38B5AC61501A41D25C175CE07C3C50286E83（逐字节一致）",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json,io;b=json.load(io.open('state/loop/baseline.json',encoding='utf-8-sig'));print(b['selftest']['total'],b['selftest']['pass'],b.get('group_count'))\" → 368 368 23；文档改法为引用 baseline.json（如「真值见 state/loop/baseline.json 的 selftest.total」），非把 360 换成 368 —— 复查 Get-ChildItem 同范围 '368|360' 只剩 238/356 两处历史教训数字与无关数字（≤200 组 等）"
+      ],
+      "note": "终态 0 命中且 baseline.json 368/23 为唯一现状真值，按 issues_10 的 closed_condition 判 closed。但证据时序违规：evidence_10.json（05:03:01 落盘）自报 out_after=0，而我 05:03:22 实测仍是 21 处，文档 05:03:46 才真正改完 —— 「先写证据、后落地」，本轮据此单记一条新发现。"
+    },
+    {
+      "id": "R6-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select passed,value,count(*) from verdicts where gate_id='G8' group by 1,2\\\").fetchall())\"",
+        "[(None, None, 102), (True, 0.7373576524116219, 2)] —— 无 (True, 0.0)；按 status 分组为 [('RETIRED',None,None,102), ('ACTIVE',True,0.7373576524116219,2)]",
+        "自写脚本（E:\\_NAJIA_TMP\\r10_g8chk.py，duckdb read_only）：fake-green(passed=true and value=0.0)=0；真实 rho 行=2；同一 trial 多条 G8 = [] (空)；G8 总行数=104；trials 总数=106；verdicts 列含 status",
+        "cd quant; .venv\\Scripts\\python.exe -m engine.gates_selftest → PASS G8 与自身比对时 rho≈1 → passed=False（value=0.9999999999999998 passed=False）；PASS G8 无库时 RETIRED 且 passed=None；exit=0 —— 塞必然失败输入它确实会红，门不再装饰",
+        "Select-String engine\\gates.py,engine\\runner.py -Pattern 'g8_recompute|n_g8_filled|factor_values' → gates.py:320 def g8_recompute(...)；runner.py:238-252 收尾对 outcomes 逐个在 others 非空时 g8_recompute 并 n_g8_filled+=1 —— 收尾补算逻辑确在代码里",
+        "E:\\_NAJIA_ARCHIVE\\round8_g8\\ 实测存在 3 个文件：gates.py 14787B、ledger.py 12085B、runner.py 12062B（与 evidence 备份声明相符）"
+      ],
+      "note": "DR8-01=C 三条都成立：①无 (True,0.0) 假绿；②按 trial_id 去重=0 重复；③补算在 runner.py 收尾路径且 gates_selftest 可红。两处遗留已记入新发现：a) 2 个 trial（T-fc5a711dc2a7/T-3675528b395a，RUN-002 round 0）完全没有任何 G8 行，补算未覆盖历史 trial；b) 两条 ACTIVE 行 rho 值到小数点后 16 位完全相同（0.7373576524116219）却声称比对对象不同（ts_rank(close,20) / ts_delta(close,5)），需防「同一数组自比」。"
+    },
+    {
+      "id": "R10-01",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json,io;I=json.load(io.open('state/loop/issues_10.json',encoding='utf-8'));print([(i['id'],i['status'],i.get('issue_ref')) for i in I['issues'] if i['id'] in ('R1-08','R1-10','R1-18')])\"",
+        "[('R1-08','deferred','Q06'), ('R1-10','deferred','Q06'), ('R1-18','deferred','Q06')] —— 三条都带上 Q06",
+        "自造坏样本 E:\\_NAJIA_TMP\\bad_issues_sample.json（1 条 status=deferred、escalate=L2、无 issue_ref）：cd quant; .venv\\Scripts\\python.exe scripts\\validate_issues.py E:\\_NAJIA_TMP\\bad_issues_sample.json",
+        "[FAIL] E:\\_NAJIA_TMP\\bad_issues_sample.json  issues=1 / - R99-01: status=deferred 但 issue_ref 为空（01 §9.2.3 / G14）；EXIT_BAD=2 —— 断言器真能拦下，且坏样本只写在 _NAJIA_TMP 未进仓库",
+        "同一断言器对 issues_10.json：[PASS] issues=10；对 issues_9.json：[FAIL] 列出 R1-08/R1-10/R1-18/R1-14/R1-15/R1-16/R1-17/R3-02/R3-03 共 9 条（历史快照按 00 §2.8 未回改，符合预期）"
+      ],
+      "note": "两条判据都成立，判 closed。遗留：validate_issues.py 目前是独立脚本，未挂进 accept/check.py 或任何写盘路径，只有人去调用才生效；其 status 枚举含 closed/rejected_by_dev（00 §2.1 枚举内没有这两个值）而缺 doing，口径比协议松一格 —— 记为观察，不单独立条。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "R1-13 合并正则终态（本轮核心）",
+      "method": "对 _AGENT-LOOP + 交付包 + quant/accept 递归 *.md/*.py，排除 archive，跑 issues_10 里那条合并正则；分三个时刻各测一次",
+      "cmd": "Get-ChildItem \"_AGENT-LOOP\",\"交付包\",\"quant\\accept\" -Recurse -Include *.md,*.py | Where-Object { $_.FullName -notmatch '\\\\archive\\\\' } | Select-String -Pattern '360\\s*项|368\\s*项|22\\s*组|23\\s*组' | Measure-Object",
+      "result": "05:03:22 → 21（11 份文件，全在 交付包/）；05:04:36 → 0；05:05:27 → 0",
+      "kind": "deepen"
+    },
+    {
+      "item": "证据时序：文档实际改动时刻 vs evidence 落盘时刻",
+      "method": "Get-Item 取 evidence_10.json 与被改 md 的 LastWriteTime 对比",
+      "cmd": "Get-Item quant\\state\\loop\\evidence_10.json, 交付包\\W0-主控\\01-P0-公共宪法.md | Select LastWriteTime",
+      "result": "evidence_10.json 05:03:01 落盘并声称命中已为 0；被改 md 05:03:46 才写入 → 证据先于事实 45 秒",
+      "kind": "first"
+    },
+    {
+      "item": "G8 账本终态（假绿是否清零）",
+      "method": "duckdb read_only 自写脚本聚合 passed/value/status、trial 去重、假绿计数",
+      "cmd": "quant\\.venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r10_g8chk.py",
+      "result": "RETIRED/null 102 行 + ACTIVE/真实 rho 2 行；passed=true 且 value=0.0 的行 0 条；同 trial 重复 0 条",
+      "kind": "routine"
+    },
+    {
+      "item": "G8 门是否真能拦（塞必失败输入）",
+      "method": "跑模块自带 gates_selftest，看自比对 rho≈1 时是否 passed=False、无库时是否 RETIRED",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m engine.gates_selftest",
+      "result": "6 条 PASS，含 G8 自比对 value=0.9999999999999998 / passed=False 与无库 RETIRED/passed=None，exit=0",
+      "kind": "deepen"
+    },
+    {
+      "item": "G8 覆盖面：每个 trial 是否都有 G8 行",
+      "method": "trials 左连 G8 聚合，找无 G8 行的 trial 并打印其 run/round/expr",
+      "cmd": "quant\\.venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r10_g8b.py",
+      "result": "trials 106、G8 行 104；2 个 trial（RUN-002 round 0：zscore(ts_std(close,20)) / zscore(ts_std(high,60))）无任何 G8 行",
+      "kind": "first"
+    },
+    {
+      "item": "测试集越界行（bars.csv）",
+      "method": "csv 读 date 列与切分点比较，并取文件 mtime 判断本轮是否改动",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import csv;d=[r['date'] for r in csv.DictReader(open('b/_ledger/bars.csv',encoding='utf-8-sig'))];print(len(d),sum(1 for x in d if x>'2023-12-31'),max(d))\"",
+      "result": "1225 行 / 693 行晚于 2023-12-31 / MAX=2026-11-13；mtime 2026-11-19 17:17:41",
+      "kind": "routine"
+    },
+    {
+      "item": "测试集锁文件内容",
+      "method": "定位 _LOCK.json 实际位置并读全文与 mtime",
+      "cmd": "Get-Item quant\\data\\_test\\_LOCK.json; Get-Content quant\\data\\_test\\_LOCK.json -Raw",
+      "result": "仅 locked/max_unlock/unlock_count/history 四键 255 字节，无逐文件哈希；mtime 2026-11-16 15:39:06",
+      "kind": "routine"
+    },
+    {
+      "item": "kh 人工核对留档（reports/）",
+      "method": "递归计文件数 + 目录 mtime + 问题单 Q03 定位",
+      "cmd": "(Get-ChildItem quant\\reports -Recurse -File | Measure-Object).Count",
+      "result": "0 个文件；Q03 节在 quant\\state\\loop\\问题单-给老板.md:229",
+      "kind": "routine"
+    },
+    {
+      "item": "deferred 的 issue_ref 追溯（issues_10）",
+      "method": "json 解析 issue_10 筛三条豁免条目打印 issue_ref",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json,io;I=json.load(io.open('state/loop/issues_10.json',encoding='utf-8'));print([(i['id'],i['status'],i.get('issue_ref')) for i in I['issues'] if i['id'] in ('R1-08','R1-10','R1-18')])\"",
+      "result": "三条均 deferred + Q06",
+      "kind": "routine"
+    },
+    {
+      "item": "断言器是否真能红（自造坏样本）",
+      "method": "在 E:\\_NAJIA_TMP 造 1 条 deferred 缺 issue_ref 的最小 issues，交给 validate_issues.py",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\validate_issues.py E:\\_NAJIA_TMP\\bad_issues_sample.json",
+      "result": "[FAIL] + R99-01: status=deferred 但 issue_ref 为空；exit=2",
+      "kind": "first"
+    },
+    {
+      "item": "ruling_8 三项合规（choose/证据/executed）",
+      "method": "逐条比对 choose 与 decision_request_8.options[].key、检查 evidence_checked 非空、executed 布尔",
+      "cmd": "Read quant\\state\\loop\\ruling_8.json; Read quant\\state\\loop\\decision_request_8.json",
+      "result": "DR8-01 choose=C、DR8-02 choose=A、DR8-03 choose=A，均逐字命中 options key；三条 evidence_checked 均 2/1/2 条非空；executed=true",
+      "kind": "first"
+    },
+    {
+      "item": "本轮是否有 L2 决断产物",
+      "method": "Test-Path 两个文件",
+      "cmd": "Test-Path quant\\state\\loop\\ruling_10.json; Test-Path quant\\state\\loop\\decision_request_10.json",
+      "result": "两者均 False，本轮按复核轮正常（无 L2 待裁）",
+      "kind": "routine"
+    },
+    {
+      "item": "开发方备份目录是否真的存在且份数对",
+      "method": "列目录与文件大小",
+      "cmd": "Get-ChildItem E:\\_NAJIA_ARCHIVE\\round10_md360 -Recurse -File; Get-ChildItem E:\\_NAJIA_ARCHIVE\\round8_g8 -File",
+      "result": "round10_md360 18 个 .md（与 evidence 声称的 18 份一致）；round8_g8 3 个 .py（gates/ledger/runner，12~15KB）",
+      "kind": "first"
+    },
+    {
+      "item": "留档条目抽验（R8-02 / R9-01）",
+      "method": "recheck runs.csv 的 result_dir 形态；grep decision_request_8 旧字段",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import csv,io;rows=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(len(rows));print([r['result_dir'] for r in rows])\"; Select-String state\\loop\\decision_request_8.json -Pattern '\"ask\"|\"recoverable\"'",
+      "result": "runs.csv 7 行全部为 backtest_results/ 相对路径（1 行空值为失败批次）；旧字段 ask/recoverable 命中 0",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 3
+}

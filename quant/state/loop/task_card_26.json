@@ -1,0 +1,133 @@
+{
+ "round": 26,
+ "generated_at": "2026-11-27T22:13:00+08:00",
+ "order_rule": "① M6 收口 1 条 → ② execution_queue 头部 6 条（保持原顺序）→ ③ 本轮新发现与队列外实测仍红条",
+ "items": [
+  {
+   "slot": 1,
+   "id": "R26-A01",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "verify_first",
+   "from_queue": false,
+   "why": "M6 收口：四条验收命令 22:13 全过（六组 11/8/5/6/6/5、0/0=0、分母自洽、sha 一致），但报告头总判定仍 🔴（B1/B7/C1）。先把「可采信」与「可用」拆名，M6 才能被当成完成而不是绿灯。"
+  },
+  {
+   "slot": 2,
+   "id": "R1-07",
+   "queue_item": "T3",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 1 条：测试集隔离后半（bars.csv 693 行落在切分点之后），T3 唯一 blocker，连续 12 轮 open"
+  },
+  {
+   "slot": 3,
+   "id": "R15-12",
+   "queue_item": "T5",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 2 条：T5 看板项连续 5 轮未闭环，与 R1-15 同族"
+  },
+  {
+   "slot": 4,
+   "id": "R15-12@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 3 条：参数分母 65/66/234/38/41 多口径，T5 与 T1 的公共根"
+  },
+  {
+   "slot": 5,
+   "id": "R16-03@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 4 条：四项成本参数未进参数台，直接决定回测赚多少"
+  },
+  {
+   "slot": 6,
+   "id": "R16-04@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 5 条：三套口径 13,588 处不一致（页面橙色横幅自报）"
+  },
+  {
+   "slot": 7,
+   "id": "R17-03",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": true,
+   "why": "队列第 6 条：首屏 /api/overview 仍是唯一 source=empty，四卡全空"
+  },
+  {
+   "slot": 8,
+   "id": "R25-30",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "本轮新实测确认仍红（12/12 包 gates=10）；B 组 2 FAIL 之一，已单义化"
+  },
+  {
+   "slot": 9,
+   "id": "R25-31",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "本轮实测 accept/golden_case_ext_*.json 仍不存在；B 组另一个 FAIL"
+  },
+  {
+   "slot": 10,
+   "id": "R18-09",
+   "queue_item": "T3",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "本轮实测 9/11 条未登记读取；C 组唯一 FAIL，与 R1-07 同一条闸的两个面"
+  },
+  {
+   "slot": 11,
+   "id": "R25-20",
+   "queue_item": "T5",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "本轮实测 overview.html:31 仍有 1 处硬编码色值；改一行即可闭环"
+  },
+  {
+   "slot": 12,
+   "id": "R25-37",
+   "queue_item": "T5",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "本轮实测 overview.html 仍有 1 个交互控件；与上一条同一文件，可一次改完"
+  },
+  {
+   "slot": 13,
+   "id": "R26-A03",
+   "queue_item": "T4",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "新发现：manifest stale_days=4 vs freshness lag=6，两处数字打架；R25-35 的真因"
+  },
+  {
+   "slot": 14,
+   "id": "R26-A04",
+   "queue_item": "T1",
+   "severity": "major",
+   "queue_class": "executable",
+   "from_queue": false,
+   "why": "新发现：B1 修复范围写窄（7 vs 12 个包），照原范围修完仍红"
+  }
+ ]
+}

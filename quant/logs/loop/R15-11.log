@@ -1,0 +1,14 @@
+# R15-11 复现与验证日志（2026-11-25 13:43 CST）
+# 复现（改前）：NAJIA_TESTSET_ALLOW=1 时 guard_path 放行，_audit 记 authorized=false 后
+#               仍执行 pd.read_parquet → 数据被读出来，只有一行日志
+# 改后负向自检（必须非零退出）：
+$env:NAJIA_TESTSET_ALLOW="1"
+.venv\Scripts\python.exe -c "from d.testset_guard import read_test_parquet; ..."
+file_exists True
+[testset_guard] 未登记读取测试集：data\_test\etf_daily_test.parquet（已记入 test_access.jsonl，C1 将判 FAIL）
+BLOCKED_OK: 未登记读取测试集：etf_daily_test.parquet（...）。NAJIA_TESTSET_ALLOW=1 只解除第一道守卫，
+            仍需锁内 unlock_id 与传入的 unlock_id 一致；本次已记入 ...
+EXIT=3
+
+# 说明：本自检只做了「读取被拦截」这一件事，没有读、也没有改写 data/_test/ 内任何文件；
+#       唯一副作用是向 logs/loop/test_access.jsonl 追加一行 authorized=false（即拦截留痕本身）。

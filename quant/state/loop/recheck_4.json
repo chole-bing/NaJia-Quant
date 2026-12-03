@@ -1,0 +1,369 @@
+{
+  "round": 4,
+  "round_type": "recheck",
+  "generated_at": "2026-11-24T20:56:40+08:00",
+  "items": [
+    {
+      "id": "R1-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p.split(chr(92))[-2], 'rank' in json.load(open(p,encoding='utf-8')), 'package_rank' in json.load(open(p,encoding='utf-8'))) for p in glob.glob('c/packages/*/package.json')]\" => out: P20261117-C-0001 True False / P20261117-C-0002 True False / P20261117-C-0003 True False",
+        "cmd: cd quant; Select-String b\\batch.py -Pattern 'package_rank|pj\\[\"rank\"\\]' => out: 1265: \"package_rank\": \"draft\" / 1351: if pj.get(\"package_rank\") == \"official\" / 1367: pj[\"package_rank\"] = \"official\"（全仓无 pj[\"rank\"] 写入点命中）"
+      ],
+      "note": "写入方 package_rank、读取方 rank，分叉原样存在；三个 package.json 仍未迁移。裁定合规（DR4-02 choose=A 字面命中 options[].key，两条 evidence 重跑相符），但 ruling.executed=false，无任何落地。"
+    },
+    {
+      "id": "R1-04",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Select-String engine\\runner.py -Pattern 'GateContext|trial_sharpes' | Select-Object -First 6 => out: 150: ctx = gates.GateContext(（全文无 trial_sharpes 传参命中）",
+        "cmd: cd quant; Select-String engine\\gates.py -Pattern 'var_sr' => out: 230: var_sr = float(np.var(ctx.trial_sharpes, ddof=1)) if (ctx.trial_sharpes is not None / 231: and len(ctx.trial_sharpes) > 2) else 0.0"
+      ],
+      "note": "GateContext 仍不传 trial_sharpes → var_sr 恒走 else 0.0，未改。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Select-String engine\\gates.py -Pattern 'block_ret|tr_mean|te_mean' => out: 156: block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K) / 167: tr_mean = block_ret[list(tr)].mean(axis=0) / 169: best = int(np.argmax(tr_mean)) / 170: oos_rank = int(np.sum(te_mean < te_mean[best]))"
+      ],
+      "note": "块内统计量仍是等权平均收益、按均值排序，未换成风险调整口径。"
+    },
+    {
+      "id": "R1-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p.split(chr(92))[-2], json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in glob.glob('c/packages/*/kh_plan.json')]\" => out: P20261117-C-0001 20241231 / P20261117-C-0002 20241231 / P20261117-C-0003 20241231",
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print([(r.get('id'),r.get('status')) for r in d['results'] if r.get('status')=='FAIL'])\" => out: [('C2', 'FAIL')]（results_count 38）"
+      ],
+      "note": "三包仍跨切分点 2023-12-29，C2 仍 FAIL。裁定合规（DR4-03 choose=A、两条 evidence 重跑相符），但 executed=false。过程瑕疵：DR4-03 evidence[1] 的 cmd 内嵌「（开发方原件…见 result）」注释、非逐字可执行，且主 Agent 自认未独立重跑。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json;d=json.load(open('data/_test/_LOCK.json',encoding='utf-8'));print(sorted(d.keys()), len(open('data/_test/_LOCK.json','rb').read()))\" => out: ['history', 'locked', 'max_unlock', 'unlock_count'] 255"
+      ],
+      "note": "锁文件仍无 files/hash/目录登记，255 字节与上轮同；evidence_4 记 deferred（L3），已进问题单，未修。"
+    },
+    {
+      "id": "R1-08",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import pandas as pd;p=pd.read_parquet('runs/RUN-001/pool_snapshot.parquet');e=pd.read_parquet('data/etf_list.parquet');s=e[e['code'].isin(set(p['code']))];m=s['name'].astype(str).str.contains('QDII|海外|香港|跨境');print(len(set(p['code'])),int(m.sum()),s[m]['is_cross_border'].tolist())\" => out: pool 441 hit 5 [False, False, False, False, False]",
+        "cmd: cd quant;（同上输出明细）=> out: sh513050 易方达中证海外中国互联网50(QDII-ETF) / sh513090 易方达中证香港证券投资主题ETF / sh513310 华泰柏瑞中证韩交所中韩半导体ETF(QDII) / sh513800 南方顶峰TOPIX(ETF-QDII) / sz159747 南方中证香港科技ETF(QDII)"
+      ],
+      "note": "过滤逻辑未改（pool.py 仍只读 is_cross_border），实为 5 只 QDII/跨境在池、is_cross_border 全 False，比上轮记的 3 只更多。"
+    },
+    {
+      "id": "R1-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json;print(json.load(open('runs/RUN-001/pool_stats.json',encoding='utf-8')).get('days'))\" => out: 1214",
+        "cmd: cd quant; Get-Content engine\\backtest.py | Select-Object -Skip 73 -First 28 => out: 75: row = row.dropna() / 77: if len(row) < min_n: continue / 95: net = (gross - cost).dropna() / 101: sharpe = (float(net.mean() / net.std(ddof=1) * np.sqrt(252))"
+      ],
+      "note": "dropna 剔除后仍按 sqrt(252) 年化，代码未改；G4 有效天数 713~1024 对 1214 交易日。"
+    },
+    {
+      "id": "R1-10",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Get-Content engine\\backtest.py | Select-Object -Skip 73 -First 28 => out: 86: u = 1.0 - len(prev & cur) / max(len(prev | cur), 1) / 88: cost.loc[t] = u * (2.0 * commission + 2.0 * slippage / px) / 89: turn.loc[t] = u"
+      ],
+      "note": "口径原样未改。须如实记：上一轮审核自己在 evidence 里写「未能复现高估约四成」，本轮亦未能复现——该条的量化前提（四成）缺可复现支撑，建议下一轮先复核是否成立再决定修否；本轮按「代码未动」记 still_open，不追加新缺陷。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -m _selftest_all => out: 合计 357/357 全部通过。",
+        "cmd: Get-Content 'E:\\Deepseek Harness Project\\纳佳量化工作台\\_AGENT-LOOP\\contracts\\05-提示词\\P0-公共宪法.md' | Select-Object -Skip 329 -First 4 => out: 331: 理由（实测，2026-11-17）：238 项自检全绿（当时基线，当前总数见下注） / 332: > 注（2026-11-24）：238 是当时的基线，现为 356 项 / 21 组（python -m _selftest_all 实跑）"
+      ],
+      "note": "加注已落地、历史数字未被改写（这点做对），但注里写的 356 与实跑 357/357 不符——新写的数字本身就不准，等于把「数字对不上」换了个位置。判 still_open，要求改成 357 或改成不带绝对数的写法。"
+    },
+    {
+      "id": "R1-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"s=open('accept/check.py',encoding='utf-8').read();print('promote=',s.count('promote'),'PBO=',s.count('PBO'),'pbo=',s.count('pbo'),'G5=',s.count('G5'))\" => out: promote= 0 PBO= 0 pbo= 2 G5= 4"
+      ],
+      "note": "38 条验收里仍无 promote 断言、无 PBO 排序一致性断言；G5 四处仍只比分母。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Select-String ui\\api\\*.py -Pattern 'lineage' => out: live_adapters.py:548: \"lineage\": None,  # 产物无谱系字段 / live_adapters.py:553: \"_note\": \"symbol/name/fitness/lineage 在 A 模块产物中无对应字段，留空而不冒充\" / stubs.py:364: \"lineage\": \"amt_rank_60 ← (rank(amt, 60) > 0.8) ∧ (theme_mom_20 > 0.55)\""
+      ],
+      "note": "首屏血缘仍为 None，stubs.py:364 仍留着假血缘表达式；九字段仍来自 stub，未改。"
+    },
+    {
+      "id": "R1-16",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -m d.schedule --selftest => out: PASS | 交易日缺产物 → ALERT | 探针 2012-01-04 -> verdict=MISSED / 7/7 PASS / exit=0",
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -m d.schedule check; .\\.venv\\Scripts\\python.exe -c \"import os;print(sorted(os.listdir('state/pipeline')))\" => out: {\"alert\": false, \"verdict\": \"UNKNOWN\", \"message\": \"无法判定今天是否交易日（日历只覆盖到 2026-11-19，2026-11-24 无法判定）\"} / ['2026-11-18.acceptD.json', '2026-11-18.json']"
+      ],
+      "note": "ALERT 代码与探针确实落地（7/7，探针能判 MISSED），这点成立；但本条的真实诉求未达成：trade_cal 只到 2026-11-19，11-20~11-24 一律 UNKNOWN → 缺跑既不补也不告警，state/pipeline 仍只有 11-18 两份。evidence_4 把它记 closed 是「机制上线」冒充「问题闭环」，判 still_open。"
+    },
+    {
+      "id": "R1-17",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import d.gate as g;from d.gate.score import _defaults;print('orig',_defaults());g.values=lambda cfg=None:{'chain.t_low':0.31,'chain.max_symbol_pos':0.22};print('patched',_defaults())\" => out: orig (0.26, 0.2) / patched (0.31, 0.22)",
+        "cmd: cd quant; Get-Content d\\gate\\score.py | Select-Object -Skip 24 -First 20 => out: 28: def _defaults() -> tuple[float, float]: / 30: try: from . import values as _values / 34: return float(v[\"chain.t_low\"]), float(v[\"chain.max_symbol_pos\"]) / 36: except Exception:  # config 损坏时由调用方 load_config 报错，这里只兜底 / 37: return T_LOW, MAX_SYMBOL_POS"
+      ],
+      "note": "驳回部分成立：_defaults() 确实读运行时 d.gate.values()（patch 后跟着变），不是硬编码，「每次走 except / values.py 缺失」的机制描述不成立。但缺陷本体仍在：except 分支仍静默返回 T_LOW/MAX_SYMBOL_POS，无 source=fallback 标记、无日志，配置损坏时调用方看不到偏差——故不判 declined，仍判 still_open，并要求把缺陷描述从「每次回落」改写成「异常静默兜底」。"
+    },
+    {
+      "id": "R1-18",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p.split(chr(92))[-2], json.load(open(p,encoding='utf-8')).get('kh_result_dir'), json.load(open(p,encoding='utf-8')).get('not_run')) for p in glob.glob('c/packages/*/package.json')]\" => out: P20261117-C-0001 None None / P20261117-C-0002 None None / P20261117-C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338 None"
+      ],
+      "note": "本机绝对路径仍在产物里、另两包既无结果也无 not_run/voided 标记，未改。"
+    },
+    {
+      "id": "R3-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print(collections.Counter(i['gates']['G8']['passed'] for i in it), collections.Counter(i['gates']['G8'].get('status') for i in it), collections.Counter(i['gates']['G8']['value'] for i in it))\" => out: Counter({True: 98}) Counter({'ACTIVE': 98}) Counter({0.0: 98})",
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print('passed_all', collections.Counter(i['passed_all'] for i in it))\" => out: passed_all Counter({False: 98})"
+      ],
+      "note": "G8 仍 98/98 True、value 恒 0.0、status 仍 ACTIVE（未标 RETIRED）。裁定合规（DR4-04 choose=A、两条 evidence 重跑相符），但 executed=false。"
+    },
+    {
+      "id": "R3-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import json,collections;d=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'));it=d['items'];c=collections.defaultdict(set);[c[i.get('round_no')].add(i['gates']['G6']['value']) for i in it if 'G6' in i['gates']];print('top',d.get('pbo'),'n',d.get('n_trials'));print({k:sorted(v) for k,v in sorted(c.items(),key=lambda x:str(x[0]))})\" => out: top 0.288 n 98 / {1: [0.288], 2: [0.288], 3: [0.288], 4: [0.288], 5: [0.288], 6: [0.775]}"
+      ],
+      "note": "顶层 pbo=0.288 仍只概括前 78 条；round 6 的 20 条 G6=0.775 > 阈值 0.40，顶层字段未改口径。"
+    },
+    {
+      "id": "R3-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: Select-String -LiteralPath 'E:\\Deepseek Harness Project\\纳佳量化工作台\\_AGENT-LOOP\\人工改动登记.md' -Pattern '18:50' | Select-Object -First 8 => out: 367: ## 2026-11-24 · 18:50-18:53 · 轮外（round2 结束 17:57 与 round3 开始 19:45 之间） / 373: | P0-公共宪法.md（18:50:39） | 238 语境加注… / 374: | P-C-盘感转策略.md（18:50:48） | 同上加注… ",
+        "cmd: Get-ChildItem 'E:\\Deepseek Harness Project\\纳佳量化工作台\\_AGENT-LOOP\\contracts' -Recurse -File | Sort LastWriteTime -Desc => out: 11-24 18:51 05-提示词\\00-索引与投喂顺序.md / 11-24 18:50 05-提示词\\P-B-通达信转换.md / 11-24 18:50 05-提示词\\P-C-盘感转策略.md / 11-24 18:51 05-提示词\\P-Z-公共验收.md / 11-24 20:37 05-提示词\\P0-公共宪法.md"
+      ],
+      "note": "登记已建（20:17）且 5 份文件的 18:50-18:51 时间戳可对上；但登记只解决「谁改的」，不含逐份内容核对，裁定 DR4-05 亦 executed=false、未复核。按裁定自身约束「不许因为已登记就标 closed」，判 still_open。另注：evidence_4 idx9 与 DR4-05 的 cmd 写 _AGENT-LOOP\\人工改动登记.md，在 quant 下执行会 PathNotFound，须在工作台根目录执行（我已在根目录重跑，输出相符）。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Get-ChildItem c\\packages\\*\\kh_result\\* -ErrorAction SilentlyContinue | Measure-Object => out: Count 0（三包无 kh 成交明细可读）",
+        "cmd: cd quant; .\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p.split(chr(92))[-2], json.load(open(p,encoding='utf-8')).get('kh_result_dir')) for p in glob.glob('c/packages/*/package.json')]\" => out: P20261117-C-0001 None / P20261117-C-0002 None / P20261117-C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338"
+      ],
+      "note": "L3 边界仍未解：无成交明细入仓（C-0003 指向库外绝对路径、目录内无 kh_result），也无「人眼核对 kh 成交 vs 通达信图」留档。evidence_4 记 deferred，已进问题单；按 §9 应保持 escalate=L3，不得在无人工对照前降级。"
+    },
+    {
+      "id": "R4-01",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; (Get-FileHash accept\\check.py -Algorithm SHA256).Hash.Substring(0,16); (Get-Content accept\\_check_baseline.sha256).Substring(0,16); (Get-ChildItem state\\loop\\signoff_*.json -ErrorAction SilentlyContinue | Measure-Object).Count => out: DB3A92D530FEEB6C / e2d02bf120610cf6 / 0",
+        "cmd: cd quant; Get-Content accept\\last_report.md -TotalCount 8 => out: > 检查器：`accept/check.py` sha256 `db3a92d530feeb6c…` / ## 🔴 检查器完整性告警 / - check.py 当前 sha256=db3a92d530feeb6c ≠ 人工基线 e2d02bf120610cf6（检查逻辑与基线不一致）"
+      ],
+      "note": "哈希仍不符、signoff 仍 0、报告首段仍自认不可采信。裁定合规（DR4-01 choose=A 字面命中；两条 evidence 重跑相符：cur/base 与 signoff_count=0），但 ruling.executed=false，登记/审批一件未做，故 blocker 原样挂着。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "R1-16",
+      "method": "重跑 selftest + 今日 check + pipeline 清单",
+      "cmd": ".\\.venv\\Scripts\\python.exe -m d.schedule --selftest; .\\.venv\\Scripts\\python.exe -m d.schedule check",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "R1-13",
+      "method": "实跑自检总数 + 直读契约原文",
+      "cmd": ".\\.venv\\Scripts\\python.exe -m _selftest_all; Get-Content P0-公共宪法.md -Skip 329 -First 4",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "R1-17",
+      "method": "patch d.gate.values 观察 _defaults 是否跟随",
+      "cmd": "python -c \"import d.gate as g;from d.gate.score import _defaults;print(_defaults());g.values=...;print(_defaults())\"",
+      "result": "无异常",
+      "kind": "deepen"
+    },
+    {
+      "item": "R4-01",
+      "method": "哈希三方对照 + signoff 计数 + 报告首段",
+      "cmd": "(Get-FileHash accept\\check.py); (Get-Content accept\\_check_baseline.sha256); Get-ChildItem state\\loop\\signoff_*.json",
+      "result": "REJECT",
+      "kind": "first"
+    },
+    {
+      "item": "R1-03",
+      "method": "三包键集合 + batch.py 写点",
+      "cmd": "python -c 读 c/packages/*/package.json keys; Select-String b\\batch.py package_rank",
+      "result": "无异常",
+      "kind": "routine"
+    },
+    {
+      "item": "R1-06",
+      "method": "三包 kh_plan.end_time + C2 状态",
+      "cmd": "python -c 读 kh_plan; 读 accept/_last_check.json",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "R3-01",
+      "method": "gate_report G8 统计 + passed_all",
+      "cmd": "python -c Counter(G8.passed/status/value); Counter(passed_all)",
+      "result": "无异常",
+      "kind": "first"
+    },
+    {
+      "item": "R3-03",
+      "method": "登记文件实读 + contracts 时间戳（根目录执行）",
+      "cmd": "Select-String 人工改动登记.md -Pattern '18:50'; Get-ChildItem contracts -Recurse",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "ruling_4 §6 三项",
+      "method": "choose 与 options key 逐字比对 + evidence_checked 非空 + 重跑",
+      "cmd": "读 decision_request_4.json 的 options[].key；重跑 5 条 evidence",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "R1-08",
+      "method": "pool_snapshot ∩ etf_list 按名称筛 QDII/跨境",
+      "cmd": "python -c 读 parquet 求交集与关键词命中",
+      "result": "无异常",
+      "kind": "deepen"
+    },
+    {
+      "item": "R1-09 / R1-10",
+      "method": "直读 backtest.py 74-101 + pool_stats.days",
+      "cmd": "Get-Content engine\\backtest.py -Skip 73 -First 28",
+      "result": "无异常",
+      "kind": "routine"
+    },
+    {
+      "item": "R3-02",
+      "method": "按 round_no 分组 G6 唯一值",
+      "cmd": "python -c 分组统计 G6",
+      "result": "无异常",
+      "kind": "routine"
+    },
+    {
+      "item": "R1-14 / R1-15 / R1-18 / R1-07",
+      "method": "关键词计数 + 直读字段",
+      "cmd": "count promote/PBO; grep lineage; 读 kh_result_dir; 读 _LOCK.json",
+      "result": "无异常",
+      "kind": "routine"
+    },
+    {
+      "item": "R3-04",
+      "method": "查 kh_result 实体 + 成交明细留档",
+      "cmd": "Get-ChildItem c\\packages\\*\\kh_result\\*; grep 成交明细 state/loop",
+      "result": "REJECT",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 3,
+  "new_findings": [
+    "trade_cal 只覆盖到 2026-11-19：11-20 之后 d.schedule check 恒为 UNKNOWN，缺跑告警在真实区间永不触发，日更自动化等于「装好了但不会响」——evidence_4 已自述该边界，但仍把 R1-16 记 closed。",
+    "_selftest_all 实跑 357/357，而本轮新写的对照注（P0:332）写「356 项」——新数字即刻过期，缺「数字不写死」的写法。",
+    "QDII/跨境混池实为 5 只（sh513050、sh513090、sh513310、sh513800、sz159747），上轮记的 3 只少算 2 只；is_cross_border 全为 False，按该列过滤无法覆盖。"
+  ],
+  "ruling_audit": {
+    "checked": 5,
+    "compliant": 5,
+    "violations": 0,
+    "detail": [
+      {
+        "request_id": "DR4-01",
+        "issue_id": "R4-01",
+        "choose_in_options": true,
+        "evidence_nonempty": true,
+        "rerun_matches": true,
+        "result": "裁定合规"
+      },
+      {
+        "request_id": "DR4-02",
+        "issue_id": "R1-03",
+        "choose_in_options": true,
+        "evidence_nonempty": true,
+        "rerun_matches": true,
+        "result": "裁定合规"
+      },
+      {
+        "request_id": "DR4-03",
+        "issue_id": "R1-06",
+        "choose_in_options": true,
+        "evidence_nonempty": true,
+        "rerun_matches": true,
+        "result": "裁定合规（evidence[1] 的 cmd 内嵌备注、非逐字可执行，属过程瑕疵，输出本身为真）"
+      },
+      {
+        "request_id": "DR4-04",
+        "issue_id": "R3-01",
+        "choose_in_options": true,
+        "evidence_nonempty": true,
+        "rerun_matches": true,
+        "result": "裁定合规"
+      },
+      {
+        "request_id": "DR4-05",
+        "issue_id": "R3-03",
+        "choose_in_options": true,
+        "evidence_nonempty": true,
+        "rerun_matches": true,
+        "result": "裁定合规（命令须在工作台根目录执行）"
+      }
+    ],
+    "executed": false,
+    "note": "5 条裁定全部 executed=false，属时间分配（保复核轮），G09 应记 WARN；不计入裁定违规，但 5 条 issue 因此全部仍为 still_open。"
+  },
+  "notes": [
+    "本轮只读 evidence_4.json，未读 result_4.json。",
+    "§7 复议无法执行：evidence_4.json 内无 decision 段（idx1-9 均无 decision/why 字段），缺材料。",
+    "5 条裁定 executed=false，属时间分配（保复核轮），G09 记 WARN；不计裁定违规，但对应 5 条 issue 因此仍 still_open。"
+  ]
+}

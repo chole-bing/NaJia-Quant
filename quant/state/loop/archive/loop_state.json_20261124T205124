@@ -1,0 +1,105 @@
+{
+  "round": 4,
+  "status": "continue",
+  "last_round_verdict": "REJECT",
+  "stop_reason": null,
+  "paused_since": null,
+  "last_full_check_round": 4,
+  "consecutive_open": {
+    "R1-03": 3,
+    "R1-04": 3,
+    "R1-05": 3,
+    "R1-06": 3,
+    "R1-07": 2,
+    "R1-08": 3,
+    "R1-09": 3,
+    "R1-10": 3,
+    "R1-13": 1,
+    "R1-14": 3,
+    "R1-15": 3,
+    "R1-16": 3,
+    "R1-17": 3,
+    "R1-18": 3,
+    "R3-01": 2,
+    "R3-02": 2,
+    "R3-03": 1,
+    "R3-04": 1,
+    "R4-01": 1
+  },
+  "empty_rounds": 0,
+  "queue_state": {
+    "T0": "doing",
+    "T1": "doing",
+    "T2": "doing",
+    "T3": "doing",
+    "T4": "doing",
+    "T5": "doing",
+    "T6": "todo"
+  },
+  "queue_waivers": {},
+  "queue_state_history": {
+    "T0": [
+      "R1-01",
+      "R1-16"
+    ],
+    "T1": [
+      "R1-02",
+      "R1-11",
+      "R1-12",
+      "R1-13",
+      "R1-14",
+      "R2-01",
+      "R3-03",
+      "R4-01"
+    ],
+    "T2": [
+      "R1-03",
+      "R1-04",
+      "R1-05",
+      "R1-06",
+      "R1-09",
+      "R1-10",
+      "R1-17",
+      "R3-01",
+      "R3-02"
+    ],
+    "T3": [
+      "R1-07",
+      "R1-18",
+      "R3-04"
+    ],
+    "T4": [
+      "R1-08"
+    ],
+    "T5": [
+      "R1-15"
+    ],
+    "T6": []
+  },
+  "started_at": "2026-11-24T20:21:21+08:00",
+  "heartbeat_at": "2026-11-24T20:54:00+08:00",
+  "round4_gate": {
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "summary": "PASS=8 WARN=1 FAIL=1",
+    "red": [
+      "G02：issues_4 共 22 条，只有 19 条有处理记录，判「静默丢弃」R1-11 / R1-12 / R2-01"
+    ],
+    "warn": [
+      "G09：5 条裁定均为可执行 choose 但 ruling_4.executed=false（本轮保复核轮、未唤第二趟，下一轮第 5.0 步补执行）"
+    ],
+    "driver_judgement": "G02 这条红项是分类缺归宿导致的假警报，不是真丢弃：R1-11 / R1-12 / R2-01 在 issues_4 快照里本来就是 closed_by_dev，本轮审核方 report_4-audit.md 又逐条复验为已修，本轮开发方无需重做，因此不会出现在 result_4 的 closed/partial/deferred/rejected 任何一个集合里。G02 的 handled 集合只取 result_4，故结构性判红。按「不许先推进再修」与「不许把红项洗成绿」，本轮不做 round4_silent_dropped 补记（补记语义是 still_open，与事实相反），round 保持 4 不推进，交人裁。",
+    "needs_human_fix": [
+      "二选一改 G02 判据：① 把 issues 快照里 status=closed_by_dev 且已被当轮审核复验的 id 视为合法归宿；② 或规定审核方不得把已确认闭环的历史条目再写进 issues_<NN>.json",
+      "不改的后果：round 会永久卡在 4（下一轮重跑第 4 轮并覆盖同名产物），每小时白烧一轮"
+    ]
+  },
+  "round4_note": "慢轮（4%3==1 且 4-1>=3）。第 5.6 步未执行：5.5 决断到 20:50 完成，若再唤第二趟执行 5 条改动会挤掉第 6 步复核轮，按红线 9「宁可少做一条，不许超时留脏树」保复核轮；ruling_4.executed=false 跨轮存活，下一轮第 5.0 步补执行。闸门 exit=1 → round 未推进。",
+  "round3_silent_dropped": [
+    "R1-09",
+    "R1-10",
+    "R1-11",
+    "R1-12"
+  ],
+  "round3_note": "复核轮未跑（时间盒到点），consecutive_open 依据 result_3 的 partial + 静默丢失集合近似，非 recheck verdict。"
+}

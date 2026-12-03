@@ -1,0 +1,101 @@
+{
+  "ts": "2026-11-26T07:59:30+08:00",
+  "round": 23,
+  "mode": "backbone",
+  "audit_window": "2026-11-26T07:45:59+08:00 ~ 2026-11-26T08:05:00+08:00",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3706;bj=0;disk_c=31.42GB;py=3.12.10",
+  "selftest": {
+    "total": 352,
+    "pass": 351,
+    "failed": ["UI 端点接线"],
+    "error_groups": ["W3 端到端"],
+    "empty_groups": ["W3 端到端"],
+    "fail_detail": "UI 端点接线 6/7：『总览四指标为真数据（不填空值）』缺块 ['pnl','breadth','factors','alerts','pipeline','market(资金流)']；W3 端到端 ERROR 0/0（b/batch.py:642 BarsConfigError：临时夹具只造了 bars.csv，HR-09 A_STRICT 要求的 bars_train.csv 不存在 → 27 项接缝用例一条都没跑）"
+  },
+  "arithmetic": "pass 351 + len(failed) 1 = total 352（自洽）。W3 端到端为 ERROR 0/0，0 条用例，单列 error_groups 不计入 failed——它是本轮实质缺陷 R23-03 的证据：整组停跑后分母仍是 352，覆盖率被高估。",
+  "group_count": 24,
+  "checklist_hash": "6c7e3155b3be+3428138c0038",
+  "env_blockers": [],
+  "disk_note": "C 盘 31.42GB（≥5GB 全速档）；E 盘 124.83GB。第 22 轮基线记 C=36.76GB / E=155.18GB，2 小时内 C 降 5.34GB、E 降 30.35GB；quant/state 仅 29MB、_NAJIA_TMP 80MB，降幅不在本项目内，未定位到写入方，仅登记不判缺陷。",
+  "concurrency_note": "本轮实测期间源码与账本被第三方并发改动，同一条事实在 20 分钟内翻面，逐条取自文件 mtime：07:48:46 d/gate/limits.py（新增『DR23-01 = B』全局累计口径，仓库内无 decision_request_23.json / ruling_23.json）；07:50:59 state/loop/human_rulings.json（updated_at 同时被刷到同一秒）；07:52:12 e/out/*（一次 data_source=fixtures / constructed_demo=true 的日更覆盖了顶层『最新一份』镜像）。改动方无 evidence/signoff 留痕 → 记 R23-08。",
+  "measured": {
+    "disk_c_free_gb": 31.42,
+    "disk_e_free_gb": 124.83,
+    "kh_data_root": true,
+    "kh_exe": true,
+    "db_count": {"SH": 3280, "SZ": 3706, "BJ": 0},
+    "kh_data_root_env": {"Process": "", "User": "", "Machine": ""},
+    "temp": "E:\\_NAJIA_TMP",
+    "temp_env": "TEMP/TMP/TMPDIR 内联后 tempfile.gettempdir() = E:\\_NAJIA_TMP",
+    "python": "3.12.10",
+    "console_utf8": "⚠ 打印正常",
+    "check_py_sha12": "6c7e3155b3be",
+    "selftest_all_sha12": "3428138c0038",
+    "kh_paths": "from d.kh_paths import KH_DATA_ROOT,KH_EXE → True True E:\\Quant\\khQuant\\data"
+  },
+  "denominator_check": {
+    "prev_total": 352,
+    "now_total": 352,
+    "prev_pass": 351,
+    "now_pass": 351,
+    "hash_changed": "否（6c7e3155b3be+3428138c0038 与第 22 轮一致）",
+    "verdict": "分母与 checklist_hash 均未变、pass 未降 → 不判 blocker（00 §2.2）。"
+  },
+  "board": {
+    "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 23",
+    "exit_code": 0,
+    "pages": "9/9",
+    "endpoints_real": "24/25",
+    "stub_endpoints": 0,
+    "empty_endpoints": ["/api/overview"],
+    "contract_gap": 0,
+    "post_key_mismatch": 0,
+    "plugin_pages": "9/9/9",
+    "probe_selftest": "通过（8/8 用例，含『端口被别的程序占着时判否』）",
+    "actions": "13/13 已建作业系统；12 success，b/package failed(exit=3)，a/run stopped(-15，被 a/stop 停)",
+    "empty_state_total": 44,
+    "shots": "9/9 -> state/board_shots/round23",
+    "param_traceable": {
+      "cmd": ".venv/Scripts/python.exe /e/_NAJIA_TMP/chk_lineage.py（逐条按『项目根』与『quant/』两种基准解析 source_file）",
+      "numerator": 69,
+      "denominator": 69,
+      "ratio": "100%（仅按项目根基准成立；按 quant/ 基准为 0/69）",
+      "desc_coverage": "63/69 = 91.3%",
+      "note": "69/69 的 source_file 形如 quant/d/config.yaml，基准是项目根；服务 cwd 若为 quant 则全部断链。"
+    },
+    "six_dim": {"美学风格": 4, "布局合理性": 3, "易用性": 3, "信息清晰度": 3, "简单易学": 3, "参数介绍标识解析": 4}
+  },
+  "dsh": {
+    "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+    "exit_code": 0,
+    "items": {
+      "A 启动日志构建标记": "通过（pid 23144，b20261125-1440-identity-probe+ticket-worker+3state）",
+      "B 同 pid 四条路由": "通过（status/start/ask/skills，旧两条字样=0）",
+      "C 工单消费者": "通过",
+      "D status 8 字段": "通过（HTTP 200）",
+      "E skills 5 个": "通过（HTTP 200）",
+      "F 心跳新鲜": "通过（state/ask_consumer.json mtime 2026-11-26T07:47:37）",
+      "G 积压工单回执": "通过 4/4"
+    },
+    "verdict": "七项全绿 exit=0（真实运行证据：dsh 进程在跑，非源码推断）"
+  },
+  "acceptance_self_check": {
+    "cmd": ".venv/Scripts/python.exe accept/check.py --modules",
+    "items": 29,
+    "pass": 21,
+    "warn": 3,
+    "fail": 5,
+    "fail_ids": ["MOD-D6", "MOD-E0", "MOD-UI3", "MOD-UI8", "MOD-UI2"],
+    "warn_ids": ["MOD-UI4", "MOD-UI7", "MOD-C2"],
+    "note": "MOD-D6 是验收器假红（判据要 suppressed_reason 列，产物实际列名 reason，14/14 emitted=1 被算成 0 发单）；MOD-E0 是真红（e.selftest 10/11）。"
+  },
+  "human_rulings": {
+    "cmd": "python -c 读 state/loop/human_rulings.json",
+    "count": 40,
+    "applied_false": 24,
+    "applied_false_ids": ["HR-02","HR-04","HR-10","HR-12","HR-13","HR-15","HR-16","HR-17","HR-19","HR-23","HR-24","HR-25","HR-26","HR-27","HR-28","HR-29","HR-30","HR-31","HR-33","HR-34","HR-35","HR-36","HR-37","HR-39"],
+    "updated_at": "2026-11-26T07:50:59+08:00",
+    "mtime": "2026-11-26T07:50:59+08:00",
+    "note": "07:47 首测时 updated_at=2026-11-25T21:06:23、mtime=05:53:19（差 8h47m）；07:50:59 被重写后两者同秒。"
+  }
+}

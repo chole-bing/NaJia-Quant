@@ -1,0 +1,71 @@
+--- accept/_drills/20261126_devB_baseline/check_before.py	2026-11-26 09:10:14.378506500 +0800
++++ accept/check.py	2026-11-26 09:04:39.136339400 +0800
+@@ -1522,6 +1522,26 @@
+ # MOD · 模块完成定义核对（不计入总条数）
+ # ---------------------------------------------------------------------------
+ 
++def _judge_orders_df(odf) -> tuple[bool, str]:
++    """MOD-D6 的判定本体（R24-12）。抽出来是为了让反向控制组能**走同一段代码**，
++    而不是在测试里重抄一份判据（抄的那份绿不绿都不代表验收集绿）。"""
++    reason_col = next((c for c in ("suppressed_reason", "reason") if c in odf.columns), None)
++    has_emit = "emitted" in odf.columns
++    n_emit = int(odf["emitted"].astype(bool).sum()) if has_emit else None
++    dist = odf[reason_col].fillna("").value_counts().to_dict() if reason_col else None
++    bad_cols: list[str] = []
++    if reason_col is None:
++        bad_cols.append("无 reason / suppressed_reason 列（无法核对抑制原因）")
++    if not has_emit:
++        bad_cols.append("无 emitted 列（无法核对已发单）")
++    n_un = (len(odf) - n_emit) if n_emit is not None else None
++    detail = (f"{odf.shape}；原因列={reason_col}；"
++              f"已发单 {n_emit if n_emit is not None else '?'} 行、未发单 "
++              f"{n_un if n_un is not None else '?'} 行；原因分布={dist}"
++              + ("；★" + "；".join(bad_cols) if bad_cols else ""))
++    return (not bad_cols), detail
++
++
+ def chk_modules() -> None:
+     import pandas as pd
+ 
+@@ -1581,11 +1601,14 @@
+     orders = sorted((Q / "d" / "out").glob("orders_*.csv"))
+     if orders:
+         odf = pd.read_csv(orders[-1], encoding="utf-8-sig")
+-        has_col = "suppressed_reason" in odf.columns
+-        n_emit = int((odf["suppressed_reason"].fillna("") == "").sum()) if has_col else 0
+-        mod("MOD-D6", "PASS" if has_col else "FAIL",
+-            f"{rel(orders[-1])}: {odf.shape}；suppressed_reason 列={has_col}；已发单 {n_emit} 行、"
+-            f"未发单 {len(odf) - n_emit} 行；原因分布={odf['suppressed_reason'].fillna('').value_counts().to_dict() if has_col else '?'}")
++        # R24-12（2026-11-26）：原因列的列名在两种产物里不一样 ——
++        #   常规指令表（orders_20261118.csv, 15 列）→ suppressed_reason
++        #   清算指令表（orders_20261126_liquidate.csv, 9 列）→ reason
++        # 旧判据只认 suppressed_reason，遇到清算表就把 n_emit 当成 0，14 行已发单
++        # 全被判成「未发单」。现在两种列名都认；**两个都没有 → 判 FAIL**（列缺不能
++        # 当成「0 发单」蒙过去）。已发单行数以 emitted 列为准，不再从原因列反推。
++        ok6, detail6 = _judge_orders_df(odf)
++        mod("MOD-D6", "PASS" if ok6 else "FAIL", f"{rel(orders[-1])}: {detail6}")
+     else:
+         mod("MOD-D6", "FAIL", "无 d/out/orders_*.csv")
+ 
+@@ -1865,6 +1888,21 @@
+         "summary": {g: summarize([r for r in RESULTS if r["group"] == g]) for g in "ABCDEF"},
+     }
+     out = Path(a.json)
++    _full = set("ABCDEF") <= groups
++    # 只有「A–F 全跑」才有资格占用标准名 accept/_last_check.json（R24-01）：
++    #   · 2026-11-26 07:55 一次 `--modules` 单跑把 results 写成 []，
++    #   · 2026-11-26 09:02 一次 `--groups C` 把 41 条结果覆盖成 5 条，
++    # 两次都让 UI /api/runs 的「C 组逐条 / 历史运行」跟着变空或变残 —— 下游把
++    # 「一次局部抽查」当成了「一次完整验收」。局部结果一律另存带时间戳的文件。
++    # 显式传 --json <别的路径> 时不动（用户明确要那个文件）。
++    if str(a.json) == str(RESULT_FILE) and not _full:
++        _why = ("本次没跑 A–F 任何一组（只跑 --modules）" if not RESULTS
++                else f"本次只跑了 {''.join(sorted(groups)) or '—'} 组")
++        _stamped = out.with_name(
++            f"{out.stem}_part_{datetime.now().strftime('%Y%m%d-%H%M%S')}{out.suffix}")
++        print(f"ℹ {_why} → 局部结果另存 {rel(_stamped)}，不覆盖 {rel(out)}"
++              f"（局部结果覆盖完整验收会让下游误判成『全量结论』）")
++        out = _stamped
+     out.parent.mkdir(parents=True, exist_ok=True)
+     # 写不进去不许让验收以 traceback 收尾：上面的汇总、下面的退出码都已算完，
+     # 结果文件只是留痕副本。Windows 上「文件正被占用 / 无权限」是常态

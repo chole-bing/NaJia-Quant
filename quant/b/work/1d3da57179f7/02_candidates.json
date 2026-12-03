@@ -1,0 +1,331 @@
+{
+  "item_id": "1d3da57179f7",
+  "src_name": "KDJ-KDT15V5.txt",
+  "formula_hash": "1d3da57179f72017bc591f6bf8283a004dd3136daf8d48b55a207c3f953b00b4",
+  "orig_lines": 118,
+  "clean_lines": 76,
+  "n_stmt": 76,
+  "candidates": [
+    {
+      "name": "RVALID",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(RNG>EPS)",
+      "semantics": "RNG 大于 EPS"
+    },
+    {
+      "name": "PACT",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(((HIGH-LOW)>EPS)AND(VOL>0))",
+      "semantics": "(HIGH-LOW) 大于 EPS 且 VOL 大于 0"
+    },
+    {
+      "name": "VOK",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(COUNT((RVALIDANDPACT),2)=2)",
+      "semantics": "COUNT((RVALID 且 PACT),2) 等于 2"
+    },
+    {
+      "name": "RDY",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(BARSCOUNT(CLOSE)>(2*BN))",
+      "semantics": "BARSCOUNT(CLOSE) 大于 (2*BN)"
+    },
+    {
+      "name": "EXPAND",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(COUNT(((BW-REF(BW,1))>EPS),2)=2)",
+      "semantics": "COUNT(((BW-REF(BW,1))>EPS),2) 等于 2"
+    },
+    {
+      "name": "UPENV",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID>REF(MID,3))AND(CLOSE>(MID+SDV))ANDEXPAND)",
+      "semantics": "MID 大于 REF(MID,3) 且 CLOSE 大于 (MID+SDV) 且 EXPAND"
+    },
+    {
+      "name": "DNENV",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID<REF(MID,3))AND(CLOSE<(MID-SDV))ANDEXPAND)",
+      "semantics": "MID 小于 REF(MID,3) 且 CLOSE 小于 (MID-SDV) 且 EXPAND"
+    },
+    {
+      "name": "HZ",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(MIN(KV,DV)>80)",
+      "semantics": "MIN(KV,DV) 大于 80"
+    },
+    {
+      "name": "LZ",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(MAX(KV,DV)<20)",
+      "semantics": "MAX(KV,DV) 小于 20"
+    },
+    {
+      "name": "NH",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((BARSCOUNT(CLOSE)>5)AND(HIGH>REF(HHV(HIGH,5),1)))",
+      "semantics": "BARSCOUNT(CLOSE) 大于 5 且 HIGH 大于 REF(HHV(HIGH,5),1)"
+    },
+    {
+      "name": "NL",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((BARSCOUNT(CLOSE)>5)AND(LOW<REF(LLV(LOW,5),1)))",
+      "semantics": "BARSCOUNT(CLOSE) 大于 5 且 LOW 小于 REF(LLV(LOW,5),1)"
+    },
+    {
+      "name": "HENT",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(HZAND(COUNT(HZ,3)>=2)AND(COUNT(NH,3)>0))",
+      "semantics": "HZ 且 COUNT(HZ,3) 不低于 2 且 COUNT(NH,3) 大于 0"
+    },
+    {
+      "name": "LENT",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(LZAND(COUNT(LZ,3)>=2)AND(COUNT(NL,3)>0))",
+      "semantics": "LZ 且 COUNT(LZ,3) 不低于 2 且 COUNT(NL,3) 大于 0"
+    },
+    {
+      "name": "HRESET",
+      "is_output": false,
+      "kind": "OR",
+      "expr_fingerprint": "((DV<70)OR(BARSCOUNT(CLOSE)=1))",
+      "semantics": "DV 小于 70 或 BARSCOUNT(CLOSE) 等于 1"
+    },
+    {
+      "name": "LRESET",
+      "is_output": false,
+      "kind": "OR",
+      "expr_fingerprint": "((DV>30)OR(BARSCOUNT(CLOSE)=1))",
+      "semantics": "DV 大于 30 或 BARSCOUNT(CLOSE) 等于 1"
+    },
+    {
+      "name": "NEWDT",
+      "is_output": false,
+      "kind": "OR",
+      "expr_fingerprint": "((BARSCOUNT(CLOSE)=1)OR(DATE<>REF(DATE,1)))",
+      "semantics": "BARSCOUNT(CLOSE) 等于 1 或 DATE 不等于 REF(DATE,1)"
+    },
+    {
+      "name": "GRDY",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((BARSCOUNT(CLOSE)>(DB+GN))AND(PC0>0))",
+      "semantics": "BARSCOUNT(CLOSE) 大于 (DB+GN) 且 PC0 大于 0"
+    },
+    {
+      "name": "GPDAY",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(GRDYAND(ABS((OP0-PC0))>(GK*MAX(AR0,EPS))))",
+      "semantics": "GRDY 且 ABS((OP0-PC0)) 大于 (GK*MAX(AR0,EPS))"
+    },
+    {
+      "name": "GSAFE",
+      "is_output": false,
+      "kind": "OR",
+      "expr_fingerprint": "((GPDAY=0)OR(DB>=1))",
+      "semantics": "GPDAY 等于 0 或 DB 不低于 1"
+    },
+    {
+      "name": "LAREA",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((LLV(DV,ZN)<30)AND(DV<50))",
+      "semantics": "LLV(DV,ZN) 小于 30 且 DV 小于 50"
+    },
+    {
+      "name": "HAREA",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((HHV(DV,ZN)>70)AND(DV>50))",
+      "semantics": "HHV(DV,ZN) 大于 70 且 DV 大于 50"
+    },
+    {
+      "name": "UPM",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(COUNT((GAP>TT),2)=2)",
+      "semantics": "COUNT((GAP>TT),2) 等于 2"
+    },
+    {
+      "name": "DNM",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(COUNT((GAP<(0-TT)),2)=2)",
+      "semantics": "COUNT((GAP<(0-TT)),2) 等于 2"
+    },
+    {
+      "name": "UPP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((CLOSE>MA(CLOSE,5))AND(CLOSE>REF(CLOSE,1)))",
+      "semantics": "CLOSE 大于 MA(CLOSE,5) 且 CLOSE 大于 REF(CLOSE,1)"
+    },
+    {
+      "name": "DNP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((CLOSE<MA(CLOSE,5))AND(CLOSE<REF(CLOSE,1)))",
+      "semantics": "CLOSE 小于 MA(CLOSE,5) 且 CLOSE 小于 REF(CLOSE,1)"
+    },
+    {
+      "name": "B0",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYANDVOKANDGSAFEANDLAREAANDUPMANDUPPAND(DNENV=0))",
+      "semantics": "RDY 且 VOK 且 GSAFE 且 LAREA 且 UPM 且 UPP 且 DNENV 等于 0"
+    },
+    {
+      "name": "S0",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYANDVOKANDGSAFEANDHAREAANDDNMANDDNPAND(UPENV=0))",
+      "semantics": "RDY 且 VOK 且 GSAFE 且 HAREA 且 DNM 且 DNP 且 UPENV 等于 0"
+    },
+    {
+      "name": "B1",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(B0AND(REF(B0,1)=0))",
+      "semantics": "B0 且 REF(B0,1) 等于 0"
+    },
+    {
+      "name": "S1",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(S0AND(REF(S0,1)=0))",
+      "semantics": "S0 且 REF(S0,1) 等于 0"
+    },
+    {
+      "name": "SDAY",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(DATE=REF(DATE,1))",
+      "semantics": "DATE 等于 REF(DATE,1)"
+    },
+    {
+      "name": "BC",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(REF(B1,1)ANDSDAY)",
+      "semantics": "REF(B1,1) 且 SDAY"
+    },
+    {
+      "name": "SC",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(REF(S1,1)ANDSDAY)",
+      "semantics": "REF(S1,1) 且 SDAY"
+    },
+    {
+      "name": "TUP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID>REF(MID,3))AND(CLOSE>MID))",
+      "semantics": "MID 大于 REF(MID,3) 且 CLOSE 大于 MID"
+    },
+    {
+      "name": "TDN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID<REF(MID,3))AND(CLOSE<MID))",
+      "semantics": "MID 小于 REF(MID,3) 且 CLOSE 小于 MID"
+    },
+    {
+      "name": "RUP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(TUP,2)=2))",
+      "semantics": "RDY 且 COUNT(TUP,2) 等于 2"
+    },
+    {
+      "name": "RDN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(TDN,2)=2))",
+      "semantics": "RDY 且 COUNT(TDN,2) 等于 2"
+    },
+    {
+      "name": "AGE0",
+      "is_output": false,
+      "kind": "IF",
+      "expr_fingerprint": "IF(RUP,BARSLASTCOUNT(RUP),IF(RDN,BARSLASTCOUNT(RDN),BARSLASTCOUNT((RDYAND(REG0=0)))))",
+      "semantics": "当 RUP 时取 [BARSLASTCOUNT(RUP)]，否则取 [当 RDN 时取 [BARSLASTCOUNT(RDN)]，否则取 [BARSLASTCOUNT((RDY 且 (REG0=0)))]]"
+    },
+    {
+      "name": "PUP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(SHOWOKAND(PREG=1))",
+      "semantics": "SHOWOK 且 PREG 等于 1"
+    },
+    {
+      "name": "PDN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(SHOWOKAND(PREG=-1))",
+      "semantics": "SHOWOK 且 PREG 等于 -1"
+    },
+    {
+      "name": "PMIX",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(SHOWOKAND(PREG=0))",
+      "semantics": "SHOWOK 且 PREG 等于 0"
+    },
+    {
+      "name": "TURN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(SHOWOKAND((REF(SHOWOK,1)=0)OR(PREG<>REF(PREG,1))))",
+      "semantics": "SHOWOK 且 REF(SHOWOK,1) 等于 0 或 PREG 不等于 REF(PREG,1)"
+    }
+  ],
+  "has_bool": true,
+  "funcs_used": [
+    "ABS",
+    "BARSCOUNT",
+    "BARSLAST",
+    "BARSLASTCOUNT",
+    "COUNT",
+    "HHV",
+    "IF",
+    "LLV",
+    "MA",
+    "MAX",
+    "MIN",
+    "REF",
+    "SMA",
+    "STD",
+    "VALUEWHEN"
+  ],
+  "dropped_unreferenced": [
+    "AGE",
+    "BSIG",
+    "DSTART",
+    "GDN",
+    "GUP",
+    "HSTATE",
+    "LSTATE",
+    "OSTART",
+    "PDAT",
+    "PHR",
+    "PMIN",
+    "SSIG",
+    "USTART"
+  ],
+  "generated_at": "2026-11-30T22:30:07.631398"
+}

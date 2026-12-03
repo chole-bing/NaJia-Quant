@@ -1,0 +1,109 @@
+{
+  "round": 31,
+  "round_type": "sweep",
+  "issue_source": "issues_31.json",
+  "protocol_version": "v2.8.6",
+  "ts": "2026-11-29T23:24:01+08:00",
+  "ordering_rule": "01 §4.1 铁律②离钱近：资金/收益口径 > 数据断链 > 出包与作业可见性 > 看板口径；G18 五条红条认领项排在前面；must_carry R30-01 强制置顶",
+  "total": 14,
+  "open_total": 14,
+  "closed_total": 0,
+  "selected_count": 8,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更链只有单日达标，连续三个交易日全终态未达成",
+      "why_first": "must_carry 强制置顶；它决定首屏所有按日结论是否还有效，不修这条其余讨论都建立在旧数据上。",
+      "done_when": "连续三个交易日九步全终态且产物齐备，异常落 failed 终态并告警"
+    },
+    {
+      "rank": 2,
+      "id": "R31-13",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "主表升级红条：0 个正式包，12 个候选包全为草稿",
+      "why_first": "G18 认领项且属资金/出包口径；升级路径不存在，包校验与收益对拍都失去对象。",
+      "done_when": "存在 ≥1 个正式包可消费，升级门缺项必抛"
+    },
+    {
+      "rank": 3,
+      "id": "R31-14",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "主表回测包缺失与扩展条目无消费方两条红",
+      "why_first": "G18 认领项，队列键与上一轮同号条目一致；一次建包可同时解开两条红的前置。",
+      "done_when": "回测包目录与正式包就位，两条前置成立并获得核对对象"
+    },
+    {
+      "rank": 4,
+      "id": "R31-15",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "账户模块自检 10/11 通过、退出码 1",
+      "why_first": "G18 认领项；自检红意味着账户侧验收底座尚未干净。",
+      "done_when": "11/11 通过且退出码 0"
+    },
+    {
+      "rank": 5,
+      "id": "R31-16",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "页面层硬编码色值未收敛到统一样式表",
+      "why_first": "G18 认领项，队列键与更早轮次一致；样式分散会掩盖真实渲染问题。",
+      "done_when": "页面层 0 处硬编码色值，样式只在统一样式表定义"
+    },
+    {
+      "rank": 6,
+      "id": "R31-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "复权口径与本地行情是否同源无法机器自证",
+      "why_first": "唯一直接回答成交日期对不对的一条，L3 升级，需人眼核一份成交明细。",
+      "done_when": "按七项格式进问题单并由老板签字确认买卖日期一致"
+    },
+    {
+      "rank": 7,
+      "id": "R31-17",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "看板验收退出码 1，动作真接线自检红",
+      "why_first": "本轮唯一硬失败；不修它看板无法转绿、round 不得推进。",
+      "done_when": "verify_board 退出码 0 且九类机器可判项无硬失败"
+    },
+    {
+      "rank": 8,
+      "id": "R31-20",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "首屏今日无数据，最新可用停在更早交易日",
+      "why_first": "数据断链决定客户能不能看到当天真数；不许拿旧产物冒充今日。",
+      "done_when": "has_today 为真，首屏显示真实数据日与落后天数"
+    }
+  ],
+  "not_selected": ["R31-01", "R31-09", "R31-10", "R31-12", "R30-05", "R31-19"],
+  "board_verdict": {
+    "verify_board_exit": 1,
+    "six_dimension_scoring": "not_entered",
+    "round_advance": "blocked",
+    "screenshot": "quant/state/board_shots/round31/overview_full.png"
+  },
+  "g18_mapping": {
+    "B1": "R31-13",
+    "B4": "R31-14",
+    "B7": "R31-14",
+    "MOD-E0": "R31-15",
+    "MOD-UI3": "R31-16",
+    "note": "裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN"
+  }
+}

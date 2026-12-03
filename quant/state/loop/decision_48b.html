@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>决策页 v2 · F 折减与总敞口档位（2026-12-02）</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1a1d21;--mute:#6b7280;--line:#e5e7eb;
+        --red:#c0392b;--green:#1e7d4f;--amber:#b7791f;--blue:#1d4ed8;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;padding:28px}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mute);font-size:13px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  h2{font-size:16px;margin:0 0 10px;padding-left:10px;border-left:4px solid var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:13.5px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f0f2f6;font-weight:600}
+  .num{font-variant-numeric:tabular-nums;text-align:right}
+  .bad{color:var(--red);font-weight:600}
+  .good{color:var(--green);font-weight:600}
+  .warn{color:var(--amber);font-weight:600}
+  .opt{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0;background:#fcfcfd}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(29,78,216,.12)}
+  .opt label{font-weight:600;cursor:pointer}
+  .opt table{margin-top:10px}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  textarea{width:100%;height:120px;font:12.5px/1.6 ui-monospace,Consolas,monospace;
+           border:1px solid var(--line);border-radius:8px;padding:10px;background:#fbfbfc}
+  .note{font-size:12.5px;color:var(--mute)}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+  .kpi div{flex:1 1 160px;background:#f4f6fa;border-radius:8px;padding:10px 12px}
+  .kpi b{display:block;font-size:19px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;
+         font-size:14px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>决策页 v2 · F 折减要不要转正，还是另做一层</h1>
+  <div class="sub">2026-12-02 · 全部数字来自 <code>scripts/bench_exposure_levels.py</code> 与 <code>scripts/verify_throttle_wiring.py</code> 的实测输出，不是估计值</div>
+
+  <div class="card">
+    <h2>先把这两样东西说清楚（不然下面的表看不懂）</h2>
+    <p><b>F 折减</b>：收盘后看三个市场温度指标（成交额是否地量、涨跌家数是否难看、涨停家数是否稀少），
+       冷了就给<b>选股分数</b>打个折（0.80 / 0.85 / 0.90）。设计意图是「行情差的时候少买点」。</p>
+    <p><b>总敞口档位</b>（本轮新建）：不打折分数，直接规定<b>今天最多用多少比例的账户钱买股票</b>——
+       正常 40%、偏冷 30%、冷 20%、很冷 10%、极端 0%。这是<b>资金闸门</b>，不是打分修正。</p>
+    <p class="note">区别一句话：打折分数影响「买哪只」，压总敞口影响「总共买多少钱」。</p>
+  </div>
+
+  <div class="card">
+    <h2>问题出在哪：折减在分数层被吃掉了</h2>
+    <p>7 个交易日实测，把 F 从 1.0 打到 0.70：</p>
+    <div class="kpi">
+      <div><b class="bad">0 只</b>发单名单变化</div>
+      <div><b class="bad">0 元</b>发单金额变化</div>
+      <div><b>311 天</b>折减已持续（校准期 60）</div>
+      <div><b class="bad">251 天</b>已超期（判据 180）</div>
+    </div>
+    <p>原因不是 F 算错了，是<b>乘在哪一层</b>错了：单票上限 0.20、总敞口 0.40，只装得下 2 只票，
+       折减后的系数被 <code>min(w, 0.20)</code> 全部吃掉。裁定的结论因此是「另做风控层」，不是改 F 的公式。</p>
+  </div>
+
+  <div class="card">
+    <h2>本轮实测：换一种削减方式，结果完全不同</h2>
+    <table>
+      <thead><tr><th>场景</th><th class="num">旧路径（整笔拒单）</th><th class="num">新路径（按比例削减）</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td>目标敞口 30%</td><td class="num bad">20.00%（掉 20.0pp）</td><td class="num good">30.00%（掉 10.0pp）</td><td>第二笔被整笔拒掉 → 腰斩</td></tr>
+        <tr><td>目标 36%（≈F 0.9）</td><td class="num bad">20.00%（掉 20.0pp）</td><td class="num good">36.00%（掉 4.0pp）</td><td>「减 10%」曾经等于「减 50%」</td></tr>
+        <tr><td>五档 40/30/20/10/0</td><td class="num">40/20/20/0/0</td><td class="num good">40/30/20/10/0</td><td>新路径每档 10pp、单调不增</td></tr>
+      </tbody>
+    </table>
+    <p class="note">7 个交易日（11-16 / 11-18 / 11-20 / 11-26 / 11-27 / 11-30 / 12-01）逐日跑，结论一致。
+       配置当前 <code>enabled=false</code>，未开启；接线前后 <code>run_day</code> 产物指纹完全一致（435 单不变）。</p>
+  </div>
+
+  <div class="card">
+    <h2>有两档从来没被验证过（这一点必须知道）</h2>
+    <table>
+      <thead><tr><th>档位</th><th class="num">目标敞口</th><th class="num">311 天里触发次数</th><th>状态</th></tr></thead>
+      <tbody>
+        <tr><td>L4 正常</td><td class="num">40%</td><td class="num">214</td><td class="good">已检验</td></tr>
+        <tr><td>L3 偏冷</td><td class="num">30%</td><td class="num">91</td><td class="good">已检验</td></tr>
+        <tr><td>L2 冷</td><td class="num">20%</td><td class="num">6</td><td class="good">已检验（样本少）</td></tr>
+        <tr><td>L1 很冷</td><td class="num">10%</td><td class="num">0</td><td class="warn">未检验 · 转正后第一次遇到就是实盘首秀</td></tr>
+        <tr><td>L0 极端</td><td class="num">0%</td><td class="num">0</td><td class="warn">未检验（回撤闸从未触发）</td></tr>
+      </tbody>
+    </table>
+    <p class="note">元规则 46：从未触发过的档位必须标 <code>tested:false</code> 并在报告里点名，
+       不许把设计值当验证值陈述。</p>
+  </div>
+
+  <div class="card">
+    <h2>请勾选（每个选项都写了真实代价）</h2>
+
+    <div class="opt" id="optA">
+      <label><input type="radio" name="pick" value="A"> A · 现在就转正：F 改到 <code>post_cap</code>，同时打开档位（trim）</label>
+      <table>
+        <tr><th style="width:15%">改什么</th><td>把 <code>dry.f_apply_mode</code> 由 <code>score</code> 改 <code>post_cap</code>；<code>exposure_throttle.enabled=true</code>、<code>mode=trim</code></td></tr>
+        <tr><th>改完会怎样</th><td>行情转差时账户敞口真的会下降（实测按比例、步长 10pp）；「行情差少买」第一次变成真事</td></tr>
+        <tr><th>真实代价</th><td><span class="bad">L1/L0 两档从未验证</span>，极端行情第一次触发没有历史样本可参照；且折减生效会让 12 只票跌破 t_low（12-01 实测），持仓从 2 只可能掉到 1 只，集中度上升</td></tr>
+        <tr><th>不改会怎样</th><td>折减再挂 251 天也不会起作用，风险敞口一直按 40% 满仓运行</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optB">
+      <label><input type="radio" name="pick" value="B"> B · 先只打开档位（trim），F 保持 dry</label>
+      <table>
+        <tr><th>改什么</th><td>只改 <code>enabled=true</code>；<code>f_apply_mode</code> 保持 <code>score</code>、<code>f_dry_run</code> 不动</td></tr>
+        <tr><th>改完会怎样</th><td>敞口按温度阶梯下降；选股名单与现在是同一批（零选择变化），便于归因</td></tr>
+        <tr><th>真实代价</th><td>两套机制并存，报告里要同时讲 F 与档位，解释成本高；L1/L0 仍未验证</td></tr>
+        <tr><th>不改会怎样</th><td>同 A 的「不改」列</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optC">
+      <label><input type="radio" name="pick" value="C"> C · 继续观察 20 个交易日再定</label>
+      <table>
+        <tr><th>改什么</th><td>不改行为；观察台账每日追加（现 1/10 天），同时把 L1/L0 标 untested 写进对外口径</td></tr>
+        <tr><th>改完会怎样</th><td>多 20 天样本再决定；不引入未验证档位</td></tr>
+        <tr><th>真实代价</th><td>这 20 天继续按 40% 满仓；若期间遇到急跌，就是「看到了问题但没装刹车」</td></tr>
+        <tr><th>不改会怎样</th><td>—</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optD">
+      <label><input type="radio" name="pick" value="D"> D · 维持现状（dry + score），档位也不开</label>
+      <table>
+        <tr><th>改什么</th><td>什么都不改</td></tr>
+        <tr><th>改完会怎样</th><td>零风险变化</td></tr>
+        <tr><th>真实代价</th><td>本轮做的比例削减与档位表变成「装了不接线」，与之前 F 的处境一样</td></tr>
+        <tr><th>不改会怎样</th><td>同上</td></tr>
+      </table>
+    </div>
+
+    <p><button onclick="mk()">生成回执（复制给自动化）</button></p>
+    <textarea id="rcpt" readonly placeholder="勾选后点上面的按钮，把这段复制回来"></textarea>
+  </div>
+</div>
+
+<script>
+function mk(){
+  var r=document.querySelector('input[name=pick]:checked');
+  if(!r){document.getElementById('rcpt').value='请先勾选一个选项';return;}
+  document.querySelectorAll('.opt').forEach(function(e){e.classList.remove('sel')});
+  document.getElementById('opt'+r.value).classList.add('sel');
+  var o={
+    decision_id:"DEC49-F-APPLY-MODE",
+    picked:r.value,
+    picked_at:new Date().toISOString(),
+    scope: r.value==="A" ? {f_apply_mode:"post_cap", throttle_enabled:true, throttle_mode:"trim"}
+         : r.value==="B" ? {f_apply_mode:"score", throttle_enabled:true, throttle_mode:"trim"}
+         : r.value==="C" ? {f_apply_mode:"score", throttle_enabled:false, observe_days:20}
+         : {f_apply_mode:"score", throttle_enabled:false},
+    untested_levels:["L1","L0"],
+    must_report:["档位→敞口实数表","L1/L0 标 untested","折减生效后掉出 t_low 的票数"],
+    evidence:"docs/exposure_levels_bench.json"
+  };
+  document.getElementById('rcpt').value=JSON.stringify(o,null,2);
+}
+</script>
+
+
+<!-- PARAM-GAP-BEGIN -->
+<div class="card">
+  <h2>第二件事：参数台能改的只有 18 项，另有 12 项该补入口</h2>
+  <p>67 项参数里，页面上<b>能改</b>的只有 18 项。真缺口 46 项，但不是「都该补」——
+     按 <code>accept/params.yaml</code> 的元数据机械分类：<b>29 项结构性</b>（改它等于改策略结构）、
+     <b>5 项 locked</b>（要重走 P0 或你拍）、<b>12 项普通可调</b>。下面只列这 12 项，已默认全勾。</p>
+  <p class="note">口径修正（本轮实测）：以前说的「40 项缺口」是<b>被截断的数</b>——
+     <code>adapt_d_config</code> 里写着 <code>src_only[:40]</code>，真实缺口 49（含 4 条该删镜像），
+     剔除镜像后 46。截断已去掉，现在页面显示的才是真数。逐条清册：<code>docs/param_ui_gap.md</code>。</p>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="anomaly.cusum_h" checked> <code>anomaly.cusum_h</code> <span class="pgv">现值 4.0 ｜ 区间 1.0–20.0</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="anomaly.drift_threshold" checked> <code>anomaly.drift_threshold</code> <span class="pgv">现值 3.0 ｜ 区间 1.5–10.0</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="anomaly.z_threshold" checked> <code>anomaly.z_threshold</code> <span class="pgv">现值 3.0 ｜ 区间 1.5–10.0</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="events.w_min" checked> <code>events.w_min</code> <span class="pgv">现值 0.0 ｜ 区间 0.0–1.0</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_liquid.L1_pct" checked> <code>f.F_liquid.L1_pct</code> <span class="pgv">现值 0.1 ｜ 区间 0.05–0.2</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_liquid.L2_ratio" checked> <code>f.F_liquid.L2_ratio</code> <span class="pgv">现值 0.5 ｜ 区间 0.3–0.7</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_liquid.L3_vs_median" checked> <code>f.F_liquid.L3_vs_median</code> <span class="pgv">现值 0.3 ｜ 区间 0.1–0.5</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_volume.vol_diverge" checked> <code>f.F_volume.vol_diverge</code> <span class="pgv">现值 0.2 ｜ 区间 0.1–0.5</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_volume.vol_panic_drop" checked> <code>f.F_volume.vol_panic_drop</code> <span class="pgv">现值 -0.03 ｜ 区间 -0.08–-0.01</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="f.F_volume.vol_panic_pct" checked> <code>f.F_volume.vol_panic_pct</code> <span class="pgv">现值 0.97 ｜ 区间 0.9–0.99</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="signal.min_history" checked> <code>signal.min_history</code> <span class="pgv">现值 21 ｜ 区间 5–260</span></label>
+      <label class="pgitem" style="display:block;margin:4px 0"><input type="checkbox" name="pg" value="signal.momentum_window" checked> <code>signal.momentum_window</code> <span class="pgv">现值 20 ｜ 区间 5–120</span></label>
+  <p><button onclick="mkpg()">生成回执（只含你勾的）</button></p>
+  <textarea id="pgrcpt" readonly placeholder="勾选后点按钮，把这段复制回来"></textarea>
+</div>
+<script>
+function mkpg(){
+  var sel=[].slice.call(document.querySelectorAll('input[name=pg]:checked')).map(function(e){return e.value});
+  var o={decision_id:"PARAMS-PAGE-GAP", picked_at:new Date().toISOString(),
+        open_inputs:sel,
+        not_now:[].slice.call(document.querySelectorAll('input[name=pg]:not(:checked)')).map(function(e){return e.value}),
+        basis:"docs/param_ui_gap.md（67 = 可改 18 + 缺口 46；29 structural / 5 locked / 12 可调）"};
+  document.getElementById('pgrcpt').value=JSON.stringify(o,null,2);
+}
+</script>
+</body>
+</html>

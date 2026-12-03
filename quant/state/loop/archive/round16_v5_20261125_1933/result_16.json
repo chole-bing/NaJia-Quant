@@ -1,0 +1,118 @@
+{
+  "round": 16,
+  "pass": 5,
+  "round_type": "slow",
+  "protocol_version": "v2.8.1",
+  "started_at": "2026-11-25T19:14:04+08:00",
+  "finished_at": "2026-11-25T19:21:08+08:00",
+  "timebox": "19:14 起算、19:33 前返回（驱动指定）。实际 19:19 收尾，未到点，无 aborted。",
+  "closed": [
+    {
+      "id": "R16-17",
+      "evidence": 1,
+      "summary": "重启 8877 并让 /api/meta/health 暴露 build_id；线上（pid 2232）四卡 sub 4/4 各不相同、snapshot_id 不再是 empty-20261125、build_stale=false"
+    },
+    {
+      "id": "R15-04",
+      "evidence": 2,
+      "summary": "执行 DR16-05=A：A9 DSR 双口径 / A10 升级零校验 / A11 PBO 排序口径进主表，--all 实跑 41 条（38→41），A 组 11/11 全绿"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R1-15",
+      "reason": "DR16-03 的作业模型原估 2-3h，本趟时间盒 19 分钟装不下；按裁定「装不下就如实不启」一行未动（state/jobs 未建、/api/job 仍 0 命中）",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-05",
+      "reason": "与 R1-15 同一观测点的服务端一面，随 DR16-03 一起做；本趟未启",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-02",
+      "reason": "DR16-04 逐日补跑原估半天，本趟未启；runs.csv 与 d/out 未动",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-13",
+      "reason": "已按 DR16-06=A 用 accept/report.py --no-run --in accept/_last_check.json 重生成 md（mtime 19:20:39，旧文件备份 last_report.md.bak_192039）。实测三条：①md mtime 19:20:39 与 json 16:32:45 同日、内容批次即该 json；②md 头部 sha=6c7e3155…（当前 check.py）≠ json 的 9315aa31… —— 这一条不成立；③条目数 md 8 = json summary 8 ✅。原因：json 停在 16:32（38 条），check.py 已在 19:16 因 DR16-05 变成 41 条，渲染入口按设计把「当前 check.py」写进头部并把不一致报成 🔴 完整性告警。故未闭环，须下一轮按裁定 note 补 B（check.py 与 md/json 同事务写），或重跑 check.py 后重渲染。",
+      "progress": "70%",
+      "pending_ruling": false
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R16-06",
+      "reason": "issues_16 标 escalate=L3（命中 00 §2.6 ③④：需真实 dsh 进程重启 + 可能动外部端口占用），且已进问题单 Q09；按 §2.1 不碰，记 deferred 继续下一条"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R16-17",
+      "level": "L1",
+      "question": "重启常驻 8877（秒级中断）还是等维护窗口（health 先标注进程旧）",
+      "chose": "选项 A：立即重启，并在 /api/meta/health 暴露 build_id / build_id_now / build_stale / pid / process_start",
+      "why": "这不是我在两种口径间自选——R16-17 的 ask 已由驱动预批「选项 A」，本趟是照裁执行。且该改动只影响部署态（谁在监听 8877）与自述字段，不改任何判据、阈值或下游结论；files changed 仅 adapt_overview.py 一处追加字段",
+      "rollback": "Stop-Process -Id 2232 -Force（当前监听进程）；如需回到旧行为，用原命令 E:\\python\\3.12.10\\python.exe -m ui.server --port 8877 --quiet 启动，但必须先让它能 import pandas（本趟实测该解释器缺 pandas），否则应保留 venv 启动",
+      "affects": [
+        "ui/api/adapt_overview.py",
+        "127.0.0.1:8877 运行进程"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "check_all": "41 条 → PASS 36 / WARN 4 / FAIL 1 / BLOCKED 0（19:16:58 实跑，logs/loop/R15-04.log）",
+    "a_group": "11 条全 PASS（含新增 A9/A10/A11）",
+    "known_fail": "C1 未登记读取 9 条（共 11 条日志，首条 2026-11-25T09:23:03，etf_daily_test.parquet / d/test_guard.py）——既有项，本趟未触碰，如实保留",
+    "compare_prev": "上一趟（17:4x）分母 38；本趟 41 = 38 + A9/A10/A11，无其他增减"
+  },
+  "tree_state": {
+    "compileall": "python -m compileall -q accept ui/api ui/server.py → OK（19:17:36）",
+    "git": "工作根非 git 仓库（Is directory a git repo: No），无法提供 git diff --stat；改动文件见 files_changed",
+    "files_changed": [
+      "quant/ui/api/adapt_overview.py",
+      "quant/accept/check.py"
+    ],
+    "logs_written": [
+      "quant/logs/loop/R16-17.log",
+      "quant/logs/loop/R15-04.log"
+    ]
+  },
+  "ruling_executed": [
+    {
+      "request_id": "DR16-05",
+      "issue_id": "R15-04",
+      "choose": "A",
+      "executed": true,
+      "executed_at": "2026-11-25T19:17:45+08:00"
+    },
+    {
+      "request_id": "DR16-06",
+      "issue_id": "R15-13",
+      "choose": "A",
+      "executed": true,
+      "executed_at": "2026-11-25T19:21:08+08:00",
+      "issue_status": "partial",
+      "why_partial": "md 已重生成且条目数与 json 一致，但 md 头部 sha 取当前 check.py(6c7e3155)≠json 记录(9315aa31)，报告自带完整性告警；根因是 json 落后于 19:16 的 check.py 改动（DR16-05 新增 A9-A11），需 B 方案同事务写才能闭环"
+    }
+  ],
+  "ruling_not_executed": [
+    {
+      "request_id": "DR16-03",
+      "issue_id": "R1-15",
+      "executed": false,
+      "stopped_at": "未启动：原估 2-3h，时间盒 19 分钟"
+    },
+    {
+      "request_id": "DR16-04",
+      "issue_id": "R15-02",
+      "executed": false,
+      "stopped_at": "未启动：原估半天，时间盒 19 分钟"
+    }
+  ],
+  "next_round_hint": "第 5.0 步按 DR16-03 → DR16-04 继续（DR16-05/DR16-06 的执行已回写，勿重做）；R15-13 未闭环：下一轮必须先重跑 check.py --all 产出与新 check.py 同 sha 的 json，再渲染 md，并按裁定 note 补 B（同事务写 md+json）。",
+  "disk": "本趟未做 C 盘空间测量（脚本转义报错后未重跑）；本趟只在 E 盘写 logs/state，未向 C 盘写临时文件"
+}

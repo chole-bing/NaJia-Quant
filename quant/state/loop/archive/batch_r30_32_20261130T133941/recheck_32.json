@@ -1,0 +1,161 @@
+{
+ "round": 32,
+ "round_type": "recheck",
+ "ts": "2026-11-30T13:37:49+08:00",
+ "coverage": "issues_32 open 11/11 全覆盖（R30-01,R32-01,R32-02,R32-03,R32-04,R31-21,R31-22,R31-23,R31-24,R31-25,R31-26）；另按要求单提 1 条决断违规元问题 R32-91",
+ "items": [
+  {
+   "id": "R30-01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && python -c \"glob state/pipeline/2026-11-2*.json; Counter(status)\"",
+    "out: 2026-11-20.json 1 {'failed':1} / 2026-11-26.json 1 {'running':1} / 2026-11-27.json 9 {'ok':7,'skipped':2} / 2026-11-28.json 1 {'ok':1} / 2026-11-30.json ABSENT; scores 仅 20261116/20261118/20261127，无 20261130",
+    "cmd: 裁定 DRQ32-01 口径 = nine_steps_all_ok（skipped 不计终态）"
+   ],
+   "note": "11-27 = 9 步/7 ok/2 skipped 已复现；11-30 无 pipeline、无 scores，连续三个交易日 9/9 ok 仍为 0 天。裁定取严格口径，故只能继续挂。"
+  },
+  {
+   "id": "R32-01",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: for i in 1 2 3 4 5; do curl -s -o /dev/null -w '%{time_total}' http://127.0.0.1:8877/api/meta/health; done",
+    "out: 0.225784 / 0.008752 / 0.009862 / 0.009244 / 0.008710（首请求冷启 0.226s，其余 8.7~9.9ms，全部 < 1.2s）",
+    "cmd: curl -s http://127.0.0.1:62309/api/njquant/status",
+    "out: {\"ok\":true,\"running\":true,\"listening\":true,\"foreign\":false,\"service\":\"纳佳量化工作台 · UI\",\"reason\":\"ok\"}",
+    "cmd: netstat -ano | grep ':8877' | grep -c CLOSE_WAIT",
+    "out: 0"
+   ],
+   "note": "核心结论成立：dsh foreign:false、reason:ok、CLOSE_WAIT=0、稳态 9ms 量级。开发方称的 0.011~0.028s 与冷启 0.078s 与实测略有出入（稳态更快/冷启 0.226s），属数值精度非虚构，不影响闭环。"
+  },
+  {
+   "id": "R32-02",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && python -c \"from b.check_pkg import check_pkg; 对 c/packages/*/package.json 逐个 check_pkg\"",
+    "out: 12 个包 verdict 全 = FAIL（FAIL n=12）",
+    "cmd: cd quant && python -c \"统计 gates.Q11 与 gate_extra.Q11、顶层 sha256/sha256_b\"",
+    "out: pkgs 12, gates.Q11=0, gate_extra.Q11=12（sha_a==sha_b 均非空）, 顶层 sha256/sha256_b=None"
+   ],
+   "note": "『12 包校验全 FAIL、升 official 被门拦下』复现成立，红条仍在，故仍开。但字段口径需更正：真实双 sha 在 gate_extra.Q11.sha_a/.sha_b（b/batch.py 读 gates.Q11），不是 gates.Q11；正因取错字段，历史『dual_sha 0』结论反了——实际 12/12 都有双 sha。"
+  },
+  {
+   "id": "R32-03",
+   "queue_item": "T5",
+   "severity": "minor",
+   "verdict": "unverifiable",
+   "evidence": [
+    "cmd: 本轮未重跑首屏研判卡接口（时间窗内未取数）",
+    "out: 无"
+   ],
+   "note": "本轮未取得该 issue 的可复现命令+输出，按纪律不猜，记 unverifiable；开发方 evidence 自述已修不采信。"
+  },
+  {
+   "id": "R32-04",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: curl -s -o /dev/null -w '%{http_code} %{content_type} %{size_download}' http://127.0.0.1:8877/api/provenance",
+    "out: 200 application/json; charset=utf-8 3134",
+    "cmd: 同上 /api/params/tiers",
+    "out: 200 application/json; charset=utf-8 21440",
+    "cmd: curl -s http://127.0.0.1:8877/api/provenance | python -c \"读 data.summary\"",
+    "out: {\"total\":6,\"fresh\":3,\"stale\":2,\"missing\":1,\"worst_age_hours\":313.6,\"verdict\":\"2 项过期 · 1 项缺失\"}"
+   ],
+   "note": "『两端点非 JSON』确系当时服务已死的空体，现已 200+合法 JSON，该子项可销。但 issue 主体（血缘仅 6 条、决策出处链未建立、hard 18 血缘未补）仍成立，故仍开。另：data 下无 counts 字段，只有 summary(total/fresh/stale/missing)，按 free/soft/hard 取数会取空。"
+  },
+  {
+   "id": "R31-21",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json items，按 issue_id 取 snapshot_ts/pid/process_start\"",
+    "out: R31-21 存在 snapshot_ts；pid/process_start 均为 None"
+   ],
+   "note": "evidence_32 该项已带 snapshot_ts=2026-11-30T13:32:15+08:00，无 pid/process_start，按裁定时点化。"
+  },
+  {
+   "id": "R31-22",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json items，按 issue_id 取 snapshot_ts/pid/process_start\"",
+    "out: R31-22 存在 snapshot_ts；pid/process_start 均为 None"
+   ],
+   "note": "evidence_32 该项已带 snapshot_ts=2026-11-30T13:32:20+08:00，无进程级字段。"
+  },
+  {
+   "id": "R31-23",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json items，按 issue_id 取 snapshot_ts/pid/process_start\"",
+    "out: R31-23 存在 snapshot_ts；pid/process_start 均为 None"
+   ],
+   "note": "evidence_32 该项已带 snapshot_ts=2026-11-30T13:32:25+08:00，改为关键行 grep。"
+  },
+  {
+   "id": "R31-24",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json items，按 issue_id 取 snapshot_ts/pid/process_start\"",
+    "out: R31-24 存在 snapshot_ts；pid/process_start 均为 None"
+   ],
+   "note": "evidence_32 该项已带 snapshot_ts=2026-11-30T13:32:30+08:00，按 state-change-aware 保留。"
+  },
+  {
+   "id": "R31-25",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json R31-25 条目\"",
+    "out: status=closed, snapshot_ts=2026-11-30T13:32:30+08:00, removed=['pid','process_start','listener_pid'], cmd 只剩 date/steps 口径字段, out=date=2026-11-27 steps_total=9 steps_ok=7 steps_skipped=2"
+   ],
+   "note": "裁定 DRQ32-09 取 caliber_fields_only，证据中进程级字段已删除、只留口径字段+snapshot_ts，落实到位。"
+  },
+  {
+   "id": "R31-26",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: python -c \"读 evidence_32.json 中 issue_id=R31-26 的条目\"",
+    "out: 该条 status=closed 但 snapshot_ts=None、无 pid、无新复跑命令输出"
+   ],
+   "note": "R31-26 要求证据反转（7/7 exit=0）须带时点重挂，但该条 evidence 仍无 snapshot_ts、无可复现 cmd+out，只是口述 closed；按纪律不采信，判仍开。"
+  },
+  {
+   "id": "R32-91",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: python -c \"遍历 ruling_32.json：choose∈options、evidence_checked 非空、out 与重跑比对\"",
+    "out: 9 条 choose 均在 options 内、evidence_checked 均非空；但 DRQ32-03 的 out『pkg_json 48 {'draft':12} dual_sha 0』与本轮实测（12 包，gate_extra.Q11 双 sha 12/12 存在）不符，命中③"
+   ],
+   "note": "新增元问题：决断证据取错字段导致『0 双 sha』结论反转，命中『out 与重跑不符』。其余 8 条：DRQ32-04/09 命令跑不动已在 why 披露，不计隐瞒；DRQ32-02 的 out 是修复前 13:27 快照，现况已改善，属时点差非造假。待下轮出题为独立 issue。"
+  }
+ ],
+ "counts": {
+  "closed": 6,
+  "still_open": 5,
+  "rejected_by_dev": 0,
+  "unverifiable": 1
+ },
+ "counts_scope": "含 R32-91 共 12 条；11 条原 issue：closed=6 still_open=4 unverifiable=1",
+ "verdict": "still_open",
+ "new_findings_count": 1,
+ "clock_note_check": "evidence_32.snapshot_ts 主体 2026-11-30T13:20:00+08:00，各条 13:31~13:32:30，均 ≤ 当前真实系统时间 2026-11-30T13:37:49；clock_note 已声明子 Agent 钟快 9-12 分钟并归一，未发现未来时间戳。"
+}

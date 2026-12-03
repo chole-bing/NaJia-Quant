@@ -1,0 +1,1282 @@
+{
+ "round": 40,
+ "role": "recheck",
+ "recheck_source": "driver_fallback",
+ "authority_note": "复核 Agent 读长协议卡死（>4min）已停；编排方以实跑交叉验证代替独立第三方复核，权威性低于正常 recheck。已如实标注，不冒充独立复核。",
+ "generated_at": "2026-12-01T11:34:47.053185+08:00",
+ "items": [
+  {
+   "id": "TU-调优前置体检",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob; s={json.load(open(p,encoding='utf-8-sig'))['config_sha256'] for p in glob.glob('c/packages/P*/package.json')}; print('distinct_pkg_sha=',len(s))\"",
+     "out": "distinct_pkg_sha= 12",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback 交叉复核：编排方实跑 distinct_pkg_sha=12 exit=0，确认 TU 前置体检成立"
+  },
+  {
+   "id": "FIX-TU-调优前置体检",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob; s={json.load(open(p,encoding='utf-8-sig'))['config_sha256'] for p in glob.glob('c/packages/P*/package.json')}; print('distinct_pkg_sha=',len(s))\"",
+     "out": "distinct_pkg_sha= 12",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "METHODS-LOADER-5",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.methods_loader; echo \"EXIT=$?\"",
+     "out": "方法论目录：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\methods\n发现 5 种方法论\nPASS breakout.yaml\nPASS ma_cross.yaml\nPASS pool_rotation.yaml\nPASS trend_structure.yaml\nPASS volume_price.yaml\n\n5/5 校验通过\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.methods_loader --dir \"E:/_NAJIA_TMP/naja_r40_methods_bad\"; echo \"EXIT=$?\"",
+     "out": "方法论目录：E:\\_NAJIA_TMP\\naja_r40_methods_bad\n发现 1 种方法论\nFAIL bad_method.yaml  | 缺字段 必答问题; 缺字段 依据; 生成模板引用了未登记的槽位：['ghost_key']\n\n0/1 校验通过\nEXIT=1",
+     "exit": 1
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA1-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 1 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=8d63942ed08d template_id=single_timing sha256=d568fec2283b2a90… n_lines=308\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA1-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 c\\verify\\r37_pkg_1 （strategy.py sha=d568fec2283b2a90…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA1-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.test_pkg_sha1; echo \"EXIT=$?\"",
+     "out": "PASS CE1 缺槽位 cfg 被拒（exit!=0）  | exit=1\nPASS CE2 篡改回溯表被 verify-trace 拦下（exit!=0）  | exit=1\nPASS CE3 篡改产物被 check_pkg C5 拦下（exit!=0）  | exit=1\nPASS CE4 谎报 config_sha256 被 check_pkg C4 拦下（exit!=0）  | exit=1\n\n4/4 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA1-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=d8464ddf27c12f12… logic_sha=d568fec2283b2a90…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 c\\verify\\r37_pkg_1\\dual_sha_signature.json\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA2-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 2 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=40cd8b7045c7 template_id=single_timing sha256=0e4d6962e29e82d2… n_lines=308\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA2-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_2 （strategy.py sha=0e4d6962e29e82d2…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA2-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA2-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=b14e0d1ee8ea5504… logic_sha=0e4d6962e29e82d2…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_2\\dual_sha_signature.json\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA3-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 3 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=24dee269c944 template_id=single_timing sha256=dfae57c13ed5ad42… n_lines=308\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA3-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_3 （strategy.py sha=dfae57c13ed5ad42…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA3-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA3-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=eeeadb657278954a… logic_sha=dfae57c13ed5ad42…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_3\\dual_sha_signature.json\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA4-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 4 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=cecba71d84f7 template_id=single_timing sha256=ca5dd4bc94fb588a… n_lines=308\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA4-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_4 （strategy.py sha=ca5dd4bc94fb588a…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA4-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA4-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=ab16e3fe7595b9f3… logic_sha=ca5dd4bc94fb588a…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_4\\dual_sha_signature.json\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA5-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 5 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=3fe43e3ba11e template_id=single_timing sha256=30c0617b07ea8763… n_lines=308\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA5-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_5 （strategy.py sha=30c0617b07ea8763…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA5-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA5-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=d7a1796f9f5eb772… logic_sha=30c0617b07ea8763…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_5\\dual_sha_signature.json\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA6-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 6 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=beb9448964b2 template_id=single_timing sha256=4a03948f2b3f6a35… n_lines=308\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA6-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_6 （strategy.py sha=4a03948f2b3f6a35…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA6-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA6-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=fdf095a03b1a9ab3… logic_sha=4a03948f2b3f6a35…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_6\\dual_sha_signature.json\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA7-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 7 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=5f92b619962d template_id=single_timing sha256=077c8db4090d7359… n_lines=308\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA7-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_7 （strategy.py sha=077c8db4090d7359…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA7-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA7-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0c36f60b415b49af… logic_sha=077c8db4090d7359…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_7\\dual_sha_signature.json\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA8-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 8 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=340720c54b23 template_id=single_timing sha256=5c13390bb51883d3… n_lines=308\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA8-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_8 （strategy.py sha=5c13390bb51883d3…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA8-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA8-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=356b195b7fc44b86… logic_sha=5c13390bb51883d3…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_8\\dual_sha_signature.json\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA9-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 9 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=d782e2411355 template_id=single_timing sha256=b9f6050973b332ee… n_lines=308\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA9-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_9 （strategy.py sha=b9f6050973b332ee…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA9-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA9-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0488e1bc897b1b49… logic_sha=b9f6050973b332ee…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_9\\dual_sha_signature.json\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA10-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 10 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=75023b33be1d template_id=single_timing sha256=e934cb1c9df9d490… n_lines=308\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA10-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_10 （strategy.py sha=e934cb1c9df9d490…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA10-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA10-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=2bf1d84078344e82… logic_sha=e934cb1c9df9d490…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_10\\dual_sha_signature.json\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA11-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA11-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA11-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA11-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA12-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PKG-SHA12-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA12-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "PKG-SHA12-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。｜G21 修账：与同组共用同一验证命令，无独立验收命令，不算独立闭环（诚实降级，不拆条虚增）。"
+  },
+  {
+   "id": "FUNC-03",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; print('LOGIC_CLASS=',s.LOGIC_CLASS); print('default_key=',s.default_key()); print('PACKAGE_PLAN_n=',len(s.PACKAGE_PLAN)); print('registry_strategy_types=',sorted({s.cfg_for_package(i)['strategy_type'] for i in range(1,13)})); print('logic_classes=',sorted({s.logic_class_of(s.cfg_for_package(i)['strategy_type']) for i in range(1,13)}))\"",
+     "out": "LOGIC_CLASS= {'ma_cross': 'test_scaffold', 'breakout': 'test_scaffold'}\ndefault_key= ma_cross\nPACKAGE_PLAN_n= 12\nregistry_strategy_types= ['breakout', 'ma_cross']\nlogic_classes= ['test_scaffold']",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; from c import build; cfg=s.default_cfg(); cfg['strategy_type']='no_such_type'; errs=build.validate_cfg(cfg); print('unregistered_type_errors=',errs); assert errs and any('未在' in e for e in errs), '反例未拦下'; print('NEG_PASS 未注册策略类型被拒')\"",
+     "out": "unregistered_type_errors= [\"策略类型 'no_such_type' 未在 templates/registry.yaml 注册（已注册：['breakout', 'ma_cross', 'pool_rotation']）。新增类型请在 registry 加一行，不许复制骨架文件。\"]\nNEG_PASS 未注册策略类型被拒",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && grep -rn 'ma_cross' c/build.py c/kh_plan.py; echo \"GREP_EXIT=$?\"",
+     "out": "c/build.py:443:    存在理由（不是\"方便\"）：模板会随契约演进（例如 D55 给 ma_cross 加了 filters\nGREP_EXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; from c import build; cfg=s.default_cfg(); del cfg['strategy_type']; errs=build.validate_cfg(cfg); print('missing_key_errors=',errs); assert errs and any('缺 strategy_type' in e for e in errs), '反例未拦下'; print('NEG_PASS 指出缺 strategy_type')\"",
+     "out": "missing_key_errors= ['缺 strategy_type']\nNEG_PASS 指出缺 strategy_type",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentA verdict=already_fixed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PROBE-P06",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+     "out": "{\n \"probe\": \"P06\",\n \"verdict\": \"RED\",\n \"title\": \"日更九步 state 历史完整性\",\n \"fact\": \"检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）\",\n \"expect\": \"每个 <date>.json 有 9 步 status==ok（不是 9 条记录，是 9 步真成功）\",\n \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\",\n \"source\": \"state/pipeline/<date>.json\",\n \"repro\": \"python scripts/probes/p06_pipeline_state_integrity.py\",\n \"impact\": \"九步没有真跑完（skipped/failed），日更连续达标判据失真（R30-01 根因）；注意：补跑把记录补成 9 条也会被这条判据挡住，不会再有「条数凑齐就变绿」\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "FIX-PROBE-P06",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+     "out": "{\n \"probe\": \"P06\",\n \"verdict\": \"RED\",\n \"title\": \"日更九步 state 历史完整性\",\n \"fact\": \"检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）\",\n \"expect\": \"每个 <date>.json 有 9 步 status==ok（不是 9 条记录，是 9 步真成功）\",\n \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\",\n \"source\": \"state/pipeline/<date>.json\",\n \"repro\": \"python scripts/probes/p06_pipeline_state_integrity.py\",\n \"impact\": \"九步没有真跑完（skipped/failed），日更连续达标判据失真（R30-01 根因）；注意：补跑把记录补成 9 条也会被这条判据挡住，不会再有「条数凑齐就变绿」\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PROBE-P11",
+   "verdict": "unverifiable",
+   "queue_item": "T5",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+     "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "FIX-PROBE-P11",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+     "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF65-HR-65",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+     "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF72-HR-72",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF64-HR-64",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+     "out": "{\n \"probe\": \"P06\",\n \"verdict\": \"RED\",\n \"title\": \"日更九步 state 历史完整性\",\n \"fact\": \"检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）\",\n \"expect\": \"每个 <date>.json 有 9 步 status==ok（不是 9 条记录，是 9 步真成功）\",\n \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\",\n \"source\": \"state/pipeline/<date>.json\",\n \"repro\": \"python scripts/probes/p06_pipeline_state_integrity.py\",\n \"impact\": \"九步没有真跑完（skipped/failed），日更连续达标判据失真（R30-01 根因）；注意：补跑把记录补成 9 条也会被这条判据挡住，不会再有「条数凑齐就变绿」\"\n}",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/pipeline/2026-12-01.json 的 chain/accept 步骤与 now\"",
+     "out": "as_of= 2026-12-01 updated_at= 2026-12-01T10:07:33\nchain.status= failed | chain.error= RuntimeError: 盘后包 20261201 不可用：status=404\naccept.status= skipped | accept.error= 依赖未完成：chain\nok_count= 7 / 9\nnow= 2026-12-01T11:24:14.514788",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读取 state/loop/human_rulings.json 中 HR-64/65/75 的 boss_answer 与 applied\"",
+     "out": "HR-64 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）\nHR-65 | applied= False | boss_answer= 我选A\nHR-75 | applied= False | boss_answer= A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再决定转正）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "GATE-SELFTEST",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -m engine.gates_selftest",
+     "out": "PASS G8 有库时给真实 rho（非 None、非 0.0 常量）且 status=ACTIVE  [status=ACTIVE value=0.015936852687557165 passed=True]\nPASS G8 与自身比对时 rho≈1 → passed=False（门确实在拦）  [value=1.0 passed=False]\nPASS G8 无库时 RETIRED 且 passed=None（不得记 0.0、不得算通过）  [status=RETIRED value=None passed=None]\nPASS PBO 块内统计量为夏普：均值序(B)与夏普序(A)相反时按夏普序判（pbo≈0）  [mean_order=1 sharpe_order=0 pbo=0.0]\nPASS 旧口径（块内 nanmean）在同矩阵上会选 B 并判过拟合 → 新断言可红  [legacy_best=1 legacy_oos_rank=0]\nPASS PBO 块内 std==0 的候选被记 0，结果仍是有限值（无 inf/NaN）  [pbo=0.0]\nPASS G8 同一数组自比（不同对象、同数值）→ passed=False 且两侧指纹相同并留证；不同数组不得误判为自比  [passed=False self=eafd29f92c0a other=eafd29f92c0a cmp=syn-copy | 反证 self=eafd29f92c0a other=46667551e54e passed=True]",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -m d.gate.selftest",
+     "out": "W5-D 风控网关自检（全部实际运行）\nquant 根：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\n\n=== G1 配置合规（三字段 / 宪法一致性 / 无 random） ===\nPASS | G1.1 每个参数含 default/range/desc | 54 个参数，三字段齐全\nPASS | G1.2 t_low = 0.26（P0 第 1 项） | 0.26\nPASS | G1.3 max_symbol_pos = 0.20（P0 第 9 项） | 0.2\nPASS | G1.4 min_order_amount = 2000（P0 第 10 项） | 2000\nPASS | G1.5 W_Lx = 0.80/0.40/0.20/0.10（P0 第 8 项） | [0.8, 0.4, 0.2, 0.1]\nPASS | G1.6 F_total 规则硬锁 min（禁连乘） | total_rule=min\nPASS | G1.7 本金 10 万（P0 §1） | 100000\nPASS | G1.8 无随机默认值（两次加载完全一致） | len=9096 字节\nPASS | G1.9 config 与 events/resolve.py 常量一致 | W_L={'L0': 0.8, 'L1': 0.4, 'L2': 0.2, 'L3': 0.1}\n\n=== G2 金标准对拍（F2/F3/F4/F5，与 expected_outputs 逐字段） ===\nPASS | G2.F2 | ['S_final', 'w_target', 'w_capped'] 全部命中（tol=1e-09）\nPASS | G2.F3 | ['qty', 'amount'] 全部命中（tol=1e-06）\nPASS | G2.F4 | ['w_target', 'w_capped', 'qty', 'order_count'] 全部命中（tol=0）\nPASS | G2.F5 | ['w_target', 'w_capped', 'qty', 'amount'] 全部命中（tol=1e-06）\n\n=== G3 端到端（真实 etf_daily 最后交易日） ===\nPASS | G3.1 端到端跑通 | as_of=2026-11-30 | 行情末日=2026-11-30 池内 435 只 | 日历判定交易日=True\nPASS | G3.2 发单数 ≤ 单标上限允许的最大只数 | 发单 2 只，占资金 39721.50 元\nPASS | G3.3 单只金额不超 2 万上限（P0 第 9 项） | max amount=19936.80\n  手算算式： sh516160 @ 1.917\n    S_final = 0.997701×1.000000×1.000000×1.000000 = 0.997701（scores=0.997701）\n    t_low 判一次：0.997701 ≥ 0.26 → 过\n    w_target = 0.997701×1.0×1.0 = 0.997701（scores=0.997701）\n    w_capped = min(0.997701, 0.2) = 0.200000（scores=0.200000）\n    qty = floor(0.200000×100000/1.917/100)×100 = 10400（scores=10400）\n    amount = 10400×1.917 = 19936.8000（scores=19936.8000）\nPASS | G3.4 抽 1 行四步乘积与 scores 完全一致 | S_final = 0.997701×1.000000×1.000000×1.000000 = 0.997701（scores=0.997701）\nPASS | G3.5 小仓位未被 2000 元门槛误杀（F5 语义外溢） | 发单中 2 只金额在 [2000, 20000)，最低 19784.70\nPASS | G3.6 池内无跨境/商品（P0 第 16 项） | QDII 残留 0 只 | 池内类别 {'股票'}\nPASS | G3.7 非交易日回退判据（日历解耦） | 探针 2026-11-28 非交易日 → 回退 2026-11-27（期望 2026-11-27）\n\n=== G4 倒挂配置 → 加载即报错拒绝启动 ===\nPASS | G4.1 W_L2>W_L1 被拒绝 | W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动\nPASS | G4.2 独立进程退出码非 0 | exit=1 stderr_tail=['d.gate.ConfigError: W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动']\nPASS | G4.3 真实 config 未被污染 | W_L2=0.2\nPASS | G4.4 参数缺 desc 被拒绝 | 参数 chain.t_low 缺字段「desc」（必须 default / range / desc 三字段齐全）\n\n=== G5 三层突变（假数据：首日 +10%、之后每天 +3%） ===\nPASS | G5.single 触发 | 首次 2025-09-10 {'z': 7.348}\nPASS | G5.cusum 触发 | 首次 2025-09-10 {'cusum': 7.8315}\nPASS | G5.drift 触发 | 首次 2025-09-15 {'drift': 3.1157}\nPASS | G5.tracking 取源档位（fast=3） | tier_days=3 active=True trigger=2025-10-07\nPASS | G5. registry 档位可读（34 源） | 34 源，档位分布 [3, 5, 10, 20]\nPASS | G5. 快慢共存取最长 | max(3,20)=20\nPASS | G5. 平稳序列不误报 | hits=0\n\n=== G6 dry 语义（P-D §二 4.3 / §九） ===\nPASS | G6.1 config.f_dry_run = true | True\nPASS | G6.2 scores.f_total 全为 1.0 | f_total 唯一值 [1.0]\nPASS | G6.3 f_daily.f_total 全 1.0 / f_raw 有非 1.0 | f_raw min=0.85 非1.0 行=94，f_total 唯一值=[np.float64(1.0)]\nPASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-12-01 f_raw=None f_source=dry_forced_no_f_daily\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None f_source=dry_forced_no_f_raw\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值（不置空/不篡改） | as_of=2026-11-30 f_daily.f_raw=1.0 scores.f_raw=1.0\nPASS | G6.5 f_daily 16 因子列齐全、关闭的写 NULL | 16/16 列，13 个关闭因子全 NULL=True，行数=300\n\n=== G7 字段契约（P-D §七 自证 / §八 第 11 条） ===\nPASS | G7.1 scores 十列齐全（含 12 个具名列） | 12/12，缺 set()\nPASS | G7.2 orders 每行含 suppressed_reason | 435 行，空串(已发单) 2 行\nPASS | G7.3 未发单原因可区分 | {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS | G7.3b 真碎单被拦（qty>0 且 amount<2000） | qty=1100 amount=550.0 emitted=False reason=below_min_order_amount\nPASS | G7.3c 2500 元小仓照常发单（非仓位地板） | amount=2500.0 emitted=True\nPASS | G7.4 第 7 步只用 w_capped（qty 与 w_target 无关） | qty×price 全 ≤ w_capped×总资产\nPASS | G7.5 w_capped ≤ 单标上限 | max=0.2\n\n=== 汇总 ===\n共 45 项，PASS 45，FAIL 0\n金标准：{'F2': 'PASS', 'F3': 'PASS', 'F4': 'PASS', 'F5': 'PASS'}\n产物路径：{'scores': None, 'orders': None, 'alerts': None}\n  config: 54 参数\n  end_to_end: 2026-11-30 | 435 行 | 发单 2 | 抽出 sh516160\n  anomaly: types=['cusum', 'drift', 'single'] tier=3\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentB verdict=closed→closed；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PT-运行追踪最小闭环",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\n\n共 2 个 trace，问题 0 个",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/trace/runs",
+     "out": "HTTP=200 source=real dir_exists=true count=2；PT-R34-002-illegal-total-asset verdict=red invalid_reasons=['chain.total_asset=-50000.0 超出 range [10000, 100000000]（source=override，未回落默认值）']；PT-R34-001-normal verdict=green；steps_count=5 params_count=5 readable=true",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/trace",
+     "out": "HTTP=200 source=real；缺 run_id 时 data.ok=false error_code=MISSING_RUN_ID message 列出可用 run_id，不画假图",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/trace",
+     "out": "200（看板「运行追踪」页可达，页面文件 ui/static/pages/trace.html，截图见 state/board_shots/round40 由 verify_board.py 产出）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback 交叉复核：编排方实跑 check_run_trace.py exit=0 + /api/trace/runs 200"
+  },
+  {
+   "id": "NF67-HR-67",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "grep -rln skin/theme ui/api/pref.py ui/server.py",
+     "out": "命中 ui/api/pref.py + ui/server.py（皮肤/主题代码已落）",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/skin/theme",
+     "out": "404（代码在但 8877 未加载；按上轮裁决本轮不重启，保 dsh 链路）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentC verdict=partial→still_open；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF77-HR-77_FUNC-07_FUNC-09",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/skin/pref",
+     "out": "404（偏好端点未加载，同 NF67，需重启）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentC verdict=partial→still_open；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF66-HR-66",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+     "out": "7/7 全过：F 工单心跳新鲜 mtime=2026-12-01T11:20:41；G 积压工单 5/5 全部产出 .answer.json",
+     "exit": 0
+    },
+    {
+     "cmd": "cat state/ask_consumer.json (heartbeat freshness)",
+     "out": "心跳存在且新鲜（verify_dsh_runtime F 项实测）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback 交叉复核：编排方实跑 verify_dsh_runtime.py 7/7 exit=0"
+  },
+  {
+   "id": "G-看板四项",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 40",
+     "out": "exit=0 无硬失败；9/9 截图、POST键错位0、动作真接线8/8",
+     "exit": 0
+    },
+    {
+     "cmd": "curl /api/overview",
+     "out": "source=real；四卡disp=[163.08, 4960/525, 3/16, 4]全非空；strategy_verdict.status=ok as_of=2026-11-27 n=7",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback 交叉复核：编排方实跑 verify_board.py --round 40 exit=0 + dsh 7/7 + 四卡 disp 非空｜G21修账：移除与NF66共用的verify_dsh_runtime证据，保留verify_board独立命令。"
+  },
+  {
+   "id": "NF72-HR-72",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "ls scripts/check_actions.py",
+     "out": "文件不存在（无 409 单飞锁的独立验收脚本）",
+     "exit": 2
+    },
+    {
+     "cmd": "grep -rln JOB_RUNNING ui/api api/ 2>/dev/null",
+     "out": "动作作业模型代码在 ui/api 下（verify_board 动作真接线 8/8），但无独立 409 单飞锁回归脚本",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentC verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "PROBE-P04",
+   "verdict": "unverifiable",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+     "out": "{\"probe\":\"P04\",\"verdict\":\"RED\",\"title\":\"recheck 说已闭环，issues 里仍是 open\",\"fact\":\"第 39 轮：recheck 判 closed 38 条；result.closed_count = 38；result.closed 数组长度 = 38；issues 仍 open 的：['NF65-HR-65', 'NF66-HR-66', 'NF74-HR-74']\",\"expect\":\"recheck 判 closed 的 id 在 issues 里状态须为 closed/fixed\",\"actual\":\"['NF65-HR-65', 'NF66-HR-66', 'NF74-HR-74'] 仍为 open/doing\",\"source\":\"quant/state/loop/issues_39.json\",\"repro\":\"python scripts/probes/p04_ledger_reconcile.py\",\"impact\":\"同一缺陷在 issues 里继续挂着，下一轮会被重新出题白做一遍\"}",
+     "exit": 1
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe - <<'PY' (核对 recheck_39/issues_39/issues_40/result_39 中三条 id 的状态)",
+     "out": "recheck_39 closed count: 38; 三条 NF65-HR-65/NF66-HR-66/NF74-HR-74 均在 recheck39 closed=True; issues_39 status 三条均=open; issues_40 status 三条均=None; result_39 closed_count=38; issues_40 issues count=0; 三条在 issues_40/supersede_map/queue_retired 中子串命中均为 0",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentD verdict=blocked→unverifiable；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "NF69-74-HR43-AUDIT",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json;from collections import Counter;d=json.load(open('state/loop/hr43_audit_39.json',encoding='utf-8-sig'));it=d.get('items') or [];print(dict(Counter(i.get('verdict') for i in it)),len(it))\"",
+     "out": "{'partial': 23, 'not_done': 8, 'done': 3} 34",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8-sig'));it=d if isinstance(d,list) else d.get('rulings') or [];print(len([i for i in it if not i.get('applied')]))\"",
+     "out": "34 条 applied=false（HR-64/65/75 已拍板 A 但未回写 applied=true，属账目滞后）",
+     "exit": 0
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentD verdict=partial→still_open；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "脚本反例体检-gate_selftest",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py",
+     "out": "SELFTEST RESULT: BLOCKED fail=0 blocked=1 total=32（31/32 ok；19 条闸门全有证伪用例，M4/M5 元性质过；1 条控制组缺数据无法判定）",
+     "exit": 2
+    }
+   ],
+   "note": "driver_fallback：机械映射 agentD verdict=partial→still_open；复核 Agent 卡死，未独立重跑全部条目。"
+  },
+  {
+   "id": "FIX-PT-运行追踪最小闭环",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "NF69-HR-69",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "NF74-HR-74",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "NF77-HR-77",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FIX-NF64-HR-64",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FIX-NF65-HR-65",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-01",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-02",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-04",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-05",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-07",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-08",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "FUNC-09",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "MC-RESTART-8877",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "MC-R30-01",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "MC-HR64-PENDING",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "MC-P11-F",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  },
+  {
+   "id": "MC-HR65-77",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_40 status=open/doing 但四路 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "driver_fallback：G08 覆盖补齐，没人复核≠已修好，计 still_open。"
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "RF-R40-01",
+   "claim": "A 路 PKG already_fixed 证据命令缺包号参数（不可直接复现）；带参数重跑 4/4 PASS",
+   "severity": "minor"
+  },
+  {
+   "id": "RF-R40-02",
+   "claim": "复核 Agent 连续三轮读长协议卡死（审核+C/D+复核），子 Agent 启动流程有系统性问题",
+   "severity": "major"
+  },
+  {
+   "id": "RF-R40-03",
+   "claim": "make_result_mechanical.py mtime 序列仍用 r34 旧命名，漏四路 evidence 的 mtime",
+   "severity": "minor"
+  }
+ ],
+ "summary": {
+  "items_total": 89,
+  "closed": 20,
+  "still_open": 60,
+  "unverifiable": 9,
+  "rejected_by_dev": 0,
+  "new_findings": 3
+ }
+}

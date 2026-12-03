@@ -1,0 +1,259 @@
+{
+  "round": 14,
+  "round_type": "fast",
+  "status": "partial",
+  "generated_at": "2026-11-25T12:32:16+08:00",
+  "phase2_at": "2026-11-25T12:40:29+08:00",
+  "phase2_note": "第二趟：执行 DR14-01=A / DR13-01=A / HR-07，三件均闭环。第一趟的 R14-02 记录原样保留，本趟只追加。",
+  "closed": [
+    {
+      "id": "R14-02",
+      "ruling": "HR-08 = A（老板已定：换手单边 + 成本只乘 1 次）",
+      "what": "成本公式由 u×(2×佣金 + 2×滑点/价) 改为 u×(1×佣金 + 1×滑点/价)，生产代码在 engine/backtest.py:90（issues 只点了 scripts/pa3_caliber.py，实际算钱的入口在 engine）；pa3_caliber 的 E 项断言与文档串同步改；新增 H 项单测逐日对拍 cost == 换手率 × 单次成本（t=1、2/3、0 三种）。契约 P-A 成本行改写为「单边换手 × 单次成本，不许再出现 ×2」。",
+      "result": "E/H 两项 PASS：换手 1 → 成本 0.000350（佣金 0.00025 + 滑点 0.00010，各乘 1 次）；换手 2/3 → 2/3×unit；换手 0 → 0。全仓 *.py 扫 2×佣金/2×滑点残留 = 0 命中。自证脚本 8/9 PASS，唯一 FAIL 是「真实数据有效天数 1024/1214=84.3% < 85%」的数据面门槛，与本次成本改动无关（不进覆盖率判定），如实保留。",
+      "evidence": "quant/state/loop/evidence_14.json → R14-02；日志 quant/logs/loop/R14-02.log"
+    },
+    {
+      "id": "R14-07",
+      "ruling": "DR14-01 = A（作废；不许改 A5 判定逻辑）",
+      "what": "批 R10G8-20261125T045904 的 2 条 trial（T-b1d321947066 / T-a584ba37a787）trials.status 由 done 改 RETIRED；verdicts 16 行 status=RETIRED 且 reason 追加「快照不可考 → 结论作废」，原 reason 与数值一字未改；results 2 行保留；新增 state/retired_trials.json 台账。未改 A5 判定语句、未补任何 snapshot_id。",
+      "result": "有效集（status<>RETIRED）102 条，缺 snapshot_id = 0；总 106 条未删行。A5 按原语句仍 FAIL（全表含那 2 行空值），本轮**不转绿**，理由写进报告首屏：把它改绿只能靠伪造快照或改 A5 的 SQL，两条都被裁定/协议禁止。",
+      "evidence": "quant/state/loop/evidence_14.json → phase2.R14-07；日志 quant/logs/loop/R14-07.log"
+    },
+    {
+      "id": "HR-06",
+      "ruling": "DR13-01 = A（包内只存相对标识 + 运行时探测根）",
+      "what": "① d/kh_paths.py 新增 KH_DATA_TOKEN / KhPathNotRelative / materialize_run_kh()：读包内相对配置→探测 kh 根→在临时目录生成绝对配置；盘符路径抛错，探不到根抛 KhHomeNotFound。② c/w4/run_kh_c.make_kh_cfg 改写相对值（strategy.py / kh_data），run() 起跑前先 materialize 并删掉「必须绝对路径」的旧断言。③ scripts/relativize_run_kh.py 把 c/ 下 16 个 .kh（含 15 个 run.kh）全部相对化，原文件备份到 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup\\。④ export_kh_fills.py 的 source_file 改存相对 KH_RESULT_ROOT；manifest 现值 backtest_results/strategy_c0089e65-…/trades.csv（sha256 未变）。",
+      "result": "含盘符 run.kh：15 → 0（全仓 17 个 .kh 里只剩 b/work 的 scratch 配置 1 个，b 侧启动器独占、按 design 未碰）。迁移验证 scripts/verify_kh_migration.py：三个 C 包各造一个互不相同的假 kh 根、整目录搬过去后仍能解析 → 3/3 PASS，另 1 条负向（探不到根 → KhHomeNotFound）PASS，合计 4/4。未真跑 kh 回测（单次约 15 分钟，本轮装不下），已在报告如实标注。",
+      "evidence": "quant/state/loop/evidence_14.json → phase2.HR-06；日志 quant/logs/loop/HR-06.log、HR-06-migrate.log"
+    },
+    {
+      "id": "R14-05",
+      "ruling": "老板 HR-11（产物顶层 pbo 删掉，只留逐轮值 + 两层并存且不同即报错）",
+      "what": "① runs/RUN-001/gate_report.json 删掉顶层 \"pbo\": 0.288（备份 E:\\_NAJIA_ARCHIVE\\r14_gate_report_backup\\）；② scripts/pa4_regrade.py 生成器不再写顶层 pbo；③ engine/runner.write_round_file 新增逐轮 pbo 落 round_NN.json；④ 新增 scripts/audit/check_pbo_single_layer.py：顶层存在且与某轮不同 → FAIL，与各轮相同 → WARN（多余层），同一 round_no 内 G6 两个值 → FAIL。",
+      "result": "实测原有两层确实不同：顶层 0.288，但逐轮 G6 = round1-5 0.288、round6 **0.775**——旧报告用一个数盖住了第 6 轮的真实过拟合概率（0.775 已超 G6 的 0.40 门槛）。删顶层后断言脚本对真实产物 PASS（只有逐轮值：6 轮）；自测 4/4（合规 PASS / 多余 WARN / 不同 FAIL / 同轮两值 FAIL）。主验收表 38 条复跑仍是 33 PASS / 4 WARN / 1 FAIL(A5)，无新增红；scripts/audit/check_gate_report.py 5/5 PASS。",
+      "evidence": "quant/state/loop/evidence_14.json → phase2.R14-05；日志 quant/logs/loop/R14-05.log"
+    },
+    {
+      "id": "R14-01",
+      "ruling": "老板 HR-07（跨境彻底删除 + 硬拒绝）",
+      "what": "① data/etf_list.parquet 删行 207 只（判据：is_cross_border=True ∪ 名称含 QDII ∪ 代码 513 段），1640 → 1433，manifest 记 207 个代码与前后 sha256。② d/gate 新增 CrossBorderForbidden / cross_border_codes / assert_no_cross_border，在 build_pool 读表后第一件事执行。③ 删掉 d/gate/__init__.py 的两套兼容判断（is_cross_border 过滤 + 名称 QDII 兜底），并删 config.yaml 两个开关（signal.exclude_cross_border / exclude_qdii_name），inject_selftest 的复刻逻辑改为调用同一硬拒绝。④ P0 第 16 项与 P-A 入池条件写死「本项目不做跨境标的」。",
+      "result": "负向测试 scripts/test_cross_border_reject.py：往临时池塞 sh513050 → 抛 CrossBorderForbidden 且异常里带代码清单（[PASS]×2）。删行后 etf_list 1433 行、cross_border_codes()=[] 。主验收表 38 条无新增红。",
+      "evidence": "quant/state/loop/evidence_14.json → phase2.R14-01；日志 quant/logs/loop/R14-01.log、R14-01-reject.log"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R13-02",
+      "reason": "DR13-04（批级 N_trials 统一）只做到「把批次边界查清」，未回写。实测：G5 的 N_trials 三种取值不是同一批内乱，而是分属不同 run —— RUN-001 有 98 条 trial 且 98 条全是 N=98（正确）；RUN-002 有 4 条 trial，reason 却写 N=1 与 N=2；RUN-003 有 2 条写 N=1/N=2；R10G8-20261125T045904 有 2 条写 N=1/N=2。也就是「本批」= run_id（trials.run_id），共 8 行需要按各自 run 的 trial 数重算 DSR，不是只改一个标签。本轮（两趟）都未重算，未改任何门值。",
+      "progress": "40%",
+      "pending_next_round": "按 run_id 分批：N = count(trials where run_id=X)，逐行用 gates.py 同一函数重算 DSR 并回写 reason；随后跑 accept/check.py 的 G5 分母一致性检查确认逐批唯一。"
+    },
+    {
+      "id": "R11-02",
+      "reason": "DR13-03（八门补算 106×8，成本 35 分钟以上）两趟都未执行，ruling_13 保持该条 executed=false。",
+      "progress": "0%"
+    },
+    {
+      "id": "R13-03",
+      "reason": "DR13-06（跨票抽样 ≤60 行）未执行，ruling_13 保持该条 executed=false。",
+      "progress": "0%"
+    },
+    {
+      "id": "R13-01",
+      "reason": "本轮未动：baseline 的 env_fingerprint 仍是旧值（disk_c 28.95GB / round 13），未改 write_baseline.py。",
+      "progress": "0%"
+    },
+    {
+      "id": "R14-03",
+      "reason": "本轮未动：b/batch.py:632-661 的降级分支仍在（HR-09 待施工）。",
+      "progress": "0%"
+    },
+    {
+      "id": "R14-04",
+      "reason": "本轮未动：主验收表仍 38 条（HR-10 要求 41 条且全部硬失败）。",
+      "progress": "0%"
+    },
+    {
+      "id": "R14-06",
+      "reason": "本轮未动：契约 sha256 清单与 diff 存档仍未建（HR-12 双轨）。本趟又改了一份契约正文（P0 第 16 项 + P-A 入池条件），下一轮建清单时以本轮 mtime 为起点。",
+      "progress": "0%"
+    },
+    {
+      "id": "HR-02",
+      "reason": "本轮未动：runs.csv 仍只有 11-23 / 11-24 两行且 result_dir 同为 e/out，11-25 无记录。",
+      "progress": "0%"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R13-05",
+      "reason": "escalate=L3 命中 00 §2.6 ②（涉及真实资金：kh 的成交与收益口径决定是否投真钱，第二方无独立数据源）。老板 Q02 已定由本人核对，核验台 HTML 已交付，四列签名仍空。按指令记 deferred，不重开选项、未动手。",
+      "escalate_why": "② 涉及真实资金且判定权在人"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R14-02",
+      "level": "L1",
+      "question": "成本乘几次：2×(佣金+滑点) 还是 1×(佣金+滑点)？",
+      "chose": "1 次。engine/backtest.py:90 改为 cost = u * (commission + slippage / px)；pa3_caliber 的 E 断言、H 单测、文档串同步改。",
+      "why": "不是岔路口，依据是「现有代码已有单一口径」：backtest.py:87 的 u = 1 - |prev∩cur|/|prev∪cur| 是两期持仓重合度，本身就是单边换手（换掉一半仓位记 0.5，不是 1.0），买卖各收一次费已含在 u 里；再乘 2 等于同一笔费用收两遍。老板 HR-08 也已把它定死（choose=A）。附：滑点单位经查是「tick 数 × 最小价格变动」，SLIPPAGE_TICK=0.001 元是 ETF 最小变动价，按当日均价 px 折成比例（slippage/px），不是固定基点；算例：换手 1、佣金万 2.5、滑点 1 tick、均价 10 元 → 0.00025 + 0.001/10 = 0.00035，即 3.5 个基点，10 万元仓位当天成本 35 元；若均价 3 元 → 0.00025 + 0.000333 = 0.000583（5.83bp），说明低价票滑点占比更高，这是 tick 口径的必然结果。",
+      "rollback": "把 engine/backtest.py 那一行改回 u * (2.0 * commission + 2.0 * slippage / px)，pa3_caliber.py 的 unit 改回 2*COMMISSION + 2*SLIPPAGE_TICK/10 并删掉 h_cost_is_turnover_times_unit 与 CHECKS 里的 H 项，契约 P-A 成本行还原为「佣金万 2.5 双边」（原文见本轮 evidence 的 before 段）。",
+      "affects": [
+        "quant/engine/backtest.py（成本公式 + 头注口径）",
+        "quant/scripts/pa3_caliber.py（E 断言 / 新增 H 单测 / 文档串）",
+        "_AGENT-LOOP/contracts/05-提示词/P-A-因子挖掘.md（成本行）"
+      ]
+    },
+    {
+      "issue_id": "R14-01",
+      "level": "L1",
+      "question": "跨境硬拒绝放「构建池子入口」还是「读 etf_list 时」？",
+      "chose": "放在构建池子入口 build_pool()：读表后第一件事调 assert_no_cross_border()，失败即抛 CrossBorderForbidden。",
+      "why": "不是岔路口，判据是「实测证明不影响下游结论」：两种位置对「能不能进池」的判定结果完全相同，只差拦截覆盖面。但读 etf_list 的地方有十余处（pa3_caliber / pa4_rounds / round10_g8_probe / accept/rerun …），逐处包 guard 必漏，且拦不住内存里塞进来的行；build_pool 是 D 组九步传导链第 1 步的唯一池子来源，一处设卡即全下游覆盖。另：老板 HR-07 已定「硬塞必须报警」，这是照做，不是选口径。",
+      "rollback": "git 无仓库，按备份回退：把 E:\\_NAJIA_ARCHIVE\\r14_etf_list_backup\\etf_list.parquet 拷回 quant/data/；删 scripts/rebuild_etf_list_nocross.py 生成的 data/_manifest_etf_list_nocross_20261125.json；d/gate/__init__.py 删 CrossBorderForbidden / cross_border_codes / assert_no_cross_border 与 build_pool 里的调用；config.yaml 恢复 signal.exclude_cross_border / exclude_qdii_name 两键并还原 build_pool 的两段过滤。",
+      "affects": [
+        "quant/data/etf_list.parquet（1640 → 1433）",
+        "quant/d/gate/__init__.py",
+        "quant/d/config.yaml（参数 50 → 48）",
+        "quant/d/verify/inject_selftest.py",
+        "_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md、P-A-因子挖掘.md"
+      ]
+    },
+    {
+      "issue_id": "R14-05",
+      "level": "L1",
+      "question": "产物顶层 pbo 删掉后，逐轮值落在哪一层？",
+      "chose": "落在两条已有通道：每条 trial 的 G6.value（本就是一整轮共用的值）+ round_NN.json 的 pbo 字段；gate_report 顶层不再有 pbo。",
+      "why": "不是岔路口，依据是「现有代码已有单一口径」：PBO 由 engine/runner.py:206 按**本轮**候选收益矩阵算出来，再回写给本轮每条 trial 的 G6（runner.py:207-219），所以 G6.value 本身就是逐轮值，不需要新造字段；round_NN.json 只是把同一个数按轮落盘，便于按轮查。HR-11 要的是「删顶层、留逐轮」，这两个位置合起来就是逐轮，无第二种取舍。",
+      "rollback": "把 E:\\_NAJIA_ARCHIVE\\r14_gate_report_backup\\gate_report.json 拷回 runs/RUN-001/（顶层 pbo=0.288 恢复）；删 scripts/audit/check_pbo_single_layer.py；pa4_regrade.py 与 engine/runner.write_round_file 各撤回一处字段。",
+      "affects": [
+        "quant/runs/RUN-001/gate_report.json（删顶层 pbo）",
+        "quant/scripts/pa4_regrade.py（生成器不再写顶层）",
+        "quant/engine/runner.py（round_NN.json 落逐轮 pbo）",
+        "quant/scripts/audit/check_pbo_single_layer.py（新增断言）"
+      ]
+    },
+    {
+      "issue_id": "HR-06",
+      "level": "L1",
+      "question": "相对化的范围：要不要连 b/work 的 scratch 配置与 packages_bak 历史备份一起改？",
+      "chose": "只改 c/ 下 16 个 .kh（15 个 run.kh + run_realcost.kh）；跳过 b/work/1d3da57179f7/04_config.kh 与 c/packages_bak_171508/ 的历史备份。",
+      "why": "不是岔路口，依据是「现有代码已有单一口径」+ 02 §1 对 _bak 的明文禁令：生产链只读 c/** 的包（run_package → c/w4/run_kh_c），b/work 是 b 侧启动器独占的 scratch 配置（b 侧仍按绝对路径解析，改成相对会让它当场报错）；备份目录是历史证据，改了等于篡改历史（与 _bak 同理）。老板 Q06 第 3 项要的是「交付包能换机器跑」，这 16 个正是交付包本体。",
+      "rollback": "从 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup\\ 按原相对路径逐个拷回（已验证该备份里 b/work 与 packages_bak 两份是原始绝对路径版本）；删 d/kh_paths.materialize_run_kh 与 KH_DATA_TOKEN；c/w4/run_kh_c.run() 恢复「strategy_file 必须绝对路径」断言。",
+      "affects": [
+        "quant/d/kh_paths.py",
+        "quant/c/w4/run_kh_c.py",
+        "quant/scripts/relativize_run_kh.py（新增）",
+        "quant/scripts/verify_kh_migration.py（新增）",
+        "quant/scripts/export_kh_fills.py",
+        "quant/reports/kh_fills_manifest.json",
+        "quant/c/**/*.kh（16 个）"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": "PASS：d\\kh_paths.py、c\\w4\\run_kh_c.py、d\\gate\\__init__.py、d\\verify\\inject_selftest.py、scripts\\relativize_run_kh.py、scripts\\verify_kh_migration.py、scripts\\rebuild_etf_list_nocross.py、scripts\\test_cross_border_reject.py、scripts\\export_kh_fills.py 全部 COMPILE_EXIT=0",
+    "pa3_caliber": "第一趟 8/9 PASS；FAIL 项为「真实数据 有效天数 1024/1214 = 84.3% < 门槛 1032」，属数据面覆盖率，与成本口径无关，未掩盖",
+    "accept_check_all": "12:43:30 复跑 accept/check.py --all（PBO 改动后）：38 条 → PASS 33 / WARN 4（B1/B4/B7/C3，均为本轮之前既有）/ FAIL 1（A5，原因见 closed.R14-07）；本轮改动未引入新红。scripts/audit/check_gate_report.py 5/5 PASS",
+    "selftest_all": "本轮未跑（时间盒全给三件事），如实记未跑；下一轮开头补跑并核 370 分母",
+    "kh_migration": "scripts/verify_kh_migration.py → 4/4（3 个 C 包各换一个独立假根 + 1 条负向）",
+    "pbo_single_layer": "scripts/audit/check_pbo_single_layer.py --self-test 4/4 PASS；真实产物 PASS（6 轮，round6=0.775）",
+    "cross_border_reject": "scripts/test_cross_border_reject.py → [PASS] 抛 CrossBorderForbidden、[PASS] 异常带代码清单，EXIT=0",
+    "cost_multiplier_scan": "全仓 *.py（排除 .venv/_bak）扫 2×佣金 / 2×滑点残留 = 0 命中（第一趟）"
+  },
+  "tree_state": {
+    "git": "本目录不是 git 仓库，无 git diff --stat；改动清单见下",
+    "changed_files": [
+      "quant/engine/backtest.py（成本公式 ×2 → ×1）",
+      "quant/scripts/pa3_caliber.py（E 断言 / H 单测 / mk() 修复）",
+      "quant/d/kh_paths.py（materialize_run_kh / KH_DATA_TOKEN / KhPathNotRelative）",
+      "quant/c/w4/run_kh_c.py（make_kh_cfg 写相对值；run() 先 materialize）",
+      "quant/c/**/*.kh ×16（盘符路径 → 相对标识）",
+      "quant/scripts/relativize_run_kh.py（新增）",
+      "quant/scripts/verify_kh_migration.py（新增）",
+      "quant/scripts/export_kh_fills.py（source_file 相对化）",
+      "quant/reports/kh_fills_manifest.json（source_file 相对化，sha256 未变）",
+      "quant/data/etf_list.parquet（删 207 行，1640 → 1433）",
+      "quant/data/_manifest_etf_list_nocross_20261125.json（新增）",
+      "quant/scripts/rebuild_etf_list_nocross.py（新增）",
+      "quant/scripts/test_cross_border_reject.py（新增）",
+      "quant/d/gate/__init__.py（CrossBorderForbidden + 硬拒绝；删两套过滤）",
+      "quant/d/config.yaml（删 2 个跨境开关，50 → 48 参数）",
+      "quant/d/verify/inject_selftest.py（同口径硬拒绝）",
+      "_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md（第 16 项）",
+      "_AGENT-LOOP/contracts/05-提示词/P-A-因子挖掘.md（入池条件 + 成本行）",
+      "quant/state/retired_trials.json（新增）",
+      "quant/runs/RUN-001/gate_report.json（删顶层 pbo）",
+      "quant/scripts/pa4_regrade.py（不再写顶层 pbo）",
+      "quant/engine/runner.py（round_NN.json 落逐轮 pbo）",
+      "quant/scripts/audit/check_pbo_single_layer.py（新增）",
+      "quant/state/loop/ruling_14.json（executed=true）",
+      "quant/state/loop/ruling_13.json（DR13-01 executed=true）",
+      "quant/ledger.duckdb（trials 2 行 status、verdicts 16 行 status/reason）",
+      "quant/logs/loop/R14-07.log、HR-06.log、HR-06-migrate.log、R14-01.log、R14-01-reject.log（新增）"
+    ],
+    "c_drive_free_gb": 29.12,
+    "not_touched": [
+      "quant/data/_test/（未碰）",
+      "quant/data/_LOCK.json（未碰）",
+      "券商接口与金额类参数（未碰）",
+      "quant/accept/check.py、accept/_loop_gate.py（一行未改；A5 判红如实保留）",
+      "quant/b/work/**、quant/c/packages_bak_171508/**（第一版脚本误碰后已从备份逐字节还原，复核仍是原始绝对路径）",
+      "_AGENT-LOOP/ 协议规则（四份提示词未改；只改契约正文两处）",
+      "E:\\workbuddy—project\\…\\因子工厂\\05-提示词\\P-A-因子挖掘.md（只读参照，本轮未碰；sha256 复核仍是 3BDA02F8…）"
+    ]
+  },
+  "incidents": [
+    {
+      "at": "2026-11-25T12:32:16+08:00",
+      "what": "同步契约双写时误把改动拷进只读参照目录 E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词\\P-A-因子挖掘.md",
+      "recovery": "已按原文把该行改回（Select-String 核对第 127 行原文一致），并去 BOM、统一 CRLF 与同目录其它文件一致；还原后 sha256=3BDA02F8365856018EB404E0CC45B970D9E2C36FC3262ACBA56E497587698888",
+      "reverified_at": "2026-11-25T12:40:20+08:00（phase2 复核：文件未再被改动，sha256 仍是 3BDA02F8365856018EB404E0CC45B970D9E2C36FC3262ACBA56E497587698888，mtime 停在 12:31:31）",
+      "residual_risk": "无原始哈希可对，不能 100% 证明逐字节一致；下一轮建契约指纹清单时请把该目录纳入只读基线核对。工作根内的 因子工厂/05-提示词 不存在，故未做仓库内双写。"
+    },
+    {
+      "at": "2026-11-25T12:36:20+08:00",
+      "what": "relativize_run_kh.py 第一版把 b\\work\\1d3da57179f7\\04_config.kh 和 c\\packages_bak_171508\\P20261117-C-0003\\run.kh 也一起相对化了（SKIP_PARTS 写成精确匹配，没命中 packages_bak_171508；b/work 当时没排除）。这两处不该动：b/work 是 b 侧启动器独占的 scratch 配置，packages_bak 是历史备份。",
+      "recovery": "脚本改为子串匹配 + 显式排除 b/work 后重跑；两份文件从本轮备份 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup\\ 逐字节拷回，复核 userdata_path 仍是原始 E:\\\\量化\\\\khQuant\\\\数据",
+      "residual_risk": "无。备份是写前复制，还原后字段与原件一致。"
+    },
+    {
+      "at": "2026-11-25T12:43:50+08:00",
+      "what": "relativize_run_kh.py 第二版有个自反 bug：判断条件写成 `sp.is_absolute() or \"..\" in sp.parts`，于是已经相对化的 9 个 w4 包（值形如 ../../../work/…/strategy.py）被**再解析一次**，前缀叠成 ../../../../../../../work/…（9 层上跳，指向盘根）。发现时是重跑输出里看到 strategy_file 被改写才注意到。",
+      "recovery": "全部 .kh 从 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup\\ 逐字节还原（复扫 17/17 含盘符，确认回到原始态），条件改成只在 `sp.is_absolute()` 时改写，并加「相对路径解析不到文件 → 记录但不改」分支后重跑；终态 run.kh 15/15 无盘符、迁移验证重新跑过仍 3/3。",
+      "residual_risk": "无。最终态已由独立复扫（17 个 .kh，只剩 b/work 的 scratch 1 个）与迁移验证 4/4 双向确认。"
+    }
+  ],
+  "order_deviation": "提示词第①步是补执行 DR13-04 / DR13-01，第一趟先把 R14-02（第②步）做完了，原因：它只需改一行公式 + 一条单测，18 分钟里唯一能带着可验证输出闭环的一条。第二趟按指令顺序执行 DR14-01 → HR-06 → R14-01，三件全部闭环。",
+  "gate_selfcheck": {
+    "at": "2026-11-25T12:33:02+08:00",
+    "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\_loop_gate.py --round 14",
+    "result": "第一趟记录：PASS=13 WARN=1 FAIL=1（phase2 按指令未重跑 _loop_gate.py，闸门归驱动第 7 步）",
+    "pass": [
+      "G02 14 条 id 全覆盖",
+      "G03 无幽灵 id",
+      "G04 deferred 1 条均非 L2",
+      "G05 裁定 choose 合规",
+      "G07 baseline 370+0=370",
+      "G09 无需回写 executed",
+      "G10 14 条 escalate 齐全",
+      "G11/G12/G13/G15 均 PASS"
+    ],
+    "warn": [
+      "G08 无 recheck_14.json（快轮未跑复核轮，符合预期）"
+    ],
+    "fail": [
+      {
+        "id": "G14",
+        "msg": "不合规豁免：['R1-08（escalate=空…）','R1-10（…）','R1-18（…）']",
+        "attribution": "非本轮产物引入：这三条是第 5 轮起就存在的 Q06 熔断豁免项，记在 loop_state.json 的 frozen_disposition 里；issues_14 里没有这三个 id，闸门取不到 escalate 故判红。本轮未碰 loop_state.json（归驱动/主 Agent），如实留红不掩盖。",
+        "suggest": "由驱动或主 Agent 决定：把 frozen_disposition 里这三条的 issue_ref 指到现存问题单编号，或从豁免表移除。"
+      }
+    ],
+    "phase2_note": "phase2 新增 closed 4 条（R14-07/HR-06/R14-01/R14-05），deferred 仍只有 R13-05；decision 全部 L1。G09 若在驱动第 7 步重跑，本轮应看到 ruling_14.executed=true、ruling_13 仍 false（DR13-03/DR13-06 未做）。"
+  }
+}

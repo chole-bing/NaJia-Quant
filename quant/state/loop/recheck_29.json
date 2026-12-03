@@ -1,0 +1,236 @@
+{
+ "round": 29,
+ "round_type": "recheck",
+ "generated_at": "2026-11-28T08:42:00+08:00",
+ "agent": "audit",
+ "protocol_version": "v2.8.6",
+ "items": [
+  {
+   "id": "R27-01",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && ls b/packages | wc -l ; find b/packages -name '*.package.json' | wc -l\nout: 0\n0",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/terminal_reason.json'));print(d['verdict'],d['reason_code'],d['criterion'])\"\nout: unverifiable below_min_triggers 触发 < 30 天 → 判 unverifiable（不比一致率）",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json'));print({k:d.get(k) for k in ('n_bars','orig_signal_days','strat_signal_days','both','neither','consistency','recall')})\"\nout: {'n_bars': 250, 'orig_signal_days': 3, 'strat_signal_days': 1, 'both': 1, 'neither': 247, 'consistency': 0.992, 'recall': 0.333333}",
+    "cmd: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 29\nout: 动作作业 b/package failed（其余 12 项 success/stopped）；b/packages 0 个包"
+   ],
+   "note": "X3 判据已改成 verdict=unverifiable 且与 06_compare 数值逐项对得上（250/3/0.992/0.333333/247），DR29-1 裁定合规（choose 逐字等于 options[].key、evidence_checked 非空、重跑相符）；但 done_when「b/packages 至少 1 个包」仍 0，故最多仍 open，进度记于此。"
+  },
+  {
+   "id": "R29-01",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && grep -n '0.992' ui/static/pages/convert.html b/batch.py\nout: 无命中（硬编码 0.992 已不在渲染层）",
+    "cmd: cd quant && grep -n '一致率\\|触发\\|recall\\|召回' ui/static/pages/convert.html\nout: 270: 一致率 ' + UI.dash(d.pass_rate_disp) / 317: <dt>一致率</dt> / 323: 横幅「一致率 ≥ 90%，可以进风控预览」；无 recall、无触发天数",
+    "cmd: cd quant && grep -rn '别把这个 0.992' b/out/B组结束报告-20261119.md\nout: 110: > **别把这个 0.992 当成绩读（R29-01 补注，2026-11-28）**：它来自 250 天里 247 天两个系统都空仓。",
+    "cmd: cd quant && grep -n 'X3' b/batch.py | sed -n '10,12p'\nout: 1137: it.fail(\"X3\", f\"对拍不过（一致率 {rep.get('consistency')}）\", compare=rep)——仍只打一致率"
+   ],
+   "note": "报告加注已落，但看板仍把「一致率」当主指标并挂「≥90% 可进风控预览」横幅，未换成「触发 3/命中 1/漏 2」；开发方 evidence 自认时间盒不足未动 convert.html 与 batch.py 文案。"
+  },
+  {
+   "id": "R29-02",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;print(json.load(open('b/work/1d3da57179f7/06_compare.json')).get('result_dir'))\"\nout: C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_98cba0dd_20251104_20261113_20261119_171515",
+    "cmd: ls -d 'C:/Users/14997/AppData/Local/khQuant/backtest_results'\nout: 目录存在（仍在仓库外）"
+   ],
+   "note": "result_dir 与上轮一致，未拷进 b/work，也未改 kh 输出根。"
+  },
+  {
+   "id": "R29-03",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/issues_28.json'));print([(i['id'],i['status'],i.get('superseded_by')) for i in d['issues'] if i['id'] in ('R25-20','R25-37','R28-03','R28-04')])\"\nout: [('R28-03', 'open', None), ('R28-04', 'open', None)]"
+   ],
+   "note": "旧号仍 open 且无 superseded_by 字段，双开未合并（R25-20/R25-37 已不在 issues_28，但 R28-03/04 未带合并留痕）。"
+  },
+  {
+   "id": "R29-04",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -5\nout: 合计 218/226\n自洽校验：通过 218 + 失败/未执行 8 = 226 → OK\n失败组：['W4 槽位契约','W4 缺口识别','W4 抽取关卡','W4 kh 计划','W4 渲染','W4 落盘与包校验','W4 编排层','W4 实跑通道']",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;b=json.load(open('state/loop/baseline.json'));print(b['ts'],b['selftest']['total'],b['selftest']['pass'],b['selftest']['failed'],b['env_fingerprint'])\"\nout: 2026-11-28T08:23:08+08:00 387 387 [] kh_root=present;sh=3280;sz=3706;bj=0;disk_c=47.26GB;py=3.12.10",
+    "cmd: cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | grep -c \"KeyError: 'params.yaml 里没有 e.config.COMMISSION_RATE\"\nout: 8（8 个 W4 组在 import 阶段即 ERROR，整组检查项未执行）"
+   ],
+   "note": "分母 387→226（-161），env_fingerprint 未变而检查集合被 8 个 W4 组整体 ERROR 掉，按 01 §2.2 属 blocker；baseline 记的 387/387 全绿本轮已不可复现。开发方称「387 又回来了」，实测没有。"
+  },
+  {
+   "id": "R29-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && grep -n 'round=28' state/loop/skip_log.csv | head -5\nout: 45: 2026-11-28T01:07:03 started,round=28\n47: 2026-11-28T01:10:47 ok,round=28,note=\"5 closed 1 partial 12 L2 options=25\"\n48: 2026-11-28T01:27:07 ok,round=28,...（注：01:10 有一条子 Agent 抢先写的 ok 行，以本行为准）",
+    "cmd: cd quant && ls state/skip_log.csv\nout: No such file or directory（实际路径为 state/loop/skip_log.csv）"
+   ],
+   "note": "施工中抢写的 ok 行仍在（只补了第二行注释，未删也未改机制），收工行归属规则仍未被执行；附：issue 原 repro 的路径写错（state/skip_log.csv 不存在）。"
+  },
+  {
+   "id": "R29-06",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: cd quant && ls -l scripts/write_json_safe.py && python -m py_compile scripts/write_json_safe.py && echo COMPILE_OK\nout: -rw-r--r-- 1 14997 197609 2331 Nov 28 08:32 scripts/write_json_safe.py\nCOMPILE_OK",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from scripts.write_json_safe import write_json_safe;write_json_safe(r'E:\\_NAJIA_TMP\\t29.json',{'cmd':'echo \\\"hi\\\"','中文':'值'});import json;print(json.load(open(r'E:\\_NAJIA_TMP\\t29.json',encoding='utf-8')))\"\nout: {'cmd': 'echo \"hi\"', '中文': '值'}",
+    "cmd: 同上脚本改传 {'bad':{1,2}}\nout: RAISE_OK TypeError Object of type set is not JSON serializable；回读旧文件仍为 {'cmd': 'echo \"hi\"', '中文': '值'}（未留半截 JSON）"
+   ],
+   "note": "机制已在：序列化→临时文件→回读→原子替换；不可序列化时抛错且不破坏既有文件。"
+  },
+  {
+   "id": "R29-07",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && sed -n '695,716p' accept/check.py\nout: 699: rec(\"B1\", \"WARN\", ...) ；712: fail(\"B1\", ...) ；714: rec(\"B1\", \"PASS\", f\"{len(officials)} 个 official 包 gates 均 8 键...\")——PASS 分支以 officials 非空为前提，空集落 WARN",
+    "cmd: cd quant && ls b/packages | wc -l\nout: 0"
+   ],
+   "note": "0 个 official 包仍折算成 WARN，未升级为 FAIL/BLOCKED；空集为真问题原样保留。 ｜ 原 R29-08（B1 8键↔B5 Q11 互斥）同根，已并入本条；其复核结论：still_open（B1 读取侧与 B5 写入侧仍不同源，Q11 权威位置未定。）"
+  },
+  {
+   "id": "R29-09",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: curl -s -m 5 http://127.0.0.1:8877/api/meta/health\nout: {\"ok\": true, \"endpoint\": \"meta/health\", \"source\": \"real\", \"build_id\": \"20261128-083447-913843f9\", \"pid\": 28656}",
+    "cmd: curl -s -m 10 http://127.0.0.1:8877/api/admin/params -o p29.json -w '%{http_code} %{size_download}'\nout: 200 68696",
+    "cmd: python: 打印 sections 中 title 含「执行成本」的组\nout: cost.COMMISSION_RATE 0.0003 locked=true editable=false tier=locked / cost.SLIPPAGE_TICKS 1 locked=true editable=false / cost.MIN_COMMISSION 5.0 locked=true / cost.INIT_CAPITAL 100000.0 locked=true；source.path=d/config.yaml",
+    "cmd: python: 用 e/config.yaml 的 18 个顶层键比对参数台 54 条 item 的 key\nout: missing_scalar_keys=['WARMUP_MIN_TRADING_DAYS','CONSEC_WATCH','CONSEC_DEGRADED','CONSEC_BROKEN','MDD_WATCH','MDD_DEGRADED','MDD_BROKEN','IR_SLIP','COOLDOWN_HOURS','DEDUP_WINDOW_HOURS','EXPIRE_HOURS','MAX_AUTO_PER_DAY','TICK']；WEIGHT_COEFF 叶子 0 项",
+    "cmd: cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -5\nout: 合计 218/226；8 个 W4 组 ERROR，stderr 为 KeyError: 'params.yaml 里没有 e.config.COMMISSION_RATE，拒绝用硬编码兜底'"
+   ],
+   "note": "四项成本参数确已在跑出来的参数台产物里 locked=true/editable=false（不是只改生成器源码），DR29-3 裁定合规；但 18 键中仅这 4 键上台、13 个标量键 + WEIGHT_COEFF 全部不在，且去重把 e.config.* 从 accept/params.yaml 删掉后 c/param_ref.py 导入崩、8 组自检 ERROR——「文件改了 ≠ 事实发生了」的反向案例：改了生成器，产物只覆盖 22%。"
+  },
+  {
+   "id": "R29-10",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && sed -n '14,23p;178,200p' scripts/build_param_six_fields.py\nout: 21: default / range / kind / locked / locked_value → d/config.yaml 节点自带；22: tier 由 locked + kind 派生；23: impact 由 kind 派生",
+    "cmd: python: 统计参数台 items 的 impact.src 前缀\nout: items 54, src_from_d_cfg 52, tier_dist={'locked':18,'struct':30,'tunable':6}",
+    "cmd: cd quant && grep -rn '对账\\|reconcile\\|不一致项' accept/check.py scripts/build_param_six_fields.py | head\nout: 无该条对账逻辑的命中（生成侧只做派生，不做三步比对）"
+   ],
+   "note": "生成侧确已把 d/config.yaml 当源头派生 tier/impact，但「三步逐项对账、不一致 0」没有产物也没有验收条目；本轮开发方对该条无任何 evidence。"
+  },
+  {
+   "id": "R29-11",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import sys,json;sys.path.insert(0,'.');from d.frontier import market_frontier;print(json.dumps(market_frontier(),ensure_ascii=False))\"\nout: {\"frontier\": \"2026-11-19\", \"calendar_end\": \"2026-11-27\", \"stale_days\": 6, \"daily_ext_files\": 3}",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select max(trade_date) from trades').fetchone())\" ; ls d/out | grep scores_2026\nout: ('2026-11-19',)\nscores_20261116.parquet\nscores_20261118.parquet",
+    "cmd: cd quant && cat d/out/frontier_gap.json | head -8\nout: frontier=2026-11-19, stale_trading_days=6, source_verdict=PIPELINE_NOT_RUN, missing_trading_days=[11-20,11-23,11-24,11-25,11-26,11-27], not_done=\"本轮只做诊断，未跑流水线\""
+   ],
+   "note": "只产出诊断（frontier_gap.json），11-20 起仍 0 行入库，前沿未前进；DR29-2 裁定合规（choose 逐字匹配、evidence 非空；其 cmd 里的 11-20/11-27 切片现已按该裁定撤到 _bak，数值在 _bak 副本上复核为 (50,7)）。"
+  },
+  {
+   "id": "R29-12",
+   "queue_item": "T5",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 29 | grep -E '空态词频|截图'\nout: 空态词频   : 45 处\n截图       : 9 / 9",
+    "cmd: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 29 | tail -3\nout: 无硬失败：可进入审核方六维评分；产物 state/board_verify/round29.json"
+   ],
+   "note": "空态 45 处与上轮同值，首屏三栏无行动按钮的问题未改（本轮开发方对该条无 evidence）。"
+  },
+  {
+   "id": "R29-B01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: cd quant && ls -1 d/data/daily_ext/\nout: 2026-11-16.parquet / 2026-11-16.verify.json / 2026-11-18.parquet / 2026-11-18.verify.json / 2026-11-19.parquet / 2026-11-19.verify.json（6 份薄切片已不在生效目录）",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import pandas as pd,glob,os;[print(os.path.basename(f),pd.read_parquet(f).shape) for f in sorted(glob.glob('d/data/daily_ext/*.parquet'))]\"\nout: 2026-11-16.parquet (52664, 7)\n2026-11-18.parquet (52705, 7)\n2026-11-19.parquet (52710, 7)",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import pandas as pd,glob,os;[print(os.path.basename(f),pd.read_parquet(f).shape) for f in sorted(glob.glob('../_bak/r29-thin-slices/*.parquet'))]\"\nout: 2026-11-20.parquet (50, 7)\n2026-11-23.parquet (50, 7)\n2026-11-24.parquet (50, 7)\n2026-11-25.parquet (50, 7)\n2026-11-26.parquet (50, 7)\n2026-11-27.parquet (50, 7)",
+    "cmd: cd quant && .venv/Scripts/python.exe -c \"import sys,json;sys.path.insert(0,'.');from d.frontier import market_frontier;print(json.dumps(market_frontier(),ensure_ascii=False))\"\nout: {\"frontier\": \"2026-11-19\", \"calendar_end\": \"2026-11-27\", \"stale_days\": 6, \"source\": \"d/data/daily_ext(3) + data/trade_cal(日历，仅作 calendar_end)\", \"daily_ext_files\": 3, \"calendar_files\": 1}"
+   ],
+   "note": "两条件同时成立：薄切片已离开生效目录（_bak 里 6 份均为 (50,7)）、frontier 回到 2026-11-19/stale 6。11-19 这份是真值——52710 行、7 列，与 11-16/11-18 的 52664/52705 同量级，属全市场切片（不是 50 行的薄切片换日期）。"
+  }
+ ],
+ "coverage": [
+  {
+   "item": "R29-B01 薄切片撤离与 frontier 回归",
+   "method": "列目录+逐文件 read_parquet.shape+market_frontier()",
+   "cmd": "ls d/data/daily_ext ; pd.read_parquet().shape ; market_frontier()",
+   "result": "PASS",
+   "kind": "deepen"
+  },
+  {
+   "item": "frontier 报的 11-19 是否全市场真值",
+   "method": "对比 3 份切片的行数量级（5.2 万）",
+   "cmd": "pd.read_parquet('d/data/daily_ext/2026-11-19.parquet').shape",
+   "result": "PASS",
+   "kind": "first"
+  },
+  {
+   "item": "参数台四项成本 locked（跑出来的产物）",
+   "method": "curl /api/admin/params 解析 sections[执行成本]",
+   "cmd": "curl -s http://127.0.0.1:8877/api/admin/params",
+   "result": "PASS",
+   "kind": "first"
+  },
+  {
+   "item": "参数台对 e/config.yaml 18 键的覆盖率",
+   "method": "18 顶层键 vs 54 个 item 的 key 集合差集",
+   "cmd": "python compare cfg keys with params payload",
+   "result": "REJECT",
+   "kind": "deepen"
+  },
+  {
+   "item": "自检分母与失败组",
+   "method": "_selftest_all 全量实跑，与 baseline.json 对比",
+   "cmd": ".venv/Scripts/python.exe -m _selftest_all | tail -5",
+   "result": "REJECT",
+   "kind": "deepen"
+  },
+  {
+   "item": "看板九路由/接口/动作作业/空态词频",
+   "method": "verify_board.py --round 29",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 29",
+   "result": "PASS",
+   "kind": "routine"
+  },
+  {
+   "item": "裁定合规性三条（DR29-1/2/3）",
+   "method": "choose vs options[].key 逐字比对 + evidence_checked 非空 + 重跑 cmd 对 out",
+   "cmd": "json.load(decision_request_29.json) + json.load(ruling_29.json) + 重跑各 cmd",
+   "result": "PASS",
+   "kind": "first"
+  }
+ ],
+ "new_findings_count": 2,
+ "new_findings": [
+  "R29-09 的去重改动把 accept/params.yaml 里 e.config.* 成本项删除后，c/param_ref.py:41 get('e.config.COMMISSION_RATE') 抛 KeyError，8 个 W4 自检组在 import 阶段整体 ERROR，自检分母 387→226（-161）。",
+  "baseline.json 记的 387/387 全绿本轮不可复现；同 env_fingerprint 下分母再变，R29-04 的 blocker 判据仍成立。"
+ ],
+ "ruling_compliance": {
+  "checked": true,
+  "result": "三条均合规",
+  "detail": [
+   "DR29-1 choose=B_change_criteria 逐字等于 options[].key；evidence_checked 1 条；重跑输出 250 3 0.992 0.333333 247 相符。",
+   "DR29-2 choose=A_backfill_local 逐字匹配；evidence_checked 2 条；形状数字经 _bak 副本复核 (50,7) 与 11-19 (52710,7) 相符，frontier 现为 11-19 系该裁定自身的 rollback 已执行所致，非造假。",
+   "DR29-3 choose=A_locked_readonly 逐字匹配；evidence_checked 1 条；重跑 e/config.yaml 行号与值相符（30 INIT_CAPITAL / 32 SLIPPAGE_TICKS / 33 COMMISSION_RATE / 34 MIN_COMMISSION，top_keys=18）。"
+  ]
+ },
+ "merge_log": [
+  {
+   "at": "2026-11-28T08:42:58+08:00",
+   "merged": "R29-08",
+   "into": "R29-07"
+  }
+ ]
+}

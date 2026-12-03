@@ -1,0 +1,71 @@
+{
+  "kind": "e4_applied_snapshot",
+  "account": "sim",
+  "generated_at": "2026-11-19T16:43:45",
+  "iid": "IV-797fd11e57a2",
+  "operator": "p3-parity-de/E4-accept",
+  "state_path": [
+    "pending",
+    "cooling",
+    "verifying",
+    "approved",
+    "applying",
+    "applied",
+    "verified",
+    "rolled_back"
+  ],
+  "final_state": "rolled_back",
+  "snapshot": {
+    "path": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\e\\snapshots\\20261119T084345Z_sim_ac7aa20a0972ae64.json",
+    "rel": "e\\snapshots\\20261119T084345Z_sim_ac7aa20a0972ae64.json",
+    "sha256": "6cef7dd3f93758f76433b483d21621522dae60e43762aa25bb808117361464bd",
+    "payload_hash_from_index": "ac7aa20a0972ae64",
+    "in_snapshot_index": true,
+    "created_before_apply": true
+  },
+  "weights": {
+    "before": {
+      "weight_coeff": 1.0,
+      "enabled": 1
+    },
+    "applied": {
+      "weight_coeff": 0.7,
+      "enabled": 1
+    },
+    "after_rollback": {
+      "weight_coeff": 1.0,
+      "enabled": 1
+    },
+    "restored_exactly": true
+  },
+  "guards": {
+    "skipped_expire_sweep": true,
+    "why": "该指令 2026-11-17 生成、24h expire 窗口已过；queue.tick() 会置 expired。本次为造 applied 场景跳过清扫，时间戳全部为真实墙钟，未伪造 now。",
+    "global_lock": {
+      "global": false,
+      "reconcile": false,
+      "reason": "",
+      "set_at": ""
+    },
+    "account_scope": "sim"
+  },
+  "audit_kinds": [
+    "enqueue",
+    "transition:cooling",
+    "transition:verifying",
+    "transition:approved",
+    "transition:applying",
+    "transition:applied",
+    "transition:verified",
+    "transition:rolled_back"
+  ],
+  "snapshots_dir": {
+    "before": [],
+    "after": [
+      "20261119T084345Z_sim_ac7aa20a0972ae64.json"
+    ]
+  },
+  "db_sha256_before": "102054b1dfe1d7bfa9c90855d03463c127951fd8b170a5176528ea3bf9c5f290",
+  "db_sha256_after": "049cdb62e558e05303341dd9fdb8206e9a0a7cc912da8d1d2bbcd3e825b9850f",
+  "note": "走 e.intervene 正式链路真跑一次 applied（快照 → 改权重 → 读回验证 → verified），再按快照回滚到 applied 前状态。sim 账户权重已还原；live 未触碰。"
+}

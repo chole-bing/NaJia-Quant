@@ -1,0 +1,35 @@
+﻿seq,sid,name,tier,category,probe_kind,status,elapsed_s,n_fields,n_rows,total_rows,available,degraded,verdict,note,raw_bytes
+1,tencent,腾讯财经,必选,行情/成交额,http,200,0.501,94,32,0,True,False,可用,实时 4 条（原始 88 字段）/ K线 28 根；amount_yuan=第37位×1e4，volume_share 个股/ETF 已换算成股、指数保持手,5434
+2,tdx,通达信盘后包,必选,日线交叉校验,http,200,9.109,10,52664,52664,True,False,可用,官网盘后包 20261116：52664 条有价证券（sh 27716 / sz 24559 / bj 389）；ETF 池覆盖 1640/1640,2749733
+3,baostock,baostock,必选,基本面/换手率,baostock,200,0.468,10,11,11,True,False,可用,单会话复用（已登录，不重复 login）；query error_code=0；批量取数请用 fetch_many(),0
+4,sse,上交所,必选,ETF 份额,http,200,0.266,6,10,0,True,False,可用,ETF 份额（沪市）pageHelp.data,2902
+5,szse,深交所,必选,交易日历/ETF 份额,http,200,0.391,7,40,0,True,False,可用,交易日历 30 条 / ETF 列表 10 条,11315
+6,csindex,中证指数,必选,指数成分/估值,http,200,0.156,33,10,3017,True,False,可用,中证指数全量列表（源端 total=3017，本页取 10 条；含 H30xxx 行业指数）,7608
+7,cnindex,国证指数,必选,指数成分,http,200,0.61,6,700,700,True,False,可用,国证成分：399006 100 行 + 399001 500 行 + 399005 100 行（合计 700 行）；快照日期 2026-10-30（月末文件、非历史时点成分）,41725
+8,cls,财联社,建议,事件/快讯,http,200,0.204,53,20,0,True,False,可用,本地签名 v1/roll 可用，errno=0，电报 20 条,41847
+9,wallstreetcn,华尔街见闻,建议,事件/快讯,http,200,0.265,29,5,0,True,False,可用,全球快讯 live 列表,7101
+10,cctv,央视网,建议,政策/新闻事件,http,200,0.156,2,3,0,True,False,可用,首页 HTML 解析出新闻链接 3 条（无公开列表 JSON）,107549
+11,cninfo,巨潮公告,建议,公告,http,200,0.157,23,30,238439,True,False,可用,公告 POST 接口（HTTP GET 打它会 500）；总记录 238439,22335
+12,em_datacenter,东财 datacenter,建议,事件/资金,http,200,0.187,39,5,0,True,False,可用,龙虎榜明细（RPT_DAILYBILLBOARD_DETAILSNEW）；reportName 为必填,5628
+13,ths_hot,同花顺热点,建议,热点情绪,http,200,0.188,9,100,0,True,False,可用,热榜 stock_list（必须带 stock_type/type/list_type，缺参数返回 Param Error）,54302
+14,sina,新浪,可选,行情/复权,http,200,0.25,40,12,0,True,False,可用,实时 2 条（gbk）/ K线 10 根,1600
+15,chinabond,中债,可选,利率,http,200,0.359,0,0,0,False,True,降级,页面可达且表头在（颜色/曲线名称/待偿期/收益率），但数据行由 JS 动态渲染、服务端为空壳 → 取不到收益率数值，需换接口或浏览器内取数,73857
+16,chinamoney,货币网,可选,利率,http,404,0.344,0,0,0,False,True,降级,"ShiborHis 返回曲线配置项而非利率数值（data keys=['baseCurveCfgList', 'endDateCN', 'endDateEN', 'startDateEN']）；静态 JSON status=404",3818
+17,pbc,人民银行,可选,政策,http,200,0.203,2,21,0,True,False,可用,公开市场操作公告页解析出 21 条标题,40079
+18,stats,统计局,可选,宏观,http,200,0.266,2,25,0,True,False,可用,最新发布列表 25 条，**只有标题+链接、没有数值**（easyquery 接口本机 403）；只能喂事件层标题，F 因子不得依赖本源的数值,73376
+19,cffex,中金所,可选,基差,http,200,0.203,14,788,0,True,False,可用,日行情 CSV 20261116：788 个合约（其中期货 28、期权 760）,62464
+20,sge,上金所,可选,商品/贵金属,http,200,0.281,3,782,0,True,False,可用,"分时报价 782 点，键 ['times', 'data']",13305
+21,shfe,上期所,可选,商品期货,http,200,0.266,18,332,0,True,False,可用,日行情 20261116，合约 332 个（data/tradedata/future/dailydata）,123175
+22,ine,上期能源,可选,商品期货,http,200,0.219,18,74,0,True,False,可用,日行情 20261116，合约 74 个,27536
+23,czce,郑商所,可选,商品期货,http,200,0.375,14,276,0,True,False,可用,日行情文本表格 2026-11-16，276 行 × 14 列（GBK）,38872
+24,gfex,广期所,可选,商品期货,http,200,0.937,18,4112,0,True,False,可用,日行情 20261116：4112 个合约（trade_type=1，POST）,1168778
+25,bse,北交所,可选,行情/清单,http,200,0.249,49,20,355,True,False,可用,北交所行情第 1 页 20 条（全板 totalElements=355，正式取数要翻页）,14876
+26,sw,申万,可选,行业分类,http,200,0.469,0,0,0,False,True,降级,行业分类 xls 可下载 1167360 字节（需 xlrd 解析，D 落盘后二次处理）,1167360
+27,ths_hsgt,同花顺 hsgt,可选,北向资金,http,200,0.141,3,262,0,True,False,可用,"北向分钟流向 262 点，序列 ['hgt', 'sgt']",3993
+28,em_push2,东财 push2,可选,行情/情绪,http,200,0.297,9,6,0,True,False,可用,个股快照 有（4 字段）/ 涨幅榜 5 条,626
+29,baidu_gst,百度股市通,可选,行情/热度,http,403,0.172,3,1,0,False,False,不可用,HTTP 403 + hit risk（百度 IP 级风控 / captcha，非参数问题）；三种 UA/Accept 组合均被拒 → 本源当前不可用,93
+30,iwencai,iwencai（需 Key）,可选,自然语言选股,cred,cred,0.0,0,0,0,False,False,不可用,需 API Key / 登录态；按红线不索要凭据、不伪造结果,0
+31,mootdx,mootdx,可选,通达信行情,module,module,0.0,0,0,0,False,False,不可用,mootdx 未安装（ModuleNotFoundError）→ 需 pip install mootdx,0
+32,em_reportapi,东财 reportapi,可选,研报,http,200,0.438,51,5,0,True,False,可用,研报列表 hits=1013,7424
+33,ths_basic,同花顺 basic,可选,基本面,http,403,0.187,0,0,0,False,False,不可用,HTTP 403：同花顺反爬拒绝（非东财，按铁律不重试）,568
+34,sseinfo,上证 e 互动,可选,舆情,http,200,0.391,0,0,0,False,True,降级,首页可解析公司入口 10 个；问答正文接口 ajax/feeds.do status=500（500）→ 问答数据取不到,42761

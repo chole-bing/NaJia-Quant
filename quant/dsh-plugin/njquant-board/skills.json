@@ -1,0 +1,70 @@
+{
+  "_readme": [
+    "纳佳看板 → dsh agent 的技能微调表。改这个文件后**重启 dsh 生效**（或在看板 /api/njquant/skills 里确认已读到新值）。",
+    "只认下面 5 个技能键：ask / brief / hypothesize / tdx2dsl / nl2strategy。写错键名会被忽略并打日志，不会静默新增技能。",
+    "system 提示词（角色与硬规矩）**不在本文件里**，在 lib/agents.js 的 BUILTIN 中——那是防线，不该被随手改坏。要加约束请用 extraSystem。",
+    "所有字段都可省略：省略即用代码里的默认值。"
+  ],
+  "_fields": {
+    "label": "看板下拉里显示的中文名",
+    "enabled": "false 时该技能直接拒绝执行，返回 SKILL_DISABLED（适合暂时关掉某个费钱技能）",
+    "model": "留空 = 跟随 dsh 当前默认模型；填同 provider 下的模型名可单独换（例如深度模型名）。换错模型会直接报错，不会静默回退",
+    "timeoutMs": "给多少毫秒想完。注意：超时只是『我们不等了』，agent 侧仍在跑并消耗 token，所以别把它当刹车，要给够",
+    "depth": "1=直接答；2=先列证据再下结论；3=先列证据 → 自查一遍 → 结论 → 给备选方案及代价",
+    "maxTurns": "写进 prompt 的收口约束：最多几轮工具调用后必须给答案（防止无限查文件）",
+    "includeContext": "是否把看板当前屏的上下文（页面/筛选/日期）附进 prompt。涉及敏感持仓时可关",
+    "extraSystem": "追加到该技能 system 末尾的额外约束，最适合放『临时口径』类要求"
+  },
+  "skills": {
+    "ask": {
+      "label": "自由问答",
+      "enabled": true,
+      "model": "",
+      "timeoutMs": 180000,
+      "depth": 2,
+      "maxTurns": 12,
+      "includeContext": true,
+      "extraSystem": ""
+    },
+    "brief": {
+      "label": "总览研判",
+      "enabled": true,
+      "model": "",
+      "timeoutMs": 150000,
+      "depth": 3,
+      "maxTurns": 10,
+      "includeContext": true,
+      "extraSystem": "语气偏向风控优先：先说风险，再说机会。"
+    },
+    "hypothesize": {
+      "label": "因子挖掘",
+      "enabled": true,
+      "model": "",
+      "timeoutMs": 300000,
+      "depth": 3,
+      "maxTurns": 25,
+      "includeContext": false,
+      "extraSystem": ""
+    },
+    "tdx2dsl": {
+      "label": "公式翻译",
+      "enabled": true,
+      "model": "",
+      "timeoutMs": 90000,
+      "depth": 1,
+      "maxTurns": 8,
+      "includeContext": false,
+      "extraSystem": "零发散：只做翻译，不评价策略好坏。"
+    },
+    "nl2strategy": {
+      "label": "策略转译",
+      "enabled": true,
+      "model": "",
+      "timeoutMs": 120000,
+      "depth": 2,
+      "maxTurns": 10,
+      "includeContext": true,
+      "extraSystem": ""
+    }
+  }
+}

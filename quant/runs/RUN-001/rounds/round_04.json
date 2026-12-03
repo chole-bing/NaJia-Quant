@@ -1,0 +1,782 @@
+{
+  "round_no": 4,
+  "n_hypotheses": 20,
+  "n_trials": 10,
+  "n_dropped": 10,
+  "dropped": [
+    {
+      "expr": "rank(ts_min(close, 20))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_min(close, 120))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_min(close, 10))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_min(close, 5))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "min_max(ts_corr(close, volume, 2))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "min_max(ts_corr(close, volume, 10))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "min_max(ts_max(close, 60))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_min(close, 2))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_max(close, 250))",
+      "reason": "duplicate expr_hash"
+    },
+    {
+      "expr": "rank(ts_max(close, 5))",
+      "reason": "duplicate expr_hash"
+    }
+  ],
+  "n_passed_all": 0,
+  "ledger_trials": 66,
+  "trials": [
+    {
+      "trial_id": "T-580a0df04caf",
+      "expr": "zscore(ts_corr(close, volume, 120))",
+      "metrics": {
+        "ic_mean": -0.006138112967591074,
+        "rank_ic_mean": -0.01737688648924173,
+        "icir": -0.025228534813888138,
+        "sharpe": 0.11915086923657718,
+        "mdd": -0.32284084059304463,
+        "turnover": 0.07399786086309525,
+        "trades": 378.86904761904833,
+        "cost_adj_ret": -0.024695656072630023
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.024695656072630023,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0247"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": -2.342931851912151,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 -2.343"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.5948888219535702,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.5949（N_trials=57, SR_daily=0.0075, skew=0.09, kurt=7.18）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-980e6940079a",
+      "expr": "min_max(ts_max(close, 120))",
+      "metrics": {
+        "ic_mean": 0.002533160603128822,
+        "rank_ic_mean": 0.014384788364165164,
+        "icir": 0.017697343359099293,
+        "sharpe": -0.2828112766294265,
+        "mdd": -0.49034053686851586,
+        "turnover": 0.006184895833333334,
+        "trades": 31.666666666666682,
+        "cost_adj_ret": -0.2830809958172116
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.2830809958172116,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.2831"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.422934611806983,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.423"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.28032821622280707,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.2803（N_trials=58, SR_daily=-0.0178, skew=-2.42, kurt=28.04）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-2e368cc6f56b",
+      "expr": "zscore(ts_min(close, 5))",
+      "metrics": {
+        "ic_mean": 0.0033505430125632934,
+        "rank_ic_mean": 0.01534629760792535,
+        "icir": 0.021889484874809195,
+        "sharpe": -0.17390221082807356,
+        "mdd": -0.41997787707923995,
+        "turnover": 0.022786458333333336,
+        "trades": 116.66666666666679,
+        "cost_adj_ret": -0.1919311268313062
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.1919311268313062,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1919"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.4468000289918503,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.447"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.3622194848858726,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.3622（N_trials=59, SR_daily=-0.0110, skew=-1.15, kurt=14.06）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-32cb1de00aa6",
+      "expr": "zscore(ts_min(close, 120))",
+      "metrics": {
+        "ic_mean": 0.0014486039117880289,
+        "rank_ic_mean": 0.011585163866503148,
+        "icir": 0.009388165755292993,
+        "sharpe": -0.1010878739841575,
+        "mdd": -0.39692178805533473,
+        "turnover": 0.005208333333333334,
+        "trades": 26.66666666666668,
+        "cost_adj_ret": -0.14326973793693132
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.14326973793693132,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1433"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 1.8721259986670968,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 1.872"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.41901220913778536,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.4190（N_trials=60, SR_daily=-0.0064, skew=-1.17, kurt=14.33）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-e1581e21af96",
+      "expr": "rank(ts_max(close, 3))",
+      "metrics": {
+        "ic_mean": 0.0018352752279566802,
+        "rank_ic_mean": 0.015145510679066112,
+        "icir": 0.009133114635153471,
+        "sharpe": -0.13772303465113522,
+        "mdd": -0.4125765316932236,
+        "turnover": 0.0224609375,
+        "trades": 115.00000000000011,
+        "cost_adj_ret": -0.16919190287383634
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.16919190287383634,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1692"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.419375909669915,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.419"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.3901869898976983,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.3902（N_trials=61, SR_daily=-0.0087, skew=-1.14, kurt=13.97）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b11ef2a1f0de",
+      "expr": "zscore(ts_min(close, 3))",
+      "metrics": {
+        "ic_mean": 0.003308883692458321,
+        "rank_ic_mean": 0.015115150511414599,
+        "icir": 0.02162865237490317,
+        "sharpe": -0.16707856293649528,
+        "mdd": -0.4195286807380084,
+        "turnover": 0.027994791666666668,
+        "trades": 143.3333333333334,
+        "cost_adj_ret": -0.18800592147351025
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.18800592147351025,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1880"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.409029589812654,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.409"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.36745763170653056,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.3675（N_trials=62, SR_daily=-0.0105, skew=-1.13, kurt=13.99）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-8c558892e71a",
+      "expr": "rank(ts_max(close, 10))",
+      "metrics": {
+        "ic_mean": 0.0011700555166350374,
+        "rank_ic_mean": 0.01476667792596657,
+        "icir": 0.005849698146167838,
+        "sharpe": -0.3352471296460227,
+        "mdd": -0.501633217634941,
+        "turnover": 0.0166015625,
+        "trades": 85.00000000000003,
+        "cost_adj_ret": -0.31203957216624956
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.31203957216624956,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3120"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.3707650182538127,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.371"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.2443987132771714,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.2444（N_trials=63, SR_daily=-0.0211, skew=-2.41, kurt=28.00）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-87764bf759d2",
+      "expr": "rank(ts_max(close, 20))",
+      "metrics": {
+        "ic_mean": 0.0007888834696382573,
+        "rank_ic_mean": 0.015060458620388708,
+        "icir": 0.003953637913074848,
+        "sharpe": -0.3171820682574018,
+        "mdd": -0.5041659014706121,
+        "turnover": 0.013346354166666668,
+        "trades": 68.33333333333331,
+        "cost_adj_ret": -0.3015630891223887
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.3015630891223887,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3016"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.43467749106922,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.435"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.25652890310803966,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.2565（N_trials=64, SR_daily=-0.0200, skew=-2.41, kurt=27.97）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-dbed667b4989",
+      "expr": "min_max(ts_max(close, 20))",
+      "metrics": {
+        "ic_mean": 0.0028401525490317357,
+        "rank_ic_mean": 0.015060458620388708,
+        "icir": 0.018842984003317475,
+        "sharpe": -0.3171820682574018,
+        "mdd": -0.5041659014706121,
+        "turnover": 0.013346354166666668,
+        "trades": 68.33333333333331,
+        "cost_adj_ret": -0.3015630891223887
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1024.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1024 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.3015630891223887,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3016"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": 2.43467749106922,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 2.435"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.25652890310803966,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.2565（N_trials=65, SR_daily=-0.0200, skew=-2.41, kurt=27.97）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c19b29ce67fa",
+      "expr": "min_max(ts_corr(close, volume, 3))",
+      "metrics": {
+        "ic_mean": 0.0022428953665594295,
+        "rank_ic_mean": -0.002280427342608118,
+        "icir": 0.011037950653735189,
+        "sharpe": -1.5321815359228415,
+        "mdd": -0.8098807841652648,
+        "turnover": 0.866157737125479,
+        "trades": 4430.396825396797,
+        "cost_adj_ret": -0.7872956495665357
+      },
+      "gates": [
+        {
+          "gate_id": "G1",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功"
+        },
+        {
+          "gate_id": "G2",
+          "passed": false,
+          "value": 1023.0,
+          "threshold": ">= 1214 × 0.85 = 1032",
+          "reason": "有效交易日 1023 / 窗口 1214 = 84.3%（门槛 1032）"
+        },
+        {
+          "gate_id": "G3",
+          "passed": false,
+          "value": -0.7872956495665357,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7873"
+        },
+        {
+          "gate_id": "G4",
+          "passed": false,
+          "value": -0.3621004295934531,
+          "threshold": "> 3.5",
+          "reason": "IC t 统计量 -0.362"
+        },
+        {
+          "gate_id": "G5",
+          "passed": false,
+          "value": 0.0007441371886261964,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0007（N_trials=66, SR_daily=-0.0965, skew=-0.88, kurt=13.25）"
+        },
+        {
+          "gate_id": "G6",
+          "passed": false,
+          "value": null,
+          "threshold": "< 0.4",
+          "reason": "PBO 无法计算（样本段不足）"
+        },
+        {
+          "gate_id": "G7",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号"
+        },
+        {
+          "gate_id": "G8",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）"
+        }
+      ],
+      "passed_all": false
+    }
+  ]
+}

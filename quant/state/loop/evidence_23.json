@@ -1,0 +1,152 @@
+{
+  "round": 23,
+  "milestone": "整改轮（无新里程碑；M2 按整改单打回 partial）",
+  "generated_at": "2026-11-26T07:54:30+08:00",
+  "note": "所有 out 为本机真跑输出；命令在 quant/ 下执行，进程级 TEMP=TMP=TMPDIR=E:\\_NAJIA_TMP。任务来源=_AGENT-LOOP/04-回馈与整改单-20261126.md（优先级高于 issues_23）。ts 为对应命令的真实执行时刻。",
+  "items": [
+    {
+      "id": "E01",
+      "issue_id": "R23-01",
+      "title": "整改 1 原样验收：sh510050 39% 放行、sh510040 39% 必须被拦",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from d.gate.limits import load_limits, check_intent, fee_for; lim=load_limits(); cash=100000.0; pos={}; px={}; for sym,amt in (('sh510050',39000.0),('sh510040',39000.0)): f=fee_for(amt); r=check_intent(side='buy',symbol=sym,qty=amt,price=1.0,fee=f,cash=cash,positions=pos,last_prices={**px,sym:1.0},limits=lim); print(sym,'放行' if r is None else '拦截'+str(r.get('gate'))); if r is None: pos[sym]=amt; px[sym]=1.0; cash-=amt+f\"",
+      "out": "sh510050 放行\nsh510040 拦截max_industry_pos",
+      "ts": "2026-11-26T07:53:22+08:00",
+      "verdict": "PASS：第二只被 max_industry_pos 拦下；两处代码改动见 d/gate/limits.py:6-14（口径说明）与 :150-158（ind_mv=mv 全局累计）"
+    },
+    {
+      "id": "E02",
+      "issue_id": "R23-01",
+      "title": "三条控制组：正例放行 / 同类反例拦住 / 跨桶反例也拦住",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"...run('控制组1 正例 单只30%',[('sh510050',30000.0)]); run('控制组2 同类反例 39%+39%',[('sh510050',39000.0),('sh510040',39000.0)]); run('控制组3 跨桶反例 股票30%+债券30%',[('sh510050',30000.0),('sh511010',30000.0)])\"",
+      "out": "== 控制组1 正例 单只30%\n  sh510050 30000.0 放行\n== 控制组2 同类反例 39%+39%\n  sh510050 39000.0 放行\n  sh510040 39000.0 拦截max_industry_pos actual=0.780091\n== 控制组3 跨桶反例 股票30%+债券30%\n  sh510050 30000.0 放行\n  sh511010 30000.0 拦截max_industry_pos actual=0.600054",
+      "ts": "2026-11-26T07:53:50+08:00",
+      "verdict": "PASS：正例证明门没焊死；同类与跨桶的第二个标的都被拦，证明 B 是总敞口门（不分 category 桶）"
+    },
+    {
+      "id": "E03",
+      "issue_id": "R23-01",
+      "title": "回归 probe_sim_risk.py（failures=[]）",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/probe_sim_risk.py",
+      "out": "[CASE] overrun_total: gate=max_total_pos actual=1.01001\n[CASE] overrun_industry: gate=max_industry_pos actual=0.414162\n[CASE] cash_short: gate=max_industry_pos actual=0.996016\n[CASE] oversell: gate=oversell actual=800.0\n[CASE] normal_buy: 成交 1 笔（应 1），现金=98994.0 持仓={'sh510300': 1000.0}\n[CASE] sell_after_buy: 成交 2 笔（应 2）\n\"failures\": []\n[OK] 生产路径风控：4 类越界全拦=True 关闸全放=True 无旁路=True 现金门=True\nEXIT=0",
+      "ts": "2026-11-26T07:53:30+08:00",
+      "verdict": "PASS。**未改任何断言**：cash_short 的 expect_gate 原本就是 ('cash_negative','max_total_pos','max_industry_pos') 三值（scripts/probe_sim_risk.py:95），本轮无一行断言改动。标签变化清单见 E14：0 条。"
+    },
+    {
+      "id": "E04",
+      "issue_id": "R23-01",
+      "title": "回归 replay_risk.py --account sim",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+      "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}\n[OK] cash>=0=True exposure<=1.0=True negative_positions=[]=True\nEXIT=0",
+      "ts": "2026-11-26T07:53:33+08:00",
+      "verdict": "PASS，且与第 20 轮留档（state/loop/evidence_20.json:23）逐字相同。原因：sim 重放成交全在「股票」一个桶内，旧/新口径同值 —— 这正解释了旧验收为何漏掉缺陷：从未构造跨桶持仓。"
+    },
+    {
+      "id": "E05",
+      "issue_id": "R23-01",
+      "title": "回归 d/gate/selftest.py",
+      "cmd": "cd quant && .venv/Scripts/python.exe d/gate/selftest.py",
+      "out": "orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\n共 43 项，PASS 43，FAIL 0\nPASS\nEXIT=0",
+      "ts": "2026-11-26T07:53:35+08:00",
+      "verdict": "PASS（G7.3 的 max_industry_pos=320 与旧值相同：单桶端到端不区分新旧口径）"
+    },
+    {
+      "id": "E06",
+      "issue_id": "R23-02",
+      "title": "guard 爆炸半径 dry-run（只读 e/e.db）+ 控制组",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/dryrun_guard_new_trades.py",
+      "out": "DB: ...\\quant\\e\\e.db  行数=235\npolicy: since=2026-11-26 hard=('paper',) soft=('csv_export','ocr_screenshot') deadline=2026-12-31\n[当前 policy] {\"checked\": 0, \"missing_hard\": 0, \"missing_soft\": 0, \"total_rows\": 235, \"by_channel\": {\"csv_export\": {\"rows\": 6, \"hard_blocked\": 0, \"soft_warned\": 0}, \"ocr_screenshot\": {\"rows\": 6, ...}, \"paper\": {\"rows\": 223, ...}}}\n[反事实 since=1900-01-01] {\"checked\": 235, \"missing_hard\": 223, \"missing_soft\": 12, \"by_channel\": {\"csv_export\": {\"rows\": 6, \"soft_warned\": 6}, \"ocr_screenshot\": {\"rows\": 6, \"soft_warned\": 6}, \"paper\": {\"rows\": 223, \"hard_blocked\": 223}}}\n[控制组：全带 order_id → 必须全放行] {\"expected_checked\": 15, \"checked\": 15, \"missing_hard\": 0, \"missing_soft\": 0, \"ok\": true}\nEXIT=0",
+      "ts": "2026-11-26T07:53:30+08:00",
+      "verdict": "PASS。当前 policy 0 笔被拦（trades 最晚 2026-11-19，全在 since 之前；trades 表无 order_id 列）。反事实上界 235/235 缺 order_id（paper 223 硬 + csv/ocr 12 软），说明若 since 前移、现有数据来源会整批失败 —— 分级 guard 的必要性成立。控制组 15/15 放行。"
+    },
+    {
+      "id": "E07",
+      "issue_id": "R23-02",
+      "title": "guard 四条判定控制组（A/D 必须红，B 标记告警，C 全放行）",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/selftest_guard_new_trades.py",
+      "out": "A paper 缺 order_id      : 抛 TraceContractError（E_ORDER_CONTRACT_VIOLATION: 2026-11-26 起…）\nB csv_export 缺 order_id : warnings=2 checked=2 marks=['unavailable', 'unavailable']\nC 全带 order_id          : warnings=0 checked=3 hard=0\nD 未知通道缺 order_id    : 抛 TraceContractError\n\n[OK] 四条判定全部符合预期（A/D 会红，B 标记告警，C 全放行）\nEXIT=0",
+      "ts": "2026-11-26T07:53:23+08:00",
+      "verdict": "PASS：硬失败分支真的会红（红线 31），软通道逐笔标记且不中断，全带 order_id 不误杀"
+    },
+    {
+      "id": "E08",
+      "issue_id": "R23-02",
+      "title": "改 e/run_daily.py 与 e/order_contract.py 后的语法检查",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m compileall -q e/ && echo COMPILEOK",
+      "out": "COMPILEOK",
+      "ts": "2026-11-26T07:53:30+08:00",
+      "verdict": "PASS"
+    },
+    {
+      "id": "E09",
+      "issue_id": "R23-03",
+      "title": "HR-40 补 boss_words（原话）+ 顶层 updated_at 同刷",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/human_rulings.json',encoding='utf-8')); print(len(d['rulings']), d['updated_at']); print([(r['id'],r.get('boss_words')) for r in d['rulings'] if r['id']=='HR-40']); print('null=',[r['id'] for r in d['rulings'] if r.get('boss_words') in (None,'')])\"",
+      "out": "40 2026-11-26T07:50:59+08:00\n[('HR-40', '先暂停清扫，完成主干内容，主干完成后继续清扫')]\nnull= []",
+      "ts": "2026-11-26T07:53:56+08:00",
+      "verdict": "PASS：仍 40 条（未增补）；HR-40.boss_words 已补原话 + boss_words_source；全表无 null boss_words"
+    },
+    {
+      "id": "E10",
+      "issue_id": "R23-04",
+      "title": "新鲜度自检实跑（绿）",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_rulings_freshness.py",
+      "out": "mtime     = 2026-11-26T07:50:59+08:00\nupdated_at= 2026-11-26T07:50:59+08:00\n相差      = 1s（阈值 300s） → OK\n[OK] 新鲜度通过\nEXIT=0",
+      "ts": "2026-11-26T07:53:24+08:00",
+      "verdict": "PASS。修前已知红：mtime=2026-11-26T05:53:19 / updated_at=2026-11-25T21:06:23（相差 8h47m），由 scripts/check_rulings_freshness.py --selftest 同口径复现（-30min → 1801s → STALE）"
+    },
+    {
+      "id": "E11",
+      "issue_id": "R23-04",
+      "title": "新鲜度控制组 --selftest：改旧必须红、还原必须绿",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_rulings_freshness.py --selftest",
+      "out": "[selftest] 故意改旧 updated_at（-30min）：\n  mtime = 2026-11-26T07:50:59+08:00 / updated_at= 2026-11-26T07:20:59+08:00\n  相差 = 1801s（阈值 300s） → STALE（红）\n[selftest] 还原 updated_at：相差 = 1s（阈值 300s） → OK\n\n[OK] 控制组通过：改旧会红、还原会绿\nEXIT=0",
+      "ts": "2026-11-26T07:53:24+08:00",
+      "verdict": "PASS（红线 31）"
+    },
+    {
+      "id": "E12",
+      "issue_id": "R15-13",
+      "title": "验收两份产物同步（重跑 check.py --all + report.py --no-run）",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all ; .venv/Scripts/python.exe accept/report.py --no-run ; ls -l --time-style=full-iso accept/_last_check.json accept/last_report.md",
+      "out": "修前：_last_check.json 2026-11-26 04:21:54 / last_report.md 2026-11-25 22:55:04（相差 5h26m）\ncheck：合计 41 条 → {'PASS': 35, 'WARN': 2, 'FAIL': 4, 'BLOCKED': 0}，耗时 41.1s，EXIT=1\nreport：结果来源 accept/_last_check.json（标准名）（--no-run：只重渲染）\n修后：_last_check.json 2026-11-26 07:52:17 / last_report.md 2026-11-26 07:52:20（相差 3s）",
+      "ts": "2026-11-26T07:52:30+08:00",
+      "verdict": "PASS（产物同步）。如实记录 check.py 仍 EXIT=1：4 条 FAIL 全在 B/C 组（B1 包 gates 键数=10 应 8；B7 golden_case_ext 缺失；C1 未登记读取测试集 9 条；C2 越界 end_date），与本轮改动文件无关，属既有打包/测试集隔离缺口，未掩盖。"
+    },
+    {
+      "id": "E13",
+      "issue_id": "R23-01",
+      "title": "本轮写入文件与真实 mtime（非 git 仓库，git diff 不可用）",
+      "cmd": "cd quant && ls -l --time-style=full-iso d/gate/limits.py d/gate/__init__.py e/order_contract.py e/run_daily.py scripts/dryrun_guard_new_trades.py scripts/selftest_guard_new_trades.py scripts/check_rulings_freshness.py state/loop/human_rulings.json",
+      "out": "d/gate/limits.py 7620 2026-11-26 07:55:05\nd/gate/__init__.py 50949 2026-11-26 07:55:24\ne/order_contract.py 18249 2026-11-26 07:50:00\ne/run_daily.py 30011 2026-11-26 07:50:31\nscripts/check_rulings_freshness.py 5396 2026-11-26 07:51:15\nscripts/dryrun_guard_new_trades.py 5616 2026-11-26 07:50:13\nscripts/selftest_guard_new_trades.py 3623 2026-11-26 07:50:39\nstate/loop/human_rulings.json 77474 2026-11-26 07:50:59",
+      "ts": "2026-11-26T07:53:10+08:00",
+      "verdict": "未碰 ui/**、state/loop/loop_state.json、accept/_loop_gate.py、issues_23.json、任何 automation"
+    },
+    {
+      "id": "E14",
+      "issue_id": "R23-01",
+      "title": "逐用例对照旧口径（同桶累加）与新口径（全部累加）：证明确切的标签变化清单",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from scripts.probe_sim_risk import build_cases; from d.gate.limits import industry_of; ... print(f'{name:16s} old_same_bucket={(old+add)/eq:.6f} new_all={(mv+add)/eq:.6f} cat={ind}')\"",
+      "out": "overrun_total    old_same_bucket=1.010010 new_all=1.010010 cat=股票\noverrun_industry old_same_bucket=0.414162 new_all=0.414162 cat=股票\ncash_short       old_same_bucket=0.996016 new_all=0.996016 cat=股票\nnormal_buy       old_same_bucket=0.010010 new_all=0.010010 cat=股票\nsell_after_buy   old_same_bucket=0.008008 new_all=0.008008 cat=股票",
+      "ts": "2026-11-26T07:53:56+08:00",
+      "verdict": "结论：probe_sim_risk 6 个用例的标签/结果变化 = 0 条。每个用例的持仓要么为空、要么全在同桶，两种公式数学同值。replay 同理（单桶）。真正变化只在跨桶多标的组合，已由 E02 控制组 2/3 覆盖。"
+    },
+    {
+      "id": "E15",
+      "issue_id": "R23-02",
+      "title": "run_daily 接线烟测（内存库 + 临时 out 目录，不碰 e/e.db）",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"... from e import run_daily as RD; c=sqlite3.connect(':memory:'); c.execute('create table audit_log(...)'); rep=RD._guard_new_trades(c, recs, out_dir=Path(tmp), date='2026-11-26', account='sim'); print(rep, marks, audit_rows, sidecar_exists)\"",
+      "out": "JSONOK state/loop/evidence_23.json\nJSONOK state/loop/result_23.json\n[WARN] order_id_guard: 1/1 笔缺 order_id （软通道 ['csv_export', 'ocr_screenshot']，已标记 order_id_source=unavailable；须在 2026-12-31 前补齐来源，否则恢复硬失败）\nwiring warnings= 1 mark= unavailable audit_rows= 1\nsidecar= True",
+      "ts": "2026-11-26T07:56:10+08:00",
+      "verdict": "PASS：改后的 _guard_new_trades 真的写出边车 JSON、写 1 条 audit_log、逐笔标记，并向 stderr 输出告警计数；未写生产库。"
+    },
+    {
+      "id": "E16",
+      "issue_id": "R23-01",
+      "title": "D 分配环节的 cap_weight 调用同步改为总敞口口径（否则 D 自己仍按桶放行）",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"from d.gate.limits import cap_weight, load_limits; lim=load_limits(); print('A',cap_weight(0.30,industry='股票',total_used=0.0,industry_used=0.0,limits=lim)); print('B',cap_weight(0.30,industry='债券',total_used=0.30,industry_used=0.30,limits=lim)); print('C',cap_weight(0.30,industry='债券',total_used=0.30,industry_used=0.0,limits=lim))\" ; .venv/Scripts/python.exe d/gate/selftest.py | tail -4 ; .venv/Scripts/python.exe -m compileall -q d/ e/ && echo COMPILEOK",
+      "out": "A 空仓买30%股票 : (0.3, None)\nB 已有30%再买30%债券(总敞口口径): (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.6, ...})\nC 同输入但按旧同桶口径(industry_used=0): (0.3, None)\n--- d/gate/selftest.py:\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS\nCOMPILEOK",
+      "ts": "2026-11-26T07:55:29+08:00",
+      "verdict": "PASS。改动 d/gate/__init__.py:838-842：`industry_used=ind_used.get(ind,0.0)` → `industry_used=total_used`，并删除随之失效的 ind_used 记账。B 与 C 是同一组输入的对照：新口径拦（actual=0.6），旧口径放行（0.3）—— 证明这处改动真会改变结果，不是装饰。selftest 仍 43 PASS（池内只有「股票」一类，单桶下新旧同值）。"
+    }
+  ]
+}

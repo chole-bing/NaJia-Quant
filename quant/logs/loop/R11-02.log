@@ -1,0 +1,54 @@
+# R11-02 证据（等裁定，不施工）
+# 时刻 2026-11-25 06:20:29 +08:00
+
+$ cd quant; .venv\Scripts\python.exe E:\_NAJIA_TMP\r11_g8_q.py
+trials 106
+g8_rows 104
+orphan_trials [('T-3675528b395a',), ('T-fc5a711dc2a7',)]
+active_rows
+   ('T-b1d321947066', 0.7373576524116219, '与已有因子最大相关 0.737（ts_rank(close, 20)）')
+   ('T-a584ba37a787', 0.7373576524116219, '与已有因子最大相关 0.737（ts_delta(close, 5)）')
+fake_green 0
+trials_cols ['trial_id','run_id','round_no','expr_hash','expr','params_json','start_date','end_date','snapshot_id','is_dryrun','created_at','status','params_locked_at']
+
+$ .venv\Scripts\python.exe E:\_NAJIA_TMP\r11_trial_expr.py
+('T-b1d321947066', 'ts_delta(close, 5)', 'R10G8-20261125T045904', 1, 'done')
+('T-a584ba37a787', 'ts_rank(close, 20)', 'R10G8-20261125T045904', 1, 'done')
+
+$ Select-String engine\runner.py -Pattern 'others ='
+245 others = {k: v for k, v in pool.items() if k != o.expr}
+
+# 判读：
+# 1) 2 个历史 trial 无 G8 行（104 ≠ 106）——成立
+# 2) 两条 ACTIVE rho 逐位相同 = 同一 run 内互为比对对象（A vs B 与 B vs A 的 Spearman 必然相同），
+#    不是同一数组自比对；但 G8 行不记 compared_factor_id/指纹，无法自证 → 仍要加指纹列
+# 3) 方案见 decision_request_11.json DR11-04
+
+
+===== round 12 / 2026-11-25T07:50:53+08:00 追加（上一轮同名日志保留在上方）=====
+# DR11-04=A：G8 补 compared_factor_id + 两侧数组指纹，两个 orphan trial 显式 RETIRED
+
+## 1) 账本结构
+before: ['trial_id','gate_id','passed','value','threshold','reason','status']
+after : [... , 'compared_factor_id', 'self_sha12', 'other_sha12']
+
+## 2) orphan trial 补行（不重算历史 106 条，ruling 约束）
+  backup -> E:\_NAJIA_ARCHIVE\round11_ledger\ledger.duckdb.20261125-074858.before
+  orphans: ['T-fc5a711dc2a7', 'T-3675528b395a']
+  RETIRED 行已写: T-fc5a711dc2a7
+  RETIRED 行已写: T-3675528b395a
+  reason = 历史 trial，无留存因子序列，未参与相关性比对（DR11-04=A：显式 RETIRED，不留空行）
+  trials.status 同步置 RETIRED
+
+## 3) 复核
+  trials: 106
+  G8 rows: 106
+  无 G8 的 trial: []
+  假绿(passed=true 且 value∈{0,NULL}): 0
+  自比对(ACTIVE 且两侧指纹相同): 0
+
+## 4) 断言能红（坏实现互换 _arr_sha12 = 常量）
+  坏实现下该用例: False（红）
+  恢复后该用例: True（绿）
+  普通比对指纹：同数值两份 5eb8e946a722 == 5eb8e946a722；不同数组 095ea4c3fb7e != 5eb8e946a722
+  说明：断言里带反证（不同数组不得误判为自比），所以「指纹恒等」的坏实现会红。

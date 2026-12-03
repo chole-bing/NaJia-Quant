@@ -1,0 +1,45 @@
+{
+  "round": 2,
+  "round_type": "fast",
+  "dev_agent": "dev-r2",
+  "finished_at": "2026-11-24T17:5x:00+08:00",
+  "closed": [
+    {"id": "R1-02", "what": "c/build.py 自检在出包失败时不再抛 KeyError，26 行结果全部打印，依赖出包的 21 条记 SKIP", "evidence_index": 1}
+  ],
+  "partial": [
+    {"id": "R1-16", "reason": "判为 L3（见 deferred），未动代码，仅复核现状（产物仍停在 11-18）", "progress": "0%"},
+    {"id": "R1-11", "reason": "本轮未动：时间盒到点，需先跑一次 --all 让报告与结果文件同期生成（属 T1，下一轮首个）", "progress": "0%"},
+    {"id": "R1-12", "reason": "本轮未动：L2，待 ruling", "progress": "0%"},
+    {"id": "R1-13", "reason": "本轮未动：L2，待 ruling", "progress": "0%"},
+    {"id": "R1-14", "reason": "本轮未动：L2（范围选择），待 ruling", "progress": "0%"},
+    {"id": "R2-01", "reason": "仅出方案（decision_request 第 1 条），未改 baseline 分母", "progress": "10%"}
+  ],
+  "deferred": [
+    {"id": "R1-16", "escalate_why": "命中 00 §2.6 ③：两个选项都撞硬约束。① 注册调度需 schtasks，本机 ExecutionPolicy=Restricted 且无人值守，注册动作本人无法执行；② 「只加缺跑告警、补跑交人工」中的人工补跑在无人值守下同样不可执行，且补跑 6 个交易日需 kh 全链重跑（超本轮 12 分钟时间盒）。技术上无解，需业务取舍。"},
+    {"id": "R1-07", "escalate_why": "命中 00 §2.6 ①：裁 bars / 移动测试集数据不可逆，且 T3 明写需人在场。本轮未触碰。"},
+    {"id": "R2-02", "escalate_why": "命中 00 §2.6 ②：结论直接用于真实资金决策，人工核对依赖外部终端，本项目内无法自证。本轮未触碰。"},
+    {"id": "R1-03/R1-04/R1-05/R1-06/R1-08/R1-09/R1-10/R1-17", "escalate_why": "非 L3，属 L2（口径选择），但受 decision_request 2 条/轮配额与 12 分钟时间盒限制，本轮未拆；按 §2.1 规则 4 留待下轮，progress=0"}
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {"issue_id": "R1-02", "level": "L1",
+     "question": "c.build 自检 B5 出包失败后，其余依赖出包的用例怎么处理（issue 原文写「选哪个由开发方定」）",
+     "chose": "方案①：B5 失败即整组降级，21 条依赖出包的用例逐条记 SKIP 后照常打印，26 行一行不少；退出码仍为 FAIL（5 PASS / 21 SKIP）",
+     "why": "issue 的 ask 已明确「选哪个由开发方定」，不构成岔路口；且 ① 无需重排自检结构，12 分钟时间盒内可一次改对并双路径验证，② 需把 B13/B16/B17 移出包作用域，改动面大、回归风险高",
+     "rollback": "E:\\_NAJIA_ARCHIVE\\round2\\c_build.py.before_R1-02 覆盖回 quant\\c\\build.py，然后 python -m compileall c\\build.py 确认 exit=0",
+     "affects": ["quant/c/build.py"]}
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "c_build_selftest_success_path": "26/26 PASS（修后复跑，未回归）",
+    "compileall": "quant/c/build.py exit=0",
+    "scope": "本轮只改 quant/c/build.py 一个文件"
+  },
+  "tree_state": "可编译（本轮唯一改动文件 c/build.py 通过 compileall 且两路径实跑；未跑全仓 compileall，磁盘哈希与 diff 无 git 仓库可存，改动清单见上）",
+  "workspace_note": {
+    "c_disk_free_before": "24.01 GB（issues_2 记录）",
+    "c_disk_free_after": "24.0 GB 量级（本轮只写 E 盘临时文件与 logs/loop，无 C 盘写入）",
+    "temp_dir": "E:\\_NAJIA_TMP",
+    "archive": "E:\\_NAJIA_ARCHIVE\\round2\\c_build.py.before_R1-02"
+  }
+}

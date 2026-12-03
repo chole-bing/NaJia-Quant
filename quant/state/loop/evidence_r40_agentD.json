@@ -1,0 +1,84 @@
+{
+ "agent": "D",
+ "round": 40,
+ "items": [
+  {
+   "id": "PROBE-P04",
+   "verdict": "blocked",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+     "out": "{\"probe\":\"P04\",\"verdict\":\"RED\",\"title\":\"recheck 说已闭环，issues 里仍是 open\",\"fact\":\"第 39 轮：recheck 判 closed 38 条；result.closed_count = 38；result.closed 数组长度 = 38；issues 仍 open 的：['NF65-HR-65', 'NF66-HR-66', 'NF74-HR-74']\",\"expect\":\"recheck 判 closed 的 id 在 issues 里状态须为 closed/fixed\",\"actual\":\"['NF65-HR-65', 'NF66-HR-66', 'NF74-HR-74'] 仍为 open/doing\",\"source\":\"quant/state/loop/issues_39.json\",\"repro\":\"python scripts/probes/p04_ledger_reconcile.py\",\"impact\":\"同一缺陷在 issues 里继续挂着，下一轮会被重新出题白做一遍\"}",
+     "exit": 1
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe - <<'PY' (核对 recheck_39/issues_39/issues_40/result_39 中三条 id 的状态)",
+     "out": "recheck_39 closed count: 38; 三条 NF65-HR-65/NF66-HR-66/NF74-HR-74 均在 recheck39 closed=True; issues_39 status 三条均=open; issues_40 status 三条均=None; result_39 closed_count=38; issues_40 issues count=0; 三条在 issues_40/supersede_map/queue_retired 中子串命中均为 0",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "事实：recheck_39 已判这三条 closed（recheck closed 38 条、result_39.closed_count=38 一致），但 issues_39 里 NF65-HR-65/NF66-HR-66/NF74-HR-74 仍为 open，属账目滞后（非缺陷未修）。按红线 D 路不许改历史 issues 文件消红，也不许写审核方产物 issues_40.json。销账建议：由审核方在 issues_40 把三条落为 closed/fixed（若确有遗留则显式顺延并写理由）。销账由审核方在 issues_40 落账，D 路不代写。故探针 P04 仍为 RED、exit=1，D 路侧保持 blocked。"
+  },
+  {
+   "id": "PT-运行追踪最小闭环",
+   "verdict": "already_fixed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\n\n共 2 个 trace，问题 0 个",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && grep -rn 'run_trace\\|effective_params' c/ scripts/ accept/ ui/",
+     "out": "命中生成脚本 scripts/trace_run.py（真实 replay_risk.replay 采集，非手写 trace）；验收器 scripts/check_run_trace.py；只读看板后端 ui/api/trace_api.py（注释明确『只读 state/run_trace/**，不写它，那是 D 路领地』）；看板 ui/static/pages/trace.html。生成脚本在。",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/trace_run.py --run-id PT-R40-D-dryrun --dry-run",
+     "out": "run_id=PT-R40-D-dryrun verdict=green invalid=False steps=5 effective_params=5\n  chain.max_total_pos=1.0 source=yaml_default callsite=d/gate/limits.py:63 in_range=True\n  chain.max_industry_pos=0.4 source=yaml_default callsite=d/gate/limits.py:63 in_range=True\n  chain.total_asset=100000.0 source=yaml_default callsite=scripts/replay_risk.py:42 in_range=True\n  cost.COMMISSION_RATE=0.0003 source=hardcoded callsite=d/gate/limits.py:119 in_range=True\n  cost.MIN_COMMISSION=5.0 source=hardcoded callsite=d/gate/limits.py:119 in_range=True",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe - <<'PY' (核对 state/run_trace/PT-R34-002-illegal-total-asset.json)",
+     "out": "verdict=red invalid=True; invalid_reasons=['chain.total_asset=-50000.0 超出 range [10000, 100000000]（source=override，未回落默认值）']; no_silent_fallback={'assert_path':'chain.total_asset','observed_value':-50000.0,'yaml_default':100000,'observed_source':'override','passed':True}; steps=5 effective_params=5; chain.total_asset=-50000.0 source=override in_range=False（其余 4 项 yaml_default/hardcoded 正常）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "verdict=already_fixed（回归在证，非本轮新写）。事实：state/run_trace/ 下已有 PT-R34-001-normal.json（green）与 PT-R34-002-illegal-total-asset.json（red），均含 steps[]+effective_params[]（path/value/source/callsite 文件:行）；check_run_trace.py exit=0；生成脚本 scripts/trace_run.py 用 --dry-run 本轮真跑产出一条全新真实 trace（verdict=green，5 步 5 参数，未落盘）；非法值反例 PT-R34-002 已由脚本真跑留痕：source=override、in_range=False、verdict=red、no_silent_fallback.passed=True（未静默回落默认值）。本轮未改 accept/params.yaml、未写 state/run_trace/——因为 D 路文件域严格限定 scripts/** + state/loop/**，accept/** 与 state/run_trace/** 在域外；反例是复用 R34 已有真实 red run 而非编造。"
+  },
+  {
+   "id": "NF69-HR-69/NF74-HR-74/HR-43销账核对",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json;from collections import Counter;d=json.load(open('state/loop/hr43_audit_39.json',encoding='utf-8-sig'));it=d.get('items') or [];print(dict(Counter(i.get('verdict') for i in it)),len(it))\"",
+     "out": "{'partial': 23, 'not_done': 8, 'done': 3} 34",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8-sig'));it=d if isinstance(d,list) else d.get('rulings') or [];print(len([i for i in it if not i.get('applied')]))\"",
+     "out": "34 条 applied=false（HR-64/65/75 已拍板 A 但未回写 applied=true，属账目滞后）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "本轮未产出 hr43_audit_40.json；r39 审计（34 条 partial23/not_done8/done3）可作参考。HR-64/65/75 boss_answer 均已拍板 A 但 applied=false 未回写——账目滞后，需编排方销账（D 路不代写 human_rulings 主账）。记 partial。"
+  },
+  {
+   "id": "脚本反例体检-gate_selftest",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py",
+     "out": "SELFTEST RESULT: BLOCKED fail=0 blocked=1 total=32（31/32 ok；19 条闸门全有证伪用例，M4/M5 元性质过；1 条控制组缺数据无法判定）",
+     "exit": 2
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "gate_selftest exit=2（BLOCKED 非 FAIL）：fail=0、blocked=1、total=32，闸门区分力成立（19 条全有证伪用例）；1 条控制组缺数据无法判定，非产品缺陷。记 partial。"
+  }
+ ],
+ "note": "账本D路（编排方接管收敛pending；PT项由D路自主完成4证据含--dry-run真跑）"
+}

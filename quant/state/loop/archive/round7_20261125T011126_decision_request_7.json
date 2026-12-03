@@ -1,0 +1,68 @@
+{
+  "round": 7,
+  "generated_at": "2026-11-25T01:02:36+08:00",
+  "note": "只拆 1 条（R7-01）。时间盒内先保证四条裁定执行完，故按 02 §2.3 只出这一条方案后停手，其余 L2 保持 open 下一轮再拆。",
+  "schema_fix": {
+    "at": "2026-11-25T01:09:45+08:00",
+    "by": "dev（第 7 轮 G05 红项修正）",
+    "what": "request_id→id、options[].id→key，按 00 §2.9 schema 对齐；语义零改动",
+    "gate_before": "G05 FAIL: R7-01: request_id=DR7-01 不存在"
+  },
+  "requests": [
+    {
+      "id": "DR7-01",
+      "issue_id": "R7-01",
+      "ask": "测试集访问守卫的形态选 A（统一读入口包装 + 自动写日志，覆盖所有读取方）还是 B（读取层直接 deny data/_test 路径）",
+      "level": "L2",
+      "why_not_l1": "两种形态改变的是「谁在什么条件下能读到测试集」——会改变 C1/C4 两条检查的判定路径，且 B 会让现有脚本在读到测试段时直接崩（可恢复性不同），下游结论会变。不是照做，是岔路口。",
+      "options": [
+        {
+          "key": "A",
+          "name": "统一读入口包装 + 自动写访问日志",
+          "do": "在 d/data_root.py 增加唯一读取函数（如 read_parquet_guarded），所有读 data/ 的代码改走它；读到 data/_test/ 下路径时自动 append 一条记录到 _access_log.jsonl。C1 从「日志空=没读过」变成「日志有话=真读过」。",
+          "cost": "需要改 3–6 个读取方（scripts/final_audit.py、scripts/p1_5_t6_split.py、ui/api/adapt_runs.py 等），约 1–1.5 小时；每轮多一次小文件 append。",
+          "risk": "若漏改某个读取方，那条路径仍然裸读且不写日志——表面全绿但守卫有洞，比现在更危险（现在是「所有人都裸读」一目了然）。",
+          "recoverable": "能。日志文件删掉、读取函数回退为直接 pd.read_parquet。",
+          "rollback": "e:\\_NAJIA_ARCHIVE 备份 d/data_root.py 与改过的读取方；回滚 = 还原这些文件 + 删除 data/_test/_access_log.jsonl",
+          "evidence": [
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+              "out": "PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）\nPASS | C4 | 测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）\nPASS 4 / WARN 0 / FAIL 0",
+              "supports": "现在 C1 之所以 PASS，是因为**从来没有人写日志**，不是因为没有读取——这正是本条要修的漏洞"
+            },
+            {
+              "cmd": "Get-ChildItem -Recurse -Filter *.py | Select-String '_access_log|access_log\\.jsonl'",
+              "out": "accept\\endpoints_selftest.py:130; scripts\\testset_lock.py:11,35; scripts\\audit\\check_c_group.py:114; ui\\api\\adapt_runs.py:15,26,54",
+              "supports": "写入方只有锁工具与审计脚本，**没有任何数据读取入口写日志** → 选 A 需要新增读取层包装"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "name": "读取层直接 deny（读到 data/_test 就抛错）",
+          "do": "在 d/data_root.py 与 ui/api/adapt_runs.py 的读取入口加硬判断：路径落在 data/_test/ 下即 raise PermissionError。C1 改为「只要有人读就红，红到说明被拦住了」。",
+          "cost": "改动量最小（1–2 个函数，约 30 分钟），但需要先确认没有任何生产链路合法读测试段，否则当天批次会直接崩。",
+          "risk": "若某条离线复算/对拍脚本需要读测试段（例如 verify_indicator 的对拍），它会从「静默读」变成「直接崩」——当天批次作废，且崩在无人值守的夜里。",
+          "recoverable": "能，但需人介入重启当晚批次。",
+          "rollback": "备份 d/data_root.py + ui/api/adapt_runs.py；回滚 = 还原两文件，并重跑当晚批次",
+          "evidence": [
+            {
+              "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+              "out": "PASS | C5 | 开锁 0/1；history 1 条",
+              "supports": "锁的开锁额度只用过 1 次 → 说明确实存在「需要读测试段」的合法场景，B 的硬 deny 会打到这些场景"
+            },
+            {
+              "cmd": "Select-String -Path scripts\\p1_5_t6_split.py -Pattern '_test/etf_daily_test'",
+              "out": "131: 写盘完成：train → etf_daily.parquet，test → _test/etf_daily_test.parquet\n198: files['_test/etf_daily_test.parquet'] = {'sha256': ...}\n205: 'test': '_test/etf_daily_test.parquet'",
+              "supports": "切分脚本本身就要写/校验测试段；deny 必须区分「写/校验」与「读取做因子」，B 若一刀切会误伤"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "A 是「先看得见再收紧」，B 是「先崩再说」。在无人值守的夜里，能看见谁读了比让批次直接崩更有用；而且 A 的漏改风险可以通过「C2 扫描 50 个文件」同样的清单机制兜住。",
+      "if_nobody_decides": "按 A 执行，但只在 d/data_root.py 加包装函数并把 3 个现有读取方接上去，不动 ui/api；下一轮用 C1 日志验证是否真有读取发生。",
+      "deadline_note": "本条未在本轮执行（时间盒已用于四条裁定），result_7 记 partial + pending_ruling=true。"
+    }
+  ]
+}

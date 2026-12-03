@@ -1,0 +1,48 @@
+{
+  "slots": {
+    "costs": {
+      "quote": "按默认成本",
+      "value": {
+        "commission_rate": 0.00025,
+        "slippage_ticks": 1
+      }
+    },
+    "direction": {
+      "quote": "只做多",
+      "value": "only_long"
+    },
+    "entry": {
+      "assumed": true,
+      "quote": "双均线金叉买死叉卖",
+      "value": "CROSS(MA(CLOSE,10),MA(CLOSE,30))",
+      "why_default": "用户未指定双均线天数；10/30 是参数平原里的一组，作 baseline 用"
+    },
+    "exit": {
+      "assumed": true,
+      "quote": "双均线金叉买死叉卖",
+      "value": "CROSS(MA(CLOSE,30),MA(CLOSE,10))",
+      "why_default": "用户未指定双均线天数；10/30 是参数平原里的一组，作 baseline 用"
+    },
+    "filters": {
+      "assumed": true,
+      "quote": "加趋势过滤",
+      "value": [
+        "CLOSE>MA(CLOSE,60)"
+      ],
+      "why_default": "用户只选了『加趋势过滤』，未指定用什么均线、多少日；60 日取自本仓 MA 档位里的长期档，作 baseline 用，需核对"
+    },
+    "sizing": {
+      "quote": "满仓",
+      "value": "full"
+    },
+    "timeframe": {
+      "quote": "日线",
+      "value": "1d"
+    },
+    "universe": {
+      "quote": "沪深300ETF",
+      "value": "510300.SH"
+    }
+  },
+  "strategy_type": "ma_cross"
+}

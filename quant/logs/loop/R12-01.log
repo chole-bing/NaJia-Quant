@@ -1,0 +1,17 @@
+
+
+===== round 12 / 2026-11-25T07:50:53+08:00 追加（上一轮同名日志保留在上方）=====
+# R12-01（L1，会签条件 C3）：baseline.json 的单点真值注记
+
+## 改动
+新增键 checklist_hash_note：
+  「单点真值 = accept/_check_baseline.sha256（定版处，只存 check.py 的整串 sha256）；
+   此处 checklist_hash 仅是引用快照，两处 check.py 值必须逐字一致，
+   不一致时以 _check_baseline.sha256 为准（R12-01 / 第 11 轮会签条件 C3）。」
+新增 checklist_hash_components = 构成分母的 4 个文件清单。
+新增 baseline_updated_at（真实时间）。
+
+## 两处逐字一致（真跑）
+  baseline_text_eq_checkpy: True
+  check.py 实算 sha256 = db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856
+  accept/_check_baseline.sha256 文件正文 = 同一串（64 字节，无换行）

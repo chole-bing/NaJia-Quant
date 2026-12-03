@@ -1,0 +1,83 @@
+{
+  "round": 21,
+  "mode": "backbone",
+  "milestone": "M3",
+  "status": "closed",
+  "partial_reason": null,
+  "closed": [
+    {
+      "id": "R18-03",
+      "evidence": "evidence_21.json#items[0]",
+      "queue_item": "T2"
+    },
+    {
+      "id": "R21-01",
+      "evidence": "evidence_21.json#items[1]",
+      "queue_item": "T2",
+      "note": "按 ruling_21.json DR21-01 choose=A 执行：只标记不补建，如实报可反查 37/227=16.3%，不可归因 190 笔"
+    }
+  ],
+  "closed_by_dev": [
+    "R18-03",
+    "R21-01"
+  ],
+  "partial": [
+    {
+      "id": "R1-15",
+      "reason": "属 M4，本轮不要求修（task_card not_in_card）",
+      "progress": "0%",
+      "queue_item": "T5"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R18-03",
+      "level": "L1",
+      "question": "契约六字段缺 4 个、reason_trace 0 实现、写入无断言，如何补",
+      "chose": "新增 e/order_contract.py 单点生成与校验；e/store.py DDL 增列并 ALTER 迁移（不重建表）；e/run_daily.py:_write_traces 整批校验缺一即抛；DB 级触发器兜底；回填脚本与新增写入共用同一 order_id 生成函数",
+      "why": "不是岔路口：06 §6.3 与 09 §4 已逐字段定死 order_id/audit_id 格式与 valid_until 语义（t+1 开盘失效），只加列不校验反而违反『缺 reason_trace 的指令视为非法』；表名用 order_trace 是实测真表，清单写 orders 属文档口径错误，不新建 orders 业务表",
+      "rollback": "cp quant/_bak/m3_round21_20261126_042457/e/_db/e.db quant/e/e.db；cp quant/_bak/m3_round21_20261126_042457/e/store.py quant/e/store.py；同理还原 run_daily.py、ingest/paper.py、_selftest_all.py，删除 e/order_contract.py、e/m3_selftest.py、scripts/probe_m3_trace.py、scripts/backfill_m3_trace.py",
+      "affects": [
+        "e/order_trace",
+        "e/store.py",
+        "e/run_daily.py",
+        "e/order_contract.py",
+        "_selftest_all.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "e_selftest": "11/11 PASS",
+    "d_gate_selftest": "PASS",
+    "selftest_all": "351/352 PASS；失败组 W3 端到端 / UI 端点接线 与 baseline.json（342/343，同两组失败）一致，无新增回归；新增 e 组 9/9 PASS"
+  },
+  "tree_state": {
+    "compilable": true,
+    "db_backup": "quant/_bak/m3_round21_20261126_042457/e/_db/e.db",
+    "files_backup": "quant/_bak/m3_round21_20261126_042457/",
+    "dirty_tree": false
+  },
+  "issues_status": [
+    {
+      "id": "R18-03",
+      "status": "closed_by_dev",
+      "queue_item": "T2"
+    },
+    {
+      "id": "R21-01",
+      "status": "closed_by_dev",
+      "queue_item": "T2",
+      "progress": "100%"
+    },
+    {
+      "id": "R1-15",
+      "status": "still_open",
+      "queue_item": "T5"
+    }
+  ],
+  "automation_plan": [],
+  "next_round": "按 ruling_21.json 执行 R21-01 的选项；未裁则按 dev_lean 默认动作继续"
+}

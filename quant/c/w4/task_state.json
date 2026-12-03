@@ -1,0 +1,51 @@
+{
+  "task_id": "W4-PC-20261117",
+  "总目标": "W4（P-C 盘感转策略）：大白话 → 8 槽位 → config → 渲染 → 出包；并修复框架 19 条问题",
+  "状态": "完成（框架 19 条：16 条已修，2 条部分修，1 条待口径裁定）",
+  "风险等级": "中（改了 5 个既有文件，改前已备份至 c/w4/_backup/20261117-115334/）",
+  "当前进度": "执行 100% / 审查 100% / 修复 84%（16/19 全修 + 2 部分）",
+  "基线": {
+    "修复前": "238/238（13 个检查组）",
+    "修复后": "335/335（18 个检查组，新增 96 条断言）"
+  },
+  "已完成步骤": [
+    "1. 执行 v1：caseA 缺口 7、caseB 2 轮问答、出包、真 kh 回测",
+    "2. 框架审查：13 个探针 → 19 条问题（F-1~F-19）",
+    "3. F-4 long_short 拒绝 + 不进提问选项",
+    "4. F-5 universe 只认代码 + 行情库存在性（fail-closed）",
+    "5. F-14 costs 键白名单/类型/区间；F-15 问句与校验一致；F-19 注释 4→3",
+    "6. F-18 gap 增 UNIVERSE_FIRST 优先档",
+    "7. F-8 规则5 降级分支 apply_downgrade + session --asks",
+    "8. F-1 FILTERS 真执行 + slot_coverage + C12 槽位覆盖",
+    "9. F-6 新增 c/verify/q12.py 行为级校验，C8 换用它（并核声明）",
+    "10. F-7 新增 c/slots/extract.py：provider 协议 + 校验 + 带 feedback 重抽 + quote 反伪造",
+    "11. F-2 assumed_review + C13 + --confirm-assumed（执行方不得自签）",
+    "12. F-3 C15 数字出处核对（语义级未做）",
+    "13. F-10/F-11 kh_plan.json + run_kh_c --pkg 起跑并回填 kh_run_id/kh_result_dir/kh_runs",
+    "14. F-12 包号用 mkdir(exist_ok=False) 原子抢号；F-13 C1 不缩表（固定 14 项）",
+    "15. F-9 session 加 can_render 闸门，契约失败退出码 3 且无 traceback",
+    "16. 全部自检挂进 _selftest_all（新增 5 个组）",
+    "17. 修复后重出包 P20261117-C-0003（14/14）+ 重跑 kh（49 笔）+ 重跑参数平原",
+    "18. 更新执行报告 v2、框架审查第十节、M2 对照表 v2"
+  ],
+  "产出路径": {
+    "执行报告": "quant/c/w4/W4执行报告-2026-11-17.md",
+    "框架审查": "quant/c/w4/框架审查-2026-11-17.md",
+    "M2对照表": "quant/c/w4/M2对照表.md",
+    "当前包": "quant/c/packages/P20261117-C-0003/",
+    "旧包对照": "quant/c/packages/P20261117-C-0001（2 项 FAIL）/ -0002（1 项 FAIL）",
+    "config": "quant/c/work/7c9599f02617/config.json",
+    "kh_plan": "quant/c/work/7c9599f02617/kh_plan.json",
+    "参数平原": "quant/c/w4/plain/plain.json",
+    "备份": "quant/c/w4/_backup/20261117-115334/",
+    "状态": "quant/c/w4/task_state.json"
+  },
+  "未修项": {
+    "F-17": "完成定义要求 A 问 5-7 轮、B 只问 1-2 轮，同一 cap 下互斥（cap=3→A 4/B 2；cap=2→A 5/B 3），需口径裁定",
+    "F-3-语义级": "当前只核『数字有无出处』，查不出『值整体与原话无关』；需给 config 加 derived_from",
+    "F-16-部分": "_q12_present 故意保留，作为 C8 行为级改动的反例"
+  },
+  "失败计数": {"schema_V19d": 1, "build_B7b": 1, "build_B15": 1, "extract_E5": 1, "q12_X3": 1, "q12_R9b": 1, "package_q12_stale": 1},
+  "熔断标记": false,
+  "阻塞原因": "无（F-17 需用户拍板，不阻塞 draft 交付）"
+}

@@ -1,0 +1,108 @@
+{
+  "round": 6,
+  "executed": false,
+  "executed_at": null,
+  "pending_items": [
+    "DR6-01",
+    "DR6-02",
+    "DR6-03",
+    "DR6-04"
+  ],
+  "executed_items": [],
+  "not_executed_reason": "本轮第 5 步已按 02 §2.1 上限闭环 3 条（R1-13 / R6-02 / R6-03）；再执行任一裁定即第 4 条，超上限。且复核轮（第 6 步）必须先跑，否则闸门 G08/G12 无输入。按红线 9「宁可少做一条，不许超时留脏树」，裁定出而不执行，executed 如实保持 false，下一轮第 5.0 步按本文件 choose 补执行（只需执行 pending_items 里的 4 条）。",
+  "rulings": [
+    {
+      "request_id": "DR6-01",
+      "issue_id": "R1-05",
+      "choose": "A",
+      "why": [
+        "证据 1（我自己重跑 gates.py 155-176 行）确认块内统计量是 np.nanmean、第 172 行 argmax 排的是 tr_mean，全段无 std/sharpe；证据 2 我自己造的两列实测 argmax_mean=B 而 argmax_sharpe=A，说明按均值排序会选出夏普更差的候选，这正是 R1-05 的缺陷本体。选 A 是因为它与 G5 已用的日频 mean/std(ddof=1) 同口径，「块内排序=夏普排序」这句话才能被一条断言验证；B 引入第二套公式（同门不同尺的复发土壤），C 给一个还没有 G6 行的账本再叠一层 NaN 语义，会把已有的 4 条 PENDING 混成一锅。"
+      ],
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\ruling_evidence.py（段 DR6-01 evidence 1）",
+          "out": "159 block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K)\n170 tr_mean = block_ret[list(tr)].mean(axis=0)\n172 best = int(np.argmax(tr_mean))\n173 oos_rank = int(np.sum(te_mean < te_mean[best]))",
+          "supports": "A"
+        },
+        {
+          "cmd": "同上脚本 段 DR6-01 evidence 2：RandomState(7)/(11) 造两列后比 mean 与 sharpe",
+          "out": "A mean=0.001101 sd=0.003830 sharpe=0.2875\nB mean=0.001480 sd=0.014000 sharpe=0.1057\nargmax_mean=B argmax_sharpe=A",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "块内 std==0 时该候选该块记 0 并单列保护，不许产生 inf/NaN 污染排序",
+        "必须新增一条「均值序与夏普序相反时 PBO 按夏普序判」的断言，且要在旧实现上真能红",
+        "PBO 数值相对历史全部改变，须在 evidence 里写清变化幅度，不许静默换数"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:36:32+08:00"
+    },
+    {
+      "request_id": "DR6-02",
+      "issue_id": "R5-01",
+      "choose": "A",
+      "why": [
+        "证据 2（我自己列出 state/loop 下全部 signoff 文件）只有 signoff_4.json，其中提到 _loop_gate 的有 0 个；证据 1 我自己算的当前闸门 22568 字节 / bd2782d67724，与 B 方案声称要回滚的 16058 字节版不是同一个文件，而 B 自己的证据也承认归档里找不到旧版。B 的物理前提不成立：没有可回滚的原件，逆向重写版无法自证等价，比追认更不可信。A 至少能让「坏输入必然红」的用例去反证这次改动没有放宽判据。"
+      ],
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\ruling_evidence.py（段 DR6-02）",
+          "out": "size_bytes=22568 sha256_12=bd2782d67724\nsignoff files: ['signoff_4.json']\nsignoff mentioning _loop_gate: 0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "signoff_6.json 的 auditor_decision 必须是 pending，驱动与开发方都不许自批",
+        "每个新增闸门（G11/G12/G13/G14）各配一条必然红的坏输入用例，跑给我看红",
+        "若任一坏输入用例跑不出红 → 说明那次改动确实放宽了判据，按 B 的反向路径处理（回滚重写）"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:36:32+08:00"
+    },
+    {
+      "request_id": "DR6-03",
+      "issue_id": "R5-02",
+      "choose": "A",
+      "why": [
+        "证据 1（我自己读 baseline.json）selftest 是 360/360、且没有 selftest_groups 字段——逐组信息从来没落过盘，B 想定位的那 +1 已经不在任何快照里，考古不可复现；证据 2 我自己算 _selftest_all.py 的哈希 e57355faebd5 与第 5 轮相同，说明 +1 不是 11-24 改脚本带来的。B 还要临时摘掉 G8 红线自检，等于用下线一条红线换一个查不出的数。选 A：认 360 为基线，同时把「不明项」从此变成可逐组 diff。"
+      ],
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\ruling_evidence.py（段 DR6-03）",
+          "out": "baseline.selftest = {'total': 360, 'pass': 360, 'failed': []}\nhas selftest_groups field: False\n_selftest_all.py sha256_12 = e57355faebd5",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "356→357 那 +1 必须在问题单/报告里如实记为「永久不明」，不许写成「已归因」",
+        "--json 输出必须含每组 group/pass/total/note 与末行 total，且不影响现有退出码语义"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:36:32+08:00"
+    },
+    {
+      "request_id": "DR6-04",
+      "issue_id": "R6-01",
+      "choose": "C",
+      "why": [
+        "证据（我自己查账本）G8 共 102 条、passed 全 True、value 只有一个取值 0.0、非 0 行数为 0、reason 全是「无已有因子可比对（首个因子）」、最新 trial 停在 11-19——A 拿代码与单元自检结案，证明不了 runner 真的把因子库喂进了 G8，而「喂没喂」正是本条与 R3-01 的分界；B 要跑完整批次，会把其它门的账本可比性一起改掉。C 用最小批次只验 wiring，是唯一能红能绿又不污染正式账本的路。"
+      ],
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; duckdb ledger.duckdb read_only: select count(*),sum(passed),count(distinct value),min(value),max(value) from verdicts where gate_id='G8'",
+          "out": "G8 agg: [(102, 102, 1, 0.0, 0.0)]\nG8 nonzero value rows: [(0,)]\nG8 reasons: [('无已有因子可比对（首个因子）', 102)]\nmax trial created_at: 2026-11-19 16:43:28",
+          "supports": "C"
+        }
+      ],
+      "constraints": [
+        "探针批次全部行必须带可一键删除的 run_id 前缀（如 G8PROBE），且不得写入正式 trials/verdicts 的既有 run",
+        "探针脚本文件以 _probe 命名并登记路径，用完可删；不许留成常驻链路",
+        "只验「G8 是否写出非 0 rho 或 RETIRED」，不许顺手改其它门",
+        "跑完把 value/reason 原样贴进 evidence；若仍全 0，判 wiring 不通并回 R6-01 still_open，不许结案"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-24T23:36:32+08:00"
+    }
+  ]
+}

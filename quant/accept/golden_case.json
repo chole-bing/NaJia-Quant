@@ -1,0 +1,312 @@
+{
+  "schema_version": "2.0",
+  "computed_by": "manual",
+  "computed_at": "2026-11-15T23:38:15+08:00",
+  "structure_revised_at": "2026-11-15T23:38:15+08:00",
+  "reviewed_by": "第二方复核（35 号第六轮修复的审计方，第七轮核对）",
+  "review_status": "REVIEWED",
+  "review_note": "第六轮数值零偏差 + F1 结构复核通过（34 号）；第七轮核验 09 §10.3 两处契约文字与 §10.5 映射表落地，隔离注入 C8 冲突检查有效（契约回退 → ✗）。金标准数值/结构自 33 号重建后零改动（哈希 fc4de0bba3907a0a → 本轮仅改本状态字段）。允许开始编写 A/D 模块代码。",
+  "note": "本文件是【常数输入】，不依赖引擎运行，禁止由被测代码生成或修改。字段契约见 09-契约-统一Schema.md §10：expected_outputs 逐字段与引擎输出比对；assertions 为行为断言；guards 只作说明、不参与比对。",
+  "arithmetic_audit": [
+    "F1 时间轴：close 与 turn 均 20 日（t0..t19）。SYN-A close=10.0+0.5t（t19=19.5）；SYN-B=20.0+0.2t（t19=23.8）；SYN-C=5.0 恒定；turn 三只均 1.5×20",
+    "F1 ts_delta(close,5)[t]=close[t]-close[t-5]：SYN-A=2.5、SYN-B=1.0、SYN-C=0.0，线性数据下 t=5..19 恒定；ts_delta(close,1)=0.5/0.2/0.0",
+    "F1 ts_mean(turn,20)[t19]=1.5（常数序列），t0..t18 为 NaN",
+    "F1 rank(ts_mean(turn,20)@t19)：三只票同为 1.5 → 全并列 → 平均序 (1+2+3)/3=2 → (2-1)/(3-1)=0.5，三只均 0.5",
+    "F1 rank(ts_delta(close,5)@t5)：截面 [2.5, 1.0, 0.0] 升序 → SYN-C 序1→0.0、SYN-B 序2→0.5、SYN-A 序3→1.0",
+    "F2: 0.68×0.92×1.0×0.85 = 0.53176; ×0.7 = 0.372232; min(0.372232, 0.20) = 0.20",
+    "F3: floor(0.20×100000/4.083/100)×100 = floor(48.985…)×100 = 4800; 4800×4.083 = 19598.4",
+    "F4: 0.25 < 0.26 → w_target=0 → qty=0，无指令",
+    "F5: 0.30×0.4×0.6 = 0.072; floor(0.072×100000/4.083/100)×100 = floor(17.634…)×100 = 1700; 1700×4.083 = 6941.10; 6941.10 ≥ 2000 → 发单"
+  ],
+  "cases": [
+    {
+      "id": "F1",
+      "description": "因子值：3 只合成标的 × 同一份 20 日数据，验证 ts_delta / ts_mean / rank 三个算子语义与横截面 rank",
+      "input_layer": "post_adjustment",
+      "input_layer_note": "合成 close 已【视为复权后价格】，本 case 直接喂算子层；不得再走 dsl.py 的 adj_factor 强制复权链路，否则绝对差会被常数缩放、2.5 不再成立。",
+      "input": {
+        "n_days": 20,
+        "close": {
+          "SYN-A": [
+            10.0,
+            10.5,
+            11.0,
+            11.5,
+            12.0,
+            12.5,
+            13.0,
+            13.5,
+            14.0,
+            14.5,
+            15.0,
+            15.5,
+            16.0,
+            16.5,
+            17.0,
+            17.5,
+            18.0,
+            18.5,
+            19.0,
+            19.5
+          ],
+          "SYN-B": [
+            20.0,
+            20.2,
+            20.4,
+            20.6,
+            20.8,
+            21.0,
+            21.2,
+            21.4,
+            21.6,
+            21.8,
+            22.0,
+            22.2,
+            22.4,
+            22.6,
+            22.8,
+            23.0,
+            23.2,
+            23.4,
+            23.6,
+            23.8
+          ],
+          "SYN-C": [
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0,
+            5.0
+          ]
+        },
+        "turn": {
+          "SYN-A": [
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "SYN-B": [
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ],
+          "SYN-C": [
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5,
+            1.5
+          ]
+        }
+      },
+      "expected_outputs": {
+        "ts_delta_close_5": {
+          "t5": {
+            "SYN-A": 2.5,
+            "SYN-B": 1.0,
+            "SYN-C": 0.0
+          },
+          "t6": {
+            "SYN-A": 2.5,
+            "SYN-B": 1.0,
+            "SYN-C": 0.0
+          },
+          "t19": {
+            "SYN-A": 2.5,
+            "SYN-B": 1.0,
+            "SYN-C": 0.0
+          }
+        },
+        "ts_delta_close_1": {
+          "SYN-A": 0.5,
+          "SYN-B": 0.2,
+          "SYN-C": 0.0
+        },
+        "ts_mean_turn_20_t19": {
+          "SYN-A": 1.5,
+          "SYN-B": 1.5,
+          "SYN-C": 1.5
+        },
+        "rank_ts_mean_turn_20_t19": {
+          "SYN-A": 0.5,
+          "SYN-B": 0.5,
+          "SYN-C": 0.5
+        },
+        "rank_ts_delta_close_5_t5": {
+          "SYN-A": 1.0,
+          "SYN-B": 0.5,
+          "SYN-C": 0.0
+        }
+      },
+      "assertions": {
+        "leading_nan_preserved": true,
+        "rank_input_is_cross_section": true,
+        "single_20_day_dataset": true
+      },
+      "guards": "ts_delta(close,5) 的 t0..t4 与 ts_mean(turn,20) 的 t0..t18 必须为 NaN，不得补 0；rank 只收同一交易日跨标的截面向量，不得收单标的时序向量（时序用 ts_rank）。close 与 turn 必须是同一份 20 行数据，长度不一致即 FAIL。",
+      "tolerance": 1e-09
+    },
+    {
+      "id": "F2",
+      "description": "分数链 + 健康度传导 + t_low 只判入口",
+      "input_layer": "score_chain",
+      "input": {
+        "S0": 0.68,
+        "E_score": 0.92,
+        "WatchList_coeff": 1.0,
+        "F_total": 0.85,
+        "H_strategy": 0.7,
+        "H_regime": 1.0,
+        "t_low": 0.26,
+        "max_symbol_pos": 0.2
+      },
+      "expected_outputs": {
+        "S_final": 0.53176,
+        "w_target": 0.372232,
+        "w_capped": 0.2
+      },
+      "assertions": {
+        "t_low_pass_on_S_final": true,
+        "t_low_rechecked_after_H": false,
+        "H_inside_S_final": false
+      },
+      "guards": "算出 53.176 = 混了 0-100；算出 0.0053176 = 多除一次 100；算出 0.372232 当 S_final = H 乘进分数链",
+      "tolerance": 1e-09,
+      "input_layer_note": "v2.8.29：显式传 max_symbol_pos=0.2 使夹具自包含，不随宪法改动漂移（HR-110）"
+    },
+    {
+      "id": "F3",
+      "description": "仓位与手数：四重截断后必须用 w_capped",
+      "input_layer": "order_layer",
+      "input": {
+        "total_asset": 100000,
+        "price": 4.083,
+        "w_capped": 0.2,
+        "lot": 100
+      },
+      "expected_outputs": {
+        "qty": 4800,
+        "amount": 19598.4
+      },
+      "assertions": {
+        "le_max_symbol_pos": true
+      },
+      "guards": "算出 9800 份 = 第 8 步误用 w_target（F-03）",
+      "tolerance": 1e-06
+    },
+    {
+      "id": "F4",
+      "description": "弱信号闸门分水岭：一刀分开 P-D §七 与已删除的 06 §6.1 老公式",
+      "input_layer": "order_layer",
+      "input": {
+        "S_final": 0.25,
+        "H_strategy": 1.0,
+        "H_regime": 1.0,
+        "t_low": 0.26,
+        "total_asset": 100000,
+        "price": 4.083
+      },
+      "expected_outputs": {
+        "w_target": 0.0,
+        "w_capped": 0.0,
+        "qty": 0,
+        "order_count": 0
+      },
+      "assertions": {
+        "emitted": false
+      },
+      "guards": "若产出 4800 份，说明 06 §6.1 那套没有 t_low 的 target = min(...) 老公式复活（B-1）",
+      "tolerance": 0
+    },
+    {
+      "id": "F5",
+      "description": "t_low 只判入口；折减后的 7.2% 小仓是【预期行为】，不是被地板拦住",
+      "input_layer": "order_layer",
+      "input": {
+        "S_final": 0.3,
+        "H_strategy": 0.4,
+        "H_regime": 0.6,
+        "t_low": 0.26,
+        "total_asset": 100000,
+        "price": 4.083,
+        "min_order_amount": 2000
+      },
+      "expected_outputs": {
+        "w_target": 0.072,
+        "w_capped": 0.072,
+        "qty": 1700,
+        "amount": 6941.1
+      },
+      "assertions": {
+        "emitted": true,
+        "t_low_rechecked_after_H": false
+      },
+      "guards": "min_order_amount=2000 只过滤碎单、不过滤小仓位：6941.10 元照常发单。若谁的文档把 2000 写成『仓位地板』，这条会立刻证伪",
+      "tolerance": 1e-06
+    }
+  ]
+}

@@ -1,0 +1,362 @@
+{
+  "round": 16,
+  "round_type": "recheck",
+  "checked_at": "2026-11-25T16:52:00+08:00",
+  "source": "issues_16.json（23 条 open/doing）+ evidence_16.json + report_16-dev.md；未读 result_16.json",
+  "items": [
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && grep -c \"/api/job\" ui/server.py → 0",
+        "cd quant && ls -d state/jobs → ls: cannot access 'state/jobs': No such file or directory",
+        "cd quant && grep -n CHANNEL_NOT_WIRED ui/api/adapt_actions.py → 339/389/407，407 仍为「只有 paper 通道接通；其余通道没有 HTTP 入口，返回 CHANNEL_NOT_WIRED」"
+      ],
+      "note": "作业路由 0 条、state/jobs 不存在；首屏横幅与绿框矛盾本轮开发方自述「一个字没改」，无需再看截图即可判未闭环。"
+    },
+    {
+      "id": "R15-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && grep \"daily-2026-11\" b/_ledger/runs.csv | tail -2 → 两行 result_dir 均为 e/out；DJ-20261125-110622-sim/daily-2026-11-23 与 DJ-20261125-110643-sim/daily-2026-11-24，启动仅隔 21 秒",
+        "cd quant && ls e/out → daily_review.md / health_report.json / health_report.meta.json / health_report_live.json / health_report_sim.json / interventions.json（无日期子目录）"
+      ],
+      "note": "仍无 e/out/<trade_date>/ 分目录，11-23 与 11-24 共用同一产物目录。"
+    },
+    {
+      "id": "R15-03",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import b.batch as B;from pathlib import Path;print('POSITIVE',len(B._load_bars(250)[0]['CLOSE']));B.LEDGER=Path('E:/_NAJIA_TMP/h09_fake_ledger');B._load_bars(250)\" → POSITIVE 250 / RAISED BarsConfigError 基准 K 线训练集缺失，已按 HR-09 A_STRICT 停机（不静默退回 bars.csv）。缺失文件：E:\\_NAJIA_TMP\\h09_fake_ledger\\bars_train.csv（exists=False）… 修复：scripts/make_bars_train.py",
+        "cd quant && sed -n '640,690p' b/batch.py → 缺失分支 raise BarsConfigError；过滤失效 except 分支改 raise ... from _exc，不再只打一行 ⚠"
+      ],
+      "note": "用改 LEDGER 指向空目录复现同一代码路径（未改名真实文件，避免审核方动业务文件）；正向 250 根不误伤。"
+    },
+    {
+      "id": "R15-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m accept.check --all | tail -4 → 合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}",
+        "cd quant && ls -l --time-style=long-iso accept/last_report.md accept/_last_check_*.json → last_report.md 2026-11-25 09:32；_last_check 最新 2026-11-20 16:49"
+      ],
+      "note": "仍 38 条（HR-10 要 41，差三条红线断言）；报告与检查结果仍差 5 天。跑 --all 会在 accept/ 下重写 _last_check.json，属审核方执行只读检查的已知副作用，已在 coverage 记录。"
+    },
+    {
+      "id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls -l state/loop/_contracts_manifest.json → No such file or directory",
+        "cd quant && grep -n manifest accept/_loop_gate.py → 0 命中（闸门无契约比对项）"
+      ],
+      "note": "HR-12 双轨仍未建，清单不存在。"
+    },
+    {
+      "id": "R15-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8'));print([(v['id'],v.get('applied'),v.get('status')) for v in d['rulings'] if v['id']=='HR-13'])\" → [('HR-13', False, 'todo')]",
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8'));print([(v['id'],v.get('applied'),v.get('status')) for v in d['rulings'] if v['id'] in ('HR-09','HR-14')])\" → [('HR-09', True, 'done'), ('HR-14', True, 'done')]（对照：另两条已回写，说明回写通道可用）"
+      ],
+      "note": "开发方自己确认 HR-13 仍 applied=false，与 evidence_16 第 3 条一致；但「协议部分已落地」这一半仍看不见。"
+    },
+    {
+      "id": "R15-07",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls -l reports/Q02-核验台-3票.html → 47853 字节 2026-11-25 13:50（HTML 本轮已生成，标题为 Q02 核验台 · khQuant 成交明细人工核对（3 只票））",
+        "cd quant && .venv/Scripts/python.exe -c \"import csv;from collections import Counter;rows=list(csv.DictReader(open('reports/kh_fills_check.csv',encoding='utf-8-sig')));print(len(rows),dict(Counter(x['code'] for x in rows)),sum(1 for x in rows if (x.get('reviewer') or '').strip()))\" → 36 {'510300.SH': 36} 0"
+      ],
+      "note": "HTML 产物已存在（上轮「全项目找不到」已修），但回执表只有 1 只票 36 笔（要求 3 票各 ≥30 笔），四签名栏（reviewer/reviewed_at/verdict/mismatch_count）填写 0 条，验收未满足。"
+    },
+    {
+      "id": "R15-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && sed -n '255,270p' accept/check.py → select count(*) from trials where (snapshot_id is null or trim(...)='') and coalesce(status,'') <> 'RETIRED'；另单列 n_retired 并在说明段留痕",
+        "cd quant && .venv/Scripts/python.exe -m accept.check --groups A | grep -E \"A5|合计\" → PASS | A5 | 在役 102 条全部有 snapshot_id；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入） / 合计 8 条 → PASS 8 FAIL 0"
+      ],
+      "note": "A5 由恒红转 PASS，退役行未降级为 WARN 而是写进说明段留痕，符合上轮 ask 的 A 方案。"
+    },
+    {
+      "id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;g=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8-sig'));print(g.get('n_trials'),len(g['items']))\" → 98 98",
+        "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute('select count(*) from trials').fetchone(),c.execute(\\\"select count(*) from trials where status<>'RETIRED'\\\").fetchone())\" → (106,) (102,)"
+      ],
+      "note": "98 vs 106 未变，缺口 8 条仍无判定记录、无覆盖声明。"
+    },
+    {
+      "id": "R15-10",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && sed -n '110,125p' scripts/audit/check_c_group.py → log = logs/loop/test_access.jsonl，legacy = data/_test/_access_log.jsonl，两处都读，单一真源为前者",
+        "cd quant && .venv/Scripts/python.exe -m accept.check --groups C | grep C1 → FAIL | C1 | 未登记读取 8 条（共 10 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=…\\logs\\loop\\test_access.jsonl"
+      ],
+      "note": "C1 由「读不存在文件→判空 PASS」改为读真实日志并报红 8 条，假绿已消除。C1 现在为 FAIL 属检出真实未登记读取，是 R15-11/T3 的业务问题，不是本条的结构缺陷。"
+    },
+    {
+      "id": "R15-11",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && NAJIA_TESTSET_ALLOW=1 .venv/Scripts/python.exe -c \"from d.testset_guard import read_test_parquet;print(len(read_test_parquet('data/_test/etf_daily_test.parquet')))\" → RAISED TestSetAccessError 禁止读取测试集：etf_daily_test.parquet（…）。如需人工复核，显式设置 NAJIA_TESTSET_ALLOW=1 并传 purpose；本次访问已记入 …\\logs\\loop\\test_access",
+        "cd quant && grep -n \"_audit\\|raise TestSetAccessError\" d/testset_guard.py → 116/122 与 138/141：先 _audit 再 raise，ok=False 时在 read_parquet 之前抛出"
+      ],
+      "note": "ALLOW=1 只解除第一道闸，未登记读取现在抛错，fail-open 已堵。"
+    },
+    {
+      "id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));d.pop('_meta',None);print(len(d),sum(1 for v in d.values() if 'basis' in v))\" → 65 0",
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));d.pop('_meta',None);print(sum(1 for v in d.values() if v.get('meaning')))\" → 65"
+      ],
+      "note": "meaning/pairs_with/final_effect 65/65 在，basis（依据条款）仍 0/65，页面答不了「为什么是这个值」。"
+    },
+    {
+      "id": "R15-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls -l --time-style=long-iso accept/last_report.md accept/_last_check_*.json → last_report.md 2026-11-25 09:32；_last_check_20261120-164912.json 2026-11-20 16:49",
+        "cd quant && .venv/Scripts/python.exe -m accept.check --all → 结果 → accept/_last_check.json（无时间戳后缀，仍不是 last_report 指向的那份）"
+      ],
+      "note": "两份产物仍不同源不同时；--json 默认值未按 fix_hint 带时间戳。"
+    },
+    {
+      "id": "R16-01",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import freshness;print(freshness.build())\" → {'status': 'stale', 'lag_trading_days': None, 'calendar_end': '2026-11-19', 'calendar_lag_days': 4, 'calendar_expired': True, 'message': '交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\\\Scripts\\\\python.exe -m d.trade_cal --build'}",
+        "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import overview_today as o;d=o.build_real();print(d.get('as_of'),'|',d.get('as_of_range'))\" → 2026-11-18 | 2026-11-18 ~ 2026-11-24"
+      ],
+      "note": "三个新字段齐、status 由 ok 转 stale、message 带可执行命令；顶层 as_of 取最早 11-18 并新增 as_of_range。未独立复跑「日历正常不误伤」的伪造样本（该分支为开发方自造 FakeCal），但真实现状走的是过期分支，主判据成立。"
+    },
+    {
+      "id": "R16-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sys,pandas as pd;sys.path.insert(0,'.');from d.events.resolve import resolve;df=pd.DataFrame([dict(event_id='E1',theme_id='T1',w_base=0.02,level='L2',effective_date='2026-11-25')]);df['effective_date']=pd.to_datetime(df['effective_date']);print([ (wm,round(resolve(df,'2026-11-25',w_min=wm)['e_score'],5)) for wm in (0.0,0.5)])\" → [(0.0, 0.996), (0.5, 0.952)]；w_min=0.5 时 item.effective 0.02→0.5、w_min_clamped=True",
+        "cd quant && sed -n '728,750p' d/gate/__init__.py → block_buy = bool(_v(cfg,'watchlist.blacklist_block_buy'))；force_liquidate 同；src=='none' 回传真实取值，否则 NotImplementedError",
+        "cd quant && grep -n \"def _sources_reg_path\\|def load_source_tiers\" d/f/anomaly.py → 49/59，已从 cfg 读路径"
+      ],
+      "note": "5 个孤参数确实都接上了（w_min 成对断言由审核方自成样本复现：0.996≠0.952）。但 HR-15 acceptance 末句「设 true 后黑名单标的真进清仓清单」无法验（watchlist.source=none 直接 NotImplementedError），开发方自己记 partial 90%，故仍判未闭环。"
+    },
+    {
+      "id": "R16-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json,yaml;d=json.load(open('d/param_docs.json',encoding='utf-8'));d.pop('_meta',None);print(len(d),[k for k in d if k.startswith('e.config')]);print(list(yaml.safe_load(open('e/config.yaml',encoding='utf-8')).keys()))\" → 65 ['e.config.SLIPPAGE_TICKS','e.config.COMMISSION_RATE','e.config.MIN_COMMISSION'] / 18 个顶层叶子组（含 WEIGHT_COEFF 5 项，展开 22 叶）",
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));print([k for k in d if 'INIT_CAPITAL' in k or 'CONSEC_WATCH' in k or 'MDD_WATCH' in k])\" → []"
+      ],
+      "note": "e 侧仍 3/22，参数台 65/86；INIT_CAPITAL 仍不在参数台。"
+    },
+    {
+      "id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));d.pop('_meta',None);print(len(d),sum(1 for v in d.values() if 'impact' in v),sum(1 for v in d.values() if 'tier' in v))\" → 65 0 0"
+      ],
+      "note": "impact 0/65、tier 0/65，双维度分级与三口径唯一源头均未建。"
+    },
+    {
+      "id": "R16-05",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && grep -c \"/api/job\" ui/server.py → 0；ls -d state/jobs → No such file or directory",
+        "cd quant && grep -n \"CHANNEL_NOT_WIRED\" ui/api/adapt_actions.py → 407 仍返回「其余通道没有 HTTP 入口」"
+      ],
+      "note": "作业模型零实现，与 R1-15 同一观测点的另一面。"
+    },
+    {
+      "id": "R16-06",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls -l state/ask → 4 个工单均有 .answer.json（均 2026-11-25 15:53，工单本体为 11-19/11-20），即 acceptance ④ 第 4 项在盘上已有产物",
+        "cd quant && find .. -maxdepth 3 -iname '*boot*log*' -o -iname '*dsh*.log' → 0 命中；无法取得「重启后四条路由行 + 工单消费者已启动」的运行时证据"
+      ],
+      "note": "4 项运行时验证里，只有「4 个积压工单产出 .answer.json」在盘上可见；dsh boot log 未找到，四条路由/浮层 9 按钮/端口冲突显示✖ 三项无凭证。按「未重启即未验」保持 open。"
+    },
+    {
+      "id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && grep -n \"successor_map\" state/loop/issues_16.json → 仅 340 行 fix_hint 文本，顶层无 successor_map 字段",
+        "cd quant && grep -n \"successor\" accept/_loop_gate.py → 0 命中（闸门仍不沿链回溯计数）"
+      ],
+      "note": "换号导致熔断计数归 1 的问题仍在；本轮 R15-04/R15-09 又各自计数 1。"
+    },
+    {
+      "id": "R16-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/recheck_15.json',encoding='utf-8'));print('coverage=',d.get('coverage'),'nfc=',d.get('new_findings_count','MISSING'))\" → coverage= None nfc= MISSING",
+        "cd quant && grep -n \"coverage\\|new_findings_count\" accept/_loop_gate.py → G16 只读 report_*.md 的七层触达，无任何一项读 recheck 的 coverage/new_findings_count"
+      ],
+      "note": "历史产物结构缺失 + 闸门无检查项，两半都没动；本轮 recheck_16 已按 §2.5 自补齐 coverage/new_findings_count。"
+    },
+    {
+      "id": "R16-09",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && sed -n '244,270p' accept/_loop_gate.py → G13 只遍历 state_doc 的 started_at / heartbeat_at / paused_since 三个键，容差 300 秒",
+        "cd quant && grep -n \"issues_\\*\\|recheck_\\*\\|baseline.json\" accept/_loop_gate.py → 0 命中（未覆盖子 Agent 产物 ts）"
+      ],
+      "note": "G13 未扩展到 state/loop 其他产物，未来时间戳仍无人校验。"
+    },
+    {
+      "id": "R16-10",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m accept.endpoints_selftest | tail -12 → FAIL | 总览四指标为真数据（不填空值） | 缺块：['pnl', 'breadth', 'factors', 'alerts', 'pipeline', 'market(资金流)']；6/7 PASS",
+        "cd quant && .venv/Scripts/python.exe -m _selftest_all → 合计 342/343，失败组：['W3 端到端', 'UI 端点接线']，EXIT=1（issues_16 记的是 369/370、仅 UI 端点接线）；UI 端点接线 6/7 FAIL 的那条即总览缺六块"
+      ],
+      "note": "六块整体缺失未变，自带自检仍报红。另实测到两处与上轮不同的量：①分母 370→343（少 27 项）②失败组从 1 个变 2 个，新增「W3 端到端」。分母变化按 01 §2.2 需 env_fingerprint 佐证，本轮时间盒已到，未定位原因，如实登记不判 blocker。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "R1-15/R16-05：作业模型是否有 HTTP 入口",
+      "method": "grep server.py 的 /api/job 路由 + 查 state/jobs 目录 + 查 adapt_actions 的未接线常量",
+      "cmd": "cd quant && grep -c \"/api/job\" ui/server.py；ls -d state/jobs；grep -n CHANNEL_NOT_WIRED ui/api/adapt_actions.py",
+      "result": "路由 0 条、目录不存在、407 行仍返回 CHANNEL_NOT_WIRED",
+      "kind": "routine"
+    },
+    {
+      "item": "R16-01：日历体检三字段 + as_of 口径",
+      "method": "实跑 freshness.build() 与 overview_today.build_real()，直接读返回字典键值",
+      "cmd": ".venv/Scripts/python.exe -c \"from ui.api import freshness;print(freshness.build())\"；overview_today.build_real()",
+      "result": "stale / calendar_expired=true / calendar_end=2026-11-19 / lag=4；as_of=2026-11-18、as_of_range=2026-11-18 ~ 2026-11-24",
+      "kind": "deepen"
+    },
+    {
+      "item": "R16-01/R16-02：主 Agent 裁定的事实依据能否重跑",
+      "method": "逐条重跑 ruling_16.json 的 evidence_checked[].cmd 并比对 out",
+      "cmd": ".venv/Scripts/python.exe -m d.trade_cal --info；freshness.build()['message']；grep -rn \"w_min\" --include=*.py . | grep -v .venv；sed -n '155,162p' d/config.yaml",
+      "result": "trade_cal --info 逐字复现（3612 天 2012-01-04 → 2026-11-19、今日非交易日、应收日 2026-11-19、exit=0）；message 逐字一致；config.yaml w_min default 0.0 一致；w_min grep 现多出 resolve.py 4 处——因裁定后 16:29 落地了钳制实现，时间线（裁定 16:25 → 执行 16:29）可解释，非造假",
+      "kind": "first"
+    },
+    {
+      "item": "R15-03/R15-08：门与配置在坏输入下是否真拦",
+      "method": "让 _load_bars 指向不存在的 ledger 目录看是否抛错；A5 改口径后跑 A 组",
+      "cmd": ".venv/Scripts/python.exe -c \"import b.batch as B;B.LEDGER=Path('E:/_NAJIA_TMP/h09_fake_ledger');B._load_bars(250)\"；.venv/Scripts/python.exe -m accept.check --groups A",
+      "result": "BarsConfigError 抛出且含绝对路径/期望/实际/修复；A 组 8 条 PASS 8 / FAIL 0，A5 报「在役 102 条全部有 snapshot_id，4 条 RETIRED 已排除」",
+      "kind": "deepen"
+    },
+    {
+      "item": "R15-10/R15-11：测试集日志单源与硬拦",
+      "method": "读 check_c_group 的日志路径常量，再在 ALLOW=1 下直接调读取函数",
+      "cmd": ".venv/Scripts/python.exe -m accept.check --groups C；NAJIA_TESTSET_ALLOW=1 python -c \"from d.testset_guard import read_test_parquet;read_test_parquet('data/_test/etf_daily_test.parquet')\"",
+      "result": "C1 由 PASS 转 FAIL 并列出 8 条未登记读取（源 logs/loop/test_access.jsonl）；ALLOW=1 下抛 TestSetAccessError",
+      "kind": "deepen"
+    },
+    {
+      "item": "R16-10：项目自带自检是否仍红",
+      "method": "跑 endpoints_selftest 与 _selftest_all，读末行汇总与失败组名",
+      "cmd": ".venv/Scripts/python.exe -m accept.endpoints_selftest；.venv/Scripts/python.exe -m _selftest_all",
+      "result": "endpoints 6/7 PASS，唯一 FAIL 为「总览四指标为真数据」缺 pnl/breadth/factors/alerts/pipeline/market 六块；_selftest_all 合计 342/343、失败组 ['W3 端到端','UI 端点接线']、EXIT=1",
+      "kind": "deepen"
+    },
+    {
+      "item": "L6 验收体系：主表条数、产物同步、契约清单",
+      "method": "实跑 accept.check --all 读汇总行；列 mtime；查 manifest 文件",
+      "cmd": ".venv/Scripts/python.exe -m accept.check --all；ls -l accept/last_report.md accept/_last_check_*.json；ls -l state/loop/_contracts_manifest.json",
+      "result": "38 条（PASS 33/WARN 4/FAIL 1）；报告 11-25 09:32 vs 检查结果 11-20 16:49；manifest 不存在。注意：跑 --all 会重写 accept/_last_check.json，属审核只读检查的副作用，已如实登记",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 看板：参数页字段完备度",
+      "method": "数 param_docs.json 的 meaning/basis/impact/tier 覆盖数，并数 e.config.* 条目",
+      "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json'));d.pop('_meta');print(len(d),sum('basis' in v for v in d.values()),sum('impact' in v for v in d.values()))\"",
+      "result": "65 项；meaning 65/65、basis 0/65、impact 0/65、tier 0/65；e.config.* 仅 3 项",
+      "kind": "routine"
+    },
+    {
+      "item": "R15-02/L5：日更账本是否逐日独立产物",
+      "method": "读 runs.csv 的 daily-* 行 result_dir 列与启动时间",
+      "cmd": "grep \"daily-2026-11\" b/_ledger/runs.csv | tail -2",
+      "result": "11-23 与 11-24 两行 result_dir 同为 e/out，启动相隔 21 秒",
+      "kind": "routine"
+    },
+    {
+      "item": "R16-07/R16-08/R16-09：闸门是否读得到这些缺陷",
+      "method": "grep _loop_gate.py 的 G13/G16/G17 实现与 successor/coverage/recheck 读取点",
+      "cmd": "grep -n \"G13\\|G16\\|G17\\|successor\\|coverage\\|new_findings_count\" accept/_loop_gate.py",
+      "result": "G13 只覆盖 state_doc 三键；G16 只读 report 七层；无 successor_map、无 recheck.coverage 检查 → 三条缺陷闸门均看不见",
+      "kind": "first"
+    },
+    {
+      "item": "R16-06：dsh 运行时四项验证",
+      "method": "列 state/ask 的 .answer.json；全盘找 dsh boot log",
+      "cmd": "ls -l state/ask；find .. -maxdepth 3 -iname '*boot*log*' -o -iname '*dsh*.log'",
+      "result": "4 个 .answer.json 已在盘（15:53）；boot log 0 命中，四条路由/9 按钮/端口冲突三项无凭证",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 1,
+  "findings_note": "1 条新增观测（未单独立 id，并入 R16-10，因其与「自带自检掉绿」属同一族）：_selftest_all 分母由 issues_16 记的 370 变为实测 343，且失败组由 1 个变 2 个（新增「W3 端到端」）。按 01 §2.2，分母变化须有 env_fingerprint 佐证，否则视为「有人动了检查集合」；本轮 16:52 时间盒到点，未定位，故只登记不判 blocker，建议下轮首查。另：审核方执行 accept.check --all 会在 accept/ 重写 _last_check.json，已登记为副作用，不影响 R15-13 判定。",
+  "ruling_compliance": {
+    "file": "state/loop/ruling_16.json",
+    "rulings": 2,
+    "compliant": 2,
+    "violations": [],
+    "detail": [
+      "R16-01：choose=A 逐字等于 issues_16 R16-01 ask 的选项 A；evidence_checked 2 条非空；重跑 `-m d.trade_cal --info` 与 `freshness.build()['message']` 输出与记录逐字相符（exit=0，末日 2026-11-19，滞后 4 交易日）→ 合规",
+      "R16-02：choose=A 逐字等于 ask 的选项 A；evidence_checked 2 条非空；`sed -n '155,162p' d/config.yaml` 复现一致；`grep w_min` 现多出 d/events/resolve.py 4 处，系裁定（16:25）之后 16:29 落地钳制所致，属裁定被执行的正常结果，不判输出造假 → 合规"
+    ]
+  },
+  "summary": {
+    "closed": 5,
+    "still_open": 18,
+    "unverifiable": 0,
+    "rejected_by_dev": 0,
+    "total_items": 23,
+    "issues_snapshot_ids": 23,
+    "matched_ids": 23
+  }
+}

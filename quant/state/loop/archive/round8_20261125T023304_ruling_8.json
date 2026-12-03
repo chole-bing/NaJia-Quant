@@ -1,0 +1,82 @@
+{
+  "round": 8,
+  "executed": false,
+  "executed_at": null,
+  "rulings": [
+    {
+      "request_id": "DR8-01",
+      "issue_id": "R6-01",
+      "choose": "C",
+      "why": "我实跑 evidence_checked[1]：G8 在账本里 102 行全是 (passed=True, value=0.0)，而 G1/G3/G4/G5/G7 各 102 行、G6 98 行都有非零值——说明 G8 不是「判过且通过」，是结构上算不出可比对象。B 单独做只能让账本不再假绿、永远判不了；A 单独做在单因子批次里同样落 null。只有 C（先落 null 止血 + 批次收尾有 ≥2 因子时补真实秩相关）同时满足「不再假绿」和「以后真能判」，且两条都在同一处收尾逻辑里，回滚路径已给。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select passed,value,count(*) from verdicts where gate_id='G8' group by 1,2\\\").fetchall())\"",
+          "out": "G8: [(True, 0.0, 102)]",
+          "supports": "C"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"...select gate_id,count(*) from verdicts where value is not null and value<>0 group by 1...\"",
+          "out": "nonzero: [('G3',102),('G7',102),('G4',102),('G5',102),('G1',102),('G6',98)] —— G8 不在列",
+          "supports": "C"
+        }
+      ],
+      "constraints": [
+        "必须先备份 gate 汇总写入处与账本读取路径到 E:\\_NAJIA_ARCHIVE\\round8_g8\\",
+        "写完要按 trial_id 去重校验，防同一 trial 两条 G8"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T02:28:18+08:00"
+    },
+    {
+      "request_id": "DR8-02",
+      "issue_id": "R8-02",
+      "choose": "A",
+      "why": "我实跑 evidence_checked[0]：runs.csv 7 行 result_dir 全是 C:\\Users\\14997\\... 本机绝对路径。本条判据是「7 行全部可换机解析」，C 明确达不到（历史行不回填）、B 只是多一层变量展开、判据同样不满足而风险更高（变量名拼错会表现成「文件不存在」）。A 是唯一能让 7/7 都成立的，且回滚是整份 csv 字节级还原。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"import csv,io;rows=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(len(rows));print([r['result_dir'][:55] for r in rows][:3])\"",
+          "out": "7\n['C:\\\\Users\\\\14997\\\\AppData\\\\Local\\\\khQuant\\\\backtest_results\\\\s', ...]（7/7 本机绝对路径）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "回填前整份备份 runs.csv 到 E:\\_NAJIA_ARCHIVE\\round8_runs\\",
+        "失败批次 result_dir 为空的行保留空值语义，不许填成相对路径"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T02:28:18+08:00"
+    },
+    {
+      "request_id": "DR8-03",
+      "issue_id": "R1-13",
+      "choose": "A",
+      "why": "我实跑 evidence_checked[0]：全仓 42 处「360 项/条//个」散在 15 份文件，其中 archive/ 下 5 份是历史副本（不许改），实活 10 份；baseline 已是 368/23 组。判据是「只允许在一处出现」，B 要靠人接受「一处真值+多处引用」的新口径（等于把判据改写，不能自己定），C 明确改不完。A 让判据语境的数字彻底消失，且历史教训段按要求保留原数字加注。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"import glob,io,re;pat=re.compile(r'360\\\\s*(项|条|/|个)');print(sum(len(pat.findall(io.open(p,encoding='utf-8',errors='ignore').read())) for p in glob.glob('**/*.md',recursive=True) if '.venv' not in p))\"",
+          "out": "files: 15 total: 42（含 archive 历史副本 5 份 12 处，实活 10 份 30 处）",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"import json,io;b=json.load(io.open('state/loop/baseline.json',encoding='utf-8-sig'));print(b['selftest']['total'],b.get('group_count'))\"",
+          "out": "368 23",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "E:\\_NAJIA_ARCHIVE\\round8_md360\\ 先整目录备份",
+        "archive/ 下历史副本一律不动",
+        "历史日报告保留原数字 + 加注「当时基线 360（22 组），现以实跑为准」"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T02:28:18+08:00"
+    }
+  ],
+  "executed_note": "三条均已裁、本轮未执行：成本自报 40 分 / 30 分 / 40 分，合计约 1 小时 50 分，本轮剩余时间不足，按 03 第 5.6 步与红线 9「宁可少做一条，不许超时留脏树」不启第二趟。ruling_8 跨轮存活，下一轮第 5.0 步按 choose 直接执行，不要重拆。"
+}

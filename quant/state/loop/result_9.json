@@ -1,0 +1,92 @@
+{
+  "round": 9,
+  "generated_at": "2026-11-25T03:43:52+08:00",
+  "scope_note": "本轮按第 5.0 步执行 ruling_8 的已裁条目（A/B/C），另做 R9-01（D）。ruling_8.executed 已回写 true。",
+  "closed": [
+    {
+      "id": "R8-02",
+      "evidence_ref": "E1",
+      "summary": "runs.csv 7 行 result_dir 全部去绝对路径：6 行（exit_code=0）改为相对 KH_RESULT_ROOT 的 backtest_results/<name>，1 行（exit_code=1）保持空值；写侧 b/verify/run_kh.py 同步改走 rel_result_dir()，防止新行复发。"
+    },
+    {
+      "id": "R9-01",
+      "evidence_ref": "E4",
+      "summary": "decision_request_7.json 字段名对齐 00 §2.9：requests[].ask→question、options[].recoverable(字符串)→reversible(布尔)，原文保留在 reversible_note；decision_request_8.json 本就合规，未动。"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R1-13",
+      "reason": "quant 仓内已清零（110 份 md 扫描，360 项/条///个 命中 0、22 组 命中 0，11 份文件改写并逐份加注）；但 _AGENT-LOOP/（00、03、人工改动登记、contracts/05-提示词 4 份）与 交付包/W0–W8 仍有约 40 处同类写法，本轮被硬约束「禁止改 _AGENT-LOOP/ 下任何文件」挡住，交付包副本又只能由重建脚本生成（手改会报红），未动。",
+      "progress": "70%",
+      "pending_ruling": false
+    },
+    {
+      "id": "R6-01",
+      "reason": "G8 相关性门（DR8-01=C）本轮未执行：A/B 做到 03:43 时距收尾线不足 6 分钟，按时间盒与红线 9 不启新改动线。账本现状未变（G8 仍 102 行 passed=True/value=0.0），下一轮直接按 choose=C 执行，不要重拆。",
+      "progress": "0%",
+      "pending_ruling": false
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R1-07",
+      "reason": "L3：kh 链读数据根未纳入 _test 禁读，属测试集隔离收口（T3），必须人在场，本轮按原样 deferred。"
+    },
+    {
+      "id": "R3-04",
+      "reason": "L3：测试集窗口/切分点相关，命中 00 §2.6 ①不可逆，必须人在场，本轮按原样 deferred。"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R8-02",
+      "level": "L1",
+      "question": "result_dir 相对哪个根：KH_DATA_ROOT 还是 kh 结果落盘根",
+      "chose": "在 d/kh_paths.py 新增 KH_RESULT_ROOT（缺省由 LOCALAPPDATA 派生，可被同名环境变量覆盖），台账存相对它的路径",
+      "why": "实测 6 个结果目录只存在于 C:\\Users\\...\\AppData\\Local\\khQuant\\backtest_results，在 E:\\Quant\\khQuant\\backtest_results 下 0 命中（命令与输出见 evidence E1）。若按字面挂到 KH_DATA_ROOT 下，Path(root/rel).exists() 全为 False，判据「换机可解析」无法成立；而 kh 的结果目录本身就是按用户级 AppData 落盘，把它作为单一路径来源写进 kh_paths 是唯一能同时满足「不新增硬编码绝对路径」和「可拼回真实目录」的做法，不改变任何判定逻辑。",
+      "rollback": "还原 E:\\_NAJIA_ARCHIVE\\round8_runs\\b_ledger\\runs.csv、kh_paths.py、b_verify_run_kh.py 三个备份文件，并删除 KH_RESULT_ROOT / rel_result_dir / resolve_result_dir 三个新增符号。",
+      "affects": ["quant/d/kh_paths.py", "quant/b/_ledger/runs.csv", "quant/b/verify/run_kh.py"]
+    },
+    {
+      "issue_id": "R9-01",
+      "level": "L1",
+      "question": "decision_request 的字段名与 00 §2.9 不一致（ask / recoverable）",
+      "chose": "按 §2.9 改名：ask→question，recoverable(字符串)→reversible(布尔=true)，原句保留到 reversible_note",
+      "why": "00 §2.9 是唯一 schema 出典，字段名与类型明文规定，没有第二种写法可选，属照做；accept/_loop_gate.py 只校验 JSON 可解析、不读这两个键（第 92、118–126 行），改完不改变任何检查的红绿。",
+      "rollback": "从 E:\\_NAJIA_ARCHIVE\\round9_dr7\\decision_request_7.json 整份还原。",
+      "affects": ["quant/state/loop/decision_request_7.json"]
+    },
+    {
+      "issue_id": "R1-13",
+      "level": "L1",
+      "question": "文档里的 360/22 组这类描述性数字怎么改",
+      "chose": "quant 内改为「项数 360」「分组 22」的语序并逐份加注「当时基线口径，现以实跑为准（见 baseline.json）」；不做任何删除",
+      "why": "02 §3.1b：改的是文档描述性数字，不触碰任何阈值、断言集、枚举集合，改完不会让任何一条检查红↔绿；且按该条纪律「历史教训保留原数字」，只换语序不换数，避免把教训写歪。",
+      "rollback": "从 E:\\_NAJIA_ARCHIVE\\round8_md360\\ 整目录还原 27 份 md（本轮实际改动 11 份）。",
+      "affects": ["quant/state/loop/*.md"]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "full_selftest": "未跑（时间盒 19 分钟内优先保证三件产物齐全，按红线 9 宁可少做不谎报）",
+    "compileall": "d/kh_paths.py、b/verify/run_kh.py 编译通过 rc=0；整棵 quant/d+b+c 的 compileall 也 rc=0",
+    "unchanged_judgement": "未改 accept/check.py、scripts/audit/*、任何阈值、任何断言；未碰 quant/data/_test/；未碰券商配置与金额参数"
+  },
+  "tree_state": {
+    "compilable": true,
+    "detail": "python -m compileall -q d b c → rc=0；本轮新增/改动文件均为可解析的 py/json/csv/md",
+    "next_round_can_audit_quant": true
+  },
+  "automation_plan": [],
+  "ruling_8_executed": {
+    "executed": true,
+    "executed_at": "2026-11-25T03:45:48+08:00",
+    "per_item": {
+      "DR8-01": "未执行（时间不足）",
+      "DR8-02": "已执行",
+      "DR8-03": "已执行（quant 范围；_AGENT-LOOP/ 与 交付包/ 受禁改约束未动）"
+    }
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "round": 24,
+  "agent": "devA24（账本/契约域）",
+  "generated_at": "2026-11-26T09:22:00+08:00",
+  "note": "out 全部为本次实跑输出原文（截取关键行），完整日志见 quant/logs/loop/<issue_id>.log",
+  "evidence": [
+    {
+      "issue_id": "R24-07",
+      "verdict": "closed",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_R24-07_order_id_source.py  (临时副本 E:/_NAJIA_TMP/r24_07_*；真库改前已备份 E:/_NAJIA_ARCHIVE/e_before_R24-07_20261126_085813.db)",
+      "out": "① 迁移：改前列存在=False（20 列） 行数 235→235 run1={'added': ['order_id_source'], 'backfilled': 235} run2={'added': [], 'backfilled': 0} 幂等=True\n   回填后分布={'backfill_unavailable': 235}\n② 正控制组：guard={'checked': 5, 'missing_hard': 0, 'missing_soft': 0, 'warnings': 0} 落库 contract=5/5 ok=True\n③ 负控制组：guard={'checked': 4, 'missing_hard': 0, 'missing_soft': 4, 'warnings': 4} json.warnings=4 落库 unavailable=4 ok=True\n④ 硬失败：raised=TraceContractError 行数 244→244 ok=True\n   msg=E_ORDER_CONTRACT_VIOLATION: 2026-11-26 起驱动/未知通道新成交必须带 order_id，2/2 笔硬失败\n最终分布={'backfill_unavailable': 235, 'contract': 5, 'unavailable': 4}\nALL_OK=True\n\n$ .venv/Scripts/python.exe -c \"pragma table_info(trades) on e/e.db\"\n['trade_id','account','source_channel','trade_date','symbol','symbol_name','side','qty','price','amount','fee','strategy_id','factor_ids','deal_no','raw_hash','dedup_group','dedup_status','shadowed_by','valuation_source','created_at','order_id_source']\nrows= 235\ndist= {'backfill_unavailable': 235}\nnull= 0\n\n$ .venv/Scripts/python.exe scripts/dryrun_guard_new_trades.py\n[控制组：全带 order_id → 必须全放行] {\"expected_checked\": 15, \"checked\": 15, \"missing_hard\": 0, \"missing_soft\": 0, \"ok\": true}\n\n$ .venv/Scripts/python.exe scripts/selftest_guard_new_trades.py\n[OK] 四条判定全部符合预期（A/D 会红，B 标记告警，C 全放行）",
+      "extra": {
+        "historical_235_rows_value": "backfill_unavailable（迁移前本列不存在，来源不可追溯；不是 NULL，也不是编的 contract）",
+        "value_vocabulary": ["contract", "unavailable", "not_scanned", "backfill_unavailable"],
+        "files": ["e/store.py", "e/order_contract.py（仅注释）", "scripts/verify_R24-07_order_id_source.py（新增）", "scripts/dryrun_guard_new_trades.py（去写死 False）"]
+      }
+    },
+    {
+      "issue_id": "R24-08",
+      "verdict": "closed",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m e.selftest",
+      "out": "[PASS] D 真实 orders 列名映射（不写死路径） :: orders_20261118.csv → 436 行 / place 5 / skip 431；成交 5 笔（价落在当日高低区间内），side/strategy 缺失均显式标记；清算表：orders_20261126_liquidate.csv → 14 行，trade_date=2026-11-26，date_source=filename 已进 trace；无列无文件名日期 → ValueError(orders CSV 既没有 trade_date 列，文件名里也取不到 YYY…)\n11/11 PASS",
+      "extra": {
+        "choice": "E 侧兼容（B）：按文件名取日期并写 date_source；A（D 侧补列）本轮不可达——d/** 不在可写域",
+        "no_silent_guess": "既无 trade_date 列、文件名也无 YYYYMMDD → 抛 ValueError，不猜日期",
+        "files": ["e/ingest/paper.py", "e/selftest.py"]
+      }
+    },
+    {
+      "issue_id": "R24-10",
+      "verdict": "closed",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/fix_kh_plan_window.py && .venv/Scripts/python.exe -m accept.check --groups C --modules 2>&1 | grep -E \"C2\"",
+      "out": "CHG c\\packages\\P20261126-C-0001\\kh_plan.json 20241231 → 20231229\n…（同 9 份）…\nCHG c\\packages\\P20261126-C-0009\\kh_plan.json 20241231 → 20231229\n扫描 12 份，改动 9 份\n（再跑一次）扫描 12 份，改动 0 份\n\nPASS  | C2   | 上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；13 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）",
+      "extra": {
+        "negative_control": "把 P20261126-C-0001 的 kh_plan 改回 end_time=20241231 → KP.validate_window 抛 KhWindowError；c.w4.run_kh_c.run_package 同样抛 KhWindowError 且 kh 未启动（日志见 logs/loop/R24-10.log 尾部）",
+        "source_fix": "c/kh_plan.from_slots 按 d.data_root.cutover_date() 截断，并落 window_clamped{requested,applied,cutover_source}；c/build.py 两处出包路径加 validate_window",
+        "files": ["c/kh_plan.py", "c/build.py", "c/w4/run_kh_c.py", "scripts/fix_kh_plan_window.py（新增）", "c/packages/P20261126-C-000{1..9}/kh_plan.json"]
+      }
+    },
+    {
+      "issue_id": "R24-02",
+      "verdict": "partial",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_param_six_fields.py && .venv/Scripts/python.exe scripts/append_g8_coverage.py && .venv/Scripts/python.exe -c \"读 state/gate_report.json\"",
+      "out": "（改前）before total= 65 rows= 65 stat= {'basis': '63/63', 'range': '60/63', 'default': '63/63', 'unit': '50/63', 'impact': '63/63', 'tier': '63/63'}\n（重生成后）total= 65 rows= 65 stat= {'basis': '65/65', 'range': '62/65', 'default': '65/65', 'unit': '52/65', 'impact': '65/65', 'tier': '65/65'}\n\nsource=RUN-001 trials=98（期望 106，差 8） ic 文件=98\nG8 判定：passed=98 failed=0 null=0 无基准放行=98\n有效/无效：G1=98/98  G2=0/98  G3=98/98  G4=98/98  G5=98/98  G6=98/98  G7=98/98  G8=98/98\nspearman(G3,G4,G5,G8) 例：{\"G3\": {\"G3\": 1.0, \"G4\": 0.167288, \"G5\": 0.955141, \"G8\": null}, \"G4\": {\"G3\": 0.167288, \"G4\": 1.0, \"G5\": 0.019266, \"G8\": null}}\n\nm1= 65 / 65\ng8 trials= 98 expected= 106 rows= 784\ng8_verdicts= {'passed': 98, 'failed': 0, 'null': 0, 'no_baseline_released': 98}\nnull_why= [('G1~G3', '零方差（G1 取值 1 种 / G3 取值 68 种）'), ('G1~G4', '零方差（G1 取值 1 种 / G4 取值 69 种）')]",
+      "extra": {
+        "closed_half": "stat 分母已等于 total（65/65），原因是旧文件是上一版脚本产物；重跑生成器即对齐，未改判据",
+        "open_half": "g8 段已写入（98 trial × 8 门 = 784 行 + 8×8 spearman + 每格 null 原因），但① 现存 run 只有 98 个 trial，issue 写的 106 在仓库里找不到产出方（runs/RUN-001/ic 98 个 parquet、retired_trials.effective n=102）；② G8 列 98 条全是『无基准放行』→ 零方差，秩相关不可计算（null 且写明原因）。补到 106 或改判 RETIRED 是路线取舍 → 见 decision_request_24.json DR24-A02",
+        "files": ["state/params_six_fields.json（重生成）", "state/params_six_fields.md（重生成）", "state/gate_report.json（新增 g8 段，M1 四键原样保留）", "scripts/append_g8_coverage.py（新增）"]
+      }
+    }
+  ],
+  "regression": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -m compileall -q e c scripts && .venv/Scripts/python.exe -m e.selftest && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001",
+    "out": "compileall 无输出（全部通过）；e.selftest 11/11 PASS；c.build --check 结论 FAIL pass=13 fail=1，唯一失败项 C13『rank=official 但有 3 个 assumed 未核对（assumed_review=PENDING）』——与本轮四处改动无关（C2『13 个必需字段齐』与 C12『8 个槽位都有承载者』均 PASS）"
+  }
+}

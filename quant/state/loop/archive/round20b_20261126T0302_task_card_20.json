@@ -1,0 +1,76 @@
+{
+  "round": 20,
+  "created_at": "2026-11-26T02:05:26+08:00",
+  "mode": "backbone",
+  "milestone": "M2",
+  "rule": "按 00 §五 T0→T6 排序；backbone 期间一轮只做一个里程碑，不许跳号。本卡只放 M2 一件；must_carry 两条在前，R1-15 只复测记录、不要求本轮修。六维评分本轮不打。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "kh_root/kh.exe 均 True，SH 3280 / SZ 3686 / BJ 0，TEMP=E:\\_NAJIA_TMP，C 盘 40.6GB"},
+    {"t": "T1", "state": "0 项", "note": "本轮无新增；M1 验收链已由第 19 轮闭环（R16-04 遗留复测留档）"},
+    {"t": "T2", "state": "5 项", "note": "钱：R18-01 总账 + R20-01 两道门 / R20-02 现金 / R20-03 持仓 / R20-04 重放器"},
+    {"t": "T3", "state": "0 项", "note": "本轮无新增；R1-07 冻结"},
+    {"t": "T4", "state": "0 项", "note": "本轮无新增；R18-02 冻结"},
+    {"t": "T5", "state": "1 项", "note": "R1-15 仅复测记录，属 M4 不动"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "must_carry_record_only",
+      "area": "ui/server.py + ui/static/nav_common.js + state/jobs",
+      "claim": "13 个动作第 20 轮复测仍 13/13 NOT_BUILT；state/jobs 不存在；ui/ 内 api/job 0 命中",
+      "this_round": "只复测并记录，不修（属 M4）",
+      "hr_ref": "HR-18/HR-23"
+    },
+    {
+      "rank": 2,
+      "id": "R18-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "milestone_main",
+      "area": "d/gate/ + d/gate/orders.py + e/ingest/paper.py + scripts/replay_risk.py + accept/params.yaml",
+      "claim": "M2 组合限额与持仓风控整体缺失：两道门 0 命中、无现金校验、无持仓校验、无重放器",
+      "hr_ref": "M1→M2 依赖链",
+      "sub_issues": ["R20-01", "R20-02", "R20-03", "R20-04"],
+      "do": [
+        "1. 在 d/gate/ 补两道门：max_total_pos（默认 100%）、max_industry_pos（默认 40%），两参数先进 accept/params.yaml 再被读取，禁写死",
+        "2. 撮合前加现金检查：cash_after = cash - qty*price - fee，< 0 直接拒单",
+        "3. 卖出前加持仓检查：qty_sell <= position[symbol]，否则拒单",
+        "4. 每次拒单必须写 suppressed 原因（哪条门、期望值、实际值），不许静默丢弃",
+        "5. 用现有 218 笔历史流水重放，产出「如果当时有门会拦住哪些单」的报告（scripts/replay_risk.py）"
+      ],
+      "accept": [
+        "① grep -rn \"max_total_pos\" d/gate/ | wc -l  → 必须 ≥1；grep -rn \"max_industry_pos\" d/gate/ | wc -l → 必须 ≥1",
+        "② .venv/Scripts/python.exe scripts/replay_risk.py --account sim  → 期望 cash >= 0、exposure <= 1.0、negative_positions = []",
+        "③ .venv/Scripts/python.exe scripts/replay_risk.py --account sim --inject-overrun  → 期望 3 类越界（超仓/超行业/超卖）全部 suppressed，原因字段非空"
+      ],
+      "pass_criteria": "三条命令全绿，且 negative_positions=[]、exposure<=1.0",
+      "baseline_2026_11_26": {
+        "max_total_pos_hits": 0,
+        "max_industry_pos_hits": 0,
+        "replay_risk_exists": false,
+        "sim_trades": 218,
+        "cash": -203465.85,
+        "market_value": 305786.1,
+        "exposure_by_principal": 3.0579,
+        "exposure_by_equity": 2.9885,
+        "health_report_exposure": 2.9514,
+        "negative_positions": {"sh512880": -800.0},
+        "overdraft_buys": 57,
+        "oversell_events": 1
+      }
+    }
+  ],
+  "m2_acceptance": {
+    "cmd1": "grep -rn max_total_pos d/gate/ | wc -l → 0（要求 ≥1）；grep -rn max_industry_pos d/gate/ | wc -l → 0（要求 ≥1）",
+    "cmd2": "scripts/replay_risk.py --account sim → 文件不存在（can't open file）",
+    "cmd3": "scripts/replay_risk.py --account sim --inject-overrun → 文件不存在",
+    "extra": "negative_positions=['sh512880': -800]、exposure 2.99~3.06（三套口径），均未达标"
+  },
+  "not_in_card": ["R16-04（M1 遗留，T5，仅复测留档）", "R1-15 的修复（M4）"]
+}

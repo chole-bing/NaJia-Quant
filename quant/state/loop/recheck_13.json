@@ -1,0 +1,297 @@
+{
+  "round": 13,
+  "round_type": "recheck",
+  "auditor": "审核Agent（只读·第二方·复核轮）",
+  "generated_at": "2026-11-25T11:18:09+08:00",
+  "note": "只读 evidence_13.json 与业务文件/账本，不读 result_13.json。所有 out 均为本轮本人重跑所得。",
+  "items": [
+    {
+      "id": "HR-02",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"csv 读 b/_ledger/runs.csv\"",
+          "out": "ROWS 9；末两行 DJ-20261125-110622-sim | daily-2026-11-23 | started_at=2026-11-25T11:06:22+08:00 | exit=0 | e.run_daily | result_dir=e/out；DJ-20261125-110643-sim | daily-2026-11-24 | 2026-11-25T11:06:43 | exit=0 | e.run_daily | e/out"
+        },
+        {
+          "cmd": "读 e/out 三件产物 + d/out 目录清单",
+          "out": "health_report.json / health_report.meta.json / daily_review.md 的日期字段全部是 date=\\\"2026-11-24\\\"，三件 mtime 同为 2026-11-25 11:06:43（= 第二跑的开始时刻）；e/out 下没有任何按日分目录产物。d/out 只有 orders_20231229.csv、orders_20261116.csv、orders_20261118.csv，没有 orders_20261123/20261124"
+        },
+        {
+          "cmd": "venv python -c \"打印两行 note（digest JSON）\"",
+          "out": "两行 note 的策略权重逐字相同（D-GATE 1.0 / A-0001 1.0 / A-0004 0.0 / B-0002 0.7 / C-0003 0.4 / PKG-A-001 1.0 / PKG-B-002 1.0）；account_level 同为 mdd=-0.004786、exposure=2.9514；仅 suppressed 4→7 一处不同"
+        },
+        {
+          "cmd": "Get-Item mtime 对照",
+          "out": "b/daily.py mtime=2026-11-25 11:07:58；b/_ledger/runs.csv mtime=2026-11-25 11:07:53；两跑 started_at=11:06:22 / 11:06:43。脚本与账本的改动时间都晚于两跑本身，且脚本晚于账本 5 秒"
+        },
+        {
+          "cmd": "Read quant/b/daily.py",
+          "out": "114 行；第 82 行 ap.add_argument('--date', required=True)；第 87 行 assert_trading_day(a.date)；第 97 行 digest = run_daily(a.date, a.account, source='d_out')（确实调用 e.run_daily.run）；第 107 行 append_row(..., f'daily-{a.date}', ..., 'e.run_daily', ...)"
+        }
+      ],
+      "note": "① 两行账不能证明 11-23、11-24 各算过一次：两跑吃的是同一份 d/out（只有 orders_20231229.csv 这类 2023 年回测单，没有 11-23/11-24 的当日订单），digest 的账户级数字与 7 条策略权重逐位相同，e/out 只剩一份 date=2026-11-24 的产物——本质是「同一份数据跑两遍、换了个日期标签」，第二跑把第一跑的产物整目录覆盖了。② 事后改 item_id 不是纯打标签：b/daily.py 在跑完之后（11:07:58）又被改过，也就是说跑的时候代码写的不是 daily-<日期>；现在脚本与账本被改成同一种写法，等于让「账本记录」去对齐「事后修改的代码」，账本不再是当时发生过什么的凭证。started_at/exit_code 没动是好事，但这一条仍属改账本事实，不属贴标签。③ b/daily.py 真实存在、真调 e.run_daily.run(date, account, source='d_out')、确实有 --date 参数，这两点是达标的。④ 另：b/daily.py 第 97 行只把 date 传给 run_daily，d/out 里根本没有按该日期分文件的订单，所以「11-23 的日更」与「11-24 的日更」在数据层不可区分——要补的是真实当日订单，不是再跑一遍旧回测单。"
+    },
+    {
+      "id": "HR-06",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; venv python -c \"glob **/run.kh 后逐文件找含盘符的行；读 reports/kh_fills_manifest.json\"",
+          "out": "run.kh 共 15 个，含盘符绝对路径的包 = 15（含 c/packages/P20261117-C-0001/0002/0003 与 12 个 w4 旧根包）；manifest.source_file = C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-526967d0_20200101_20231229_20261124_230113\\trades.csv（与第 13 轮报的完全一致）"
+        },
+        {
+          "cmd": "读 state/loop/ruling_13.json",
+          "out": "DR13-01(HR-06) choose=A，executed 字段不存在（未执行）；executed_partial 仅 [DR13-02, DR13-05]"
+        }
+      ],
+      "note": "本轮未动。裁定已出（A：包内只存相对标识，运行时注入根），但一行代码都没改，15/15 个 run.kh 仍含盘符、清单仍指向 C:\\Users\\…。这不是退步，是排队等执行。对老板的意思：这批包现在搬到另一台机器仍然跑不起来，换机会读到别人机器上的同名目录。"
+    },
+    {
+      "id": "HR-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+          "out": "TOTAL=69 OK=69 FAIL=0  分类：clause=43 literal=6 source=20；判定：GREEN（全部锚点可搜到）；EXIT=0（本人重跑，非引用 evidence 自述）"
+        },
+        {
+          "cmd": "重跑 E:\\_NAJIA_TMP\\r13_verify.py §B（打印 P0 §2 决策表原文与 lineage 三条）",
+          "out": "P0-公共宪法.md L43=| 2 | `gate_t` t 统计量 | **> 3.5** | …且有效天数 ≥ 120；L44=| 3 | `gate_dsr` | **> 0.95** |；L45=| 4 | `gate_pbo` | **< 0.40** |；L46=| 5 | `gate_corr` 与已有因子相关 | **< 0.75** |；lineage 三条：gates.CORR_MAX -> P0 §2 | gate_corr 与已有因子相关 < 0.75；gates.PBO_MAX -> P0 §2 | gate_pbo < 0.40；gates.T_MIN -> P0 §2 | gate_t t 统计量 > 3.5"
+        },
+        {
+          "cmd": "逐字比对三条锚点（T_MIN / PBO_MAX / CORR_MAX）与 P0 原文",
+          "out": "三条的门名、比较符、阈值（3.5 / 0.40 / 0.75）与 P0 L43/L45/L46 逐字一致；另抽 G4_N_MIN=有效天数≥120 对 L43 尾句、DSR_MIN=0.95 对 L44，同样对得上（共 5 条抽 5 条命中）"
+        }
+      ],
+      "note": "原来的毛病：参数血缘里 6 条门阈值写的是「决策3/决策4…」这种编号，而契约表里编号是另一套顺序，整体错位 3 位——等于「这个阈值当初是谁定的、定的是多少」查不到，改参数时没人能追到出处。现在改成直接把门名与阈值原文写进血缘（P0 §2 | gate_pbo < 0.40），脚本去契约正文逐字搜，搜不到就红。本轮 69/69 通过、EXIT=0，我独立重跑一致，且抽查 3 条（实际对了 5 条）在契约里都能逐字找到，不是脚本自证。一个不影响判定的细节：匹配前会去掉反引号等 Markdown 记号，锚点本身是生成脚本里硬写的常量、不是从契约解析出来的——好处是契约一改文案就会红（失败可见），坏处是它只保证「这句话在契约里存在」，不保证「这个数就是对的」，后者只能靠人看一遍。"
+    },
+    {
+      "id": "R11-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; venv python -c \"duckdb.connect('ledger.duckdb', read_only=True) 按 gate_id 统计 + 查 compared_factor_id\"",
+          "out": "G1..G7 各 104，G8=106；G8 行数 106 且 compared_factor_id IS NULL 的行数 = 106（全部为空）；trials=106"
+        },
+        {
+          "cmd": "读 ruling_13.json 的 DR13-03",
+          "out": "choose=A（补齐 106×8 全矩阵），executed 未出现；executed_partial 仅含 DR13-02/DR13-05"
+        }
+      ],
+      "note": "本轮没动过，数值与第 13 轮报的一字不差。裁定已出、未执行。对老板的话：8 道筛子里有 7 道对 2 个候选因子根本没打分，账本上却看不出「没打分」，只看出「少了两行」；相关性那道门的 106 行又全都记不住「跟谁比的相关」——等于考试记录里没有对手名字，事后无法复核是不是同一份卷子。"
+    },
+    {
+      "id": "R13-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/write_baseline.py --check",
+          "out": "实跑末行「合计 370/370」「全部通过。」；CHECK: 现有文件与本次实跑 一致；EXIT=0"
+        },
+        {
+          "cmd": "Read quant/state/loop/baseline.json",
+          "out": "selftest.total=370 / selftest.pass=370 / failed=[] / selftest_source 写「合计 370/370」/ self_check 写 pass(370)+len(failed)(0)==total(370)；baseline_shift.happened=true 且写了原因；四处数字已一致，无 368 残留"
+        },
+        {
+          "cmd": "Read quant/scripts/write_baseline.py（115 行）",
+          "out": "第 98 行 build() → 第 108 行 TARGET.write_text(json.dumps(payload,...))（整文件覆盖写，非只改一个字段）；第 69-72 行 rc!=0 或 passed!=total 时 SystemExit 拒写；第 78-79 行 for k,v in old.items(): merged.setdefault(k,v)"
+        },
+        {
+          "cmd": "逐字比对 baseline.json 里未被脚本重算的字段",
+          "out": "env_fingerprint='kh_root=present;sh=3280;sz=3686;bj=0;disk_c=28.95GB;py=3.12.10'、env_items.disk_c_gb=28.95、db_counts 3280/3686/0、group_count=23、checklist_hash 四项——这些都不是 build() 算出来的，而是从旧文件 setdefault 原样继承"
+        }
+      ],
+      "note": "已修好的部分：原来同一个文件里 total 写 370、另两处写 368，还声称「分母没变」；现在四处同源，脚本实跑 370/370 才写、红就拒写、--check 能验，这是真机制不是人手改对。没修好的部分（所以我判 still_open，不是全绿）：脚本只重算 selftest 那几个数，票数 3280/3686/0、磁盘 28.95GB、检查项组数 23、四个指纹 hash 全部是从旧文件照抄的——文件头却写着「本文件只由上述命令生成、不要手改」。换句话说：如果哪天行情库少了一半票、或有人悄悄改了检查器，baseline 不会自己更新也不会报警，还会顶着「脚本生成」的名头。对老板的意思：这是「记账本的数字来源」问题——现在最关键的通过率（370/370）可信了，但「拿什么环境跑出的这个通过率」仍是手抄的，向上线签字时要看清这一格。"
+    },
+    {
+      "id": "R13-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; venv python -c \"duckdb 查 G5/G6/G8 在 T-a584ba37a787 与 T-b1d321947066 两行的 value\"",
+          "out": "G5：T-b1d321947066=0.00016238661858490524，T-a584ba37a787=4.696267269294811e-05（仍相差三个数量级）；G6：两条均 0.893；G8：两条均 0.7373576524116219（逐位相同）"
+        },
+        {
+          "cmd": "读 ruling_13.json 的 DR13-04",
+          "out": "choose=A（全批一次性定 N_trials），executed 未出现"
+        }
+      ],
+      "note": "本轮没动过。三个名字的大白话：DSR（收缩夏普）＝把「试了很多次才挑出来的好成绩」按试验次数打折，试得越多、同样成绩越不可信，分母 N_trials 就是「这批试了几次」；PBO（过拟合概率）＝这套参数在未来还能赢的概率有多低，越高越像撞运气；rho（秩相关）＝两个因子的走势有多像，越接近 1 越说明是同一个东西换了名字。现在同一批两条候选：DSR 的分母一条按 2 次、一条按 1 次算（口径不一致，两条结论不可比）；PBO 两条都 0.893（都是「93% 像撞运气」却还都算独立结论）；rho 到小数点后 16 位一模一样，账本却不记跟谁比的。对钱的影响：这三个数决定一个因子是「能上线赚真钱」还是「过拟合」，口径乱＝筛出来的东西可能全是运气。"
+    },
+    {
+      "id": "R13-03",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; venv python -c \"csv 读 reports/kh_fills_check.csv 统计 code\"",
+          "out": "rows=36；cols=[date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count]；codes=[('510300.SH', 36)]（仍是单票）"
+        },
+        {
+          "cmd": "读 ruling_13.json 的 DR13-06",
+          "out": "choose=A（按标的等权、每票≤3 条、总行数≤60），executed 未出现"
+        }
+      ],
+      "note": "本轮没动过，36 行仍是同一只 510300.SH（沪深 300ETF）。对老板的话：人工核对是上线前唯一的人眼闸，现在这 36 笔全是一只 ETF 的成交——只能证明「这一只 ETF 的买卖价对得上」，证明不了策略在别的票、别的复权处理上也对；就像只尝了一口汤就说整锅没问题。裁定已出（跨票抽样、封顶 60 行），等执行。"
+    },
+    {
+      "id": "R13-05",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; venv python -c \"duckdb 读 verdicts.reason 原文\"",
+          "out": "只能读到描述性字符串（如『PBO=0.8930（CSCV S=16，727 天 × 2 候选）』），没有可复算的中间量；账本 value/reason 全是第一方产物"
+        },
+        {
+          "cmd": "读 ruling_13.json",
+          "out": "6 条裁定里没有 R13-05 的条目；本期也没有任何人签字或引入第三方行情/对账单"
+        }
+      ],
+      "note": "这条是审核能力的边界，不是新 bug：khQuant 内部怎么撮合、怎么算滑点与复权，第二方无法独立复算，只能验「我们的代码有没有按契约调它」。仍 open，等老板按 Q02 抽 10 笔人工对账签字（escalate=L3，命中②真实资金）。本轮没有任何进展，不能算修好，也不能算退步。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "环境体检（C 盘 / kh 根 / kh.exe）",
+      "method": "Get-PSDrive C + Test-Path 实测",
+      "cmd": "Get-PSDrive C; Test-Path E:\\Quant\\khQuant\\data; Test-Path E:\\Quant\\khQuant\\kh.exe",
+      "result": "C 盘可用 31.32GB（全速档）；kh 根 True；kh.exe True",
+      "kind": "routine"
+    },
+    {
+      "item": "基线文件三数一致与唯一写入者",
+      "method": "实跑 write_baseline.py --check + 读源",
+      "cmd": ".venv\\Scripts\\python.exe scripts/write_baseline.py --check",
+      "result": "370/370 一致、EXIT=0；写入为整文件 dump；环境类数字仍从旧文件继承",
+      "kind": "deepen"
+    },
+    {
+      "item": "账本门覆盖与同批常量",
+      "method": "duckdb 只读统计",
+      "cmd": ".venv\\Scripts\\python.exe -c \"duckdb.connect('ledger.duckdb',read_only=True)\"",
+      "result": "G1–G7 各 104、G8 106、G8 的 compared_factor_id 全 NULL；G5 两条 4.7e-05 vs 1.6e-04；G6 均 0.893；G8 均 0.7373576524116219",
+      "kind": "deepen"
+    },
+    {
+      "item": "参数血缘锚点可搜性",
+      "method": "独立重跑 check_lineage_anchors.py + 契约逐字抽查",
+      "cmd": ".venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+      "result": "69/69 OK、FAIL=0、EXIT=0；抽查 T_MIN/PBO_MAX/CORR_MAX/G4_N_MIN/DSR_MIN 共 5 条，阈值与门名在 P0 §2 均逐字可搜",
+      "kind": "deepen"
+    },
+    {
+      "item": "日更补跑的两行是否对应两天数据",
+      "method": "读 runs.csv note + e/out 产物日期 + d/out 订单文件日期 + mtime 对照",
+      "cmd": "venv python csv 读 runs.csv；读 e/out/health_report.json；glob d/out",
+      "result": "两行 started_at 均为 11-25 11:06；e/out 只有 date=2026-11-24 一份；d/out 无 11-23/11-24 订单；b/daily.py mtime 11:07:58 晚于两跑",
+      "kind": "first"
+    },
+    {
+      "item": "测试集隔离（_test 未被读）",
+      "method": "本轮未展开（时间盒），沿用「不读本体」边界",
+      "cmd": "-",
+      "result": "未做读取层复验；本轮所有命令只触及 b/_ledger、e/out、d/out、state、scripts 与报告文件",
+      "kind": "skip"
+    }
+  ],
+  "new_findings_count": 3,
+  "new_findings": [
+    "R13-N1【major·T0】日更账本与生成器被事后双向改写：b/daily.py mtime 11:07:58 晚于两次补跑（11:06:22 / 11:06:43）与 runs.csv 改动（11:07:53）。跑批当时代码写出的 item_id 不是 daily-<日期>，事后脚本与账本被改成同一种写法——账本不再能证明「当时代码干了什么」，只证明「事后我们想让账本长什么样」。且两行 digest 的账户级数字（mdd -0.004786 / exposure 2.9514）与 7 条策略权重逐位相同，e/out 只剩一份 date=2026-11-24 的产物——两行账指的是同一天同一份数据。",
+    "R13-N2【major·T1】baseline.json 文件头声明「本文件只由上述命令生成、不要手改」，但 env_fingerprint（sh=3280/sz=3686/bj=0/disk_c=28.95GB）、env_items、group_count=23、checklist_hash 四项均由 write_baseline.py 的 setdefault 从旧文件原样继承，脚本从不重算——环境变了不会自动更新也不会报警，声明与事实不符。",
+    "R13-N3【minor·T0】裁断探针 E:\\_NAJIA_TMP\\r13_verify.py 忽略命令行参数：传 §A 与传 §G 输出完全相同（都打印 A/B/C/F/G/HR-02 六节，且没有 §D、§E 两节）。本轮 6 条裁定实际引用的都是 §A/§B/§C/§F/§G，内容与重跑相符，故不构成「输出不符」；但它使「按节复核」名不副实，若以后有人引用 §D/§E 会静默拿到别的节的输出而看不出来。"
+  ],
+  "ruling_audit": {
+    "file": "quant/state/loop/ruling_13.json",
+    "request": "quant/state/loop/decision_request_13.json",
+    "executed_flag": "顶层 executed=false，executed_partial=[DR13-02, DR13-05]，与 evidence_13.json phase2 声明一致（6 条只做 2 条）",
+    "items": [
+      {
+        "request_id": "DR13-01",
+        "issue_id": "HR-06",
+        "check_1_choose_in_options": "PASS — choose=\"A\"，options[].key={A,B,C}，逐字相等",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条，带 cmd/out/supports",
+        "check_3_rerun_matches": "PASS — 重跑 §A：run.kh total=15、含盘符=15、manifest.source_file=C:\\Users\\14997\\…\\trades.csv，与记录相符",
+        "executed": false,
+        "untouched_check": "PASS — run.kh 15 个仍全含盘符，清单仍 C:\\，未见任何业务文件被这条裁定改动"
+      },
+      {
+        "request_id": "DR13-02",
+        "issue_id": "HR-03",
+        "check_1_choose_in_options": "PASS — choose=\"B\"",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条",
+        "check_3_rerun_matches": "PASS — 重跑 §B：L45 gate_pbo < 0.40、L46 gate_corr < 0.75，lineage 三条与记录逐字相符",
+        "executed": true,
+        "untouched_check": "已执行，改动限于 scripts/check_lineage_anchors.py、scripts/build_params_lineage.py、state/params_lineage.json（mtime 11:13:24–11:13:55），未触及阈值与门实现"
+      },
+      {
+        "request_id": "DR13-03",
+        "issue_id": "R11-02",
+        "check_1_choose_in_options": "PASS — choose=\"A\"",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条",
+        "check_3_rerun_matches": "PASS — 重跑 §C：per-gate [104×7, 106]、G8 null compared_factor_id=106、trials=106，与记录相符",
+        "executed": false,
+        "untouched_check": "PASS — ledger.duckdb 门行数一分未变，未见补算"
+      },
+      {
+        "request_id": "DR13-04",
+        "issue_id": "R13-02",
+        "check_1_choose_in_options": "PASS — choose=\"A\"",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条",
+        "check_3_rerun_matches": "PASS — 重跑 §C：G5 三样本 2.134598711343525e-05 / 0.44486409481748856 / 0.097769025008633614，G6 0.288 与 None，与记录逐字相符",
+        "executed": false,
+        "untouched_check": "PASS — G5 仍 4.7e-05 vs 1.6e-04，口径未统一"
+      },
+      {
+        "request_id": "DR13-05",
+        "issue_id": "R13-01",
+        "check_1_choose_in_options": "PASS — choose=\"A\"",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条",
+        "check_3_rerun_matches": "PASS — 重跑 §F：selftest 370/370/[]，self_check 自洽，baseline_shift.happened=true，与记录相符",
+        "executed": true,
+        "untouched_check": "已执行，新增 scripts/write_baseline.py 并重写 baseline.json（mtime 11:14:51）；未改阈值/检查集合，_selftest_all 仍 370/370"
+      },
+      {
+        "request_id": "DR13-06",
+        "issue_id": "R13-03",
+        "check_1_choose_in_options": "PASS — choose=\"A\"",
+        "check_2_evidence_checked_nonempty": "PASS — 1 条",
+        "check_3_rerun_matches": "PASS — 重跑 §G：36 行、codes=[('510300.SH',36)]，与记录相符",
+        "executed": false,
+        "untouched_check": "PASS — kh_fills_check.csv 仍 36 行单票，未见重抽样"
+      }
+    ],
+    "conclusion": "6/6 合规：choose 全部逐字命中 options[].key；evidence_checked 均非空；我逐条重跑其 cmd，输出与记录的 out 相符（探针忽略参数但不影响被引用节的输出）。已执行的 2 条（DR13-02/DR13-05）改动范围与声明一致；未执行的 4 条（DR13-01/03/04/06）经实测确实没动业务文件、没动账本、没动清单。无「自创方案 / 未实测 / 输出造假」三项违规。"
+  },
+  "verdict_summary": {
+    "closed": 1,
+    "still_open": 7,
+    "unverifiable": 0,
+    "rejected_by_dev": 0,
+    "items": {
+      "HR-02": "still_open",
+      "HR-06": "still_open",
+      "HR-03": "closed",
+      "R11-02": "still_open",
+      "R13-01": "still_open",
+      "R13-02": "still_open",
+      "R13-03": "still_open",
+      "R13-05": "still_open"
+    }
+  }
+}

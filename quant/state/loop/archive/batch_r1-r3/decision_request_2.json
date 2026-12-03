@@ -1,0 +1,46 @@
+{
+  "round": 2,
+  "requests": [
+    {
+      "issue_id": "R2-01",
+      "title": "基线分母 330→356 算不算「动了检查集合」",
+      "fork": "第 1 轮实测 _selftest_all = 356/356，旧基线 total=330（且 329+2=331 自相矛盾）。本轮已把旧基线归档、新基线标注为「第 1 轮实测值、本轮未跑全量」。岔路口是：这 26 项差额按「检查集合合法增长」一笔带过，还是按 §2.2 字面留痕待复核。",
+      "evidence_common": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/baseline.json',encoding='utf-8'));print(d['selftest']);print(d['checklist_hash'])\"",
+        "out": "{'total': 356, 'pass': 356, 'failed': []}\nchecklist_hash: accept/check.py=db3a92d530fe;_selftest_all.py=aa0ec335620c"
+      },
+      "options": [
+        {
+          "key": "A",
+          "desc": "认作检查集合合法增长：W4 两组由 0/0 变 43/43 与 26/26，pass 未下降、无新增红条，只重定版 330→356，不追责",
+          "cost": "低：本轮即可把 baseline 定版（补一次干净全量跑），T1 可继续推进",
+          "risk": "把「分母自己变」记为可接受，以后任何检查集合漂移都能套同一句「合法增长」，分母就不再是尺子；若 26 项里混有本就该红的项，会一并被算成 PASS",
+          "reversible": true,
+          "rollback": "恢复 E:\\_NAJIA_ARCHIVE\\archive\\baseline_20261124T173555.json 到 quant\\state\\loop\\baseline.json（旧 330/329/2），重跑 _selftest_all 复录",
+          "evidence": {
+            "cmd": "Read state/loop/baseline.json + 第 1 轮 recheck_1.json 的 selftest 行",
+            "out": "baseline.selftest_source: \"round1(2026-11-24T16:39, recheck_1.json)\"\narchive/baseline_20261124T173555.json = 330/329/['W4 槽位契约','W4 落盘与包校验']"
+          }
+        },
+        {
+          "key": "B",
+          "desc": "按 §2.2 字面当作「动了检查集合」：baseline 标 pending_review，等重跑全量并逐条比对 26 项新增是否都有会红的断言后，再定版",
+          "cost": "中：T1 定版被推迟，需一次全量跑 + 26 项逐条点名核对",
+          "risk": "下游所有计数继续挂在未定版基线上（报告数字仍与实测差 26），T1 三条整改（R1-12/13/14）一并被拖住",
+          "reversible": true,
+          "rollback": "把 baseline.json 的 pending_review 字段删掉并回填 total=356，即退回方案 A",
+          "evidence": {
+            "cmd": ".venv\\Scripts\\python.exe -m c.build --selftest; （W4 两组来源）",
+            "out": "26/26 PASS（W4 落盘与包校验组，即差额里的一组）\n旧基线 failed=['W4 槽位契约','W4 落盘与包校验'] → 该两组现已全绿"
+          }
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "旧基线把这两组记为 failed（0/0），现在它们是 43/43 与 26/26 全绿，属「原先没跑起来」而非「原先通过现在改了」，按合法增长更接近事实；但必须同时补一次全量跑并把 26 项的名单留档，否则 A 就退化成「不看了」。",
+      "if_nobody_decides": "按 A 执行：保留当前 baseline.json（356/356，来源标注为第 1 轮实测），并在本轮/下轮补一次干净全量跑覆盖该标注；同时在结果里写 fallback_used 说明此为默认动作而非裁定。",
+      "pending_ruling": false
+    }
+  ],
+  "quota_used": 1,
+  "not_proposed_why": "R1-12/R1-13/R1-14/R1-11/R1-03~R1-10/R1-17 均为 L2，但受 2 条/轮配额与本节 12 分钟时间盒限制未拆；下轮按 task_card 顺序补拆。"
+}

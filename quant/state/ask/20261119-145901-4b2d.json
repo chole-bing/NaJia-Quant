@@ -1,0 +1,338 @@
+{
+ "id": "20261119-145901-4b2d",
+ "question": "对 2026-11-18 做当日研判。快照数据在 context.snapshot（含 pnl / strategy / market / events / flow / freshness / gate）。\n\n【数据完整性】缺失字段：无\n\n【硬约束】\n1. 数字只许引用快照，不许估算、不许补充快照里没有的数。\n2. 顺序固定：**先说风险**，再说机会。\n3. 以下信号必须写进 risks，一条都不许略过：\n   - freshness.lag_trading_days > 0（数据滞后）\n   - gate.cross_check_status 不是 ok，或 gate.cross_check_dropped > 0\n   - gate.suspended_removed > 0（有标的因停牌被剔除）\n   - gate.cross_check_fields 不含 amount（成交额未对拍）\n4. confidence：缺失字段非空、或数据滞后 >0 时，最高只能给 medium。\n5. missing_data：复述上面缺失字段；没有就空数组。不许为了好看填 high。\n\n【输出】只输出一个 JSON 对象，不要 markdown 代码块、不要前后解释：\n{\"verdict\":\"≤40字结论\",\"risks\":[{\"level\":\"高|中|低\",\"text\":\"...\"}],\"chances\":[{\"level\":\"高|中|低\",\"text\":\"...\"}],\"actions\":[\"...\"],\"confidence\":\"high|medium|low\",\"missing_data\":[]}",
+ "skill": "brief",
+ "context": {
+  "as_of": "2026-11-18",
+  "snapshot_sha256": "9e0e829c0e09b08b",
+  "source": "overview_brief",
+  "want_format": [
+   "verdict",
+   "risks",
+   "chances",
+   "actions",
+   "confidence",
+   "missing_data"
+  ],
+  "snapshot": {
+   "as_of": "2026-11-18",
+   "pnl": {
+    "status": "ok",
+    "reason": "取自 e/e.db 账本复算，最新交易日 2026-11-16（按最后成交价估值）",
+    "sim": {
+     "amount": -250.4,
+     "pct": -0.002457610150793705,
+     "equity": 101637.2,
+     "init_capital": 100000.0,
+     "cum_amount": 1637.2,
+     "cum_pct": 0.016372000000000053,
+     "fee": 1000.0,
+     "valuation": "mark_to_last",
+     "as_of": "2026-11-16",
+     "trading_days": 66,
+     "stale_days": 3
+    },
+    "live": {
+     "amount": -110.4,
+     "pct": -0.0011045787992909157,
+     "equity": 99837.2,
+     "init_capital": 100000.0,
+     "cum_amount": -162.8,
+     "cum_pct": -0.0016280000000000738,
+     "fee": 70.0,
+     "valuation": "mark_to_last",
+     "as_of": "2026-11-16",
+     "trading_days": 4,
+     "stale_days": 3
+    },
+    "note": "按最后成交价估值（mark_to_last），非收盘价；无成交日不建净值点"
+   },
+   "strategy": {
+    "status": "ok",
+    "reason": "取自 e/out/health_report.json 与 health_report_live.json",
+    "sim": {
+     "total": 6,
+     "by_verdict": {
+      "healthy": 1,
+      "broken": 1,
+      "watch": 1,
+      "degraded": 1,
+      "warmup": 2
+     },
+     "exposure": 0.0225,
+     "mdd": -0.004492,
+     "as_of": "2026-11-16"
+    },
+    "live": {
+     "total": 2,
+     "by_verdict": {
+      "warmup": 2
+     },
+     "exposure": 0.0229,
+     "mdd": -0.001596,
+     "as_of": "2026-11-16"
+    },
+    "attention": [
+     {
+      "strategy_id": "P20260803-A-0004",
+      "account": "sim",
+      "verdict": "broken",
+      "reasons": [
+       "连亏7笔 ≥7"
+      ]
+     },
+     {
+      "strategy_id": "P20260803-B-0002",
+      "account": "sim",
+      "verdict": "watch",
+      "reasons": [
+       "连亏2笔"
+      ]
+     },
+     {
+      "strategy_id": "P20260803-C-0003",
+      "account": "sim",
+      "verdict": "degraded",
+      "reasons": [
+       "连亏4笔"
+      ]
+     }
+    ]
+   },
+   "market": {
+    "status": "ok",
+    "reason": "取自 d/out/breadth_daily.parquet 与 f_daily.parquet 最新行（2026-11-18）",
+    "as_of": "2026-11-18",
+    "breadth": {
+     "up": 1318,
+     "down": 4136,
+     "flat": 152,
+     "total": 5606,
+     "up_ratio": 0.23510524438102035,
+     "limit_up": 47,
+     "zhaban": 34,
+     "zhaban_ratio": 0.41975308641975306
+    },
+    "f_factors": {
+     "covered": 3,
+     "universe": 16,
+     "items": [
+      {
+       "key": "F_volume",
+       "value": 0.9
+      },
+      {
+       "key": "F_breadth",
+       "value": 0.85
+      },
+      {
+       "key": "F_limit",
+       "value": 0.9
+      }
+     ]
+    },
+    "f_total": 1.0,
+    "f_raw": 0.85,
+    "f_dry_run": true,
+    "degraded": [
+     "F_oil",
+     "F_fx",
+     "F_rate",
+     "F_credit",
+     "F_vix",
+     "F_commodity",
+     "F_north",
+     "F_margin",
+     "F_news",
+     "F_liquid",
+     "F_share",
+     "F_valuation",
+     "F_basis"
+    ]
+   },
+   "events": {
+    "status": "ok",
+    "reason": "候选 20 条，人工归簇 0 条 → 无主题参与 E_score（抓取层按设计不猜归簇）（今日无新文件，用 20261119 的产物）；事件层计算失败（ValueError: Invalid isoformat string: '2026--1-1-'）",
+    "items": [
+     {
+      "title": "财联社11月19日电，中国台湾地区金管会发布声明，将扩大股市放空限制以稳定股市，11月20日起生效。小财注：台交所加权股…",
+      "at": "14:48",
+      "source": "cls"
+     },
+     {
+      "title": "马斯克：此次中国之行还将到访特斯拉上海工厂",
+      "at": "14:40",
+      "source": "cls"
+     },
+     {
+      "title": "先锋精科游利：陶瓷加热器将实现量产爬坡 在手订单处于高增长状态",
+      "at": "14:36",
+      "source": "cls"
+     },
+     {
+      "title": "中美元首会见结束",
+      "at": "14:35",
+      "source": "cls"
+     },
+     {
+      "title": "美股期货短线走高 纳斯达克100指数期货涨1.6%",
+      "at": "14:35",
+      "source": "cls"
+     },
+     {
+      "title": "安纳智芯完成新一轮亿元级融资",
+      "at": "14:33",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月19日电，日经225指数收涨0.71%报59444.21点。",
+      "at": "14:31",
+      "source": "cls"
+     },
+     {
+      "title": "阿玛尼股权重组：欧莱雅瞄准10%股份 依视路陆逊梯卡同样入局",
+      "at": "14:30",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月19日电，巴克莱将欧洲奢侈品板块评级下调至“减配”评级。",
+      "at": "14:30",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月19日电，巴克莱银行预计，到2027年底，欧洲斯托克600指数将达到725点。",
+      "at": "14:30",
+      "source": "cls"
+     },
+     {
+      "title": "11月19日全国农产品批发市场猪肉平均价格为14.71元/公斤 比昨天下降0.9%",
+      "at": "14:27",
+      "source": "cls"
+     },
+     {
+      "title": "主力资金监控：计算机板块净流出超51亿",
+      "at": "14:23",
+      "source": "cls"
+     },
+     {
+      "title": "纳斯达克100指数期货涨幅一度达到1.5% 至盘中高点",
+      "at": "14:23",
+      "source": "cls"
+     },
+     {
+      "title": "【盘中宝】今年来行业涨价潮此起彼伏，全球供给缺口持续拉大，这家公司细分领域形成了自主知识产权核心技术",
+      "at": "14:22",
+      "source": "cls"
+     },
+     {
+      "title": "吉林：统筹布局算力基础设施 科学谋划算力设施建设",
+      "at": "14:17",
+      "source": "cls"
+     },
+     {
+      "title": "大摩：维持腾讯控股目标价550港元及“增持”评级",
+      "at": "14:16",
+      "source": "cls"
+     },
+     {
+      "title": "俄罗斯总统普京：同亚太经济体开展建设性伙伴合作 是俄罗斯的战略方针",
+      "at": "14:14",
+      "source": "cls"
+     },
+     {
+      "title": "腾讯控股跌幅扩大至7%",
+      "at": "14:13",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月19日电，日本40年期国债收益率下跌5.0个基点至4.180%。",
+      "at": "14:10",
+      "source": "cls"
+     },
+     {
+      "title": "网络安全概念局部异动 国安股份直线涨停",
+      "at": "14:10",
+      "source": "cls"
+     }
+    ],
+    "not_for_escore": true,
+    "mode": "candidate_only",
+    "escore": null,
+    "levels": [],
+    "funnel": {
+     "candidates": 20,
+     "clustered": 0,
+     "themes": 0
+    }
+   },
+   "flow": {
+    "status": "ok",
+    "reason": "北向分钟序列按 series 取最新时点、龙虎榜取前 3、成交额全量；共 8 条聚合（今日无新文件，用 20261119 的产物）",
+    "items": [
+     {
+      "title": "沪股通 最新 -9.28（15:00，源未标注）"
+     },
+     {
+      "title": "深股通 最新 379.75（09:44，源未标注）"
+     },
+     {
+      "title": "龙虎榜 贝特利 6568.96万"
+     },
+     {
+      "title": "龙虎榜 卡莱特 -3655.70万"
+     },
+     {
+      "title": "龙虎榜 辰奕智能 -2593.44万"
+     },
+     {
+      "title": "上证指数 5928.02亿 元"
+     },
+     {
+      "title": "深证综指 6293.12亿 元"
+     },
+     {
+      "title": "两市成交额合计 12221.13亿 元"
+     }
+    ],
+    "not_for_escore": false,
+    "date_source": "源未提供日期"
+   },
+   "freshness": {
+    "status": "ok",
+    "last_trade_date": "2026-11-18",
+    "latest_available": "2026-11-18",
+    "lag_trading_days": 0,
+    "sla_hours": 17,
+    "calendar_source": "trade_cal",
+    "evidence": {
+     "daily_ext": "2026-11-18",
+     "scores": "2026-11-18"
+    },
+    "rejects_available": true,
+    "rejects_count": 0,
+    "checked_at": "2026-11-19T14:59:01",
+    "message": "可用于当日决策"
+   },
+   "gate": {
+    "pool_size": 436,
+    "suspended_removed": 1,
+    "cross_check_status": "ok",
+    "cross_check_route": "kline_close_only",
+    "cross_check_checked": 20,
+    "cross_check_fields": [
+     "close"
+    ],
+    "cross_check_dropped": 0,
+    "n_alerts": 8,
+    "n_series": 3,
+    "orders_rows": 436,
+    "n_orders": 5,
+    "emitted_known": true,
+    "data_source": "archive+tdx_today"
+   }
+  }
+ },
+ "status": "pending",
+ "created_at": "2026-11-19T14:59:01",
+ "expects": "一段中文分析，结论在前、证据在后；涉及数字必须注明来源字段"
+}

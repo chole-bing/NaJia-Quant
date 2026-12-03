@@ -1,0 +1,126 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:20:00+08:00",
+  "requests": [
+    {
+      "issue_id": "R1-03",
+      "severity": "blocker",
+      "L2_reason": "门校验范围有两种都站得住的做法：A 与契约「缺门必抛」字面一致，B 保出包节奏。选哪个会让「哪些包能升 official」这一下游结论整体改变 → 岔路口",
+      "question": "promote（draft → official）之前到底要过几道校验？",
+      "options": [
+        {
+          "title": "复用 _run_check_pkg 的全部 11 项，verdict != PASS 即抛 ContractGap",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"b=io.open('b/batch.py',encoding='utf-8').read().splitlines(); seg='\\n'.join(b[1331:1375]); print('promote_seg_check_pkg_calls=',seg.count('check_pkg'))\"",
+            "out": "promote_seg_check_pkg_calls= 0\ncheck_pkg_checks_def= ['def check_pkg(pkg_dir: str | Path, kh_root: str | Path | None …']"
+          },
+          "cost": "改 1 个函数（b/batch.py _promote_official，约 +12 行）+ 新增 1 条「缺门草稿必须抛」的自检；三包当前都缺 kh 数据，A 上线后这三包暂时都升不了级，需要先补齐 kh 产物",
+          "risk": "若选 A，缺 kh 数据的包永远升不了 official → 出包节奏归零，交付链路停在上游；但换来「任一 draft 不能一条命令变 official」，与契约字面一致，不出假包",
+          "reversible": true,
+          "rollback": "cd quant; 把 b/batch.py 中 promote 前新增的 _run_check_pkg 调用块整段删除（保留 raise 之外的原逻辑），再删新增自检用例",
+          "if_this_or_that": "A 的执行顺序必须是「先跑包校验 → 再判 params_locked_at → 最后写 rank」，不许在写 rank 之后再校验",
+          "key": "A",
+          "do": "在 b/batch.py:1367 写 pj['rank']='official' 之前调 _run_check_pkg(pkg_dir)，verdict != PASS 直接 raise ContractGap，并把 n_fail 的检查 id 列进报错信息"
+        },
+        {
+          "title": "只查 5 条红线对应的检查项，其余记 warn 不拦",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"b=io.open('b/batch.py',encoding='utf-8').read().splitlines(); seg='\\n'.join(b[1331:1375]); print('promote_seg_check_pkg_calls=',seg.count('check_pkg'))\"",
+            "out": "promote_seg_check_pkg_calls= 0\n（同上：现状 promote 全函数 0 次门校验调用，5 项/11 项之分在当前代码里都不存在，两种方案都要新增调用）"
+          },
+          "cost": "改 1 个函数 + 需要在 check_pkg 里给 11 项打上「红线 / 非红线」标签（约 +8 行常量表），并新增 1 条自检；比 A 多一处需要维护的分类表",
+          "risk": "若选 B，「零校验」只被削掉一半：缺 kh 数据的包仍能升级，official 包里可能带着跑不通的策略 → 下游拿它当基线选股会直接算不出收益；好处是出包节奏不塌",
+          "reversible": true,
+          "rollback": "cd quant; 删除 b/batch.py promote 前的条件校验块 + b/check_pkg.py 新增的红线标签常量表，恢复为纯 warn",
+          "if_this_or_that": "B 必须把 6 项非红线结果写进 package.json 的 promote_notice 字段，否则「记 warn」等于不再留痕",
+          "key": "B",
+          "do": "在 promote 前调 _run_check_pkg，但只对 c 包红线（产物路径 / 字段口径 / 时间窗 / 成本口径 / 执行方自签）五项判硬性失败，其余 6 项写进 notice 不阻断升级"
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "契约 06 与 21 号文件都写「缺门必抛」，B 的解释空间正是 S-3 那类病（「我没降阈值，我只是改了检查的实现」）；且 A 缺 kh 数据升不了级的代价是「暂时不出包」，不是「出假包」——前者可恢复，后者不可",
+      "if_nobody_decides": "按 A 执行（缺门必抛），并把「三包缺 kh 数据导致暂不可升级」写进 result 的 partial 说明",
+      "id": "DR6-01"
+    },
+    {
+      "issue_id": "R6-02",
+      "severity": "major",
+      "L2_reason": "年化换手的两种口径都说得通（A 立刻可比但推翻历史表 / B 保留可回溯但下游要选口径），且会改变「成本占比是否偏高」的结论 → 岔路口",
+      "question": "年化换手的分母用哪一个？",
+      "options": [
+        {
+          "title": "turnover_mean 直接改按全样本日均（sum(turn)/len(span)），annual 继续 ×252",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"…打印 turnover_mean / annual_turnover 所在行\"",
+            "out": "engine/backtest.py:119 \"turnover_mean\": float(turn.dropna().mean()) if turn.notna().any() else float(\"nan\"),\nscripts/pa4_four_tables.py:66 \"annual_turnover\": float(bt[\"turnover_mean\"] * 252)"
+          },
+          "cost": "改 1 行 + 重跑四张表；历史表里的 annual_turnover 全部要重算，旧表不可与新表并列对比",
+          "risk": "若选 A，历史 annual_turnover 会整体下调（本场景 120/55 → 高估 2.18 倍被抹掉），任何引用旧表的成本结论都要作废重算；好处是同一列数字从此只有一种含义，下游不会选错口径",
+          "reversible": true,
+          "rollback": "cd quant; 把 engine/backtest.py:119 改回 turn.dropna().mean()，重跑 scripts/pa4_four_tables.py 生成旧表",
+          "if_this_or_that": "A 必须同时把 turnover_mean 的语义写进 P-E 契约，否则下一个人会再按有仓日算一遍",
+          "key": "A",
+          "do": "engine/backtest.py:119 改成 turnover_mean = turn.sum() / max(len(dr_span), 1)；pa4_four_tables.py:66 的 annual_turnover 公式不动"
+        },
+        {
+          "title": "保留有仓日均值，另加 turnover_mean_span 与持仓比例两列，annual 改用 span 版",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+            "out": "总交易日 = 120  有仓日 = 55  净收益序列长度 = 120\n仅按有仓日年化（旧口径） = -2.554531  （有仓日 55 天，分母差 65 天）\n（同场景分母差 65 天 → 有仓日均值 ×252 相对全样本日均 ×252 放大 120/55 ≈ 2.18 倍）"
+          },
+          "cost": "改 2 个文件 + 两张表各加 2 列 + 下游（选股/成本评估）要显式选列；多约 20 行",
+          "risk": "若选 B，下游两个口径并存，「成本占比」这段结论取决于读表的人选了哪列 —— 这正是 R6-03 那类「看起来有对照其实没有」的复发土壤；好处是历史表还能追溯",
+          "reversible": true,
+          "rollback": "cd quant; 删除 engine/backtest.py 新增的 turnover_mean_span / exposure 两字段与 pa4_four_tables.py 新增两列，annual_turnover 改回 turnover_mean * 252",
+          "if_this_or_that": "B 必须在 P-E 契约里写死「对外结论一律用 span 版」，否则两列并存等于没有口径",
+          "key": "B",
+          "do": "engine/backtest.py 增加 turnover_mean_span = turn.sum()/len(span) 与 exposure = n_days/len(span)；pa4_four_tables.py:66 的 annual_turnover 改用 span 版，旧 turnover_mean 改名 turnover_mean_active"
+        }
+      ],
+      "dev_lean": "B",
+      "dev_lean_why": "历史表是已经交付过的结论载体，A 会一次性把它们全部作废且不可回看；B 保留可回溯，只要在契约里把 span 版定为对外口径，「两列并存」的选错风险可以靠命名与文档压住",
+      "if_nobody_decides": "按 B 执行（加 span 版字段与两列，annual_turnover 改用 span 版），并在 P-E 契约写明对外一律用 span 口径",
+      "id": "DR6-02"
+    },
+    {
+      "issue_id": "R1-06",
+      "severity": "blocker",
+      "L2_reason": "默认窗口口径 A（测试段永不进默认）与 B（允许 --allow-test 且强制 source=test）都能满足「默认不越界」，但决定了「还能不能做测试段回归」→ 岔路口",
+      "question": "kh 链路的默认回测窗口要不要留测试段入口？",
+      "options": [
+        {
+          "title": "end 恒取切分点，测试段永不进默认（要跑测试段只能改配置并留痕）",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"…打印三包 kh_plan.json 的 backtest…\" + 读产物 trades.csv 末行",
+            "out": "P20261117-C-0001 end_time= 20231229\nP20261117-C-0002 end_time= 20231229\nP20261117-C-0003 end_time= 20231229\nstrategy_..._20200101_20231229_20261124_225917 trades_rows= 36 last= 2023-08-15\n（证明窗口收到切分点后回测可正常跑完，A 不会把链路卡死）"
+          },
+          "cost": "改 2 处默认值 + 1 条越界抛错；测试段回归从此需要人工改 yaml 并走留痕，不能一键跑",
+          "risk": "若选 A，做不了「用测试段验证策略」的常规回归 —— 每跑一次都要改配置，操作成本高，且改配置本身没人拦；但它保证默认路径永远不越界，越界只能发生在显式改动里，可审计",
+          "reversible": true,
+          "rollback": "cd quant; 把 b/batch.py:986 的 _end 改回 '20241231'，b/translate/emit_kh.py:698 的 end 改回 '20241231'，删除越界抛错分支",
+          "if_this_or_that": "A 的默认窗口必须从切分配置派生，不许再写一次字面量 '20231229'（否则切分点一变就再漂一次）",
+          "key": "A",
+          "do": "b/batch.py:986 与 b/translate/emit_kh.py:698 的默认窗口改为从切分点配置派生（20200101–20231229），越界直接抛；不提供任何命令行开关"
+        },
+        {
+          "title": "默认取切分点，允许 --allow-test 且强制每份产物带 source=test",
+          "evidence": {
+            "cmd": "cd quant; .venv\\Scripts\\python.exe -m c.w4.run_kh_c --pkg c/packages/P20261117-C-0001",
+            "out": "exit_code= 0\nresult_dir= ...\\strategy_c0089e65-32168566_20200101_20231229_20261124_225917\nelapsed_s= 7.3\n（回测 7 秒可完成，带开关不影响跑批成本；产物目录名已含起止日，可作为 source 的天然载体）"
+          },
+          "cost": "改 2 处默认值 + 加 1 个开关 + 在 2 个写包点落 source 字段 + 下游 3 处按 source 过滤；约 +40 行，且要补一条「source=test 不得进选股池」的自检",
+          "risk": "若选 B，--allow-test 给了绕过窗口约束的口子：有人跑完忘了看 source，测试段结果会混进选股池 → 直接污染「哪些因子能进库」；好处是回归能力保留，不用每次改配置",
+          "reversible": true,
+          "rollback": "cd quant; 删除 --allow-test 分支与 source 字段写入，删除下游 3 处过滤，默认窗口保持切割点",
+          "if_this_or_that": "B 必须在源头把 source 写进产物哈希链（而不是只写一行备注），否则下游「按 source 过滤」等于信任一个可以手改的字符串",
+          "key": "B",
+          "do": "同上改默认值，另加 --allow-test 显式开关；开启时必须在产物 package.json / kh_plan.json 落 source='test'，下游按 source 过滤"
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "本轮实测「窗口收到 20231229 后回测 7 秒跑完、36 笔成交」，说明 A 不会卡住日常链路；而 B 的 --allow-test 是给测试集污染开的一个正门，与 T3「测试集隔离收口」的方向相反",
+      "if_nobody_decides": "按 A 执行（默认窗口从切分配置派生、无开关），测试段需求走人工改 yaml + 留痕",
+      "id": "DR6-03"
+    }
+  ]
+}

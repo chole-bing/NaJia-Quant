@@ -1,0 +1,86 @@
+{
+ "round": 26,
+ "agent": "dev",
+ "items": [
+  {
+   "n": 1,
+   "issue": "M6①口径",
+   "cmd": "python accept/report.py --no-run",
+   "out": "[A] PASS 11 + WARN 0 + FAIL 0 + BLOCKED 0 == 条数 11 -> OK　严格通过率 11/11\n[B] PASS 5 + WARN 1 + FAIL 2 + BLOCKED 0 == 条数 8 -> OK　严格通过率 5/8\n[C] PASS 3 + WARN 1 + FAIL 1 + BLOCKED 0 == 条数 5 -> OK　严格通过率 3/5\n[D] 6/6 [E] 6/6 [F] 5/5　合计 36/41\n报告 → accept/last_report.md　RC=0",
+   "note": "表头由 8/8 改为「8 条 | 严格通过率 5/8」；报告头第 5 行写明 WARN 计入分母不计入通过",
+   "at": "2026-11-27T22:08:48"
+  },
+  {
+   "n": 2,
+   "issue": "M6①验收",
+   "cmd": "grep -E '^\\| [A-F] ' accept/last_report.md; grep -c '0/0' accept/last_report.md",
+   "out": "| A 账本 | 11 条 | 11/11 | 11 | 0 | 0 | 0 | 🟢\n| B 闸门 | 8 条 | 5/8 | 5 | 1 | 2 | 0 | 🔴\n| C 测试集 | 5 条 | 3/5 | 3 | 1 | 1 | 0 | 🔴\n| D 数据 | 6 条 | 6/6 | 6 | 0 | 0 | 0 | 🟢\n| E 流程 | 6 条 | 6/6 | 6 | 0 | 0 | 0 | 🟢\n| F 金标准 | 5 条 | 5/5 | 5 | 0 | 0 | 0 | 🟢\n0/0 计数 = 0（grep rc=1 表示无命中）",
+   "note": "六组条数 11/8/5/6/6/5 均非 0；0/0 命中 0 处；六组均能读出严格通过率",
+   "at": "2026-11-27T22:08:51"
+  },
+  {
+   "n": 3,
+   "issue": "M6②清单路径",
+   "cmd": "diff _bak/主干攻坚清单.md.bak_r26_state_path_20261127_220900 _AGENT-LOOP/主干攻坚清单.md",
+   "out": "309c309\n< ...load(open('state/baseline.json',encoding='utf-8-sig'))...\n> ...load(open('state/loop/baseline.json',encoding='utf-8-sig'))...\n原命令实测：FileNotFoundError: [Errno 2] No such file or directory: 'state/baseline.json'\n新命令实测：OK 386 1 387  RC=0",
+   "note": "只改路径，判据 pass+failed==total 一字未改；改前已备份到 _bak/主干攻坚清单.md.bak_r26_state_path_20261127_220900",
+   "at": "2026-11-27T22:09:09"
+  },
+  {
+   "n": 4,
+   "issue": "M6②一键验收",
+   "cmd": "python accept/run_m6_accept.py",
+   "out": "[PASS] 1) accept/report.py --no-run rc=0\n[PASS] 2) 六组条数均非 0：{'A': 11, 'B': 8, 'C': 5, 'D': 6, 'E': 6, 'F': 5}\n[PASS] 3) 报告内 '0/0' 命中 0 处\n[PASS] 4a) 六组 PASS+WARN+FAIL+BLOCKED 均等于该组条数\n[PASS] 4b) 基线 selftest 算术自洽：pass 386 + failed 1 == total 387\nM6 验收：🟢 四条全过（5 项断言）  RC=0\n\n负例（临时移走 state/loop/baseline.json，跑完立即还原）：\n[FAIL] 1) accept/report.py --no-run rc=4；[FAIL] 4b) 基线不存在\nM6 验收：🔴 不通过（3 条不过 / 3 条通过）  NEG_RC=1",
+   "note": "新增 accept/run_m6_accept.py；负例证明任一不过 rc≠0",
+   "at": "2026-11-27T22:09:34"
+  },
+  {
+   "n": 5,
+   "issue": "R16-10/selftest",
+   "cmd": "python -m _selftest_all; python scripts/write_baseline.py",
+   "out": "合计 387/387\n自洽校验：通过 387 + 失败/未执行 0 = 387 → OK\n全部通过。\nWROTE quant\\state\\loop\\baseline.json  selftest={'total': 387, 'pass': 387, 'failed': []}\n  self_check: pass(387) + len(failed)(0) == total(387) → 自洽\n单跑 UI 端点接线 3 次：8/8 PASS ×3（非回归，20:52 那次是偶发失败）",
+   "note": "baseline 仍记 386/387 是 20:52 的旧快照；脚本唯一写入者重跑后 387/387",
+   "at": "2026-11-27T22:11:30"
+  },
+  {
+   "n": 6,
+   "issue": "R16-04@backlog",
+   "cmd": "python scripts/audit_consistency.py",
+   "out": "params.yaml: accept/params.yaml\n条数: 65   按源: {'d/config.yaml': 50, 'd/f/registry.yaml': 12, 'e/config.py': 3}\n第5判据已执行：扫 c 下 .py 真代码 14 个文件，写死字面量 0.00025/1000000/1_000_000 命中 0 处\n[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期\nRC=0",
+   "note": "三套口径不一致 = 0（以 d/config.yaml locked+kind 为唯一源头，双向一致+无幽灵+指纹未过期）",
+   "at": "2026-11-27T22:11:37"
+  },
+  {
+   "n": 7,
+   "issue": "R18-05",
+   "cmd": "python scripts/audit_consistency.py（第5判据）; grep -c 1000000 c/w4/_ledger/runs.csv",
+   "out": "第5判据：扫 c 下 .py 真代码 14 个文件，1000000/1_000_000 命中 0 处\ngrep -c 1000000|1_000_000 c/w4/_ledger/runs.csv -> 27\ngrep -rln ... c/ 排除历史产物后仅 c/w4/_ledger/runs.csv 一个文件命中（CSV 账本，非 .py）\nd/config.yaml 与 e/config.py: INIT_CAPITAL = 100_000.0（10 万），无 1,000,000",
+   "note": "C 层活代码已无 1,000,000；余下 27 处全在历史账本 CSV",
+   "at": "2026-11-27T22:11:38"
+  },
+  {
+   "n": 8,
+   "issue": "R25-10",
+   "cmd": "python -c 'import report as R; R.verdict_for(6组里 F 组 0 条)'",
+   "out": "F 组 0 条 -> ('🔴', '未执行：F 组 0 条用例（空集不等于通过，按红线 16 判不通过）')\n六组齐 -> ('🟢', '通过')\n报告内 '0/0' 命中 0 处（run_m6_accept 第 3 条 PASS）",
+   "note": "负例证明空集判红，不是只靠文本",
+   "at": "2026-11-27T22:11:56"
+  },
+  {
+   "n": 9,
+   "issue": "R17-03",
+   "cmd": "netstat -ano | grep -E ':(8877|8890|8888)'; python -c socket.connect_ex",
+   "out": "8877 10061 / 8890 10061 / 8888 10061（全 refused，无服务在听）\nnetstat 只有 8890 的 TIME_WAIT 残留，无 LISTENING\n/api/overview 仍 source=empty（endpoints_selftest 判「诚实空态」PASS）",
+   "note": "端口侧已核：三端口无监听；overview 空态未改 → 本条只做了一半",
+   "at": "2026-11-27T22:11:56"
+  },
+  {
+   "n": 10,
+   "issue": "R25-07",
+   "cmd": "python scripts/write_baseline.py; python -c 读 baseline",
+   "out": "WROTE quant\\state\\loop\\baseline.json  selftest={'total': 387, 'pass': 387, 'failed': []}\nself_check: pass(387) + len(failed)(0) == total(387) → 自洽\nbaseline ts=2026-11-27T22:10:24+08:00，checklist_hash 未变（分母 387 未漂）",
+   "note": "342/343 → 387/387 的差额已在 baseline.baseline_shift 记明；分母未变只补 pass",
+   "at": "2026-11-27T22:11:56"
+  }
+ ]
+}

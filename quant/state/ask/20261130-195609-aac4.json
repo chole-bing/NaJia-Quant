@@ -1,0 +1,347 @@
+{
+ "id": "20261130-195609-aac4",
+ "question": "对 2026-11-16 做当日研判。快照数据在 context.snapshot（含 pnl / strategy / market / events / flow / freshness / gate）。\n\n【数据完整性】缺失字段：无\n\n【硬约束】\n1. 数字只许引用快照，不许估算、不许补充快照里没有的数。\n2. 顺序固定：**先说风险**，再说机会。\n3. 以下信号必须写进 risks，一条都不许略过：\n   - freshness.lag_trading_days > 0（数据滞后）\n   - gate.cross_check_status 不是 ok，或 gate.cross_check_dropped > 0\n   - gate.suspended_removed > 0（有标的因停牌被剔除）\n   - gate.cross_check_fields 不含 amount（成交额未对拍）\n4. confidence：缺失字段非空、或数据滞后 >0 时，最高只能给 medium。\n5. missing_data：复述上面缺失字段；没有就空数组。不许为了好看填 high。\n\n【输出】只输出一个 JSON 对象，不要 markdown 代码块、不要前后解释：\n{\"verdict\":\"≤40字结论\",\"risks\":[{\"level\":\"高|中|低\",\"text\":\"...\"}],\"chances\":[{\"level\":\"高|中|低\",\"text\":\"...\"}],\"actions\":[\"...\"],\"confidence\":\"high|medium|low\",\"missing_data\":[]}",
+ "skill": "brief",
+ "intent": "",
+ "mode": "",
+ "mode_label": "跟随技能默认",
+ "profile": null,
+ "context": {
+  "as_of": "2026-11-16",
+  "snapshot_sha256": "08ff6a1df4a68012",
+  "source": "overview_brief",
+  "want_format": [
+   "verdict",
+   "risks",
+   "chances",
+   "actions",
+   "confidence",
+   "missing_data"
+  ],
+  "snapshot": {
+   "as_of": "2026-11-16",
+   "pnl": {
+    "status": "ok",
+    "reason": "取自 e/e.db 账本复算，最新交易日 2026-11-19（按最后成交价估值）",
+    "sim": {
+     "amount": 163.08,
+     "pct": 0.001605469385673674,
+     "equity": 101740.85,
+     "init_capital": 100000.0,
+     "cum_amount": 1740.85,
+     "cum_pct": 0.01740850000000016,
+     "fee": 1089.35,
+     "valuation": "mark_to_last",
+     "as_of": "2026-11-19",
+     "trading_days": 69,
+     "stale_days": 11
+    },
+    "live": {
+     "amount": -110.4,
+     "pct": -0.0011045787992909157,
+     "equity": 99837.2,
+     "init_capital": 100000.0,
+     "cum_amount": -162.8,
+     "cum_pct": -0.0016280000000000738,
+     "fee": 70.0,
+     "valuation": "mark_to_last",
+     "as_of": "2026-11-16",
+     "trading_days": 4,
+     "stale_days": 14
+    },
+    "note": "按最后成交价估值（mark_to_last），非收盘价；无成交日不建净值点"
+   },
+   "strategy": {
+    "status": "ok",
+    "reason": "取自 e/out/health_report.json 与 health_report_live.json",
+    "sim": {
+     "total": 6,
+     "by_verdict": {
+      "healthy": 1,
+      "broken": 1,
+      "watch": 1,
+      "degraded": 1,
+      "warmup": 2
+     },
+     "exposure": 0.0225,
+     "mdd": -0.004492,
+     "as_of": "2026-11-16"
+    },
+    "live": {
+     "total": 2,
+     "by_verdict": {
+      "warmup": 2
+     },
+     "exposure": 0.0229,
+     "mdd": -0.001596,
+     "as_of": "2026-11-16"
+    },
+    "attention": [
+     {
+      "strategy_id": "P20260803-A-0004",
+      "account": "sim",
+      "verdict": "broken",
+      "reasons": [
+       "已于 2026-11-30T11:03:02+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升"
+      ]
+     },
+     {
+      "strategy_id": "P20260803-B-0002",
+      "account": "sim",
+      "verdict": "watch",
+      "reasons": [
+       "连亏2笔"
+      ]
+     },
+     {
+      "strategy_id": "P20260803-C-0003",
+      "account": "sim",
+      "verdict": "degraded",
+      "reasons": [
+       "连亏4笔"
+      ]
+     }
+    ]
+   },
+   "market": {
+    "status": "ok",
+    "reason": "取自 d/out/breadth_daily.parquet 与 f_daily.parquet 最新行（2026-11-30）",
+    "as_of": "2026-11-30",
+    "breadth": {
+     "up": 4960,
+     "down": 525,
+     "flat": 123,
+     "total": 5608,
+     "up_ratio": 0.884450784593438,
+     "limit_up": 252,
+     "zhaban": 65,
+     "zhaban_ratio": 0.20504731861198738
+    },
+    "f_factors": {
+     "covered": 3,
+     "universe": 16,
+     "items": [
+      {
+       "key": "F_volume",
+       "value": 1.0
+      },
+      {
+       "key": "F_breadth",
+       "value": 1.0
+      },
+      {
+       "key": "F_limit",
+       "value": 1.0
+      }
+     ]
+    },
+    "f_total": 1.0,
+    "f_raw": 1.0,
+    "f_dry_run": true,
+    "degraded": [
+     "F_oil",
+     "F_fx",
+     "F_rate",
+     "F_credit",
+     "F_vix",
+     "F_commodity",
+     "F_north",
+     "F_margin",
+     "F_news",
+     "F_liquid",
+     "F_share",
+     "F_valuation",
+     "F_basis"
+    ]
+   },
+   "events": {
+    "status": "ok",
+    "reason": "候选 20 条，人工归簇 0 条 → 无主题参与 E_score（抓取层按设计不猜归簇）（今日无新文件，用 20261130 的产物）；事件层计算失败（ValueError: Invalid isoformat string: '2026--1-1-'）",
+    "items": [
+     {
+      "title": "财联社11月30日电，据报道，Anthropic正洽谈租赁高盛在韩国的AI数据中心。",
+      "at": "17:31",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，英国10月M4货币供应年率为4.2%，前值3.9%。",
+      "at": "17:30",
+      "source": "cls"
+     },
+     {
+      "title": "潞安环能：控股股东拟增持5000万元至1亿元股份",
+      "at": "17:27",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，香港交易所信息显示，摩根大通在中际旭创H股的持股比例于11月25日从14.37%降至13.33%。",
+      "at": "17:26",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，香港交易所信息显示，摩根大通在哔哩哔哩-WH股的持股比例于11月25日从15.14%降至14.77…",
+      "at": "17:26",
+      "source": "cls"
+     },
+     {
+      "title": "沪电股份：截至11月30日 已回购3387.9万元公司股份",
+      "at": "17:21",
+      "source": "cls"
+     },
+     {
+      "title": "当升科技：拟投资3.04亿元建设年产2000吨固态电解质项目",
+      "at": "17:21",
+      "source": "cls"
+     },
+     {
+      "title": "广发证券彦建宇：算力已成为与土地、资本、劳动力并列的通用生产要素",
+      "at": "17:19",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，肯尼亚11月消费者价格指数同比上涨7.6%，符合市场预期。",
+      "at": "17:18",
+      "source": "cls"
+     },
+     {
+      "title": "旧金山联储：美国长期通胀预期趋稳 美联储或无需急于加息应对油价上涨",
+      "at": "17:17",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，法国10年期国债收益率下跌5个基点至4.65%，为9月25日以来最低水平。",
+      "at": "17:16",
+      "source": "cls"
+     },
+     {
+      "title": "【电报解读】工信部等四部门发布生物制造产业发展“十五五”规划！机构预计2030-2040年间合成生物学每年将带来1.8至…",
+      "at": "17:16",
+      "source": "cls"
+     },
+     {
+      "title": "海南人工智能产业生态联合创新中心揭牌",
+      "at": "17:15",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，俄罗斯考虑为数据中心投资者提供税收优惠。",
+      "at": "17:15",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，俄罗斯正考虑为Yandex和VK提供税收递延政策。",
+      "at": "17:13",
+      "source": "cls"
+     },
+     {
+      "title": "韩国国会财政委员会批准电动汽车国产税收抵免法案",
+      "at": "17:12",
+      "source": "cls"
+     },
+     {
+      "title": "【风口研报·公司】AI用电+能效升级共振，这家公司非晶带材适配AI数据中心使用场景，同步受益AI芯片电感与固态变压器需求…",
+      "at": "17:10",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，小米将其在金山软件的持股比例从8.69%提高至10.69%。",
+      "at": "17:10",
+      "source": "cls"
+     },
+     {
+      "title": "中国神华：博州项目1号机组通过168小时试运行",
+      "at": "17:10",
+      "source": "cls"
+     },
+     {
+      "title": "财联社11月30日电，伦敦金属交易所（LME）数据显示，铝库存减少600吨，铜库存增加7850吨，锌库存减少575吨，锡…",
+      "at": "17:08",
+      "source": "cls"
+     }
+    ],
+    "not_for_escore": true,
+    "mode": "candidate_only",
+    "escore": null,
+    "levels": [],
+    "funnel": {
+     "candidates": 20,
+     "clustered": 0,
+     "themes": 0
+    }
+   },
+   "flow": {
+    "status": "ok",
+    "reason": "北向分钟序列按 series 取最新时点、龙虎榜取前 3、成交额全量；共 8 条聚合（今日无新文件，用 20261130 的产物）",
+    "items": [
+     {
+      "title": "沪股通 最新 -9.28（15:00，源未标注）"
+     },
+     {
+      "title": "深股通 最新 379.75（09:44，源未标注）"
+     },
+     {
+      "title": "龙虎榜 金螳螂 2.78亿"
+     },
+     {
+      "title": "龙虎榜 利君股份 -7729.88万"
+     },
+     {
+      "title": "龙虎榜 青岛食品 -1112.96万"
+     },
+     {
+      "title": "上证指数 10948.20亿 元"
+     },
+     {
+      "title": "深证综指 12289.24亿 元"
+     },
+     {
+      "title": "两市成交额合计 23237.44亿 元"
+     }
+    ],
+    "not_for_escore": false,
+    "date_source": "源未提供日期"
+   },
+   "freshness": {
+    "status": "ok",
+    "last_trade_date": "2026-11-30",
+    "latest_available": "2026-11-30",
+    "lag_trading_days": 0,
+    "sla_hours": 17,
+    "calendar_source": "trade_cal",
+    "evidence": {
+     "daily_ext": "2026-11-30",
+     "scores": "2026-11-30",
+     "strategy": "2026-11-30"
+    },
+    "latest_source": "strategy_product",
+    "rejects_available": true,
+    "rejects_count": 0,
+    "checked_at": "2026-11-30T19:56:09",
+    "message": "可用于当日决策",
+    "calendar_end": "2026-11-30",
+    "calendar_lag_days": 0,
+    "calendar_expired": false
+   },
+   "gate": {
+    "pool_size": 437,
+    "suspended_removed": 0,
+    "cross_check_status": "ok",
+    "cross_check_route": "kline_close_only",
+    "cross_check_checked": 20,
+    "cross_check_fields": [
+     "close"
+    ],
+    "cross_check_dropped": 0,
+    "n_alerts": 8,
+    "n_series": 3,
+    "orders_rows": 437,
+    "n_orders": 5,
+    "emitted_known": true,
+    "data_source": "archive+tdx_today"
+   }
+  }
+ },
+ "status": "pending",
+ "created_at": "2026-11-30T19:56:09",
+ "expects": "一段中文分析，结论在前、证据在后；涉及数字必须注明来源字段"
+}

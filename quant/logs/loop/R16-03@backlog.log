@@ -1,0 +1,16 @@
+$ .venv/Scripts/python.exe scripts/verify_cost_params.py
+[A] 参数台列出的成本项：
+    cost.COMMISSION_RATE     value=0.0003     locked=True editable=False tier=locked
+    cost.SLIPPAGE_TICKS      value=1          locked=True editable=False tier=locked
+    cost.MIN_COMMISSION      value=5.0        locked=True editable=False tier=locked
+    cost.INIT_CAPITAL        value=100000.0   locked=True editable=False tier=locked
+[B] 写 cost__COMMISSION_RATE=0.001 → ok=True saved=False rejected=1 changes=0
+[B] 写 cost__INIT_CAPITAL=50000 → ok=True saved=False rejected=1 changes=0
+[B] d/config.yaml sha fd2f521c9c063a05 → fd2f521c9c063a05（必须相同）
+[C] COMMISSION_RATE    设 0.0      → fee=5.0000     | 设 0.005    → fee=100.1000   | X≠Y: True
+[C] SLIPPAGE_TICKS     设 0        → price=1.0000     | 设 3        → price=1.0030     | X≠Y: True
+[C] MIN_COMMISSION     设 0.0      → fee=6.0100     | 设 20.0     → fee=20.0000    | X≠Y: True
+[C] INIT_CAPITAL       仅进参数台（locked）；e 侧无计算点（记账本金走 accept/params.yaml::chain.total_asset），本脚本不断言其数值生效
+[D] d/config.yaml ↔ e/config.yaml + e.config 运行时：不一致 0 处
+[PASS] 四项成本参数：参数台可见 4/4、locked 4/4、写盘 0 次、成对断言 3/3 不同、双源不一致 0 处
+rc=0

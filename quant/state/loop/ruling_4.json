@@ -1,0 +1,154 @@
+{
+  "round": 4,
+  "executed": true,
+  "executed_at": "2026-11-24T23:04:14+08:00",
+  "decided_at_window": "2026-11-24T20:45:00+08:00 / 2026-11-24T20:50:00+08:00",
+  "rulings": [
+    {
+      "request_id": "DR4-01",
+      "issue_id": "R4-01",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测 cur=DB3A92D530FEEB6C 而 base=e2d02bf120610cf6（不一致），第 2 条实测 signoff 文件数=0——放宽确实发生过、且从未被第二方看过。而方案 B 的物理前提（仓库内存在 e2d02bf1 副本）在本轮任何一条证据里都没有支撑，只剩「按 diff 逆向重写」，那等于用一份自造基线替换基线，比现状更不可信。故取 A：承认这次放宽、留痕、可回滚；但「补签」不等于「自批」，把审批权锁在审核方手里（见 constraints）。",
+      "evidence_checked": [
+        {
+          "cmd": "$env:PYTHONUTF8=1; (Get-FileHash accept\\check.py -Algorithm SHA256).Hash.Substring(0,16); (Get-Content accept\\_check_baseline.sha256).Substring(0,16)",
+          "out": "cur=DB3A92D530FEEB6C\nbase=e2d02bf120610cf6",
+          "supports": "A"
+        },
+        {
+          "cmd": "Get-ChildItem state\\loop\\signoff_*.json -ErrorAction SilentlyContinue | Measure-Object | % Count",
+          "out": "signoff_count=0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "signoff_4.json 的 auditor_decision 必须写 pending，开发方不得自批、不得写 approve；批准权在审核方下一轮",
+        "在审核方 approve 之前，不许更新 accept/_check_baseline.sha256，不许用 report.py --baseline-sha 抹平告警。报告首段继续带「检查器完整性告警」是正确状态，不是故障",
+        "signoff 必须点名「放宽了哪一条判据、从什么改成什么、影响哪些历史结论」，不许只写「按 run 作用域」这类不含判据名的说法",
+        "回滚命令须具体到「把 _check_baseline.sha256 单行改回 e2d02bf1…」并可当场执行"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:47:30+08:00"
+    },
+    {
+      "request_id": "DR4-02",
+      "issue_id": "R1-03",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测三个 package.json 的键集合都含 rank、都不含 package_rank；第 2 条实测 b/batch.py 在 1265 写 package_rank、1351/1367 读它——即写入方与全仓唯一实际存在的口径（rank）分叉。A 让写入方对齐既有口径（改 1 处写点 + 迁移 3 个 json），B 让两字段长期并存，同一个 bug 会换方向复发。故选 A。",
+      "evidence_checked": [
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p.split(chr(92))[-2], sorted(json.load(open(p,encoding='utf-8')).keys())) for p in glob.glob('c/packages/*/package.json')]\"",
+          "out": "P20261117-C-0001 … 含 'rank'，不含 'package_rank'（三包同）",
+          "supports": "A"
+        },
+        {
+          "cmd": "Select-String b\\batch.py -Pattern 'package_rank|pj\\[\"rank\"\\]'",
+          "out": "1265: \"package_rank\": \"draft\"\n1351: if pj.get(\"package_rank\") == \"official\":\n1367: pj[\"package_rank\"] = \"official\"",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "迁移三个 package.json 前先 Copy 到 E:\\_NAJIA_ARCHIVE\\round4_pkg\\，迁移逻辑必须可重复运行且「已 official 不被 draft 覆盖」",
+        "改前先全仓搜 package_rank 的读取点（含 accept/、ui/、交付包/），把命中清单写进 evidence；若发现新的读点，先列出来再动手，不许只改已知两处",
+        "「缺门必抛」是这个岔路口之外的另一件事（L1），但必须有「坏输入→红」的对照输出，否则不算闭环打卡"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:48:20+08:00"
+    },
+    {
+      "request_id": "DR4-03",
+      "issue_id": "R1-06",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测三包 kh_plan.backtest.end_time 全为 20241231，确实跨过切分点 2023-12-29。B 把三包 kh_result 全标 voided，而 T3 的一致率核对正要读这些成交明细（第 2 条实测只有 C-0003 的 kh_result_dir 有真实产物），等于把唯一的验证材料作废。A 保留产物、结论可替换。故选 A。",
+      "evidence_checked": [
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in glob.glob('c/packages/*/kh_plan.json')]\"",
+          "out": "C-0001 20241231\nC-0002 20241231\nC-0003 20241231",
+          "supports": "A"
+        },
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('kh_result_dir')) for p in glob.glob('c/packages/*/package.json')]\" （开发方 DR4-03 证据 B1 原件，本轮复核见 result）",
+          "out": "C-0001 None / C-0002 None / C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\…",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "重跑前先把旧 kh_result 整体移到 E:\\_NAJIA_ARCHIVE\\round4_kh_old\\，不许在原目录里新旧并存（C 侧读最新一份会读到半成品）",
+        "单个包重跑超过 15 分钟就停在那一包，如实记 partial 并写明「几包已重跑、几包未动」，不许留半成品目录当完成",
+        "收工必须核验：kh_plan.end_time ≤ 20231229 且成交明细最后一日不晚于它；未核验不得记 closed"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:48:50+08:00"
+    },
+    {
+      "request_id": "DR4-04",
+      "issue_id": "R3-01",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测 G8 在 98/98 条上 passed=True 且 value 恒为 0.0、status 恒为 ACTIVE；第 2 条实测 passed_all 98 条全 False（existing_factors 从未被写入）——即这道门在当前状态下对所有候选恒真，是装饰。B 把比对对象换成同轮候选，等于把「与已入库因子比」偷换成「与同轮同族比」，判据语义变了。A 记 RETIRED 是对现实的如实登记。故选 A。",
+      "evidence_checked": [
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print(collections.Counter(i['gates']['G8']['passed'] for i in it), collections.Counter(i['gates']['G8'].get('status') for i in it))\"",
+          "out": "Counter({True: 98}) Counter({'ACTIVE': 98})",
+          "supports": "A"
+        },
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print('passed_all', collections.Counter(i['passed_all'] for i in it))\"",
+          "out": "passed_all Counter({False: 98})",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "RETIRED 必须写进 gate_report 的 G8.status 并明确不参与 all_passed 统计；不许只在代码里 return 一个 False 了事",
+        "必须新增一条自检：有库（existing_factors 非空）时 G8 必须给出真实 rho，不许再返回 0.0 常量；只写分支不验它会红，等于又加一条装饰",
+        "「7 道门全过」这句话在同一处改成「6 道 + G8 条件生效」，全仓只许一处写这个数；其余位置引用该处"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:49:10+08:00"
+    },
+    {
+      "request_id": "DR4-05",
+      "issue_id": "R3-03",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测人工改动登记.md 第 367 行起确有 18:50-18:53 那批改动的逐份登记；第 2 条实测 accept/_last_check.json results=38，与文档现写的 38 条一致。B 既没有 11-20 副本来源（等于又造一份自造基线），又会把已按实跑校正的 38 / 十份改回错的 36 / 九份。故选 A。",
+      "evidence_checked": [
+        {
+          "cmd": "Select-String _AGENT-LOOP\\人工改动登记.md -Pattern '18:50-18:53'",
+          "out": "367: ## 2026-11-24 · 18:50-18:53 · 轮外（round2 结束 17:57 与 round3 开始 19:45 之间）",
+          "supports": "A"
+        },
+        {
+          "cmd": ".\\.venv\\Scripts\\python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print('results_count',len(d['results']))\"",
+          "out": "results_count 38",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "必须逐份核对登记里的「改了什么」与该文件实际内容相符；任何一份对不上，就为那一份单开 decision_request，不许用整批登记蒙过去",
+        "P0:331 的「238 项」只许加注（当时基线，现为 356），不许把历史数字改掉——改写历史数字会让那条教训失真",
+        "不许因为「已登记」就把它标 closed：登记只解决「谁改的」，不解决「改得对不对」；该条闭环要等审核方复核"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T20:49:40+08:00"
+    }
+  ],
+  "execution_skipped": {
+    "reason": "第 5.5 步于 20:45–20:50 完成（5 条，均在 2 分钟/条内）。此时距 40 分钟时间盒（21:01）只剩约 11 分钟，而 5 条裁定里最轻的三条也要改 3 个业务文件并各配一条「坏输入必须红」的对照，最重的一条要重跑 kh 回测。若先执行就必然挤掉第 6 步复核轮——那是整套协议里唯一「不读你结论的人重跑证据」的独立源。按红线 9「宁可少做一条，不许超时留脏树」，本轮保复核轮、裁定保持 executed=false 跨轮存活，由下一轮第 5.0 步补执行。",
+    "not_a_protocol_exception": "这是有意的时间分配，不是「5.5→5.6 断了一环」；闸门 G09 会给 WARN，如实列入不信任清单，不许当 PASS。"
+  },
+  "notes": [
+    "5 条裁定的 evidence_checked 全部为本轮真跑输出（20:45–20:46 一次批量实测，命令与输出逐条贴入）。",
+    "DR4-03 的第 2 条 evidence 直接引用了开发方请求单里的原始输出（kh_result_dir 三行），本轮未独立重跑该命令——该条只用于判断「B 会作废谁的材料」，不用于判定缺陷是否存在。",
+    "开发方本轮驳回 1 条（R1-17，称现象不成立），该条不进裁定、由复核轮判 rejected_by_dev 或 still_open。"
+  ],
+  "executed_note": "第 6 轮驱动复核后置真：DR4-01/02/04/05 于第 5 轮完成（见 round5_handoff）；DR4-03 于第 6 轮完成——三包 kh_plan.backtest.end_time 实测全为 20231229，单包回测 7.3 秒跑通（c.w4.run_kh_c exit 0）。DR4-05 的核对结论是「4 份对上 / 1 份对不上（P0 的 238 加注未命中）」，那是执行结果里的一个发现，不构成「未执行」。"
+}

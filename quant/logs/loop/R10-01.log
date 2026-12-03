@@ -1,0 +1,26 @@
+# R10-01 · deferred 条目 issue_ref 追溯链
+
+生成时间：2026-11-25T05:03+08:00
+
+## 1. 缺陷（issue repro）
+issues_9 里 R1-08 / R1-10 / R1-18 三条 status=deferred、issue_ref=None，Q06 追溯链在机读层断开。
+
+## 2. 本轮实测（断言器）
+cmd: cd quant && .venv\Scripts\python.exe scripts\validate_issues.py state\loop\issues_9.json state\loop\issues_10.json
+out:
+[FAIL] state\loop\issues_9.json  issues=21
+   九条 deferred 缺 issue_ref：R1-08 / R1-10 / R1-18 / R1-14 / R1-15 / R1-16 / R1-17 / R3-02 / R3-03
+[PASS] state\loop\issues_10.json  issues=10
+
+结论 1：issues_10 三条豁免已带 issue_ref=Q06（本轮审核方补齐）。
+结论 2：断言器会红，不是装饰——issues_9 实际 9 条 deferred 缺 issue_ref，比 issue 点名的 3 条更多。
+
+## 3. 为什么没回改 issues_9
+00 2.8：issues_<NN>.json 是审核方不可变快照，开发方回改历史快照等于篡改留痕。
+本轮交付断言器（写盘/读入前跑），不改那份文件。
+
+## 4. 断言器边界
+- 不引用任何判定链（accept/check.py、scripts/audit/* 一行未动）；
+- 只做 schema 校验：status 枚举、deferred 必带 issue_ref、deferred 不许是 L3；
+- 退出码：全部合规 0，有违例 2。
+文件：quant/scripts/validate_issues.py

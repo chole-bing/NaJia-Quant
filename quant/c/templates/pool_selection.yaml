@@ -1,0 +1,33 @@
+# P-C 模板：标的池选股
+# 复用 8 个通用槽位；universe 在这里是"池"而不是单只标的。
+id: pool_selection
+name: 标的池选股
+desc: 在一个池子里按条件挑，每天买入触发的前 N 只。仓位按持仓数均分。
+
+extra_slots: []
+
+render:
+  lines:
+    - line: "ENTRY_EXPR = {entry}"
+      slot: entry
+    - line: "EXIT_EXPR = {exit}"
+      slot: exit
+    - line: "TIMEFRAME = {timeframe}"
+      slot: timeframe
+    - line: "SIZING = {sizing}"
+      slot: sizing
+    - line: "DIRECTION = {direction}"
+      slot: direction
+    - line: "UNIVERSE = {universe}"
+      slot: universe
+    - line: "FILTERS = {filters}"
+      slot: filters
+    - line: "TOP_N = 5"
+      slot: entry
+
+backtest:
+  init_capital: 100000.0
+  min_volume: 100
+  benchmark: sh.000300
+  start_time: "20200101"
+  end_time: "20241231"

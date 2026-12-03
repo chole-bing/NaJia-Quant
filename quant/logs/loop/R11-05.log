@@ -1,0 +1,29 @@
+# R11-05 证据（等裁定，不施工）
+# 时刻 2026-11-25 06:20:31 +08:00
+
+$ (Get-FileHash accept\check.py -Algorithm SHA256).Hash.ToLower()
+db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856
+
+$ (Get-Content accept\_check_baseline.sha256 -Raw).Trim()
+e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1
+
+$ (Get-Item accept\check.py).LastWriteTime
+2026-11-20 16:08:57
+
+$ Select-String accept\last_report.md -Pattern '不可采信' | Measure-Object
+Count = 1
+last_report.md:3  > 检查器：accept/check.py sha256 db3a92d5…
+last_report.md:7  - check.py 当前 sha256=db3a92d5… ≠ 人工基线 e2d02bf…
+last_report.md:9  > …出现本段即表示本次结果不可采信，须重跑 check.py 或恢复基线。
+
+$ Select-String accept\report.py -Pattern 'BASELINE =|--baseline-sha'
+32 BASELINE = Q / "accept" / "_check_baseline.sha256"
+8  python accept/report.py --baseline-sha  # 把当前 check.py 的 sha256 记为基线（人工确认后执行）
+
+$ python -c "json.load(state/loop/baseline.json) 筛 hash/sha 键"
+{"checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB"}
+
+$ 回滚可行性：Test-Path .git → False；Test-Path ..\.git → False；遍历 E:\_NAJIA_ARCHIVE 找 check.py → count=0
+
+# 判读：两个 sha 源互斥；report.py:84 是唯一改基线入口（--baseline-sha），本轮未调用（不允许用它抹告警）
+# 方案见 decision_request_11.json DR11-02

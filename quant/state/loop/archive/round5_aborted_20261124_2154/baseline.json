@@ -1,0 +1,29 @@
+{
+  "ts": "2026-11-24T21:33:00+08:00",
+  "round": 5,
+  "round_type": "fast",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=23.36GB;py=3.12.10",
+  "selftest": {
+    "total": 357,
+    "pass": 357,
+    "failed": []
+  },
+  "checklist_hash": "accept/check.py=db3a92d530fe;_selftest_all.py=aa0ec335620c",
+  "env_blockers": [],
+  "selftest_source": "第 5 轮审核方本机实跑（非引用）：2026-11-24T21:2x 起跑 `& .\\.venv\\Scripts\\python.exe -m _selftest_all`，exit=0，原始输出落 E:\\_NAJIA_TMP\\R5_selftest.log；末行为「合计 357/357」「全部通过。」；分母按 21 个可见组自加复核 = 357（12+21+18+25+18+14+16+10+27+43+25+12+5+9+25+26+17+12+7+8+7）。",
+  "fingerprint_comparison": {
+    "prev_baseline_ts": "2026-11-24T20:29:39+08:00",
+    "total": "356 → 357（+1，不可溯源）",
+    "checklist_hash": "accept/check.py db3a92d530fe / _selftest_all.py aa0ec335620c，两处与上一版逐字相同",
+    "pass": "356 → 357（未下降，failed 为空）",
+    "judgement": "按 00 §2.2 的表：分母变、checklist_hash 未变、env_fingerprint 的结构位（kh 根/票数/解释器）也同 → 字面命中「有人动了检查集合而非环境」。但本轮 pass 未下降、failed 为空、21 个组全部可见且每组均满分，无删断言迹象；因此记 major issue（R5-02）并要求溯源，不判 blocker——理由写在 R5-02 的 observed 里。下一轮若再出现同类 +1，按 §2.2 判 blocker。",
+    "caveat": "上一轮日志 E:\\_NAJIA_TMP\\R4_selftest.log 仍在（4238 字节），但按当前解析规则逐组比对取不到组名/分母（文本编码与行格式与 R5 日志不同），故「哪一组从 26 变 27」本轮无法定位，已写进 R5-02 的 fix_hint。"
+  },
+  "notable_non_env_findings": [
+    "accept/check.py 当前 sha256 前 16 位 DB3A92D530FEEB6C，accept/_check_baseline.sha256 登记 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1 → 仍不一致；accept/last_report.md 首段仍写「本次结果不可采信 / 总判定：不可信」。R4-01 未闭环。",
+    "accept/_loop_gate.py 于 2026-11-24 21:10:06 被改写（16058 字节），而 state/loop 下 signoff_*.json 计数为 0 → 判定逻辑第二次在无第二方见证下被改（R5-01）。该文件第 6-11 行自述修的是 G02 分类缺陷；第 153 行 TERMINAL 集合已含 closed_by_dev。",
+    "kh/data/*.db：SH 3280、SZ 3686、BJ 0；全仓无 .BJ 后缀标的，BJ=0 不升级为 blocker（与 00 §五 T0 结案口径一致）。",
+    "KH_DATA_ROOT 在 Process / User / Machine 三级全为空，无「路径来源不止一处」问题；d/kh_paths.py 走默认根，未单独重跑 T0 判据命令（本轮时间盒外）。",
+    "本轮临时文件全部落 E:\\_NAJIA_TMP，C 盘可用 23.36GB（>=5GB 全速档）；控制台打印 ⚠ 正常，无编码假失败。"
+  ]
+}

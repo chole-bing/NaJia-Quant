@@ -1,0 +1,33 @@
+{
+  "generated_at": "2026-11-19T16:42:36",
+  "purpose": "A7：dryrun 走完整计算路径但指标代码层强制置空，验证『dryrun 不进正式统计』",
+  "run_id": "RUN-002",
+  "trial_id": "T-3675528b395a",
+  "round_no": 0,
+  "expr": "zscore(ts_std(high, 60))",
+  "expr_hash": "90794df78e2c1ffdf7cb09722b6070a7e96e0d88bd7a9130d8607af35e873ad9",
+  "snapshot_id": "pool_snapshot:v2-2019#dryrun-20261119T164229",
+  "is_dryrun": true,
+  "status": "done",
+  "results": {
+    "ic_mean": null,
+    "rank_ic_mean": null,
+    "icir": null,
+    "sharpe": null,
+    "mdd": null,
+    "turnover": null,
+    "trades": null,
+    "cost_adj_ret": null
+  },
+  "results_all_null": true,
+  "ic_series_evidence": {
+    "path": "runs/RUN-002/ic/T-3675528b395a.parquet",
+    "rows": 1214,
+    "nonnull_ic_days": 1024,
+    "rank_ic_mean_of_series": 0.01775479845144482
+  },
+  "ic_series_note": "results 全 NULL 是 Runner 在写库前置空（runner.py:133）；同一 trial 的日频 IC 序列已落盘且有非空值，证明指标真的算过 → 『算而不记』路径成立，不是『没算所以空』",
+  "panel_fingerprint": "f08d42634021db175172ac0e450ebbb302a41516a53d50664c20301e6eddf447",
+  "pool_mask_fingerprint": "524d7cb1145e2e948ff9824b76c5e8f3e25eaf40dcae5271dc1b6d724074711b",
+  "verdict": "PASS"
+}

@@ -1,0 +1,71 @@
+{
+  "round": 1,
+  "generated_at": "2026-11-24T16:14:48+08:00",
+  "source_issues": "state/loop/issues_1.json",
+  "ordering_rule": "按 00 循环协议 §五 的 T0→T6 顺序，前一项未闭环不跳入下一项",
+  "items": [
+    {
+      "t_id": "T0",
+      "priority": 1,
+      "task": "环境收口：建 d/kh_paths.py 作为行情根唯一来源，消掉 4 处在用硬编码旧根；确认日更调度",
+      "completion_criterion": "全仓 grep 旧根 0 命中；python -c from d.kh_paths import KH_DATA_ROOT,KH_EXE 输出 True True",
+      "blocking_issues": ["R1-01", "R1-16"],
+      "why_first": "这一项不闭环，C 层出包把任何合法标的都判死（R1-01），下游 T2/T3 的所有出包与重跑都无法验证，等于后面几项没有验收对象",
+      "current_state": "未达标：d/kh_paths.py 不存在，判据命令报 ModuleNotFoundError"
+    },
+    {
+      "t_id": "T1",
+      "priority": 2,
+      "task": "验收体系自审：baseline 定版（本轮已完成）、文档检查条数与实测对齐、自检项数对齐、last_report 与结果文件同步、补三条能抓 B-1/B-2/B-5 的检查项、自检崩溃不再缩表",
+      "completion_criterion": "每个数字只在一处出现且等于实跑值；last_report 与 _last_check 同期同指纹；三条新检查项存在且对坏输入会红",
+      "blocking_issues": ["R1-02", "R1-11", "R1-12", "R1-13", "R1-14"],
+      "why_first": "基线已由本轮写定（330/329，两张检查清单指纹 db3a92d530fe 与 aa0ec335620c）；但检查体系本身还在报错缩表（R1-02）且抓不出最关键的三条缺陷（R1-14），不先补这一层，后面修什么都不会被发现",
+      "current_state": "部分完成：baseline.json 已定版；文档数字与实测仍不一致；无一条能抓 R1-03/R1-04/R1-05 的检查项"
+    },
+    {
+      "t_id": "T2",
+      "priority": 3,
+      "task": "五条红线：回撤夏普双口径、升级零校验、过拟合概率块内均值、kh 默认窗口吃测试段，外加强制同族的口径问题（空仓日年化、换手率、配置静默兜底）",
+      "completion_criterion": "G5 在线与离线逐值一致；promote 缺门必抛；PBO 排名与夏普一致；kh 默认窗口 ≤ 切分点",
+      "blocking_issues": ["R1-03", "R1-04", "R1-05", "R1-06", "R1-09", "R1-10", "R1-17"],
+      "why_first": "这四条直接决定哪些因子能进库：R1-04 让试验次数对结论完全无影响，R1-05 能让排名整体反转，R1-06 让回测吃了测试段。它们不改，后面 T6 的突破结论没有意义",
+      "current_state": "全部未达标：G5 两口径差 2~3 个数量级且对试验次数不敏感；promote 无门；PBO 用块内均值；3 个 C 包 end_time=20241231"
+    },
+    {
+      "t_id": "T3",
+      "priority": 4,
+      "task": "测试集隔离收口（需人在场）：bars.csv 按切分点裁或纳入锁登记、C 三包重跑、产物路径改为相对路径",
+      "completion_criterion": "主流程日志无 data\\_test 路径；3 个 C 包区间合规；包产物路径换台机器仍成立",
+      "blocking_issues": ["R1-07", "R1-18"],
+      "why_first": "对拍一致率现在整段取自测试段，这个数不能当证据用；不先隔离，T2 修完也没有可信的复核工具",
+      "current_state": "未达标：bars.csv 覆盖到 2026-11-13；C-0003 的产物路径指向 C:\\Users\\ 本机目录"
+    },
+    {
+      "t_id": "T4",
+      "priority": 5,
+      "task": "上游标的池口径：把跨境（QDII）标的从挖掘池排除，并重跑池快照",
+      "completion_criterion": "s0_source 不是替身；池内 0 只跨境；校准可追溯",
+      "blocking_issues": ["R1-08"],
+      "why_first": "池里混了 2 只跨境票（1.4%），它们的交易日历与 A 股不同，会污染截面统计；但相比前四项只影响边际，排在后面",
+      "current_state": "未达标：旧名单 is_cross_border 全为 False，新名单只加 is_qdii 列而池子不读它"
+    },
+    {
+      "t_id": "T5",
+      "priority": 6,
+      "task": "看板：首屏九字段接真实产物、未接线动作在界面置灰并给命令行、参数血缘可点出",
+      "completion_criterion": "能点出任一参数的决策出处；特殊档有二次确认；首屏 source 不是 stub",
+      "blocking_issues": ["R1-15"],
+      "why_first": "看板不影响算得对不对，只影响看得见看不见；放这里不冤枉",
+      "current_state": "未达标：首屏 source=stub，13 个动作接口未接线；66 个参数已有讲解文案"
+    },
+    {
+      "t_id": "T6",
+      "priority": 7,
+      "task": "A 线突破 G4（最贵，最后）",
+      "completion_criterion": "至少 1 条过 G4，或给出当前族不可达的证据链",
+      "blocking_issues": [],
+      "why_first": "依赖 T2 的门值与统计口径全部修好才有意义；现在 98 条里 G4 通过 0 条",
+      "current_state": "未开始：G4 门槛 t>3.5 且 T>=120，现有候选最高 t 约 2.76"
+    }
+  ]
+}

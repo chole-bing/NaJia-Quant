@@ -1,0 +1,213 @@
+{
+  "round": 12,
+  "segment": "human_rulings_2026-11-25",
+  "generated_at": "2026-11-25T09:28:25+08:00",
+  "generated_at_note": "原 2026-11-25T09:49:00 系上一趟超前的伪造值（红线9/G13）；本次按 Get-Date 真值修正，HR-01/HR-06 两节内容未动",
+  "note": "本轮只执行老板 6 条裁定；第 12 轮原有四条 closed（R11-02/03/04、R12-01）不重做，证据见 evidence_12 前身日志。",
+  "HR-01": {
+    "status": "closed",
+    "acceptance": {
+      "a_fake_read_blocked": {
+        "cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m d.test_guard",
+        "out": "TEST_DIR = ...\\quant\\data\\_test\nBLOCKED: 禁止读取测试集：etf_daily_test.parquet ... 本次访问已记入 ...\\logs\\loop\\test_access.jsonl\nexit=2",
+        "also": "python scripts/t6_verify.py → d.test_guard.TestSetAccessError，exit=1（真实读取点确已接线）",
+        "access_log": "quant/logs/loop/test_access.jsonl 2 行，字段 ts/pid/op/path/rel/authorized/script/purpose/stack"
+      },
+      "b_manifest_turns_red": {
+        "cmd": "python -m accept._test_manifest_check --check --manifest E:\\_NAJIA_TMP\\hr01_tamper_manifest.json",
+        "out": "changed_sha256: [\"etf_daily_test.parquet\"] → RESULT: RED 测试集指纹不一致，exit=1",
+        "note": "反证只在临时清单副本上改一个 sha，未篡改 _test 内 parquet；正常清单 --check 为 GREEN"
+      },
+      "c_bars_train_clean": {
+        "cmd": "python -m scripts.make_bars_train",
+        "out": "bars.csv rows=1225 over=693 max=2026-11-13\nbars_train.csv rows=532 over=0 max=2023-12-29\nRESULT: PASS 训练集越界行数=0，原文件行数未变"
+      }
+    },
+    "reader_inventory": {
+      "cmd": "python -m d.testset_guard --list-readers",
+      "out": "7 个候选：accept/check.py、d/data_root.py、d/testset_guard.py、scripts/audit/check_w5_contract.py、scripts/p1_5_t6_split.py、scripts/t6_restore_archive.py、scripts/t6_verify.py；其中 3 个为真读点（t6_verify / t6_restore_archive / p1_5_t6_split），均经 d.testset_guard 唯一入口，已在入口处硬拦"
+    },
+    "files": [
+      "quant/d/test_guard.py（新增：TestSetAccessError + guard_path + 访问日志）",
+      "quant/d/testset_guard.py（read_test_parquet/read_test_csv 先过硬拦）",
+      "quant/accept/_test_manifest_check.py（新增：--build/--check）",
+      "quant/accept/_test_manifest.json（2 文件逐文件 sha256/bytes/mtime）",
+      "quant/scripts/make_bars_train.py（新增）",
+      "quant/b/_ledger/bars_train.csv（新增 532 行）",
+      "quant/b/batch.py::_load_bars（改读 bars_train.csv + 切分点硬过滤）"
+    ],
+    "logs": [
+      "quant/logs/loop/HR-01.log",
+      "quant/logs/loop/test_access.jsonl"
+    ]
+  },
+  "HR-06": {
+    "status": "closed",
+    "acceptance": {
+      "a_no_c_users": {
+        "cmd": "python scripts/hr06_relativize_packages.py --check",
+        "out": "OK C-0001 改写 3 处 / C-0002 2 处 / C-0003 3 处\nCHECK C:\\Users 命中：0 处\nRESULT: PASS"
+      },
+      "b_migration_read_ok": {
+        "cmd": "$env:KH_RESULT_ROOT='E:\\_NAJIA_ARCHIVE\\hr06_migrate'; python -c \"...resolve_result_dir(p['kh_result_dir_rel'])...\"",
+        "out": "rel= backtest_results/strategy_c0089e65-383d19db_...\nresolved= E:\\_NAJIA_ARCHIVE\\hr06_migrate\\backtest_results\\...\nexists= True\nfiles= ['benchmark.csv','config.csv','daily_stats.csv']",
+        "note": "结果目录已复制到归档位置，包文件未改，仍可读出 3 个文件"
+      },
+      "c_discovery_error": {
+        "cmd": "$env:KH_HOME='E:\\_NAJIA_TMP\\no_such_kh'; python -c \"require_ready()\"",
+        "out": "KhHomeNotFound: KH_HOME 显式指向 ... 但那里没有 kh.exe + data/ ... 不回落默认位置，exit=3",
+        "normal": "python -m d.kh_paths → discovery.source=default, tried=[E:\\Quant\\khQuant], ok=true"
+      }
+    },
+    "files": [
+      "quant/d/kh_paths.py（三级探测 env→config→defaults，KhHomeNotFound，describe 带 tried）",
+      "quant/scripts/hr06_relativize_packages.py（新增，含备份到 E:\\_NAJIA_ARCHIVE\\hr06_relativize）",
+      "quant/c/packages/P20261117-C-0001/package.json",
+      "quant/c/packages/P20261117-C-0002/package.json",
+      "quant/c/packages/P20261117-C-0003/package.json"
+    ],
+    "logs": [
+      "quant/logs/loop/HR-01.log（同批输出）"
+    ]
+  },
+  "HR-03": {
+    "status": "closed",
+    "ruling": "HR-03 · 老板 Q07 第4项=A：先做参数血缘，首屏九字段往后排",
+    "acceptance": {
+      "a_three_params_lineage": {
+        "cmd": "python scripts/build_params_lineage.py --print chain.t_low gates.T_MIN gates.PBO_MAX",
+        "out": "chain.t_low → 0.26 → P0（参数表 desc 提到 P0，未标具体项号）\n    源: quant/d/config.yaml:38（键 chain.t_low.default）  改动: 2026-11-19T11:18:04+08:00 / 人（Loop 启动前）\ngates.T_MIN → 3.5 → P0 §2 决策5（G4 朴素 t 阈值）+ engine/gates.py 头部口径\n    源: quant/engine/gates.py:31（T_MIN = 3.5）\ngates.PBO_MAX → 0.4 → P0 §2 决策3（G6 PBO）\n    源: quant/engine/gates.py:33（PBO_MAX = 0.40）",
+        "ts": "2026-11-25T09:26:58+08:00"
+      },
+      "b_generate": {
+        "cmd": "python scripts/build_params_lineage.py",
+        "out": "WROTE quant\\state\\params_lineage.json  count=69",
+        "ts": "2026-11-25T09:26:49+08:00",
+        "idempotent": "同输入重跑输出逐字节一致（无时间戳写入 params 数组；generated_at 在顶层）"
+      },
+      "c_no_new_run": "只读 config.yaml / f/registry.yaml / engine/gates.py / data/_split.yaml 的现存文本与 mtime，未触发任何跑批",
+      "d_source_cross_check": {
+        "cmd": "python -c \"回读列出的源行\"（d/config.yaml:39 / engine/gates.py:31,33 / data/_split.yaml:11）",
+        "out": "d/config.yaml:39  ->  default: 0.26\nengine/gates.py:31  ->  T_MIN = 3.5\nengine/gates.py:33  ->  PBO_MAX = 0.40\ndata/_split.yaml:11  ->  cutover_date: '2023-12-29'",
+        "ts": "2026-11-25T09:29:45+08:00"
+      },
+      "e_idempotent": {
+        "cmd": "连跑两次 build_params_lineage.py，比较 params 数组 sha256",
+        "out": "params_sha_run1 fd22c5e7fa06e133 / params_sha_run2 fd22c5e7fa06e133 / IDEMPOTENT True",
+        "ts": "2026-11-25T09:29:45+08:00"
+      }
+    },
+    "coverage": "69 条：d/config.yaml 传导链+事件+信号+突变+IO 全部可调项 50 条 / f/registry.yaml 因子阈值 11 条 / engine/gates.py 门阈值 7 条 / data/_split.yaml 切分点 1 条。其中 50 条 basis 可指到具体条款，19 条（lot/top_n/io 前缀/cash_budget/health 占位等）desc 与段落注释均未标项号，如实记「P0（未标具体项号）」，不编条款号",
+    "files": [
+      "quant/state/params_lineage.json（新增 69 条血缘）",
+      "quant/scripts/build_params_lineage.py（新增，幂等，含 --print 验收模式）"
+    ],
+    "logs": [
+      "quant/logs/loop/HR-03.log"
+    ]
+  },
+  "HR-05": {
+    "status": "closed",
+    "ruling": "HR-05 · 老板 Q03=B：抽样人工核对，导出结构化表 + 签名栏，机器每轮自动复核",
+    "acceptance": {
+      "a_export_rows": {
+        "cmd": "python scripts/export_kh_fills.py --limit 200",
+        "out": "CSV   quant\\reports\\kh_fills_check.csv\nROWS  36\nSOURCE scan backtest_results/strategy_c0089e65-526967d0_20200101_20231229_20261124_230113\nSHA256 53957e7549d7eaf6…\nRESULT: OK（待人工抽样核对并在 4 个签名列填写）",
+        "ts": "2026-11-25T09:27:04+08:00",
+        "header": "date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count"
+      },
+      "b_check_green": {
+        "cmd": "python scripts/export_kh_fills.py --check",
+        "out": "GREEN 样本未变（36 行，sha256=53957e7549d7…，来源：scan backtest_results/strategy_c0089e65-526967d0_20200101_20231229_20261124_230113）",
+        "exit": 0,
+        "ts": "2026-11-25T09:27:04+08:00"
+      },
+      "c_tamper_red": {
+        "cmd": "Add-Content reports\\kh_fills_check.csv -Value '2099-01-01,TAMPER.SH,buy,1.000,100'; python scripts/export_kh_fills.py --check",
+        "out": "RED sha256 不一致：manifest=53957e7549d7 当前=2cbfd97bd50f（样本被改动）\nRED 行数不一致：manifest=36 当前=37",
+        "exit": 1,
+        "ts": "2026-11-25T09:27:10+08:00",
+        "restore": "python scripts/export_kh_fills.py --force → sha 回到 53957e7549d7…，--check 复跑 GREEN，csv 现为表头+36 行"
+      },
+      "d_no_data_path": {
+        "cmd": "$env:KH_RESULT_ROOT='E:\\_NAJIA_TMP\\kh_empty_test'; python scripts/export_kh_fills.py --force",
+        "out": "ROWS  0\nREASON kh 结果根下未发现任何含 trades.csv 的回测目录（KH_RESULT_ROOT/backtest_results 无子目录带 trades.csv，runs.csv 里也没有已成功的 result_dir）\nRESULT: OK（0 行，只有表头；按裁定不编数据）",
+        "exit": 0,
+        "file_after": "csv 仅 1 行（表头）",
+        "ts": "2026-11-25T09:27:21+08:00"
+      },
+      "e_signature_then_seal": {
+        "cmd": "临时给首行填签名列 → python scripts/export_kh_fills.py --check（应 RED） → --seal → --check（应 GREEN）",
+        "out": "RED sha256 不一致：manifest=53957e7549d7 当前=a7fc0cc0760c（样本被改动）  exit=1\nSEALED 36 行（已签名 1 行）sha256=a7fc0cc0760c…\nGREEN 样本未变（36 行，sha256=a7fc0cc0760c…，来源：seal（人工签名后重冻结；签署行 1/36））  exit=0",
+        "why": "人工填签名会改 sha，若没有 --seal 这条链就断了；--seal 只重算 manifest、不重写 csv，签名不丢",
+        "ts": "2026-11-25T09:30:14+08:00"
+      },
+      "f_restore_unsigned": {
+        "cmd": "python scripts/export_kh_fills.py --force --limit 200; --check",
+        "out": "ROWS 36 / GREEN 样本未变（36 行，sha256=53957e7549d7…）exit=0；签名列已清零（签署 0/36）",
+        "ts": "2026-11-25T09:30:14+08:00"
+      }
+    },
+    "pending_human": [
+      "reviewer / reviewed_at / verdict / mismatch_count 四列待老板按《核验方法-Q02-kh成交明细人工核对.md》填写（属 HR-04 人工核对）",
+      "填写后需重跑一次 --force 之外的手工冻结：填完即把 manifest 的 sha256 作为冻结值，后续每轮 --check 只允许 GREEN"
+    ],
+    "files": [
+      "quant/scripts/export_kh_fills.py（新增：导出 / --force / --check / --limit）",
+      "quant/reports/kh_fills_check.csv（新增：表头 + 36 行）",
+      "quant/reports/kh_fills_manifest.json（新增：sha256 / row_count / source / review_protocol）"
+    ],
+    "logs": [
+      "quant/logs/loop/HR-05.log"
+    ]
+  },
+  "DR12-01": {
+    "status": "closed",
+    "ruling": "DR12-01 · 主 Agent 裁定 choose=A：report.py 默认改为「先真跑 check.py --all 再渲染」，保留 --no-run",
+    "acceptance": {
+      "a_backup_before_change": {
+        "cmd": "Copy-Item quant\\accept\\_last_check.json → E:\\_NAJIA_ARCHIVE\\round12_report\\_last_check.json.20261125-093142；last_report.md 同批",
+        "out": "last_report.md.20261125-093142  3702  2026/11/25 6:24:20\n_last_check.json.20261125-093142  12624  2026/11/25 2:25:14",
+        "ts": "2026-11-25T09:31:42"
+      },
+      "b_default_run": {
+        "cmd": "cd quant; .\\.venv\\Scripts\\python.exe accept\\report.py",
+        "out": "== 先跑检查：...\\python.exe ...\\accept\\check.py --all --modules --json ...\\accept\\_last_check.json ==\n  A: 8 条 → PASS 7 / WARN 0 / FAIL 1 / BLOCKED 0\n  B: 8 条 → PASS 5 / WARN 3 / FAIL 0 / BLOCKED 0\n  C: 5 条 → PASS 4 / WARN 1 / FAIL 0 / BLOCKED 0\n  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 24, 'WARN': 2, 'FAIL': 3, 'BLOCKED': 0}\n耗时 32.6s\n结果 → accept/_last_check.json\n== 检查结束：退出码 1，耗时 33.1s ==\n报告 → E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\last_report.md\n总判定：🔴 不可信：A 组存在 FAIL（A 组 FAIL = 全部结论作废；C/F FAIL = 全系统红）",
+        "exit": 1,
+        "exit_note": "退出码 1 来自 A5 FAIL（2 条 trial 缺 snapshot_id），是判定结论不是执行失败；报告照常渲染",
+        "ts": "2026-11-25T09:32:11 → 09:32:44"
+      },
+      "c_pipeline_still_works": {
+        "cmd": ".\\venv\\Scripts\\python.exe accept\\report.py --no-run --out E:\\_NAJIA_TMP\\dr12_norun.md",
+        "out": "结果来源：accept/_last_check.json（标准名）（--no-run：只重渲染，未重跑检查）\n报告 → E:\\_NAJIA_TMP\\dr12_norun.md\n总判定：🔴 不可信：A 组存在 FAIL…\nNO_RUN_EXIT=0",
+        "ts": "2026-11-25T09:33:04",
+        "why": "确认 --no-run 仍保留旧行为、未重跑检查，且退出码 0"
+      },
+      "d_freshness": {
+        "cmd": "python -c 读 accept/_last_check.json 的 generated_at 与两份文件 mtime",
+        "out": "generated_at= 2026-11-25T09:32:44\njson_mtime= 2026-11-25T09:32:44\nreport_mtime= 2026-11-25T09:32:44\ntotal= 38\n首3行：# 验收报告 2026-11-25 09:32 / (空) / > 检查器：`accept/check.py`　sha256 `db3a92d5…`\n第4行：> 结果生成于：2026-11-25T09:32:44　工作根：`…\\quant`",
+        "verdict": "报告「结果生成于」09:32:44 与本趟运行 09:32 相差 0 分钟（< 5 分钟），验收点满足"
+      },
+      "e_slow_alert": {
+        "code": "report.py 末尾：total_elapsed = time.perf_counter() - T_START；> 60s 时 lines.insert(0, '> ⚠ 生成告警：本次出报告总耗时 …，期间实跑 N 条检查（A–F）+ M 条 MOD。')",
+        "this_run": "本次 33.1s，未触发（未打印告警行，报告首行仍是「# 验收报告」）",
+        "trigger_check": "分支由 total_elapsed > 60.0 控制，阈值常量 SLOW_SEC=60.0，未下调"
+      }
+    },
+    "files": [
+      "quant/accept/report.py（默认先跑 check.py --all --modules；新增 --no-run；新增 >60s 首行告警）",
+      "quant/accept/_last_check.json（新真跑，generated_at 2026-11-25T09:32:44）",
+      "quant/accept/last_report.md（重生成，首行 2026-11-25 09:32）",
+      "E:\\_NAJIA_ARCHIVE\\round12_report\\_last_check.json.20261125-093142（改前备份）",
+      "E:\\_NAJIA_ARCHIVE\\round12_report\\last_report.md.20261125-093142（改前备份）"
+    ],
+    "logs": [
+      "E:\\_NAJIA_TMP\\dr12_report_run.log（本次 report.py 全量 stdout）"
+    ]
+  },
+  "HR-02": {
+    "status": "blocked",
+    "blocked_reason": "时间盒到点，未发起 kh 补跑（单次跑批历史耗时多在 3~5 分钟，起跑即可能越过 09:50）。缺口已确认：runs.csv 最后成功 2026-11-20；11-21(六)/11-22(日) 为非交易日；待补交易日 11-23(一)、11-24(二)、11-25(三)。未伪造任何 runs.csv 行",
+    "next_cmd": "python b/verify/run_kh.py --start 20261123 --end 20261123（逐日，单日超 4 分钟即停）"
+  }
+}

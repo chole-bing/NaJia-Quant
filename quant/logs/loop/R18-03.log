@@ -1,0 +1,25 @@
+## ① 六字段（order_trace）
+['account', 'trade_date', 'strategy_id', 'symbol', 'symbol_name', 'side', 'decision', 'reason', 's0', 's_final', 'top_layer', 'events', 'f_factors', 'qty', 'fill_date', 'fill_price', 'fill_status', 'created_at', 'order_id', 'valid_until', 'audit_id', 'reason_trace', 'operator']
+## ①b 契约六字段缺失集（期望 []）
+[]
+## ② reason_trace 空值（期望 (0,)）
+(0,)
+## ②b 五字段空值/唯一缺口/回填标记（期望 0 0 0 1314）
+(0,)
+(0,)
+(0,)
+1314
+## ③ 控制组
+PASS ok :: 写入 1 行 order_id=O20261125-0001 valid_until=2026-11-26T09:30:00+08:00 audit_id=A20261125-0001 trace_keys=['decided_at', 'factor_id', 'factor_value', 'params_hash', 'rule_id']
+  rc=0
+PASS missing_reason_trace :: 抛 TraceContractError；落库行数=0；msg=E_ORDER_CONTRACT_VIOLATION: order_id='O20261125-0001' 缺字段 ['reason_trace']；契约 06 §6.3 / 09 §4 要求
+  rc=0
+PASS missing_audit_id :: 抛 TraceContractError；落库行数=0；msg=E_ORDER_CONTRACT_VIOLATION: order_id='O20261125-0001' 缺字段 ['audit_id']；契约 06 §6.3 / 09 §4 要求五字段+
+  rc=0
+PASS trigger :: 直插 NULL 被拒（E_ORDER_CONTRACT_VIOLATION: insert 缺字段）；行数=0
+  rc=0
+## ④ 迁移幂等：连跑两次
+before (1342, 1409)
+run1 (1342, 1409) 28 1314 0
+run2 (1342, 1409) 28 1314 0
+after (1342, 1409)

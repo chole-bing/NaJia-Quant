@@ -1,0 +1,50 @@
+# HR-05 kh 成交明细导出 + 签名栏 + 自动复核 · 执行日志
+# 时间: 2026-11-25T09:28:25+08:00
+
+[0] 数据源探测
+    KH_RESULT_ROOT = C:\Users\14997\AppData\Local\khQuant（d.kh_paths 探测值，非硬编码）
+    backtest_results 下 83 个 strategy_* 目录；含 trades.csv 的组织结构为
+      datetime, code, action, price, volume, amount, commission, stamp_tax, transfer_fee, flow_fee, total_asset, cash, market_value
+
+[1] 导出
+    cmd : python scripts/export_kh_fills.py --limit 200
+    out : CSV   quant\reports\kh_fills_check.csv
+          ROWS  36
+          SOURCE scan backtest_results/strategy_c0089e65-526967d0_20200101_20231229_20261124_230113
+          SHA256 53957e7549d7eaf6…
+          RESULT: OK（待人工抽样核对并在 4 个签名列填写）
+    time: 2026-11-25T09:27:04+08:00
+    表头: date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count
+
+[2] 自动复核 GREEN
+    cmd : python scripts/export_kh_fills.py --check
+    out : GREEN 样本未变（36 行，sha256=53957e7549d7…）   exit=0
+    time: 2026-11-25T09:27:04+08:00
+
+[3] 篡改反证 RED
+    cmd : Add-Content reports\kh_fills_check.csv '2099-01-01,TAMPER.SH,buy,1.000,100'
+          python scripts/export_kh_fills.py --check
+    out : RED sha256 不一致：manifest=53957e7549d7 当前=2cbfd97bd50f（样本被改动）
+          RED 行数不一致：manifest=36 当前=37              exit=1
+    time: 2026-11-25T09:27:10+08:00
+    还原: python scripts/export_kh_fills.py --force → sha 回到 53957e7549d7…，--check Green，36 行
+
+[4] 无数据路径（不许编数据）
+    cmd : $env:KH_RESULT_ROOT='E:\_NAJIA_TMP\kh_empty_test'; python scripts/export_kh_fills.py --force
+    out : ROWS  0
+          REASON kh 结果根下未发现任何含 trades.csv 的回测目录
+          RESULT: OK（0 行，只有表头；按裁定不编数据）          exit=0
+          csv 仅 1 行（表头）
+    time: 2026-11-25T09:27:21+08:00
+
+[5] 收尾
+    恢复真实导出: ROWS 36 / sha 53957e7549d7…；--check GREEN exit=0（09:27:32）
+    compileall scripts/build_params_lineage.py scripts/export_kh_fills.py → exit=0
+
+[6] 签名后重冻结链路（--seal）
+    cmd : 临时给首行填 reviewer/reviewed_at/verdict/mismatch_count → --check → --seal → --check
+    out : RED sha256 不一致：manifest=53957e7549d7 当前=a7fc0cc0760c   exit=1
+          SEALED 36 行（已签名 1 行）sha256=a7fc0cc0760c…
+          GREEN 样本未变（36 行，sha256=a7fc0cc0760c…，来源：seal（人工签名后重冻结；签署行 1/36））exit=0
+    time: 2026-11-25T09:30:14+08:00
+    还原: --force --limit 200 → 36 行未签名，sha 回 53957e7549d7…，--check GREEN exit=0（09:30:03）

@@ -1,0 +1,131 @@
+{
+  "round": 11,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T06:25:01+08:00",
+  "closed": [
+    "R11-01"
+  ],
+  "partial": [
+    {
+      "id": "R11-04",
+      "reason": "L2 岔路口（重建脚本真值源选仓内单一源 / 改判据禁用脚本），按纪律不施工，方案已交 DR11-01",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR11-01"
+    },
+    {
+      "id": "R11-05",
+      "reason": "已按 DR11-02=A 执行：_check_baseline.sha256 已由 e2d02bf1… 更新为 db3a92d5…（64 字节小写无换行，旧值先入 accept/_check_baseline.history），signoff_11.json S11-01 已落盘且 auditor_decision=pending，等下一轮审核方判 approve/reject；未用 report.py --baseline-sha 抹告警。获批前不记 closed",
+      "progress": "80%",
+      "pending_ruling": false,
+      "decision_request": "DR11-02",
+      "pending_signoff": "S11-01"
+    },
+    {
+      "id": "R11-03",
+      "reason": "L2 岔路口（接 check.py 成 G15 / 挂写盘前置），方案已交 DR11-03",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR11-03"
+    },
+    {
+      "id": "R11-02",
+      "reason": "L2 岔路口（历史 2 条标 RETIRED / 全量重算 106），方案已交 DR11-04；另查明两条 ACTIVE 同值系互为比对对象的对称性，非自比对",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR11-04"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R11-01",
+      "level": "L1",
+      "question": "evidence 落盘早于它声称改完的文件（evidence_10 05:03:01 vs 交付包 md 05:03:46），怎么处置",
+      "chose": "不改第 10 轮证据（历史审核对象保持原样），只在本轮补一条可复跑的时序断言脚本 + 在 evidence_11 记录 timing_discipline 与本轮实测时刻，并把本轮 evidence 重新落盘到所有引用文件之后",
+      "why": "不是岔路口：02 §4 铁律 9 与 00 §10.4 已把「时间戳必须真实、证据必须是本轮真跑输出」定死，处置方式没有第二个合法选项；第 10 轮证据属不可回改的历史审核对象（00 §2.8），能做的只有①把事实写清②给下一轮一把可复跑的尺子",
+      "rollback": "删除 quant/scripts/repro_R11_01_evidence_timing.py 与 evidence_11.json 的 timing_discipline 段，并把 evidence_11 恢复到不含 write_order_note 的首版（首版内容即本轮 items 段，无外部依赖）",
+      "affects": [
+        "quant/scripts/repro_R11_01_evidence_timing.py",
+        "quant/state/loop/evidence_11.json",
+        "quant/logs/loop/R11-01.log"
+      ]
+    },
+    {
+      "issue_id": "R11-05",
+      "level": "L1",
+      "question": "基线与历史文件的写入格式（旧值另存、新值 64 字节小写无换行）",
+      "chose": "新建 accept/_check_baseline.history 记旧值 e2d02bf1… 后再写新值 db3a92d5…（64 字节、小写、无换行；原文件为 66 字节含 CRLF）",
+      "why": "ruling_11 DR11-02 constraints 第 1 条明写「旧值必须先进 _check_baseline.history，不许直接覆盖了事」，第 3 条明写「只许直接写该文件、不许用 report.py --baseline-sha」；两条都是裁定给定的唯一写法，无第二个合法选项，故只记 L1，不构成岔路口",
+      "rollback": "把 _check_baseline.sha256 写回 e2d02bf120610cf6…（含原 CRLF），删除 _check_baseline.history",
+      "affects": [
+        "quant/accept/_check_baseline.sha256",
+        "quant/accept/_check_baseline.history"
+      ]
+    }
+  ],
+  "signoff_requests": [
+    {
+      "id": "S11-01",
+      "issue_id": "R11-05",
+      "auditor_decision": "pending"
+    }
+  ],
+  "regression": {
+    "compileall": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m compileall -q engine accept scripts",
+      "exit": 0,
+      "at": "2026-11-25T06:20:38+08:00"
+    },
+    "assertions_removed": 0,
+    "thresholds_changed": 0,
+    "except_pass_added": 0,
+    "note": "本轮只新增 1 个复现脚本，未改任何既有检查/断言/阈值；4 条 L2 零施工"
+  },
+  "tree_state": {
+    "state": "clean_compilable",
+    "git": "not a repo（工作根与 quant 下均无 .git），故无 git diff --stat；改动清单见下",
+    "files_added": [
+      "quant/scripts/repro_R11_01_evidence_timing.py",
+      "quant/accept/_check_baseline.history",
+      "quant/state/loop/signoff_11.json"
+    ],
+    "files_written": [
+      "quant/state/loop/decision_request_11.json",
+      "quant/state/loop/evidence_11.json",
+      "quant/logs/loop/R11-01.log",
+      "quant/logs/loop/R11-02.log",
+      "quant/logs/loop/R11-03.log",
+      "quant/logs/loop/R11-04.log",
+      "quant/logs/loop/R11-05.log",
+      "quant/state/loop/signoff_11.json",
+      "quant/state/loop/result_11.json"
+    ],
+    "files_modified_existing": [
+      "quant/accept/_check_baseline.sha256",
+      "quant/accept/last_report.md",
+      "quant/state/loop/ruling_11.json",
+      "quant/state/loop/signoff_11.json",
+      "quant/state/loop/result_11.json",
+      "quant/state/loop/evidence_11.json",
+      "quant/state/loop/report_11-dev.md"
+    ],
+    "mtime_order": {
+      "checked_at": "2026-11-25T06:21:52+08:00",
+      "cmd": "Get-Item evidence_11/decision_request_11/logs/repro | Select Name,LastWriteTime | Sort LastWriteTime",
+      "out": "repro 06:19:48 < decision_request_11 06:21:10 < R11-01..05.log 06:21:39 < evidence_11 06:21:49",
+      "verdict": "PASS：evidence_11 晚于全部被引用文件；evidence_10 未被改动，mtime 仍 2026-11-25 05:03:01"
+    },
+    "note_after_ruling_run": "第二趟按裁定只执行 DR11-02（R11-05）：改 1 个登记值 + 新建 history/signoff；未改 check.py、未改任何判定逻辑；顶层 ruling_11.executed 仍为 false（DR11-01/03/04 未执行）"
+  },
+  "disk": {
+    "c_free_gb_round_start": 30.55,
+    "c_free_gb_round_end": 30.53,
+    "delta_gb": -0.02,
+    "note": "临时文件全部落 E:\\_NAJIA_TMP，未写 C 盘"
+  },
+  "automation_plan": [],
+  "elapsed_minutes": 5,
+  "note": "8 条留档条目（R1-07/R3-04/R1-08/R1-10/R1-18 与 R1-13/R6-01/R10-01）本轮未动，也未写入本文件任何集合　第二趟（06:24 起）追加执行 ruling_11 DR11-02；R11-05 转 80% partial，signoff S11-01 pending。"
+}

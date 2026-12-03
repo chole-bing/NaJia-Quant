@@ -1,0 +1,87 @@
+{
+  "round": 20,
+  "round_type": "slow",
+  "mode": "backbone",
+  "milestone": "M2",
+  "attempt": 2,
+  "at": "2026-11-26T03:12:00+08:00",
+  "status": "closed",
+  "closed": [
+    {"id": "R18-01", "note": "四道检查接进生产撮合路径，生产与重放器共用同一 check_intent（E9=True）；拒单 fill_status=suppressed_<gate>", "evidence": ["E1", "E2", "E3", "E4", "E6", "E7", "E8", "E9", "E10", "E11", "E12", "E13"]},
+    {"id": "R20-03", "note": "生产 simulate 无持仓卖出 → skips(suppressed_oversell, expected=0, actual=800)；同批次先买后卖不误杀（E6）", "evidence": ["E4", "E5", "E6", "E14"]}
+  ],
+  "partial": [
+    {"id": "R1-15", "reason": "属 M4（看板 13 动作 HTTP 入口），本轮 backbone 只做 M2，按任务卡只复测记录不修", "progress": "0%"},
+    {"id": "R16-04", "reason": "M1 遗留（包内 kh_plan 缺 source_sha256），本轮不在任务卡，未动", "progress": "0%"}
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R18-01",
+      "level": "L1",
+      "question": "风控落在生产哪一层：改 e/ingest/paper.simulate 还是另建一层包装",
+      "chose": "在 paper.simulate 内部、成交价与佣金算出后、写入成交前调 d.gate.limits.check_intent（模块顶部直接 import，P.check_intent is L.check_intent == True）；账户状态由新模块 e/ingest/account_state.load_state 从 e/e.db 只读推导",
+      "why": "契约/现有代码已定：d/gate/limits.py 把 check_intent 定为唯一判定函数，scripts/replay_risk.py 已在调它；任务单第 ③ 条验收要求生产与重放共用同一函数对象，不存在第二个口径",
+      "rollback": "用 _bak/m2_round20_20261126_030456/e/ingest/paper.py 覆盖回去，删 e/ingest/account_state.py 与 scripts/probe_sim_risk.py，e/run_daily.py、e/selftest.py 同样从该备份还原",
+      "affects": ["e/ingest/paper.py", "e/ingest/account_state.py", "e/run_daily.py", "e/selftest.py"]
+    },
+    {
+      "issue_id": "R18-01",
+      "level": "L1",
+      "question": "e/selftest.py 的两处 simulate 调用是否加 enforce_risk=False",
+      "chose": "check_real_input 与 check_real_orders_mapping 两处显式传 enforce_risk=False，并各写注释说明只验价格/列名口径",
+      "why": "这两条断言的语义是「成交价=次日开盘+1tick」与「fills↔place 列名映射」，与账户现金无关；sim 账本现金为负，强制风控会让它们必然红。不改断言、不放宽判据，只给测试用例显式声明语义；生产调用点仍强制，并被 probe 的 AST 守卫锁住（E8 自测：注入违规 exit=1，还原 exit=0）",
+      "rollback": "删掉这两处的 enforce_risk=False 实参（其余不动）",
+      "affects": ["e/selftest.py"]
+    },
+    {
+      "issue_id": "R20-03",
+      "level": "L1",
+      "question": "账本里已有 218 笔历史成交（含 1 笔裸卖），生产侧状态怎么取",
+      "chose": "只读账本推导，且 SQL 只算 dedup_status='kept' 的行（214 笔），shadowed 行不计",
+      "why": "R20-03 要求卖出前持仓校验，持仓只能来自账本；shadowed 是同笔成交的重复来源，计入会重复扣现金（与 replay 218 笔口径的差异已写进 E14）",
+      "rollback": "去掉 SQL 的 dedup_status='kept' 条件（回到 218 笔口径）",
+      "affects": ["e/ingest/account_state.py"]
+    },
+    {
+      "issue_id": "R18-01",
+      "level": "L1",
+      "question": "同批次订单的处理次序",
+      "chose": "simulate 内按 (trade_date, symbol, side) 稳定升序撮合",
+      "why": "任务单明确要求「按 trade_date 升序处理，卖出必须能看到同批次更早的买入」；这是单一实现口径，且 E6 用「卖单输入在买单之前」的用例实测：排序后 2 笔全成交，否则必然误杀",
+      "rollback": "把 for o in ordered 改回 for o in orders（不推荐：E6 会红）",
+      "affects": ["e/ingest/paper.py"]
+    }
+  ],
+  "findings": [
+    "在 max_total_pos=1.0（不许加杠杆）、权益=现金+多头市值时，现金门被组合门数学支配：cash_after<0 ⇒ add+fee>cash ⇒ add>cash ⇒ 权重>1（或单行业>40%）。实测「现金不足」用例生产标签为 max_industry_pos。未改 limits.py 判定顺序（会连 inject-overrun 的期望标签一起变），现金门分支由 probe 的 cash_branch_probe 单独验证（测试用 limits dict，不改 params）。",
+    "既有账本现金 -197,804.15（214 笔 kept）：接线后生产 ingest 对 sim 新买单大面积被拒（冒烟 E13：3 份 orders 1310 行，成交 0，15 笔 suppressed_max_total_pos）。这是脏账本的必然结果，重生成 sim 流水属另一条任务。"
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "probe_sim_risk_full": "exit 0（6 用例 + 关闸全放 + 守卫 + 现金分支）",
+    "probe_case_oversell": "exit 0（suppressed_oversell / 0.0 / 800.0）",
+    "probe_case_sell_after_buy": "exit 0（成交 2 笔，不误杀）",
+    "probe_control_off": "exit 0（3/3 越界成交）",
+    "probe_guard_selftest": "注入 enforce_risk=False → exit 1；还原 → exit 0",
+    "identity": "P.check_intent is L.check_intent → True",
+    "replay_risk_sim": "exit 0；cash=61688.0 exposure=0.387048 negative_positions={}",
+    "replay_risk_inject": "exit 0；3/3 suppressed ['max_total_pos','max_industry_pos','oversell']",
+    "d_gate_selftest": "exit 0，PASS",
+    "e_selftest": "exit 0，11/11 PASS",
+    "compileall": "exit 0"
+  },
+  "tree_state": {
+    "vcs": "工作根不是 git 仓库（git status 报 not a git repository），改动面以备份清单为准",
+    "backup_dir": "quant/_bak/m2_round20_20261126_030456/",
+    "backed_up": ["e/ingest/paper.py", "e/run_daily.py", "e/selftest.py"],
+    "created": ["e/ingest/account_state.py", "scripts/probe_sim_risk.py"],
+    "removed": ["scripts/verify_risk_production.py（改名合并为 probe_sim_risk.py，只留一份探针）"],
+    "restored_from_backup": ["e/run_daily.py（守卫自测临时注入 enforce_risk=False 后已还原，probe 复跑 exit 0）"],
+    "compileall": "通过（E12）"
+  },
+  "automation_plan": [],
+  "disk": {"note": "TEMP 指向 E:\\_NAJIA_TMP；本轮未新增 C 盘临时文件；未测盘符可用空间变化"},
+  "pending_ruling": false
+}

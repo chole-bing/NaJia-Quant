@@ -1,0 +1,1535 @@
+{
+  "schema": "params_six_fields/v1",
+  "generated_at": "2026-12-01T17:03:43+08:00",
+  "generator": "quant/scripts/build_param_six_fields.py",
+  "why": "R15-12：六字段全空，参数台答不了『这个值为什么是这个值』。本表从真源机械抽取，抽不到就标 missing，不编造条款号。",
+  "sources": [
+    "d/config.yaml",
+    "d/f/registry.yaml",
+    "e/config.py"
+  ],
+  "total": 69,
+  "stat": {
+    "basis": "69/69",
+    "range": "66/69",
+    "default": "69/69",
+    "unit": "56/69",
+    "impact": "69/69",
+    "tier": "69/69"
+  },
+  "basis_by_kind": {
+    "master（能挂到 39-参数主表）": 11,
+    "constitution（desc 里有 P0/D/W/F 等条款引用，但不在主表）": 9,
+    "doc（只有 desc 说明，没有条款引用）": 49,
+    "none（desc 也是空，没有任何上游）": 0
+  },
+  "ghost_entries": [],
+  "rows": [
+    {
+      "path": "chain.t_low",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #t_low（05-提示词/P0-公共宪法.md；现行值 0.26（存储 0–1）/ 26（界面显示））；定夺 W-1",
+        "range": [
+          0.2,
+          0.35
+        ],
+        "default": 0.26,
+        "unit": "次",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [
+        "定夺 W-1"
+      ],
+      "desc": "准入门槛（0–1 存储，UI 显示 26）。第 6 步只在乘 H 之前判一次；折减后不再判第二次（W-1 定夺）。改 value 需重走 P0",
+      "missing": []
+    },
+    {
+      "path": "chain.max_symbol_pos",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.20（20%））；P0-公共宪法 §2 第 9 项",
+        "range": [
+          0.15,
+          0.25
+        ],
+        "default": 0.2,
+        "unit": "只",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [
+        "P0-公共宪法 §2 第 9 项"
+      ],
+      "desc": "单标的权重上限（第 7 步 w_capped 硬顶）。10 万本金 → 单只最多 2 万（P0 第 9 项）",
+      "missing": []
+    },
+    {
+      "path": "chain.min_order_amount",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #min_order_amount（05-提示词/P0-公共宪法.md；现行值 2000 元）；P0-公共宪法 §2 第 10 项；分水岭 F5",
+        "range": [
+          1000,
+          5000
+        ],
+        "default": 2000,
+        "unit": "元",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [
+        "P0-公共宪法 §2 第 10 项",
+        "分水岭 F5"
+      ],
+      "desc": "碎单过滤门槛（元）。只过滤碎单，**不是**仓位地板；小仓位照常发单（P0 第 10 项，F5 分水岭）",
+      "missing": []
+    },
+    {
+      "path": "chain.lot",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "39-参数主表 #lot_size（09-契约-统一Schema.md；现行值 100 份/手（ETF））",
+        "range": [
+          1,
+          1000
+        ],
+        "default": 100,
+        "unit": "份",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "最小交易单位（份）。ETF 一级申赎 100 份起，场内交易 1 份起，下单按 100 份对齐",
+      "missing": []
+    },
+    {
+      "path": "chain.total_asset",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "P0-公共宪法 §1",
+        "range": [
+          10000,
+          100000000
+        ],
+        "default": 100000,
+        "unit": "元",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P0-公共宪法 §1"
+      ],
+      "desc": "账户总资产（元）。本金 10 万（P0 §1）",
+      "missing": []
+    },
+    {
+      "path": "chain.cash_budget",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 1.0,
+        "unit": "比例（0–1）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "第 7 步「账户剩余」预算上限占总资产比例。1.0 = 允许满仓",
+      "missing": []
+    },
+    {
+      "path": "chain.industry_cap",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.1,
+          1.0
+        ],
+        "default": 1.0,
+        "unit": "只",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "行业上限（第 7 步 min 的第 3 项）。一期 ETF 无行业分类字段（etf_list 只有 category=股票/债券/商品），取 1.0 = 不启用；启用需先有权威行业分类源",
+      "missing": []
+    },
+    {
+      "path": "chain.max_total_pos",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.2,
+          1.0
+        ],
+        "default": 1.0,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "组合总仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。持仓市值/账户权益超过该值即拒单；1.0 = 不允许加杠杆",
+      "missing": []
+    },
+    {
+      "path": "chain.max_industry_pos",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.1,
+          1.0
+        ],
+        "default": 0.4,
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；默认 40%，行业口径见 d/gate/limits.py",
+      "missing": []
+    },
+    {
+      "path": "chain.top_n",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1,
+          20
+        ],
+        "default": 5,
+        "unit": "条",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "指令表最多 N 条（第 9 步与 Top-5 调仓粒度对齐）。按 w_capped 降序截断，被截断的记 suppressed_reason=out_of_top_n",
+      "missing": []
+    },
+    {
+      "path": "dry.f_dry_run",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）",
+        "range": [
+          true,
+          false
+        ],
+        "default": true,
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "F 因子 dry 期（上线前 3 个月强制）。true → f_total 强制 1.0、f_raw 保留真实值。**这是强制开关，dry 期内不允许置 false**，解除需人工审批并记录日期（不是可随手改的工程参数）",
+      "missing": []
+    },
+    {
+      "path": "levels.W_L0",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.8,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "L0 层级折减上限（W_Lx 是层级折减上限，不是加成）",
+      "missing": []
+    },
+    {
+      "path": "levels.W_L1",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.4,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "L1 层级折减上限",
+      "missing": []
+    },
+    {
+      "path": "levels.W_L2",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.2,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "L2 层级折减上限",
+      "missing": []
+    },
+    {
+      "path": "levels.W_L3",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.1,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "L3 层级折减上限",
+      "missing": []
+    },
+    {
+      "path": "levels.enforce_monotone",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "P-D-风控网关 §九；契约 §九",
+        "range": [
+          true,
+          false
+        ],
+        "default": true,
+        "unit": "条",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P-D-风控网关 §九",
+        "契约 §九"
+      ],
+      "desc": "必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3；倒挂即加载报错拒绝启动（P-D §九 最后一条）",
+      "missing": []
+    },
+    {
+      "path": "events.decay_unit",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "natural_day",
+          "trading_day"
+        ],
+        "default": "natural_day",
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "衰减天数口径。natural_day = 自然日（含周末长假，国庆后首日 0.9^7≈0.478）；与 events/resolve.py 一致",
+      "missing": []
+    },
+    {
+      "path": "events.cap_ratio",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "P0-公共宪法 §2 第 18 项",
+        "range": [
+          1.0,
+          2.0
+        ],
+        "default": 1.2,
+        "unit": "项",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P0-公共宪法 §2 第 18 项"
+      ],
+      "desc": "**公式常数**：单主题折减封顶 = W_Lx × 此值（P0 第 18 项）。改了等于换公式，历史 E_score 全部不可比",
+      "missing": []
+    },
+    {
+      "path": "events.recur_base",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.5,
+          1.0
+        ],
+        "default": 0.8,
+        "unit": "次",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "**公式常数**：同一 theme 复发衰减底数 0.8^(n−1)，第 1 次 1.0、第 2 次 0.8…。改它 = 换公式",
+      "missing": []
+    },
+    {
+      "path": "events.daily_base",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.5,
+          1.0
+        ],
+        "default": 0.9,
+        "unit": "次",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "**公式常数**：距最后一次出现的日衰减底数 0.9^days，从最后一次出现起算。改它 = 换公式",
+      "missing": []
+    },
+    {
+      "path": "events.w_min",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.0,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "层内单个事件的 wᵢ 下限（06 §11.2）。0.0 = **未设置（unset）**：事件层不额外裁剪 w_base；06 给出权威值后填入。注意它是层内下限，不参与跨层比较",
+      "missing": []
+    },
+    {
+      "path": "signal.source",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "upstream",
+          "proxy_momentum_rank"
+        ],
+        "default": "proxy_momentum_rank",
+        "unit": "分位（0–1）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "S₀ 来源。upstream = 读 A/B/C 信号表（scores.csv）；proxy_momentum_rank = 用动量横截面分位占位。占位会写进 scores 的 s0_source 列，上游接管后必须切走",
+      "missing": []
+    },
+    {
+      "path": "signal.momentum_window",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          5,
+          120
+        ],
+        "default": 20,
+        "unit": "交易日",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "占位 S₀ 的动量窗口（交易日）：adj_close_t / adj_close_(t-N) − 1 的横截面百分位",
+      "missing": []
+    },
+    {
+      "path": "signal.pool_category",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "P0-公共宪法 §2 第 16 项",
+        "range": [
+          "股票",
+          "全部"
+        ],
+        "default": "股票",
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P0-公共宪法 §2 第 16 项"
+      ],
+      "desc": "ETF 池类别过滤（P0 第 16 项：宽基 + 行业主题）。跨境/QDII 已从 data/etf_list.parquet 删行，不设开关（老板 HR-07：不是过滤，是不碰）",
+      "missing": []
+    },
+    {
+      "path": "signal.min_history",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          5,
+          260
+        ],
+        "default": 21,
+        "unit": "条",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "计算占位 S₀ 所需最小历史条数；不足 → S₀=NULL 并从池中剔除（不编造）",
+      "missing": []
+    },
+    {
+      "path": "watchlist.source",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "none",
+          "d/out/watchlist.csv"
+        ],
+        "default": "none",
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "观察名单来源。none = 无名单 → watch=1.0、block_buy=false（黑名单永不清仓）",
+      "missing": []
+    },
+    {
+      "path": "watchlist.watch_coeff",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 0.5,
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "观察名单折减系数（第 3 步 WatchList_coeff，1.0 / 0.5）。黑名单走 blacklist_block_buy，不折减分数",
+      "missing": []
+    },
+    {
+      "path": "watchlist.blacklist_block_buy",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "契约 §七",
+        "range": [
+          true,
+          false
+        ],
+        "default": true,
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "契约 §七"
+      ],
+      "desc": "黑名单是否禁止买入（§七 禁止项 7：用 block_buy 表达，**不能用分数表达**）。只禁买，不清仓",
+      "missing": []
+    },
+    {
+      "path": "watchlist.blacklist_force_liquidate",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "契约 §七",
+        "range": [
+          true,
+          false
+        ],
+        "default": false,
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "契约 §七"
+      ],
+      "desc": "黑名单是否强制清仓（§七 禁止项 7 点名字段）。默认 false = 永不清仓；置 true 属人工勾选的极端操作，须单独留痕",
+      "missing": []
+    },
+    {
+      "path": "health.h_strategy",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 1.0,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "策略健康度 H_strategy（第 6b 步乘入，**不进 S_final**）。W6 策略健康度未接，1.0 = 中性不折减；接上后按 W6 证据下调，禁止拍脑袋",
+      "missing": []
+    },
+    {
+      "path": "health.h_regime",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          1.0
+        ],
+        "default": 1.0,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "择时健康度 H_regime（第 6b 步乘入）。W6 未接，1.0 = 中性占位",
+      "missing": []
+    },
+    {
+      "path": "f_factors.total_rule",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）；P-D-风控网关 §八；契约 §八",
+        "range": [
+          "min"
+        ],
+        "default": "min",
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "master",
+      "basis_hits": [
+        "P-D-风控网关 §八",
+        "契约 §八"
+      ],
+      "desc": "F_total 合成规则。**硬锁 min**，禁止连乘、禁止按顺序截断、禁止设下限（P-D §八 第 2 条）",
+      "missing": []
+    },
+    {
+      "path": "f_factors.f_daily_path",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "d/out/f_daily.parquet"
+        ],
+        "default": "d/out/f_daily.parquet",
+        "unit": "无（布尔/枚举/路径类）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "F 因子每日结果路径（compute.py 产出），scores 从这里取当日 f_total / f_raw",
+      "missing": []
+    },
+    {
+      "path": "f_factors.daily_days",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          60,
+          3000
+        ],
+        "default": 300,
+        "unit": "交易日",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "f_daily 输出多少交易日。**临时值 300**（够 250 日分位 + 50 缓冲）；全历史（约 1900 日）另行作为独立后台任务，不应改这里来跑全量",
+      "missing": []
+    },
+    {
+      "path": "anomaly.z_window",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          20,
+          250
+        ],
+        "default": 60,
+        "unit": "天",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "**公式常数**：单日 z = (x − μ60) / σ60 的 μ/σ 窗口（天）。改它 = 换公式",
+      "missing": []
+    },
+    {
+      "path": "anomaly.z_threshold",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1.5,
+          10.0
+        ],
+        "default": 3.0,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "|z| ≥ 此值 → 触发 single（单日突变）。**触发阈值**：dry 期可用真实序列校准误报率",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "anomaly.cusum_k",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          3.0
+        ],
+        "default": 0.5,
+        "unit": null,
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "**公式常数**：CUSUM 参考值 k，CUSUM_t = max(0, CUSUM_(t−1) + z_t − 0.5)。改它 = 换公式",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "anomaly.cusum_h",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1.0,
+          20.0
+        ],
+        "default": 4.0,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "CUSUM ≥ 此值 → 触发 cusum（持续漂移）。**触发阈值**（公式原值），dry 期可校准",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "anomaly.drift_n",
+      "source": "d/config.yaml",
+      "kind": "formula_constant",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          5,
+          120
+        ],
+        "default": 20,
+        "unit": "只",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "**公式常数**：N 日累积的 N（(x_t/x_(t−N) − 1)/(σ_daily·√N)）。任务卡 §5.1 只写「N 日累积」未给 N，此值按 §5.2 极慢档 20 取，标 assumed",
+      "missing": []
+    },
+    {
+      "path": "anomaly.drift_threshold",
+      "source": "d/config.yaml",
+      "kind": "threshold",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1.5,
+          10.0
+        ],
+        "default": 3.0,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "N 日累积 ≥ 此值 → 触发 drift。**触发阈值**，dry 期可校准",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "anomaly.tracking_fast",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "P0-公共宪法 §2 第 22 项",
+        "range": [
+          1,
+          60
+        ],
+        "default": 3,
+        "unit": "家（计数）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P0-公共宪法 §2 第 22 项"
+      ],
+      "desc": "快档 tracking 天数（P0 第 22 项）：原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额",
+      "missing": []
+    },
+    {
+      "path": "anomaly.tracking_mid",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1,
+          60
+        ],
+        "default": 5,
+        "unit": "份",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "中档 tracking 天数：VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额",
+      "missing": []
+    },
+    {
+      "path": "anomaly.tracking_slow",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1,
+          60
+        ],
+        "default": 10,
+        "unit": "天",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "慢档 tracking 天数：汇率、10Y 国债、DR007、信用利差、指数估值",
+      "missing": []
+    },
+    {
+      "path": "anomaly.tracking_very_slow",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          1,
+          60
+        ],
+        "default": 20,
+        "unit": "天",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "极慢档 tracking 天数：社融、PMI、LPR、季报",
+      "missing": []
+    },
+    {
+      "path": "anomaly.sources_registry",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "d/sources/registry.yaml"
+        ],
+        "default": "d/sources/registry.yaml",
+        "unit": "只",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "34 源登记表（每源 tracking_days 已写在这里，anomaly 只读不改）",
+      "missing": []
+    },
+    {
+      "path": "data.etf_daily_path",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "data/etf_daily.parquet",
+          "data/etf_daily_full_archive.parquet"
+        ],
+        "default": "data/etf_daily.parquet",
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "ETF 日线数据源（基础）。正式集到 2023-12-29（712,503 行）；as_of 超出时 trading_dates 自动切 full_archive（到 2026-11-13），当日仍缺再由 fetch_day 补到 d/data/daily_ext/。补行**绝不写回** data/etf_daily*.parquet（sha256 已冻结）",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "io.out_dir",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "P0-公共宪法 §0",
+        "range": [
+          "d/out"
+        ],
+        "default": "d/out",
+        "unit": "条",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "P0-公共宪法 §0"
+      ],
+      "desc": "产物目录（相对 quant/）。所有产物必须写在工作根内（P0 §0 第 4 条）",
+      "missing": []
+    },
+    {
+      "path": "io.scores_prefix",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "scores_"
+        ],
+        "default": "scores_",
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "分值文件前缀 → scores_YYYYMMDD.parquet",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "io.orders_prefix",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "orders_"
+        ],
+        "default": "orders_",
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "指令表前缀 → orders_YYYYMMDD.csv",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "io.alerts_prefix",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          "alerts_"
+        ],
+        "default": "alerts_",
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "告警文件前缀 → alerts_YYYYMMDD.json",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "f.F_volume.vol_pct",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.05,
+          0.4
+        ],
+        "default": 0.2,
+        "unit": "分位（0–1）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "两市成交额 250 日分位低于此值 → M1 地量",
+      "missing": []
+    },
+    {
+      "path": "f.F_volume.vol_drop",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          -0.6,
+          -0.1
+        ],
+        "default": -0.3,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "5 日均 ÷ 20 日均 − 1 低于此值 → M2 缩量",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "f.F_volume.vol_diverge",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.1,
+          0.5
+        ],
+        "default": 0.2,
+        "unit": "%",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "成交额 +20% 且 指数 20 日 < 0 → M3 背离",
+      "missing": []
+    },
+    {
+      "path": "f.F_volume.vol_panic_pct",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.9,
+          0.99
+        ],
+        "default": 0.97,
+        "unit": "%",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "分位高于此值 且 指数 5 日 <−3% → M4 极端",
+      "missing": []
+    },
+    {
+      "path": "f.F_volume.vol_panic_drop",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          -0.08,
+          -0.01
+        ],
+        "default": -0.03,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "M4 的指数 5 日跌幅阈值",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "f.F_breadth.breadth_ratio",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.2,
+          0.8
+        ],
+        "default": 0.5,
+        "unit": "家（计数）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "5 日涨跌家数比（涨÷跌）均值低于此值",
+      "missing": []
+    },
+    {
+      "path": "f.F_limit.limit_up_cnt",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          5.0,
+          60.0
+        ],
+        "default": 20,
+        "unit": "家（计数）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "全市场涨停家数低于此值",
+      "missing": []
+    },
+    {
+      "path": "f.F_limit.zhaban_rate",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.2,
+          0.7
+        ],
+        "default": 0.4,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "炸板率高于此值",
+      "missing": []
+    },
+    {
+      "path": "f.F_liquid.L1_pct",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.05,
+          0.2
+        ],
+        "default": 0.1,
+        "unit": "分位（0–1）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "自身分位低于此值 → 0.70",
+      "missing": []
+    },
+    {
+      "path": "f.F_liquid.L2_ratio",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.3,
+          0.7
+        ],
+        "default": 0.5,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "当日/20 日均 < 此值 → 0.50",
+      "missing": []
+    },
+    {
+      "path": "f.F_liquid.L3_vs_median",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": [
+          0.1,
+          0.5
+        ],
+        "default": 0.3,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "当日/池内中位 < 此值 → 0.60",
+      "missing": []
+    },
+    {
+      "path": "f.__enabled__",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "39-参数主表 #F_default_on（05-提示词/P0-公共宪法.md；现行值 3 个（F_volume / F_breadth / F）",
+        "range": [
+          "F_basis",
+          "F_breadth",
+          "F_commodity",
+          "F_credit",
+          "F_fx",
+          "F_limit",
+          "F_liquid",
+          "F_margin",
+          "F_news",
+          "F_north",
+          "F_oil",
+          "F_rate",
+          "F_share",
+          "F_valuation",
+          "F_vix",
+          "F_volume"
+        ],
+        "default": "F_breadth,F_limit,F_volume",
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "master",
+      "basis_hits": [],
+      "desc": "已启用的 F 因子（其余默认关，关闭的写 NULL 不写 0）",
+      "missing": [
+        "unit"
+      ]
+    },
+    {
+      "path": "e.config.SLIPPAGE_TICKS",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": null,
+        "default": 1.0,
+        "unit": "tick",
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "1 tick 滑点（买入上滑 / 卖出下滑）",
+      "missing": [
+        "range"
+      ]
+    },
+    {
+      "path": "e.config.COMMISSION_RATE",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": null,
+        "default": 0.0003,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "双边佣金",
+      "missing": [
+        "range",
+        "unit"
+      ]
+    },
+    {
+      "path": "e.config.MIN_COMMISSION",
+      "source": "d/f/registry.yaml",
+      "kind": "(未知)",
+      "locked": false,
+      "six": {
+        "basis": "desc:d/f/registry.yaml",
+        "range": null,
+        "default": 5.0,
+        "unit": null,
+        "impact": "local",
+        "tier": "free"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "券商最低佣金",
+      "missing": [
+        "range",
+        "unit"
+      ]
+    },
+    {
+      "path": "cost.COMMISSION_RATE",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          0.01
+        ],
+        "default": 0.0003,
+        "unit": "比例（0–1，由 range 推得）",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "双边佣金费率（成交额 × 此值，与券商最低佣金取大）。改它 = 改所有历史回测的净收益，需重走 P0",
+      "missing": []
+    },
+    {
+      "path": "cost.SLIPPAGE_TICKS",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0,
+          10
+        ],
+        "default": 1,
+        "unit": "tick",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "滑点（tick 数，买入上滑 / 卖出下滑）。1 tick = 0.001 元。改它 = 改所有成交价，需重走 P0",
+      "missing": []
+    },
+    {
+      "path": "cost.MIN_COMMISSION",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "desc:d/config.yaml",
+        "range": [
+          0.0,
+          50.0
+        ],
+        "default": 5.0,
+        "unit": "元",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "doc",
+      "basis_hits": [],
+      "desc": "券商最低佣金（元/笔，佣金不足此值按此值收）。改它 = 改小单成本，需重走 P0",
+      "missing": []
+    },
+    {
+      "path": "cost.INIT_CAPITAL",
+      "source": "d/config.yaml",
+      "kind": "structural",
+      "locked": true,
+      "six": {
+        "basis": "契约 §五",
+        "range": [
+          10000.0,
+          100000000.0
+        ],
+        "default": 100000.0,
+        "unit": "元",
+        "impact": "global",
+        "tier": "hard"
+      },
+      "basis_kind": "constitution",
+      "basis_hits": [
+        "契约 §五"
+      ],
+      "desc": "纸面记账初始本金（元，P-E §五）。与 chain.total_asset 同值；改它 = 改所有收益率分母，需重走 P0",
+      "missing": []
+    }
+  ]
+}

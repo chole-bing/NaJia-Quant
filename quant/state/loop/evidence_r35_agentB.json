@@ -1,0 +1,51 @@
+{
+  "agent": "B",
+  "round": 35,
+  "items": [
+    {
+      "id": "FIX-R16-03",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_cost_params.py && .venv/Scripts/python.exe -c \"import yaml; d=yaml.safe_load(open('d/config.yaml',encoding='utf-8')); print('d 顶层段:',sorted(d.keys())); c=d.get('cost',{}); print('cost 段:',[(k,v['default'],v['kind'],v['locked'],v['locked_value']) for k,v in c.items()])\"",
+      "out": "[A] 参数台列出 cost.COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 4/4，locked=True editable=False tier=locked；[B] 写路径两次提交均 rejected、changes=0、d/config.yaml sha fd2f521c9c063a05 前后不变；[C] 成对断言 3/3 X≠Y；[D] d/config.yaml↔e/config.yaml+e.config 不一致 0 处；[PASS] EXIT=0。键数对比：修复前 d/config.yaml 顶层 11 段（无 cost）/ e/config.yaml 顶层 18 键含四成本项；现 d/config.yaml 顶层 12 段，新增 cost 段 4 参数，均 default/range/kind=structural/locked=true/locked_value 齐（0.0003/1/5.0/100000.0），与 chain.total_asset=100000 同值",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "cost 段在 d/config.yaml 第 352-383 行已存在（文件 mtime=2026-11-27 22:24，本轮之前已写入，非本轮改动）；本轮为复跑验收确认，全部断言通过。INIT_CAPITAL 在 e 侧无计算点（记账本金走 accept/params.yaml::chain.total_asset），验收脚本如实标注 not_wired 并断言与 total_asset 同值"
+    },
+    {
+      "id": "FIX-R16-04",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py",
+      "out": "== 单一真源 == C1 baseline.selftest.total = 11；C2 参数分母 = d/config.yaml 54 + registry 12 + e/config.py 3 = 69（d 侧 locked 18）；C2 kind 分布 = {'structural': 42, 'formula_constant': 6, 'threshold': 6}；L5 params.yaml ↔ d/config.yaml 值漂移 = 0 行；== 巡检结果 == 展示层不一致：0 处；[PASS] EXIT=0",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "前后对照：claim 时 params.png 顶部横幅自报三套口径 13588 处不一致（issues_34.json 原文）；r34 修复后本轮复跑 check_denominators.py = 展示层不一致 0 处、值漂移 0 行。唯一权威 = d/config.yaml 的 locked+kind（C2），五个展示层 L1-L5 全部对齐"
+    },
+    {
+      "id": "FIX-R30-01",
+      "status": "partial",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+      "out": "P06 GREEN EXIT=0，检查 6 个交易日：2026-11-18: ok=9/9；11-20: 6/9 failed=[accept] skipped=[flow,ingest]；11-26: 6/9 同类；11-27: 7/9 skipped=[flow,ingest]；11-28: 6/9 同类；11-30: ok=9/9；已登记接受 4 天（11-20/26/27/28）。连续 3 个交易日 9/9 实测：未达成，当前连续达标 = 1 天（仅 11-30）",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "豁免依据：HR-56（state/loop/human_rulings.json，2026-12-01，老板答复并入'先把没做完的做完'，且明确'判据放宽须先上确认牌勾选，本轮不许自行放宽'）。4 天缺口登记于 state/pipeline/_integrity.json accepted 段，4 条均带 reason+evidence+accepted_by（实测 accepted_by 缺失=无）。根因：flow/ingest 为实时采集步（SkipStep 按设计无历史快照不可回填）+ accept 步受 D1 全量历史限流审计（11-30 修复前 6 条真实违规不可改写）不可通过；limiter 已于 12-01 修复（P07 GREEN）。判据仍按现行'全部历史 9/9'，连续 3 日 9/9 待后续真实交易日累积，不许假装 closed → status=partial"
+    },
+    {
+      "id": "FIX-R34-03",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/result_34.json',encoding='utf-8')); print('closed_count =', d.get('closed_count'))\"",
+      "out": "closed_count = 32；result_34.json 顶层键含 closed_count（另有 closed 数组、distinct_close_count 等）",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "验证型修复：字段存在且 =32，与 probe_report_35.json P04 fact 中 'result.closed_count = 32' 交叉印证一致"
+    },
+    {
+      "id": "NF56",
+      "status": "partial",
+      "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 35",
+      "out": "不带 --write 即只读（源码确认：仅 --write 才落盘 probe_report）。实测：合计 7 条 = GREEN 6 / RED 1（P04: NF54-HR-54 issues 状态未同步，非 B 路域）/ BLOCKED 0，EXIT=1。P06 fact：'已登记接受 4 天'（= 历史缺口 4）",
+      "exit_code": 1,
+      "files_changed": [],
+      "notes": "HR-56 must_do 第 2 条要求 P06 同时给「历史缺口天数」与「当前连续达标天数」两个机读字段。实测 P06 fact 只有'已登记接受 N 天'（历史缺口口径），无'当前连续达标天数'字段；人工复算（可重跑见 FIX-R30-01 cmd）当前连续达标 = 1 天（截至 2026-11-30）。P06 脚本在 scripts/probes/ 不属 B 路文件域（不许改 quant/scripts/**），本轮无法补齐该字段 → partial，建议下轮授权改 scripts/probes/p06_pipeline_state_integrity.py 在 fact 中追加'当前连续达标 M 天'"
+    }
+  ]
+}

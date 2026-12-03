@@ -1,0 +1,297 @@
+{
+  "round": 16,
+  "round_type": "slow",
+  "protocol_version": "v2.8.1",
+  "written_at": "2026-11-25T16:54:00+08:00",
+  "ordering_rule": "离钱近优先：资金/成本/止损 > 信号正确性 > 可复现性 > 文档一致性；同时保证 L1–L7 全覆盖。R1-15 按老板 13:19 原话「排进去」置最前。",
+  "pick": "R1-15",
+  "pick_reason": "看板 13 个动作零接线是老板 2026-11-24/25 两次裁定的同一件事（HR-13 排进 T5、HR-18 全部真接上），已挂 16 轮未施工；且它是唯一同时卡住「六维评分」与「UI 端点接线自检 5/7」的项。",
+  "items": [
+    {
+      "seq": 1,
+      "issue_id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "title": "建 /api/job 作业模型并把 13 个动作逐个接上（先 a/run 打通再复制）",
+      "why_first": "L5/L7 双层阻塞点；不接则看板永远只能看不能用，六维评分里的易用性无从谈起",
+      "acceptance": "verify_board 的 actions 段不再出现 NOT_BUILT；a/run 点一次有 job_id + 日志，running 期间再点返回 409，非法日期返回 400",
+      "coverage_layer": "L5/L7",
+      "est": "最大一条，建议单独一轮"
+    },
+    {
+      "seq": 2,
+      "issue_id": "R15-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "title": "e/out 改按交易日分目录 + 逐日补跑 11-21~11-25 并逐条记账",
+      "why_first": "首屏所有「今日无数据」的根因；不补则参数/看板/复盘全部无米下锅",
+      "acceptance": "runs.csv 里 11-21 至 11-25 每个交易日各一条 exit_code=0，产物落 e/out/<trade_date>/",
+      "coverage_layer": "L1/L5",
+      "est": "半天（含一次全量重跑）"
+    },
+    {
+      "seq": 3,
+      "issue_id": "R16-05",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "title": "同一作业模型的服务端部分（与 R1-15 同批做，不重复施工）",
+      "why_first": "与 R1-15 是同一次施工的两面，编排时合并，验收分开记",
+      "acceptance": "state/jobs 目录存在、两条路由注册、job_system_built=true",
+      "coverage_layer": "L7",
+      "est": "含在 R1-15 内"
+    },
+    {
+      "seq": 4,
+      "issue_id": "R15-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "title": "HR-10：三条红线断言进主验收表，分母 38→41，去掉 36/38 双数",
+      "why_first": "验收体系是后面所有结论的地基；分母错了，全绿也不算数",
+      "acceptance": "构造三种坏输入各报红并指出断言名；文件头只出现一个总数",
+      "coverage_layer": "L6",
+      "est": "半天"
+    },
+    {
+      "seq": 5,
+      "issue_id": "R16-10",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "title": "修 341/343 的两个失败组：W3 端到端 0/0、UI 端点接线 5/7",
+      "why_first": "自检红着往下推，等于把「不信任自检全绿」变成「不信任自检」",
+      "acceptance": "_selftest_all 343/343，失败组为空",
+      "coverage_layer": "L2/L6",
+      "est": "W3 端到端需先补用例；UI 端点随 R1-15 转绿"
+    },
+    {
+      "seq": 6,
+      "issue_id": "R15-07",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "title": "HR-04 核验台补到 3 票各 ≥30 笔，并把四签名回写闭环打通",
+      "why_first": "唯一能验证 kh 算得对不对的人工通道；老板已裁定自己核，缺的是给他可点的东西",
+      "acceptance": "CSV ≥90 行 / 3 票；导出 txt 能被解析成四列签名",
+      "coverage_layer": "L1",
+      "est": "2 小时（两票产物已在盘上）"
+    },
+    {
+      "seq": 7,
+      "issue_id": "R16-13",
+      "queue_item": "T3",
+      "severity": "major",
+      "title": "Q9 对拍窗口从测试段移到训练段（或把结论降级为参考）",
+      "why_first": "对拍是翻译正确性的唯一证据，窗口错了则证据无效——属信号正确性",
+      "acceptance": "对拍窗口末日 ≤ 切分点，或报告里显式标注「仅测试段」且不进验收",
+      "coverage_layer": "L1/L3",
+      "est": "半天（要重跑 Q9）"
+    },
+    {
+      "seq": 8,
+      "issue_id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "title": "G8 覆盖缺口 8 条补判或登记豁免",
+      "why_first": "缺口无声 = 有 8 条试验没被任何门看过",
+      "acceptance": "106/106 有判定或豁免理由",
+      "coverage_layer": "L2",
+      "est": "2 小时"
+    },
+    {
+      "seq": 9,
+      "issue_id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "参数 basis/range/default/unit 从 config 派生（66 项目前全 0）",
+      "why_first": "决定参数台能否回答「为什么是这个值」，是六维第 6 维的硬门槛",
+      "acceptance": "basis ≥ 52/66（主表可覆盖部分），range/default/unit 66/66",
+      "coverage_layer": "L7",
+      "est": "1 天"
+    },
+    {
+      "seq": 10,
+      "issue_id": "R16-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "HR-15 最后一步：用离线 fixture 造 watch_state 证明 force_liquidate 真进清仓清单",
+      "why_first": "这是五条里唯一涉及「该清仓却没清」的风控开关",
+      "acceptance": "设 true → 清仓清单含黑名单标的；设 false → 不含",
+      "coverage_layer": "L2",
+      "est": "半天"
+    },
+    {
+      "seq": 11,
+      "issue_id": "R16-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "HR-16：e/config.yaml 其余 19 项接进参数台，四项成本标硬锁",
+      "why_first": "佣金/滑点直接改回测收益，现在看不见",
+      "acceptance": "参数台 86 项；改佣金后净值真变",
+      "coverage_layer": "L7",
+      "est": "1 天"
+    },
+    {
+      "seq": 12,
+      "issue_id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "HR-17：impact 四档 + tier 双维度打标，三口径收敛到 d/config.yaml",
+      "why_first": "没有影响面，改参数不知道会不会让历史结论作废",
+      "acceptance": "impact 66/66；三口径不一致 0 项",
+      "coverage_layer": "L7",
+      "est": "1 天"
+    },
+    {
+      "seq": 13,
+      "issue_id": "R16-11",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "首屏黄条动作数改为从动作表派生（现写死 14，实测 13）",
+      "why_first": "六维评分里信息清晰度判 2 分的直接证据之一",
+      "acceptance": "页面数字 == stats.actions 键数",
+      "coverage_layer": "L7",
+      "est": "10 分钟"
+    },
+    {
+      "seq": 14,
+      "issue_id": "R16-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "页眉三日期口径分离：数据日 / 快照构建日 / 数据源 build",
+      "why_first": "同屏三种日期是信息清晰度判 2 分的另一条证据",
+      "acceptance": "9 个页面页眉同一套 as_of 字段，且各带 tooltip",
+      "coverage_layer": "L7",
+      "est": "半天"
+    },
+    {
+      "seq": 15,
+      "issue_id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "title": "HR-12：契约逐文件 sha256 进闸门 + diff 存档",
+      "why_first": "契约被改过却查不出，是第 3 轮起就存在的溯源断点",
+      "acceptance": "改一字节 → 闸门红并点名文件；备份盘出现 diff",
+      "coverage_layer": "L6",
+      "est": "半天"
+    },
+    {
+      "seq": 16,
+      "issue_id": "R16-06",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "HR-20：老板启动 dsh 后跑 verify_dsh_runtime.py 七项",
+      "why_first": "源码一致不等于运行时加载新版，已因此白跑两次重启",
+      "acceptance": "七项全绿 exit=0，boot log 出现四条路由",
+      "coverage_layer": "L5",
+      "est": "等老板 10 分钟"
+    },
+    {
+      "seq": 17,
+      "issue_id": "R16-14",
+      "queue_item": "T5",
+      "severity": "major",
+      "title": "HR-19 元验收控制组：影子副本上改坏页面，看审核方是否给 ≤2",
+      "why_first": "防止「自己给自己发合格证」的历史重演",
+      "acceptance": "影子副本改坏 → 对应维度 ≤2；数据缺失 → 记数据问题",
+      "coverage_layer": "L7",
+      "est": "1 小时"
+    },
+    {
+      "seq": 18,
+      "issue_id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "title": "id 不许重编 + 闸门比对前后两轮 id 集合",
+      "why_first": "熔断计数被换号打断，系统刹车随之失效",
+      "acceptance": "同一缺陷跨轮同 id；consecutive_open 连续累加",
+      "coverage_layer": "L6",
+      "est": "2 小时"
+    },
+    {
+      "seq": 19,
+      "issue_id": "R15-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "title": "last_report.md 与 _last_check.json 同事务产出",
+      "why_first": "可复现性",
+      "acceptance": "两份 mtime 差 ≤1 分钟，md 头带 json sha256",
+      "coverage_layer": "L4",
+      "est": "1 小时"
+    },
+    {
+      "seq": 20,
+      "issue_id": "R15-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "title": "HR-13 拆成协议半 / 看板半，让台账能判一半落地",
+      "why_first": "文档一致性",
+      "acceptance": "台账能区分哪半已落地",
+      "coverage_layer": "L6",
+      "est": "30 分钟"
+    },
+    {
+      "seq": 21,
+      "issue_id": "R16-15",
+      "queue_item": "T1",
+      "severity": "minor",
+      "title": "check.py 文件头删掉「36 条」，只留实跑枚举值",
+      "why_first": "文档一致性",
+      "acceptance": "文件头只出现一个总数",
+      "coverage_layer": "L6",
+      "est": "5 分钟"
+    }
+  ],
+  "excluded": [
+    {
+      "issue_id": "R15-10",
+      "why": "closed_by_dev：单一日志源已成立，8 条未登记读取转入 T3 单独跟进，不占本轮任务卡"
+    },
+    {
+      "issue_id": "R15-11",
+      "why": "closed_by_dev：双重闸已落地"
+    },
+    {
+      "issue_id": "R16-01",
+      "why": "closed_by_dev：日历过期报 stale 已复验成立"
+    }
+  ],
+  "coverage_check": {
+    "L1": [
+      "R15-02",
+      "R15-07",
+      "R16-13"
+    ],
+    "L2": [
+      "R16-10",
+      "R15-09",
+      "R16-02"
+    ],
+    "L3": [
+      "R16-13"
+    ],
+    "L4": [
+      "R15-13"
+    ],
+    "L5": [
+      "R1-15",
+      "R15-02",
+      "R16-06"
+    ],
+    "L6": [
+      "R15-04",
+      "R15-05",
+      "R16-07",
+      "R15-06",
+      "R16-15",
+      "R16-10"
+    ],
+    "L7": [
+      "R1-15",
+      "R16-05",
+      "R15-12",
+      "R16-03",
+      "R16-04",
+      "R16-11",
+      "R16-12",
+      "R16-14"
+    ]
+  }
+}

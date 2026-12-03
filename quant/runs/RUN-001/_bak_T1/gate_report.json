@@ -1,0 +1,6741 @@
+{
+  "run_id": "RUN-001",
+  "generated_at": "2026-11-16T21:35:29+08:00",
+  "window": {
+    "start": "2019-01-01",
+    "end": "2023-12-31",
+    "trading_days": 1214,
+    "universe": 441
+  },
+  "gates": {
+    "active": [
+      "G1",
+      "G3",
+      "G4",
+      "G5",
+      "G6",
+      "G7",
+      "G8"
+    ],
+    "retired": {
+      "G2": "2026-11-16 裁撤（D29）：与 G4 同判一条 RankIC 序列，G4 ⊆ G2，独家拦下 0 条"
+    }
+  },
+  "g4_rule": {
+    "t_min": 3.5,
+    "n_min": 120,
+    "t_type": "naive（1 日非重叠前瞻收益的截面 RankIC）"
+  },
+  "pbo": 0.288,
+  "n_trials": 78,
+  "items": [
+    {
+      "trial_id": "T-bf2d5e8a20f6",
+      "expr": "rank(ts_delta(close, 5))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7252321702472537,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7252",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.12748814259738353,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.127，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.12748814259738353
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.831963226643825e-06,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0654, skew=-1.43, kurt=15.43）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5,
+          "threshold": ">= 75% 季度同号",
+          "reason": "9/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-ee46b43b7cf1",
+      "expr": "rank(ts_pctchange(close, 5))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7549125280526854,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7549",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.8018101776908986,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.802，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.8018101776908986
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 3.469559485489235e-06,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0679, skew=-0.51, kurt=8.83）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-cb10086805c2",
+      "expr": "rank(ts_delta(close, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.45999429055649643,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.4600",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.9615165839377413,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=0.962，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 0.9615165839377413
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0009684115218925163,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0010（N_trials=78, SR_daily=-0.0259, skew=-0.24, kurt=8.74）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-a89547b1a6e4",
+      "expr": "rank(ts_pctchange(close, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.5468207832924175,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5468",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7552115178416522,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=0.755，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 0.7552115178416522
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0006002651054413204,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0006（N_trials=78, SR_daily=-0.0305, skew=-0.01, kurt=6.32）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b8c965df7fdc",
+      "expr": "rank(ts_pctchange(close, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.5061397940608139,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5061",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.2969262756332007,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.297，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 1.2969262756332007
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0009544007655270221,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0010（N_trials=78, SR_daily=-0.0260, skew=-0.25, kurt=5.92）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-78c4f0037f10",
+      "expr": "ts_rank(close, 20)",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.542586686991534,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5426",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.8163018132277846,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.816，T=1022，截面中位 61 只",
+          "detail": {
+            "T": 1022,
+            "n_cross_median": 61.0,
+            "t_naive": 1.8163018132277846
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0017905570219999183,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0018（N_trials=78, SR_daily=-0.0288, skew=5.93, kurt=123.08）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b8551eb1fd71",
+      "expr": "ts_rank(close, 60)",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.4520218358188216,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.4520",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.2766225009460985,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.277，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.2766225009460985
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0033088787008147547,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0033（N_trials=78, SR_daily=-0.0184, skew=5.19, kurt=101.30）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7222222222222222,
+          "threshold": ">= 75% 季度同号",
+          "reason": "13/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-28a20d199760",
+      "expr": "rank(ts_std(pct_chg, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.19723163709131408,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1972",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7333874106098706,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.733，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.7333874106098706
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.012126203529831089,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0121（N_trials=78, SR_daily=0.0004, skew=-0.39, kurt=8.32）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-2d608c7c2883",
+      "expr": "rank(ts_std(pct_chg, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.24073309313018076,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.2407",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.4838786713552867,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.484，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.4838786713552867
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.009830302119933033,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0098（N_trials=78, SR_daily=-0.0021, skew=-0.42, kurt=7.53）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6666666666666666,
+          "threshold": ">= 75% 季度同号",
+          "reason": "12/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c8818288baa1",
+      "expr": "rank(ts_skew(pct_chg, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.45331529244187785,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.4533",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9345077297338686,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.935，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9345077297338686
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0007705649491578568,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0008（N_trials=78, SR_daily=-0.0285, skew=0.19, kurt=8.72）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-4673c1e9118b",
+      "expr": "rank(ts_kurt(pct_chg, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.5749789655832721,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5750",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.8092511282105945,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.809，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.8092511282105945
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 6.614269318475209e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0001（N_trials=78, SR_daily=-0.0491, skew=0.06, kurt=8.05）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-d3b9a5bf271b",
+      "expr": "rank(ts_max(close, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.172517621609781,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1725",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4738501604514003,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.474，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4738501604514003
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005262815299453892,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0053（N_trials=78, SR_daily=-0.0088, skew=-1.13, kurt=13.62）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8888888888888888,
+          "threshold": ">= 75% 季度同号",
+          "reason": "16/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-1b2a60a6ad7c",
+      "expr": "rank(ts_min(close, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14676286410624906,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1468",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.1523624486293778,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.152，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.1523624486293778
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.006408749602454557,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0064（N_trials=78, SR_daily=-0.0067, skew=-1.17, kurt=14.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-0e6de9d04875",
+      "expr": "rank(ts_mean(turn, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.4337386640322325,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.4337",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.1754881103794346,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.175，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -1.1754881103794346
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.07319950838030224,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0732（N_trials=78, SR_daily=0.0281, skew=6.90, kurt=139.48）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7058823529411765,
+          "threshold": ">= 75% 季度同号",
+          "reason": "12/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b5072aedb905",
+      "expr": "rank(ts_mean(turn, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8205471674152869,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.8205",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9273690928691537,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.927，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9273690928691537
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.13585259939390099,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.1359（N_trials=78, SR_daily=0.0397, skew=6.92, kurt=126.37）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.47058823529411764,
+          "threshold": ">= 75% 季度同号",
+          "reason": "8/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-27f36ec4e53d",
+      "expr": "rank(ts_pctchange(ts_mean(amount, 20), 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.5296386468027667,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5296",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.727998484072643,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.728，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.727998484072643
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0019787275940039164,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0020（N_trials=78, SR_daily=-0.0300, skew=7.32, kurt=148.71）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-07d9c70ff89d",
+      "expr": "rank(ts_corr(close, volume, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6749732274832617,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6750",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.731644796069575,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.732，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.731644796069575
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.1043712966442094e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0600, skew=-0.62, kurt=11.72）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-5bc80a3885d6",
+      "expr": "zscore(ts_mean(turn, 60))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8205471674152869,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.8205",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9274157204193357,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.927，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9274157204193357
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.13585259939390099,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.1359（N_trials=78, SR_daily=0.0397, skew=6.92, kurt=126.37）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.47058823529411764,
+          "threshold": ">= 75% 季度同号",
+          "reason": "8/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-eba01f93f87a",
+      "expr": "rank(ts_std(turn, 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.22993050088415856,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.2299",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.3142637568806974,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.314，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -1.3142637568806974
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.045097080405525056,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0451（N_trials=78, SR_daily=0.0201, skew=7.52, kurt=150.95）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7647058823529411,
+          "threshold": ">= 75% 季度同号",
+          "reason": "13/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-ef781588c7e1",
+      "expr": "rank(ts_delta(ts_mean(amount, 20), 20))",
+      "round_no": 1,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.07395109966976365,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0740",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.4648211265941335,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.465，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.4648211265941335
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.01622876400525695,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0162（N_trials=78, SR_daily=0.0051, skew=6.88, kurt=135.59）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6666666666666666,
+          "threshold": ">= 75% 季度同号",
+          "reason": "12/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-85763d6ac28a",
+      "expr": "rank(ts_min(close, 120))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14326973793693132,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1433",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.8721259986670968,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.872，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 1.8721259986670968
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.006610491205260144,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0066（N_trials=78, SR_daily=-0.0064, skew=-1.17, kurt=14.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-dc7e883e4b24",
+      "expr": "rank(ts_corr(close, volume, 3))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7872956495665357,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7873",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.3621004295934531,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.362，T=1023，截面中位 61 只",
+          "detail": {
+            "T": 1023,
+            "n_cross_median": 61.0,
+            "t_naive": -0.3621004295934531
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.815251283786198e-08,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0965, skew=-0.88, kurt=13.25）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c970d12f1e16",
+      "expr": "min_max(ts_max(close, 60))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.172517621609781,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1725",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4738501604514003,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.474，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4738501604514003
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005262815299453892,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0053（N_trials=78, SR_daily=-0.0088, skew=-1.13, kurt=13.62）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8888888888888888,
+          "threshold": ">= 75% 季度同号",
+          "reason": "16/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b1dbbd2c9cc6",
+      "expr": "rank(ts_pctchange(ts_mean(amount, 20), 5))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6028421386978344,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6028",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7408568528880222,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.741，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.7408568528880222
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.001115524243792224,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0011（N_trials=78, SR_daily=-0.0366, skew=5.98, kurt=130.59）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6666666666666666,
+          "threshold": ">= 75% 季度同号",
+          "reason": "12/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-10d27d12e664",
+      "expr": "min_max(ts_min(close, 60))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14676286410624906,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1468",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.1523624486293778,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.152，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.1523624486293778
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.006408749602454557,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0064（N_trials=78, SR_daily=-0.0067, skew=-1.17, kurt=14.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-f5b0c1567b2a",
+      "expr": "zscore(ts_max(close, 60))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.172517621609781,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1725",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4738501604514003,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.474，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4738501604514003
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005262815299453892,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0053（N_trials=78, SR_daily=-0.0088, skew=-1.13, kurt=13.62）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8888888888888888,
+          "threshold": ">= 75% 季度同号",
+          "reason": "16/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-17b5536f5770",
+      "expr": "rank(ts_pctchange(ts_mean(amount, 20), 120))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.09552682121062617,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.0955",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.5603052267648139,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.560，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.5603052267648139
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.02871004237707955,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0287（N_trials=78, SR_daily=0.0138, skew=6.18, kurt=120.84）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b3306050f34d",
+      "expr": "rank(ts_std(turn, 10))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.016202278033173867,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.0162",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.4023376103257612,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.402，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -1.4023376103257612
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.024801917306713186,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0248（N_trials=78, SR_daily=0.0098, skew=7.29, kurt=143.74）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6470588235294118,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-1f30d58e298a",
+      "expr": "rank(ts_corr(close, volume, 5))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7116995965647391,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7117",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.792136803211321,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.792，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.792136803211321
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 8.073365322737905e-07,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0778, skew=-0.39, kurt=9.02）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-ecb4c55aa620",
+      "expr": "rank(ts_min(close, 5))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1919311268313062,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1919",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4468000289918503,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.447，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4468000289918503
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004250873156304129,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0043（N_trials=78, SR_daily=-0.0110, skew=-1.15, kurt=14.06）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-aa6129e6ec8f",
+      "expr": "rank(ts_rank(ts_mean(amount, 20), 20))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.4234590312258396,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.4235",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.8004112635425975,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.800，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.8004112635425975
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.003498896645215748,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0035（N_trials=78, SR_daily=-0.0220, skew=8.63, kurt=184.46）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7222222222222222,
+          "threshold": ">= 75% 季度同号",
+          "reason": "13/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-9e07265e0b67",
+      "expr": "min_max(ts_corr(close, volume, 20))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6749732274832617,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6750",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.731644796069575,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.732，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.731644796069575
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.1043712966442094e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0600, skew=-0.62, kurt=11.72）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-cad5aa5f5941",
+      "expr": "rank(ts_pctchange(ts_mean(amount, 3), 120))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.3267791926364012,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3268",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.239976748401377,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.240，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.239976748401377
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005975535531796571,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0060（N_trials=78, SR_daily=-0.0105, skew=6.34, kurt=124.55）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5,
+          "threshold": ">= 75% 季度同号",
+          "reason": "9/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-3ddbd8c7a713",
+      "expr": "rank(ts_corr(close, volume, 120))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.024695656072630023,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0247",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.342931851912151,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.343，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.342931851912151
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.021404642756616764,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0214（N_trials=78, SR_daily=0.0075, skew=0.09, kurt=7.18）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-cfc9041c15fb",
+      "expr": "rank(ts_min(close, 20))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1557112349774007,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1557",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.3947197685596184,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.395，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.3947197685596184
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005914061300151167,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0059（N_trials=78, SR_daily=-0.0075, skew=-1.16, kurt=14.32）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-dfe7f616728c",
+      "expr": "rank(ts_min(close, 10))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.17033881296823228,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1703",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4690581261565883,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.469，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4690581261565883
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005178268171227871,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0052（N_trials=78, SR_daily=-0.0089, skew=-1.16, kurt=14.26）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b07658bd3ce4",
+      "expr": "rank(ts_std(turn, 60))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8429406218478215,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 0.8429",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6880249135944595,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.688，T=965，截面中位 61 只",
+          "detail": {
+            "T": 965,
+            "n_cross_median": 61.0,
+            "t_naive": -0.6880249135944595
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.1439946363295802,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.1440（N_trials=78, SR_daily=0.0409, skew=7.11, kurt=129.49）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5882352941176471,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/17 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-13a7fd1cbcfd",
+      "expr": "rank(ts_max(close, 5))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18192353293185815,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1819",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.472485338071592,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.472，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.472485338071592
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004718716237994692,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0047（N_trials=78, SR_daily=-0.0099, skew=-1.13, kurt=13.93）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c843b6988721",
+      "expr": "rank(ts_corr(close, volume, 10))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.62015318681488,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6202",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.9410652161249309,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.941，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.9410652161249309
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.768967263838268e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0550, skew=-0.17, kurt=8.51）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-1ce807923dc6",
+      "expr": "rank(ts_pctchange(ts_mean(amount, 250), 250))",
+      "round_no": 2,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.30665795724085687,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3067",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.32719684482408046,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.327，T=713，截面中位 36 只",
+          "detail": {
+            "T": 713,
+            "n_cross_median": 36.0,
+            "t_naive": -0.32719684482408046
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0037213866165253144,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0037（N_trials=78, SR_daily=-0.0297, skew=0.13, kurt=4.18）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5,
+          "threshold": ">= 75% 季度同号",
+          "reason": "6/12 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c62726a685bb",
+      "expr": "rank(ts_max(close, 120))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.2830809958172116,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.2831",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.422934611806983,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.423，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.422934611806983
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0018969592919045352,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0019（N_trials=78, SR_daily=-0.0178, skew=-2.42, kurt=28.04）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-4fb580a24447",
+      "expr": "min_max(ts_max(close, 5))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18192353293185815,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1819",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.472485338071592,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.472，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.472485338071592
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004718716237994692,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0047（N_trials=78, SR_daily=-0.0099, skew=-1.13, kurt=13.93）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-79351d450b16",
+      "expr": "min_max(ts_corr(close, volume, 120))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.024695656072630023,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0247",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.342931851912151,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.343，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.342931851912151
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.021404642756616764,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0214（N_trials=78, SR_daily=0.0075, skew=0.09, kurt=7.18）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-3dcabee631cf",
+      "expr": "zscore(ts_min(close, 10))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.17033881296823228,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1703",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4690581261565883,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.469，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4690581261565883
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005178268171227871,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0052（N_trials=78, SR_daily=-0.0089, skew=-1.16, kurt=14.26）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-f6ed48f7bb03",
+      "expr": "rank(ts_min(close, 3))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18800592147351025,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1880",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.409029589812654,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.409，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.409029589812654
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004437659731871349,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0044（N_trials=78, SR_daily=-0.0105, skew=-1.13, kurt=13.99）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-bfbfc0b0fa4d",
+      "expr": "rank(ts_max(close, 250))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.16681043760055636,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1668",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.8971305537867473,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.897，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": 1.8971305537867473
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.00636744928362036,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0064（N_trials=78, SR_daily=-0.0091, skew=-1.15, kurt=13.87）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-159a4ce96ade",
+      "expr": "rank(ts_corr(close, volume, 250))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.0045177073409568,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0045",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9715298463461782,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.972，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9715298463461782
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.027627274838178274,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0276（N_trials=78, SR_daily=0.0089, skew=-0.27, kurt=6.09）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-60903baf6d03",
+      "expr": "min_max(ts_corr(close, volume, 5))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7116995965647391,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7117",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.792136803211321,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.792，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -0.792136803211321
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 8.073365322737905e-07,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0778, skew=-0.39, kurt=9.02）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6111111111111112,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-f5d10c92d436",
+      "expr": "min_max(ts_corr(close, volume, 250))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.0045177073409568,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0045",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9715298463461782,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.972，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9715298463461782
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.027627274838178274,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0276（N_trials=78, SR_daily=0.0089, skew=-0.27, kurt=6.09）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-3cdb45c97b17",
+      "expr": "rank(ts_corr(close, volume, 60))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18210471446232734,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1821",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.5339714511878892,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.534，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.5339714511878892
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.009356443717268194,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0094（N_trials=78, SR_daily=-0.0027, skew=0.05, kurt=7.13）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-f3eae9bc8e8d",
+      "expr": "min_max(ts_corr(close, volume, 2))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.5962437778627578,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.5962",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6579857707283432,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.658，T=1001，截面中位 60 只",
+          "detail": {
+            "T": 1001,
+            "n_cross_median": 60.0,
+            "t_naive": -0.6579857707283432
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 5.930953730031692e-06,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0675, skew=-0.24, kurt=12.46）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7222222222222222,
+          "threshold": ">= 75% 季度同号",
+          "reason": "13/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-7f072cab7c01",
+      "expr": "min_max(ts_corr(close, volume, 60))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18210471446232734,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1821",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.5339714511878892,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.534，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.5339714511878892
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.009356443717268194,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0094（N_trials=78, SR_daily=-0.0027, skew=0.05, kurt=7.13）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-a54d97e052f2",
+      "expr": "rank(ts_min(close, 2))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18744820275635043,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1874",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.3602869526392913,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.360，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.3602869526392913
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004455811604522486,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0045（N_trials=78, SR_daily=-0.0105, skew=-1.13, kurt=14.01）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-8f20cbcf0943",
+      "expr": "min_max(ts_corr(close, volume, 10))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.62015318681488,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6202",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.9410652161249309,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.941，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.9410652161249309
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.768967263838268e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0550, skew=-0.17, kurt=8.51）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-2b90448c334a",
+      "expr": "rank(ts_min(close, 250))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14804278016230354,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1480",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.6823433162081045,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.682，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": 1.6823433162081045
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.007513839851384898,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0075（N_trials=78, SR_daily=-0.0073, skew=-1.16, kurt=14.15）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-923a6f6e7931",
+      "expr": "rank(ts_max(close, 2))",
+      "round_no": 3,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1820706914614978,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1821",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4248082699499083,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.425，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4248082699499083
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004695589018163746,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0047（N_trials=78, SR_daily=-0.0099, skew=-1.13, kurt=14.00）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-580a0df04caf",
+      "expr": "zscore(ts_corr(close, volume, 120))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.024695656072630023,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0247",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.342931851912151,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.343，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.342931851912151
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.021404642756616764,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0214（N_trials=78, SR_daily=0.0075, skew=0.09, kurt=7.18）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-980e6940079a",
+      "expr": "min_max(ts_max(close, 120))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.2830809958172116,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.2831",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.422934611806983,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.423，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.422934611806983
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0018969592919045352,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0019（N_trials=78, SR_daily=-0.0178, skew=-2.42, kurt=28.04）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-2e368cc6f56b",
+      "expr": "zscore(ts_min(close, 5))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1919311268313062,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1919",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4468000289918503,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.447，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4468000289918503
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004250873156304129,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0043（N_trials=78, SR_daily=-0.0110, skew=-1.15, kurt=14.06）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-32cb1de00aa6",
+      "expr": "zscore(ts_min(close, 120))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14326973793693132,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1433",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.8721259986670968,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.872，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 1.8721259986670968
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.006610491205260144,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0066（N_trials=78, SR_daily=-0.0064, skew=-1.17, kurt=14.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-e1581e21af96",
+      "expr": "rank(ts_max(close, 3))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.16919190287383634,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1692",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.419375909669915,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.419，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.419375909669915
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005311886893816332,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0053（N_trials=78, SR_daily=-0.0087, skew=-1.14, kurt=13.97）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-b11ef2a1f0de",
+      "expr": "zscore(ts_min(close, 3))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18800592147351025,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1880",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.409029589812654,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.409，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.409029589812654
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004437659731871349,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0044（N_trials=78, SR_daily=-0.0105, skew=-1.13, kurt=13.99）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-8c558892e71a",
+      "expr": "rank(ts_max(close, 10))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.31203957216624956,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3120",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.3707650182538127,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.371，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.3707650182538127
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.0012914611509386913,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0013（N_trials=78, SR_daily=-0.0211, skew=-2.41, kurt=28.00）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-87764bf759d2",
+      "expr": "rank(ts_max(close, 20))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.3015630891223887,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3016",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.43467749106922,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.435，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.43467749106922
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.001477672459156579,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0015（N_trials=78, SR_daily=-0.0200, skew=-2.41, kurt=27.97）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-dbed667b4989",
+      "expr": "min_max(ts_max(close, 20))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.3015630891223887,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.3016",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.43467749106922,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.435，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.43467749106922
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.001477672459156579,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0015（N_trials=78, SR_daily=-0.0200, skew=-2.41, kurt=27.97）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c19b29ce67fa",
+      "expr": "min_max(ts_corr(close, volume, 3))",
+      "round_no": 4,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.7872956495665357,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.7873",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.3621004295934531,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.362，T=1023，截面中位 61 只",
+          "detail": {
+            "T": 1023,
+            "n_cross_median": 61.0,
+            "t_naive": -0.3621004295934531
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.815251283786198e-08,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0965, skew=-0.88, kurt=13.25）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.5555555555555556,
+          "threshold": ">= 75% 季度同号",
+          "reason": "10/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-7847ec4a68ba",
+      "expr": "min_max(ts_min(close, 3))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18800592147351025,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1880",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.409029589812654,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.409，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.409029589812654
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004437659731871349,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0044（N_trials=78, SR_daily=-0.0105, skew=-1.13, kurt=13.99）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-7b0264eb7cb6",
+      "expr": "min_max(ts_min(close, 5))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1919311268313062,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1919",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.4468000289918503,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.447，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.4468000289918503
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004250873156304129,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0043（N_trials=78, SR_daily=-0.0110, skew=-1.15, kurt=14.06）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-9c2d2846f6cc",
+      "expr": "zscore(ts_min(close, 250))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14804278016230354,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1480",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.6823433162081045,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=1.682，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": 1.6823433162081045
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.007513839851384898,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0075（N_trials=78, SR_daily=-0.0073, skew=-1.16, kurt=14.15）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-279253184b9b",
+      "expr": "min_max(ts_max(close, 3))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.16919190287383634,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1692",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.419375909669915,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.419，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.419375909669915
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005311886893816332,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0053（N_trials=78, SR_daily=-0.0087, skew=-1.14, kurt=13.97）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-ebcf6b772265",
+      "expr": "zscore(ts_min(close, 2))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18744820275635043,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1874",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.3602869526392913,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.360，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.3602869526392913
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004455811604522486,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0045（N_trials=78, SR_daily=-0.0105, skew=-1.13, kurt=14.01）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-4bc4a499ac80",
+      "expr": "zscore(ts_min(close, 60))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.14676286410624906,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1468",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.1523624486293778,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.152，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.1523624486293778
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.006408749602454557,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0064（N_trials=78, SR_daily=-0.0067, skew=-1.17, kurt=14.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-f1d4d46008d0",
+      "expr": "zscore(ts_max(close, 5))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.18192353293185815,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1819",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.472485338071592,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.472，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.472485338071592
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.004718716237994692,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0047（N_trials=78, SR_daily=-0.0099, skew=-1.13, kurt=13.93）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-54301a3c0e7c",
+      "expr": "zscore(ts_corr(close, volume, 2))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6130087005075628,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6130",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.38960757616193337,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.390，T=1001，截面中位 60 只",
+          "detail": {
+            "T": 1001,
+            "n_cross_median": 60.0,
+            "t_naive": -0.38960757616193337
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 3.6952442064313747e-06,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0711, skew=-0.16, kurt=12.33）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.7222222222222222,
+          "threshold": ">= 75% 季度同号",
+          "reason": "13/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-2cf140393016",
+      "expr": "zscore(ts_corr(close, volume, 10))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.62015318681488,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6202",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -1.9410652161249309,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-1.941，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -1.9410652161249309
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.768967263838268e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0550, skew=-0.17, kurt=8.51）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-101eb3c7c390",
+      "expr": "zscore(ts_corr(close, volume, 20))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.6749732274832617,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.6750",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -2.731644796069575,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-2.732，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": -2.731644796069575
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 1.1043712966442094e-05,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0000（N_trials=78, SR_daily=-0.0600, skew=-0.62, kurt=11.72）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.7777777777777778,
+          "threshold": ">= 75% 季度同号",
+          "reason": "14/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-4858187e5aa2",
+      "expr": "zscore(ts_min(close, 20))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.1557112349774007,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.1557",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 2.3947197685596184,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=2.395，T=1024，截面中位 61 只",
+          "detail": {
+            "T": 1024,
+            "n_cross_median": 61.0,
+            "t_naive": 2.3947197685596184
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.005914061300151167,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0059（N_trials=78, SR_daily=-0.0075, skew=-1.16, kurt=14.32）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.8333333333333334,
+          "threshold": ">= 75% 季度同号",
+          "reason": "15/18 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    },
+    {
+      "trial_id": "T-c335fbc809ee",
+      "expr": "zscore(ts_corr(close, volume, 250))",
+      "round_no": 5,
+      "gates": {
+        "G1": {
+          "gate_id": "G1",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 1.0,
+          "threshold": "编译通过 + 回测跑通",
+          "reason": "编译并回测成功",
+          "detail": {}
+        },
+        "G2": {
+          "gate_id": "G2",
+          "status": "RETIRED",
+          "passed": null,
+          "value": null,
+          "threshold": null,
+          "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）",
+          "detail": {
+            "reason": "与 G4 判同一条 RankIC 序列的 t；G4 ⊆ G2，独家拦下 0 条，裁撤后 78 条结果 0 变化（D29）"
+          }
+        },
+        "G3": {
+          "gate_id": "G3",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.0045177073409568,
+          "threshold": "> 0",
+          "reason": "扣成本后累计收益 -0.0045",
+          "detail": {}
+        },
+        "G4": {
+          "gate_id": "G4",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": -0.9715298463461782,
+          "threshold": "> 3.5 且 T >= 120",
+          "reason": "朴素 t=-0.972，T=963，截面中位 61 只",
+          "detail": {
+            "T": 963,
+            "n_cross_median": 61.0,
+            "t_naive": -0.9715298463461782
+          }
+        },
+        "G5": {
+          "gate_id": "G5",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.027627274838178274,
+          "threshold": "> 0.95",
+          "reason": "DSR=0.0276（N_trials=78, SR_daily=0.0089, skew=-0.27, kurt=6.09）",
+          "detail": {}
+        },
+        "G6": {
+          "gate_id": "G6",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.288,
+          "threshold": "< 0.4",
+          "reason": "PBO=0.2880（CSCV, S=16）",
+          "detail": {}
+        },
+        "G7": {
+          "gate_id": "G7",
+          "status": "ACTIVE",
+          "passed": false,
+          "value": 0.6875,
+          "threshold": ">= 75% 季度同号",
+          "reason": "11/16 个季度与整体 IC 同号",
+          "detail": {}
+        },
+        "G8": {
+          "gate_id": "G8",
+          "status": "ACTIVE",
+          "passed": true,
+          "value": 0.0,
+          "threshold": "|rho| < 0.75",
+          "reason": "无已有因子可比对（首个因子）",
+          "detail": {}
+        }
+      },
+      "passed_all": false
+    }
+  ]
+}

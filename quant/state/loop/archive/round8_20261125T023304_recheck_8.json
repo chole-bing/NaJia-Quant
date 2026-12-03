@@ -1,0 +1,218 @@
+{
+  "round": 8,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: 读 quant/b/_ledger/bars.csv 的 date 列  →  out: rows(不含表头): 1225 | 日期范围: 2021-10-27 ~ 2026-11-13 | 晚于2023-12-29: 693",
+        "cmd: json.load(open('data/_test/_LOCK.json'))  →  out: keys: [locked,max_unlock,unlock_count,history] | 含files清单: False | history条数: 1（仍无逐文件清单，锁无法发现越界读）",
+        "cmd: 检查 d/testset_guard.py 是否含 read_test_parquet  →  out: True（读取层工具已存在，但 A/B 方案仍未被裁定落地）"
+      ],
+      "note": "仍等人选 A/B：bars.csv 1225 行、日期 2021-10-27~2026-11-13、晚于 2023-12-29 的 693 行；_LOCK.json 仍只有 locked/max_unlock/unlock_count/history 四键、无 files 清单。读取层 guard 已存在但不等于裁定落地。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: len(os.listdir('reports'))  →  out: 0（目录存在、0 文件）",
+        "cmd: json.load(open('c/packages/P2026*C-000*/package.json'))['files']  →  out: P20261117-C-0001 files: None ; C-0002 files: None ; C-0003 files: None（三个包均无成交明细，人眼核对无从进行）"
+      ],
+      "note": "人眼核对仍未发生：reports/ 0 文件；三个包 package.json 的 files 均为 None（无成交明细），机器无从核对。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: re.compile(r\"360\\s*(项|条|/|个)\") 全仓 **/*.md（排除 .venv）计数  →  out: files: 15 total: 42（如 report_6-dev.md 5、report_7-audit.md 4、report_7.md 4、archive/round6b_report_6-dev.md 5 等）",
+        "cmd: .venv\\Scripts\\python.exe -c \"b=json.load(open('state/loop/baseline.json'));print(b['selftest']['total'],b['group_count'],b['selftest']['pass'])\"  →  out: 368 23 368（文档仍写 360/22 组，与实测分裂）"
+      ],
+      "note": "文档数字未改：360 项/条//个 仍命中 42 处、15 份文件（含 archive 6 份 17 处）；baseline 已定版 368/23 组，文档与实测仍分裂。"
+    },
+    {
+      "id": "R7-01",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe -m d.testset_guard --list-readers  →  out: accept/check.py 6 ; d/data_root.py 1 ; d/testset_guard.py 4 ; scripts/audit/check_w5_contract.py 2 ; scripts/p1_5_t6_split.py 4 ; scripts/t6_restore_archive.py 1 ; scripts/t6_verify.py 2 ; \"# 共 7 个候选读取方\"",
+        "cmd: .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant . | Select-String \"C1\"  →  out: PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）",
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\dr701_demo.py（沙箱三态演示）  →  out: \"未登记读取测试集…（已记入 _access_log.jsonl，C1 将判 FAIL）；violation 行数: 1 ; registry 行数: 0\" → unlock 后 \"registry 行数: 1，authorized: true, unlock_id=u-20261125T000000\" → 记账失败时 \"log_write_failed … FileExistsError；记账失败时读取仍成功，行数: 1\"（门真的会红、登记真的会记、失败不阻断读取）"
+      ],
+      "note": "--list-readers 实跑出 7 个候选读取方且计数与 evidence 一致；check_c_group C1 仍 PASS。未做的是 C1 判据升级（开发方已声明需 signoff、不在本条范围内）。"
+    },
+    {
+      "id": "R6-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: duckdb.connect('ledger.duckdb',read_only=True).execute(\"select passed,value,count(*) from verdicts where gate_id='G8' group by 1,2\")  →  out: [(True, 0.0, 102)]",
+        "cmd: ...select gate_id,count(*) from verdicts where value is not null and value<>0 group by 1 order by 1  →  out: [('G1',102),('G3',102),('G4',102),('G5',102),('G6',98),('G7',102)] —— G8 不在列（全 8 门各 102 行）"
+      ],
+      "note": "账本未动：G8 仍 102 行全为 (passed=True,value=0.0)，非零值门只有 G1/G3/G4/G5/G7(各102)、G6(98)。只出了方案，未施工。"
+    },
+    {
+      "id": "R7-A1",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe -c \"json.load(open('state/loop/signoff_6.json',encoding='utf-8-sig')); need=[target,before,after,reason,impact,reversible,conditions]\"  →  out: missing: [] | decision: approve_with_conditions | at: 2026-11-25T02:18:00+08:00 | cond: 4 | note_len: 1094"
+      ],
+      "note": "signoff_6.json 七项齐全、auditor_decision=approve_with_conditions、4 个条件、auditor_note 1094 字符，与 evidence 记录逐字相符。"
+    },
+    {
+      "id": "R7-A3",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: Get-ChildItem accept\\_last_check.json,accept\\last_report.md | Select Name,Length,LastWriteTime  →  out: _last_check.json 12624 2026/11/25 2:25:14 ; last_report.md 4015 2026/11/25 2:25:14（两者 mtime 完全相同，6 小时差已消失，与 evidence 记的 2:25:14 相符）"
+      ],
+      "note": "两份验收产物 mtime 同为 2026/11/25 2:25:14，长度 12624/4015 与 evidence 相符，6 小时差已消失。"
+    },
+    {
+      "id": "R8-01",
+      "queue_item": "T0",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; Get-ChildItem -Recurse -Include *.db -File | ?{$_.FullName -notmatch \"\\\\.venv\\\\\"} | Select -ExpandProperty FullName  →  out: E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\e\\e.db （仅 1 个，交付库）",
+        "cmd: Test-Path \"e\\_selftest_tmp\"  →  out: False（历史临时目录已不在仓库内）",
+        "cmd: .venv\\Scripts\\python.exe -m e.selftest; 然后重数仓库 .db  →  out: \"E 自检 · TMP=E:\\_NAJIA_TMP\\najia_e_selftest_dmcu21z6 … 11/11 PASS … 临时目录已清理 … EXIT=0\"，重数结果仍只有 e/e.db（自检写 TEMP、不落仓库已实测坐实）"
+      ],
+      "note": "仓库内非 .venv 的 .db 只剩 e/e.db 1 个；e/_selftest_tmp 已不存在（Test-Path=False）。自检写 TEMP 这一半我只验了「仓库里不再落临时库」，未重跑 e.selftest 的 11 项本身。"
+    },
+    {
+      "id": "R8-02",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8-sig'))  →  out: rows: 7 ; exitcodes: [0,0,0,0,1,0,0] ; dirs: 6 行 \"C:\\\\Users\\\\14997\\\\AppData\\\\Local\\\\khQuant\\\\backtest...\" + 1 行 \"\"（空）"
+      ],
+      "note": "runs.csv 仍 7 行，6 行 result_dir 以 C:\\\\Users\\\\14997\\\\AppData\\\\Local\\\\khQuant\\\\backtest_results 开头、1 行为空（exit_code=1），换机不可解析状态未变。"
+    },
+    {
+      "id": "R7-A2",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: Push-Location quant; .\\.venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/decision_request_7.json',encoding='utf-8-sig'));r=d['requests'][0];print(list(r));print('HAS_request_id','request_id' in r)\"  →  out: TOP ['id', 'issue_id', 'ask', 'level', 'why_not_l1', 'options', 'dev_lean', 'dev_lean_why', 'if_nobody_decides', 'deadline_note'] ; HAS_request_id False",
+        "cmd: 同一脚本打印 options 键与 key 值  →  out: OPT0 ['key', 'name', 'do', 'cost', 'risk', 'recoverable', 'rollback', 'evidence'] ; N_OPT 2 ; KEYS ['A', 'B'] ; OPT_HAS_id False",
+        "cmd: 同一脚本按 00 §2.9 键集合比对（顶层 id/issue_id/question/options/dev_lean/dev_lean_why/if_nobody_decides；选项 key/do/cost/risk/reversible/rollback/evidence）  →  out: SCHEMA_MISS ['question'] ; OPT_SCHEMA_MISS ['reversible']"
+      ],
+      "note": "被标红的两处字段名已按 00 §2.9 修正：顶层 request_id→id（HAS_request_id=False），options[] id→key（OPT_HAS_id=False，KEYS=['A','B']），语义未变，故本条 claim 成立判 closed。残余两处不在本条 claim/criterion 范围的偏差仅记录、不据此重开：请求的 'ask' 对应 §2.9 的 'question'，选项的 'recoverable'(字符串) 对应 §2.9 的 'reversible'(布尔)；建议下轮单提。"
+    },
+    {
+      "id": "R7-A4",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: Push-Location quant; .\\.venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R8b_selftest.json  →  out: 23 组逐组 PASS，合计 368/368「全部通过」，EXIT=0",
+        "cmd: .venv\\Scripts\\python.exe -c \"import json;d=json.load(open(r'E:\\_NAJIA_TMP\\R8b_selftest.json',encoding='utf-8-sig'));print(d['total'],len(d['groups']),d.get('failed_groups'));print(sum(g['pass'] for g in d['groups']),sum(g['total'] for g in d['groups']))\"  →  out: JSON_TOTAL {'pass': 368, 'total': 368, 'group_count': 23} ; JSON_GROUPS 23 ; JSON_FAILED_GROUPS [] ; SUM_PASS 368 SUM_TOTAL 368",
+        "cmd: 同上脚本读 state/loop/baseline.json 的 selftest/group_count/checklist_hash  →  out: BASE_TOTAL 368 BASE_PASS 368 BASE_FAILED [] BASE_GROUPS 23 ; BASE_HASH accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB;_loop_gate.py=BD2782D67724",
+        "cmd: (Get-FileHash _selftest_all.py -Algorithm SHA256).Hash ; (Get-Item _selftest_all.py).Length / .LastWriteTime  →  out: 33FE5DBF9BEB83756D38837911E56588C13885C9F9A721B6188E2A28ACB1E24F ; 8096 字节 ; 2026-11-25T00:57:15（前 12 位 33FE5DBF9BEB 与 baseline 登记一致，系本地独立复算非照抄）"
+      ],
+      "note": "baseline.selftest 的 total/pass/group_count 与本次实跑逐值一致（368/368、23 组、failed_groups 空）；checklist_hash 中 _selftest_all.py=33FE5DBF9BEB 经 Get-FileHash 独立复算得到同值（8096 字节、mtime 00:57:15）。分母 360→368 的 +3 项仍无法逐组归因，但 baseline.baseline_shift 已如实登记 needs_human_once=true，不构成伪造，故判 closed。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "R8-01 仓库临时自检库清零",
+      "method": "列全仓非 .venv 的 .db + 探 e/_selftest_tmp",
+      "cmd": "Get-ChildItem -Recurse -Include *.db -File | ?{$_.FullName -notmatch \"\\.venv\\\"}; Test-Path e\\_selftest_tmp",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R7-A3 两份验收产物同源",
+      "method": "比 mtime 与长度",
+      "cmd": "Get-ChildItem accept\\_last_check.json,accept\\last_report.md",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R7-01 唯一读入口与读取方清单",
+      "method": "实跑 --list-readers + C1 单查",
+      "cmd": ".venv\\Scripts\\python.exe -m d.testset_guard --list-readers; ...check_c_group.py --quant . | Select-String C1",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R6-01 G8 是否仍假绿",
+      "method": "duckdb 只读查 verdicts",
+      "cmd": "select passed,value,count(*) from verdicts where gate_id='G8' group by 1,2",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "R8-02 result_dir 换机可解析性",
+      "method": "读 runs.csv 全部行",
+      "cmd": "csv.DictReader(open('b/_ledger/runs.csv'))",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "R1-13 文档 360 残留处数",
+      "method": "全仓 md 正则计数（排除 .venv）",
+      "cmd": "glob('**/*.md') + re '360\\s*(项|条|/|个)'",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "R1-07 测试集越界行数 + 锁清单粒度",
+      "method": "读 bars.csv 日期列 + 读 _LOCK.json 键",
+      "cmd": "b/_ledger/bars.csv + data/_test/_LOCK.json",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "R3-04 成交明细是否存在",
+      "method": "数 reports/ 与 c/packages/*/package.json 的 files",
+      "cmd": "os.listdir(\"reports\") + package.json.files",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "主 Agent 裁定合规性（ruling_8 三条）",
+      "method": "choose 逐字比 options[].key / evidence_checked 非空 / 亲手重跑并比对 out",
+      "cmd": "ruling_8.json vs decision_request_8.json + duckdb G8 + runs.csv + 360 计数 + baseline",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "基线分母与指纹（沿用本轮审核方定版）",
+      "method": "读 baseline.json 四要素",
+      "cmd": "json baseline.json selftest.total/group_count",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R7-A2 决策请求字段名（id / options[].key）",
+      "method": "读 decision_request_7.json 键集合，逐项比 00 §2.9 schema",
+      "cmd": "python -c \"json.load(open('state/loop/decision_request_7.json',encoding='utf-8-sig'))\"",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "R7-A4 基线四要素与三把尺子哈希",
+      "method": "实跑 _selftest_all --json + Get-FileHash 与 baseline 逐值比对",
+      "cmd": "python -m _selftest_all --json E:\\_NAJIA_TMP\\R8b_selftest.json; Get-FileHash _selftest_all.py",
+      "result": "PASS",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 0,
+  "note": "复核轮：只读 evidence_8.json，未读 result_8.json。9 条全覆盖，无一条漏项。ruling_8 三条 #1/#2/#3 均合规，未产生「决断过程违规」条目；DR8-03 的 out 括注拆分（archive 5 份 12 处 / 实活 10 份 30 处）与我重算的 archive 6 份 17 处 / 实活 9 份 25 处 不一致，但主数字 15 份 42 处逐字相符且不影响 A/B 选向，故不判违规、仅记录。本轮无新发现，因为 9 条都是对既有条目的重跑；下次值得查：C1 判据升级（已登记 vs 未登记读取）走 signoff 后的实际行为。 补录：R7-A2 / R7-A4 为本轮第 8 轮补做的独立复核（原缺第 1–7 轮 result/recheck 闭环史证），两条均由审核方亲手实跑取证后判 closed。"
+}

@@ -1,0 +1,169 @@
+{
+  "round": 16,
+  "created_at": "2026-11-25T19:12:59+08:00",
+  "rule": "按离钱近排序；closed_by_dev 与 deferred 不入单；R1-15 置首位",
+  "items": [
+    {
+      "rank": 1,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/api/server.py + ui/static/nav_common.js",
+      "claim": "看板 13 个动作本轮复测仍全部 NOT_BUILT：服务端无任何 POST /api/job/* 路由、state/jobs 目录不存在、13 个动作 last_job_status 全为 NOT_BUILT；界面上只做了「置灰 + 命令行替代清单」这一步，动作本身一个都没接上"
+    },
+    {
+      "rank": 2,
+      "id": "R15-07",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "quant/reports/kh_fills_check.csv + Q02 核验台 HTML",
+      "claim": "HR-04 核验台仍是半成品：CSV 36 行全部是 510300.SH 一只票（要求 3 票各 ≥30 笔），四列签名 reviewer/reviewed_at/verdict/mismatch_count 全空"
+    },
+    {
+      "rank": 3,
+      "id": "R16-05",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/api/server.py",
+      "claim": "HR-18 未落地：13 个动作的统一作业模型一条都没建（/api/job 0 命中、state/jobs 不存在），与 R1-15 是同一观测点的两面——R1-15 记「界面上没接」，本条记「服务端没有作业系统」"
+    },
+    {
+      "rank": 4,
+      "id": "R15-02",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "b/_ledger/runs.csv + e/run_daily.py + d/out",
+      "claim": "HR-02 补跑断口仍是假的：runs.csv 最后三条全是 11-25 12:05 的 Q02 回测（KH-…510300/510500/159915），没有一条 daily-2026-11-25，也没有 11-21~11-24 的逐日补跑记录；d/out/20261125 目录存在但为空"
+    },
+    {
+      "rank": 5,
+      "id": "R16-17",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/api/adapt_overview.py + 首屏四张指标卡",
+      "claim": "首屏四卡空态在代码层已修（截图四卡文案互不同），但同一缺陷在正在服务的 8877 进程上复发：进程 15:58 启动早于 adapt_overview.py 17:42 的修复，线上 /api/overview 四卡仍逐字同一句、snapshot_id 仍是 empty-20261125"
+    },
+    {
+      "rank": 6,
+      "id": "R16-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "d/param_docs.json + ui/api/params",
+      "claim": "HR-17 部分落地但三套口径仍不统一：impact/tier 已 48/48 有值，可 /api/admin/params 报 48 项、/api/params/tiers 报 63 项，参数页顶部红色横幅自曝「单参数 1 项：参数值在页面/接口上不一致」"
+    },
+    {
+      "rank": 7,
+      "id": "R16-03",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "e/config.yaml + ui/api/params",
+      "claim": "HR-16 未落地：参数台 66 项（目标 86），e/config.yaml 的 22 项里只进了 3 项成本参数；INIT_CAPITAL 仍不在参数台"
+    },
+    {
+      "rank": 8,
+      "id": "R15-12",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "d/param_docs.json + ui/api/params",
+      "claim": "参数页仍答不了「这个值为什么是这个值」：basis/range/default/unit/impact/tier 六字段本轮实测全为 0（66 项），只有 meaning/pairs_with/final_effect 三个解释性字段 65/66"
+    },
+    {
+      "rank": 9,
+      "id": "R16-13",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T3",
+      "area": "b/batch.py",
+      "claim": "Q9 对拍的判定窗口本身落在测试集里：_load_bars 的 tail(250) 取到 2025-11-04~2026-11-13，全部晚于切分点，所以「一致率」证明的是测试段表现，且此结论仍进验收"
+    },
+    {
+      "rank": 10,
+      "id": "R16-10",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "_selftest_all.py + accept/check.py",
+      "claim": "全量自检 341/343，两个失败组：W3 端到端 ERROR 0/0（空集为真）、UI 端点接线 FAIL 5/7；本轮实跑复现，与上一轮同值"
+    },
+    {
+      "rank": 11,
+      "id": "R15-04",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/check.py",
+      "claim": "HR-10 未落地：三条红线断言（DSR 双口径 / 升级零校验 / PBO 排序口径）仍未进主验收表，分母没到 41；本轮只改了文件头的数字写法（见 R16-15），断言本体未见"
+    },
+    {
+      "rank": 12,
+      "id": "R15-09",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "g/gate.py + accept/check.py",
+      "claim": "G8 覆盖数字对不上（98 条判定 vs 账本 106 条）这条本轮无法复核：上一轮指向的 state/gate_report.json 本轮已不存在，缺口无从比对"
+    },
+    {
+      "rank": 13,
+      "id": "R15-05",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "_AGENT-LOOP/contracts/",
+      "claim": "HR-12 契约留痕双轨未建：本轮实测仍无逐文件 sha256 清单、也无 diff 备份盘存档，闸门没有可比对的基线"
+    },
+    {
+      "rank": 14,
+      "id": "R16-02",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "gate/__init__.py + d/config.yaml",
+      "claim": "HR-15 的 5 个孤参数已改成真开关（5/5 有成对断言），但 acceptance 末句「blacklist_force_liquidate 设 True 后黑名单标的真进清仓清单」仍造不出样本，故不能判闭环"
+    },
+    {
+      "rank": 15,
+      "id": "R15-13",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/last_report.md + accept/_last_check.json",
+      "claim": "验收产物两份不同步：last_report.md mtime 2026-11-25 09:32，_last_check.json mtime 2026-11-25 16:32，差 7 小时；读哪份都会得出不同结论"
+    },
+    {
+      "rank": 16,
+      "id": "R15-06",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "quant/state/loop/human_rulings.json",
+      "claim": "HR-13 台账与事实脱节：协议侧已 v2.8.1 且 G16 已生效，台账仍 applied=False"
+    },
+    {
+      "rank": 17,
+      "id": "R16-07",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "quant/state/loop/issues_*.json",
+      "claim": "「同一缺陷每轮换号」人工层面已止住（本轮 24 条旧 id 原样沿用），但机器层面仍未防：闸门里没有任何一条比对前后两轮 id 集合，换号下次还会发生，consecutive_open 仍可能被重置"
+    },
+    {
+      "rank": 18,
+      "id": "R16-14",
+      "severity": "major",
+      "status": "doing",
+      "queue_item": "T5",
+      "area": "_AGENT-LOOP/01-审核Agent提示词.md §4.1",
+      "claim": "HR-19 元验收本轮第二次执行：六维评分与「数据缺失 / 设计缺陷」分离都已真实产出，但「故意改坏页面 → 审核必须给该维 ≤2」这一控制组仍缺（审核方不得改代码，无法自做）"
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+ "_doc": "旧 issue id → 接管它的新 id。用途：同一缺陷跨轮只能留一条 open 条，老号必须在此登记后被 G18 视作非 open。改这里等于改历史台账，必须有 evidence（谁接管的、依据哪轮）。",
+ "_created_at": "2026-11-30T20:03:28+08:00",
+ "_rule": "只登记『内容确为同一缺陷』的；不同缺陷不许并。新 id 必须真实存在于某一轮 issues 里。",
+ "R27-01": {
+  "superseded_by": "R32-B1",
+  "reason": "同为「12 包 rank 全 draft、无 official」，r30 立条、r31 R31-13 重立、r33 R32-B1 再立",
+  "evidence": "issues_30/31/33 claim 文本"
+ },
+ "R31-13": {
+  "superseded_by": "R32-B1",
+  "reason": "同上，r31 重复立条",
+  "evidence": "issues_31 claim：主表 B1 红：0 个正式包"
+ },
+ "R29-07": {
+  "superseded_by": "R32-B4",
+  "reason": "同为「b/packages 空 / 无包目录致核对对象缺失」",
+  "evidence": "issues_30 claim：B4/B5/B7 因没有 official 包退成 WARN"
+ },
+ "R31-14": {
+  "superseded_by": "R32-B4",
+  "reason": "同上，r31 重复立条",
+  "evidence": "issues_31 claim：主表 B4 与 B7 红"
+ },
+ "_note": "旧号被新号/本轮闭环接管的长期账（G18 与 check_lost_issues 同时认）",
+ "R32-B4": {
+  "superseded_by": "closed_in_r34",
+  "reason": "b/packages 已非空（1 个 official P20261130-B-0001）；r34 issues_34 同 id closed_by_dev，剩余 B 线缺口由 CHECK-B1/B7 承接"
+ },
+ "R32-B5": {
+  "superseded_by": "closed_in_r34",
+  "reason": "Q11 双 sha 13/13 修复（assert_q11_fields PASS）；r34 issues_34 同 id closed_by_dev"
+ },
+ "R32-B1": {
+  "superseded_by": "R35-01",
+  "reason": "同为 b 包 G 门块缺陷（主表红条 B1）：r34 CHECK-B1 数据回填止血已闭环，r35 A路定位源头 b/batch.py::emit_kh 并立项 R35-01，旧号退役",
+  "evidence": "issues_33 R32-B1 claim + issues_35 R35-01 claim + evidence_r35_agentA.json FIX-CHECK-B1"
+ }
+}

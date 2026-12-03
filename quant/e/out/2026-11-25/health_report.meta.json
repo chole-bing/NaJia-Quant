@@ -1,0 +1,62 @@
+{
+  "generated_at": "2026-11-27T12:44:14+00:00",
+  "date": "2026-11-25",
+  "account": "sim",
+  "data_source": "d_out",
+  "counts": {
+    "paper": 0,
+    "csv": 0,
+    "ocr": 0,
+    "kept": 0
+  },
+  "constructed_demo": false,
+  "lock": {
+    "global": false,
+    "reconcile": false,
+    "reason": "",
+    "set_at": ""
+  },
+  "order_id_guard": {
+    "since": "2026-11-26",
+    "checked": 0,
+    "hard_blocked": 0,
+    "warnings": 0,
+    "soft_channels": [
+      "csv_export",
+      "ocr_screenshot"
+    ],
+    "soft_deadline": "2026-12-31"
+  },
+  "ingest_files": {
+    "orders": [
+      "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\orders_20231229.csv",
+      "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\orders_20261116.csv",
+      "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\orders_20261118.csv"
+    ],
+    "csv": [],
+    "ocr": []
+  },
+  "note": "health_report.json 严格按 P-E §3.1 字段；本文件是它的来源与方法说明（非 D 依赖）",
+  "d_note": [
+    "strategies[].rolling_ir_20d/60d 在 verdict=warmup 时为 null（样本不足 20 个交易日，P-E §3.1），D 需按 null 处理",
+    "weight_coeff 是 E 的建议权重（= verdict 表系数）；真正下发生效的权重见 strategy_state 表（需人工批准 intervene 指令后才会变）",
+    "account_level.mdd 是该账户全历史最大回撤，exposure 是报告日收盘敞口"
+  ],
+  "thresholds": {
+    "WARMUP_MIN_TRADING_DAYS": 20,
+    "CONSEC_WATCH": 2,
+    "CONSEC_DEGRADED": 4,
+    "CONSEC_BROKEN": 7,
+    "MDD_WATCH": 0.06,
+    "MDD_DEGRADED": 0.1,
+    "MDD_BROKEN": 0.2,
+    "IR_SLIP": 0.3,
+    "WEIGHT_COEFF": {
+      "healthy": 1.0,
+      "warmup": 1.0,
+      "watch": 0.7,
+      "degraded": 0.4,
+      "broken": 0.0
+    }
+  }
+}

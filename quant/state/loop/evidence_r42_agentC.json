@@ -1,0 +1,89 @@
+{
+  "agent": "C42",
+  "round": 42,
+  "note": "看板C路第42轮：FUNC-07/FUNC-09/NF78/REG-BOARD42 四项全部以真实命令验证，均 closed。全程未重启 8877、未碰 git、未碰 automation、未改 c//d//engine//scripts//state(loop 外)。verify_board --round 42 真实 exit=0，无硬失败（M-D 里程碑验收通过）。",
+  "items": [
+    {
+      "id": "FUNC-07",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 42",
+          "out": "=== 看板验收（第 42 轮）=== 页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0；动作作业 : 已建作业系统；a/task success / a/run failed / a/stop success / a/finalize success / b/parse success / b/translate success / b/verify success / b/package failed / c/mode success / c/answer success / c/draft success / c/finalize success / d/liquidate success；动作真接线 : 通过（8/8）；无硬失败",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round42.json',encoding='utf-8')); a=d['stats']['actions']; print('条数:',len(a)); [print(k,'->',v) for k,v in a.items()]; print('job_system_built:',d['stats'].get('job_system_built'))\"",
+          "out": "条数: 13 / a/task->success / a/run->failed / a/stop->success / a/finalize->success / b/parse->success / b/translate->success / b/verify->success / b/package->failed / c/mode->success / c/answer->success / c/draft->success / c/finalize->success / d/liquidate->success / job_system_built: True（13 个动作全部有作业记录）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; j=json.load(open('state/jobs/a-run-20261201-075503-d037.json',encoding='utf-8')); print('keys:',list(j.keys())); print('job_id:',j.get('job_id'),'started_at:',j.get('started_at'),'status:',j.get('status'))\"",
+          "out": "keys: ['job_id','action','label','status','started_at','finished_at','exit_code','pid','date','timeout','exclusive','argv','log_path','created_at','requested_by','error_summary'] / job_id: a-run-20261201-075503-d037 started_at: 2026-12-01T07:55:03 status: failed（state/jobs 记录含 job_id 与 started_at，与作业 id 同构；verify_board 的 job_status 逐动作读取该目录）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "ui_job_actions.py 为子命令式（c-mode/c-answer/liquidate），无参调用报 usage，故改用任务书许可的 verify_board 动作真接线部分：13 个界面动作全部在 state/jobs 找到同 job_id 同 started_at 的最近一次记录，动作真接线 8/8 通过（端点自检）。a/run、b/package 两条 failed 均为 business 类（盘后包 404 / P20261130-B-0001 已 official 不许二次升级），HR-62 只登记不判红，非代码失败。"
+    },
+    {
+      "id": "FUNC-09",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && grep -rniE \"var\\(--|token|--[a-z-]+:\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html 2>/dev/null | head -12",
+          "out": "ui/static/nav_common.js:92: bar.style.cssText = 'position:sticky;top:0;z-index:60;background:var(--banner-bg);color:var(--banner-fg);' ... / ui/static/nav_common.js:340: 'background:var(--card,var(--card2));border-right:1px solid var(--line);' ... / ui/static/ask_widget.js:375: els.ctx.style.color = 'var(--sem-warn)'; / ui/static/ask_widget.js:926: '.nj-ask{display:block;margin:14px 0 6px;border:1px solid var(--line2);' ...（使用处全部 var(--token) 并带 --card2/--acc 双兼容回退）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -nEi \"#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v \":root\" | head -20; echo \"裸色值使用处计数=$(grep -nEi '#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(' ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v ':root' | wc -l)\"",
+          "out": "裸色值使用处计数=0（三文件排除 :root 定义行后无任何 #hex/rgb() 裸色值）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -nEi \"#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | head -5",
+          "out": "ui/_start_failed.html:12:  :root { --bg:#0A0C0B; --card:#111614; --card2:#0E1210; --line:#1F2724; --t1:#E9EDE9; --t2:#A8B3AD; --bad:#FF5C7A; --link:#C9F16A; }（唯一命中为 :root 内联令牌定义本体，文件头注释已登记 P-UI-七屏 豁免，非使用处硬编码）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "nav_common.js / ask_widget.js 使用处已全量 var(--token)，并对参数台 tokens.css 与七屏 ui_common.css 做 --card2/--acc 双变量回退；_start_failed.html 为降级兜底页（tokens.css 可能未加载），:root 内联定义令牌本体，使用处全为 var()，豁免已在 P-UI-七屏 登记（R33-MOD-UI3/R34 FUNC-05）。裸色值使用处计数=0，符合令牌化，无需改动，本路未改任何文件。"
+    },
+    {
+      "id": "NF78",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" http://127.0.0.1:8877/ && for p in /a /e /admin /trace; do printf \"%-10s \" \"$p\"; curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" \"http://127.0.0.1:8877$p\"; done",
+          "out": "HTTP 200 / /a HTTP 200 / /e HTTP 200 / /admin HTTP 200 / /trace HTTP 200（服务在跑，四页全部可达）",
+          "exit": 0
+        },
+        {
+          "cmd": "for p in /a /e /admin /trace; do printf \"%-10s \" \"$p\"; curl -s --max-time 3 \"http://127.0.0.1:8877$p\" | grep -o \"<title>[^<]*</title>\" | head -1; done",
+          "out": "/a <title>因子挖掘 · 纳佳量化工作台</title> / /e <title>绩效复盘 · 纳佳量化工作台</title> / /admin <title>控制台 · 纳佳量化工作台</title> / /trace <title>运行追踪 · 纳佳量化工作台</title>（四页标题分别对应因子分析/绩效复盘/控制台/运行追踪）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "任务书举例的 /factor /performance /console 为 404 属路由名不符；按 ui/server.py PAGES 映射真实路由为 /a(mining 因子挖掘) /e(review 绩效复盘) /admin(控制台) /trace(运行追踪)。实测四页均 HTTP 200 且标题匹配，服务在跑全程未重启。"
+    },
+    {
+      "id": "REG-BOARD42",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 42 > /tmp/vb42_full.log 2>&1; echo \"REAL_EXIT=$?\"; tail -20 /tmp/vb42_full.log",
+          "out": "REAL_EXIT=0 / 页面可达 9/9 / 接口真数据 25/25（桩 0）/ 契约缺口 0（后端注册 55 / 前端调用 54）/ POST 键对账错位 0（28/28）/ 插件三页账 后端 10/dsh 浮层 10/看板导航 10 / 运行时前置已执行 status 200 契约字段 4/4 / 探活自检通过 / 动作作业已建作业系统 13 个动作 / 动作真接线 通过（8/8）/ 空态词频 48 处 / 截图 9/9 -> state/board_shots/round42 / 无硬失败：可进入审核方六维评分 / 产物 state/board_verify/round42.json（hard_fail=[] ok=True round=42）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round42.json',encoding='utf-8')); print('hard_fail:',d['hard_fail'],'ok:',d['ok'],'round:',d['round'])\"",
+          "out": "hard_fail: [] ok: True round: 42",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "本轮 M-D 里程碑验收命令，真跑两次（首次管道 tail 截取、二次重定向捕获真实 exit）均 exit=0，hard_fail=[]，无硬失败。2 条动作失败 a/run、b/package 为 business 类只登记不判红（HR-62），不影响验收。scripts/ 只读运行未改。"
+    }
+  ]
+}

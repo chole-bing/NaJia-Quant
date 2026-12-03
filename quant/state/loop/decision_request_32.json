@@ -1,0 +1,169 @@
+{
+ "round": 32,
+ "pass": "dev_third_of_round32",
+ "ts": "2026-11-30T17:38:00+08:00",
+ "protocol_version": "v2.8.6",
+ "dev_agent": "开发子 Agent（第一趟）",
+ "note": "本趟只为 R32-02 / R32-B1 / R32-B4 三条 L2 出方案，不自决。上一趟的 9 条请求已由 ruling_32.json 裁定并 executed，原文备份在 quant/_bak/r32e/decision_request_32.pass1.json。关键更正：上一趟证据里『48 个 json / 双 sha 0』取自顶层 sha256/sha256_b（恒为 None），真实双 sha 在 gate_extra.Q11，实测 12/12 齐备；本轮 B5 已据此修好并转 PASS。",
+ "requests": [
+  {
+   "request_id": "DRQ32-10",
+   "issue_id": "R32-02",
+   "ask": "Q11 字段已修正、B5 已转 PASS 之后，12 个 draft 包的升级顺序：A 直接升 1 个 official 并同步跑 promote 负例；B 先只补 promote 负例，official 留到下一轮。",
+   "current_state": {
+    "q11": "gate_extra.Q11 双 sha 12/12；B5 修复后已 PASS",
+    "rank": "12/12 draft，official 0",
+    "promote_negative": "尚未有正式 negative 用例"
+   },
+   "options": [
+    {
+     "key": "official_after_field_fix",
+     "title": "A · 先升 1 个 official，再跑 promote 缺条件负例（同一轮内）",
+     "min_path": [
+      "1) 从 12 个 draft 选 1 个（建议 P20261126-C-0001，最新批次）",
+      "2) 跑 .venv/Scripts/python.exe -m b.check_pkg --promote c/packages/P20261126-C-0001；缺条件必须抛非 0",
+      "3) 复跑 accept/check.py --groups B，看 B1/B5 行",
+      "4) 造一个缺 gate_extra.Q11 的副本目录做负例，确认 promote 抛错"
+     ],
+     "cost": "1 次 promote + 1 次负例构造；不改判据，只补对象。",
+     "risk": "12 包的 sha_a/sha_b 全部等于 30f9ee7a，说明 strategy.py 可能同源；若它们其实共用同一策略、只是 config 不同，先升 1 个 official 会让 B1 转绿但代表性不足，上线选包可能被单个模板绑架。",
+     "rollback": "把 c/packages/<被升包>/package.json 的 rank 改回 draft，并删除 promote 写入的 official 记录（若有单独 ledger 行则删该行）；不动其它 11 个包。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe scripts/assert_q11_fields.py",
+       "out": "1) 真实包 gate_extra.Q11 双 sha 齐全：12/12\n2) 反例（无 Q11 记录）→ 'MISSING'\n3) 兜底 gates.Q11 → 可读=True\nASSERT PASS"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B --json logs/loop/R32-B5.check.json",
+       "out": "PASS  | B5   | 12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致（修复前为 0/12 FAIL）"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;rs=[json.load(open(f,encoding='utf-8')).get('rank') for f in glob.glob('c/packages/*/package.json')];print(len(rs),dict(collections.Counter(rs)))\"",
+       "out": "12 {'draft': 12}"
+      }
+     ]
+    },
+    {
+     "key": "promote_negative_first",
+     "title": "B · 先只补 promote 负例，official 留到复核轮",
+     "min_path": [
+      "1) 构造缺 gate_extra.Q11 的包副本（放 _bak，不进 c/packages）",
+      "2) 跑 promote，断言非 0 且错误信息点名缺失条件",
+      "3) 本轮不升任何 official"
+     ],
+     "cost": "半小时内可完成；B1 本轮仍红。",
+     "risk": "红条继续红，上线自证仍缺真实对象；但可避免在『12 包同 sha、代表性未确认』时仓促盖章。",
+     "rollback": "删除负例副本目录即可，不触碰正式包。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;rs=[json.load(open(f,encoding='utf-8')).get('rank') for f in glob.glob('c/packages/*/package.json')];print(len(rs),dict(collections.Counter(rs)),'official',sum(1 for r in rs if str(r).lower()=='official'))\"",
+       "out": "12 {'draft': 12} official 0"
+      }
+     ]
+    }
+   ],
+   "if_nobody_decides": "official_after_field_fix",
+   "id": "DRQ32-10"
+  },
+  {
+   "request_id": "DRQ32-11",
+   "issue_id": "R32-B1",
+   "ask": "B1 红条要对象：A 沿用上一轮 DRQ32-03 的 one_official_package，直接升 1 个（其前提『双 sha 为 0』已被推翻，实际 12/12 齐备）；B 先复核 12 包 sha 全同的成因再升。",
+   "current_state": {
+    "official": 0,
+    "draft": 12,
+    "sha_all_same": "12 包 gate_extra.Q11.sha_a 均 = 30f9ee7ac315…（前 8 位）"
+   },
+   "options": [
+    {
+     "key": "promote_one_now",
+     "title": "A · 按已裁 one_official_package 升 1 个（前提已满足）",
+     "min_path": [
+      "1) 选 P20261126-C-0001",
+      "2) promote 并复验 8 键门记录",
+      "3) 跑 B1 行确认转绿"
+     ],
+     "cost": "一次 promote；判据不动。",
+     "risk": "12 包 sha 全同，若实际是同一策略模板批量产出，升 1 个 official 后 B1 绿但『有代表性』这件事仍未被证明；上线按 official 包出单会放大单模板风险。",
+     "rollback": "rank 改回 draft，删 promote ledger 行。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json;fs=sorted(glob.glob('c/packages/*/package.json'));print([(f.split(chr(92))[-2],((json.load(open(f,encoding='utf-8')).get('gate_extra') or {}).get('Q11') or {}).get('sha_a','')[:8]) for f in fs][:3])\"",
+       "out": "[('P20261117-C-0001','30f9ee7a'),('P20261117-C-0002','30f9ee7a'),('P20261117-C-0003','30f9ee7a')]"
+      }
+     ]
+    },
+    {
+     "key": "audit_same_sha_first",
+     "title": "B · 先复核 12 包同 sha 成因，再决定升哪个",
+     "min_path": [
+      "1) 逐包比 strategy.py / config.json 的 sha256",
+      "2) 若确为同策略多配置，选 config 差异最大且产物最新的 1 个",
+      "3) 复核完再 promote"
+     ],
+     "cost": "多一轮核对；B1 本轮仍红。",
+     "risk": "红条继续红，但避免把『同模板复制品』当独立候选；代价是上线自证再晚一轮。",
+     "rollback": "只读核对，无需回退。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe scripts/assert_q11_fields.py",
+       "out": "1) 真实包 gate_extra.Q11 双 sha 齐全：12/12\n4) 顶层 sha256/sha256_b 非空包数：0/12"
+      }
+     ]
+    }
+   ],
+   "if_nobody_decides": "promote_one_now",
+   "id": "DRQ32-11"
+  },
+  {
+   "request_id": "DRQ32-12",
+   "issue_id": "R32-B4",
+   "ask": "B4 红条：A 本轮产出 1 个真实 B 包并写 Q9≥90% 记录；B 只修检查器空目录文案（『存在但为空』）与 Q9 判定，包留到下一轮。",
+   "current_state": {
+    "b_packages": "目录存在，0 个 package.json",
+    "checker_text": "FAIL：B 模块无任何包（b/packages 不存在）——与实测不符"
+   },
+   "options": [
+    {
+     "key": "build_one_b_package",
+     "title": "A · 先产出 1 个 B 包 + Q9 记录（红条有对象）",
+     "min_path": [
+      "1) 选一个已过 G 门的公式/策略",
+      "2) 跑 b 出包链落 b/packages/<id>/package.json",
+      "3) 写 q9.agreement ≥0.90 的真实记录",
+      "4) 复跑 check.py --groups B"
+     ],
+     "cost": "依赖 b 出包链可跑通，耗时不确定；本轮只剩几分钟，做不完。",
+     "risk": "若 Q9 一致率实测 <90%，B4 仍红且暴露真实缺口；若为凑绿改 Q9 则违反铁律。",
+     "rollback": "删除新建的 b/packages/<id> 目录，不触碰现有 c/ 包。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls b/packages | wc -l && .venv/Scripts/python.exe -c \"import glob;print(len(glob.glob('b/packages/*/package.json')))\"",
+       "out": "0\n0"
+      }
+     ]
+    },
+    {
+     "key": "fix_message_only",
+     "title": "B · 只修文案：空目录写『存在但为空』，包下一轮",
+     "min_path": [
+      "1) 改 accept/check.py B4 分支：目录存在时文案为『b/packages 存在但 0 个包』",
+      "2) 目录不存在仍写『不存在』",
+      "3) 判定仍 FAIL，不转绿"
+     ],
+     "cost": "改 3 行文案，10 分钟内完成。",
+     "risk": "B4 仍红，Q9 仍无核对对象；但至少不再把环境状态说错，避免审计按假前提追。",
+     "rollback": "文案改回原文；判定不变。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B 2>&1 | grep B4",
+       "out": "FAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对"
+      }
+     ]
+    }
+   ],
+   "if_nobody_decides": "fix_message_only",
+   "id": "DRQ32-12"
+  }
+ ]
+}

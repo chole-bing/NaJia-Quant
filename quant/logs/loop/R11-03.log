@@ -1,0 +1,54 @@
+# R11-03 证据（等裁定，不施工）
+# 时刻 2026-11-25 06:20:32 +08:00
+
+$ Get-ChildItem . -Recurse -Include *.py | ? { $_.FullName -notmatch '\\(\.venv|__pycache__|_bak)\\' } ^
+  | Select-String 'validate_issues' | Measure-Object
+Count = 1        （唯一命中 scripts/validate_issues.py 自身说明字符串）
+
+$ Select-String scripts\validate_issues.py -Pattern 'ALLOWED_STATUS|deferred'
+19 ALLOWED_STATUS = {"open", "closed_by_dev", "deferred", "closed", "rejected_by_dev"}
+30 if st == "deferred" and not i.get("issue_ref"):
+32 if st == "deferred" and i.get("escalate") == "L3":     ← 与 G04 相反
+
+$ Select-String accept\_loop_gate.py -Pattern 'G04'
+302 # ---------- G04 deferred 里不许有 L2（L2 伪装 L3 挂起）----------
+304 add("G04", "deferred 只装 L3，L2 不许挂起",
+
+$ Select-String accept\check.py -Pattern 'G04|G15|validate_issues' | Measure-Object
+Count = 0
+
+$ python -c "…issues_11.json status 枚举…"（审核方手写落盘）
+issues_11.json 2026/11/25 6:14:28（无脚本经手）
+
+# 判读：枚举 5 值缺 doing、多 closed/rejected_by_dev；deferred+L3 判反；未接任何闸门
+# 方案见 decision_request_11.json DR11-03
+
+
+===== round 12 / 2026-11-25T07:50:53+08:00 追加（上一轮同名日志保留在上方）=====
+# DR11-03=A：validate_issues 接进循环闸门成 G15，枚举拉回 00 §2.1
+
+## 1) 枚举（改动前 -> 改动后）
+before: {"open","closed_by_dev","deferred","closed","rejected_by_dev"}
+after : {"open","doing","deferred","closed_by_dev"}
+另：删掉「deferred 且 escalate=L3 即报错」的判反规则（00 §2.1/G04 的口径正是 deferred 只装 L3）。
+
+## 2) 接线位置（重要：不是 check.py，是 accept/_loop_gate.py）
+G11–G14 全部在 accept/_loop_gate.py；check.py 是 A–F 业务 38 条，不读 state/loop。
+新 G15 放在 G11–G14 同一处，因此「每轮由驱动必跑」= 每次验收必跑；
+check.py 的 38 条不变（不去撞「38 条只在一处」的口径）。
+
+## 3) 坏样本能红（真跑）
+  validate_issues exit=2（应为 2）
+  G15 verdict=FAIL（应为 FAIL）
+坏样本：issues_9.json 里 status="done"，落在 E:\_NAJIA_TMP（未进仓）。
+
+## 4) 干净样本仍绿
+  [PASS] state\loop\issues_12.json  issues=15   EXIT=0
+
+## 5) 分母同步（ruling 要求）
+  baseline.selftest: {"total":368,"pass":368} -> {"total":370,"pass":370,"failed":[]}
+  370 是本次真跑 _selftest_all 的输出：「合计 370/370 全部通过。 EXIT=0」
+  多出的 2 条 = G15 用例 1 条（_loop_gate_selftest）+ G8 自比用例 1 条（gates_selftest，属 DR11-04）
+  checklist_hash 加入构成分母的两个自检模块指纹：
+    accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB;
+    accept/_loop_gate.py=B8C7720BBE14;accept/_loop_gate_selftest.py=93FE70970808

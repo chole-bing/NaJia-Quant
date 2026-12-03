@@ -1,0 +1,43 @@
+[1/9] probe 数据源连通性 …
+!! ths_hsgt sgt 只给 35/262 个点（源侧缺口，不补齐、不插值）
+[1/9] probe 数据源连通性 ok 38.6s rows=34
+[2/9] flow 资金流落盘 …
+    → d\out\flow_20261130.parquet
+[2/9] flow 资金流落盘 ok 0.9s rows=305
+[3/9] ingest 事件候选采集 …
+    → d\out\events_20261130.parquet
+[3/9] ingest 事件候选采集 ok 0.3s rows=20
+[4/9] events 事件层 E_score …
+    E_score=1.0000
+[4/9] events 事件层 E_score ok 0.1s rows=0
+[5/9] breadth 市场广度 …
+[5/9] breadth 市场广度 ok 28.5s rows=328
+[6/9] factors F 因子 …
+[6/9] factors F 因子 ok 38.1s rows=300
+[7/9] config 配置闸门 …
+[7/9] config 配置闸门 ok 0.0s rows=54
+[8/9] chain 九步传导链 …
+    2026-11-30 池内 435 只 / 发单 2 只 / E=1.0000 F_total=1.0
+[8/9] chain 九步传导链 ok 21.6s rows=435
+[9/9] accept 验收 D 组 …
+    PASS | D1 | 9 个源可证间隔合规（每源 ≥2 次可比请求、0 违规）：baidu_gst: 0次可比/最低间隔None/声明1.0, bse: 3次可比/最低间隔1.0/声
+    PASS | D2 | 闸门实装且路径被真实触发（注入 drill）：runs/RUN-001/audit/d2_injection_20261119T164815/evidence.
+    PASS | D3 | f_dry_run=true 共 300 行，f_total 全 1.0；f_raw 有 94 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.
+    PASS | D4 | baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）
+    PASS | D5 | 1 份对账产物交易日数一致；样本 runs/RUN-001/audit/parity_20261119.json a=b=317（archive × tence
+    PASS | D6 | runs/RUN-001/audit/parity_20261119.json 收益差 0.1027pp / MDD 差 0.1191pp（阈值 2pp / 1
+[9/9] accept 验收 D 组 ok 1.3s rows=6
+
+step     status     duration    rows  error
+------------------------------------------------------------------------------
+probe    ok            38.6s      34  
+flow     ok             0.9s     305  
+ingest   ok             0.3s      20  
+events   ok             0.1s       0  
+breadth  ok            28.5s     328  
+factors  ok            38.1s     300  
+config   ok             0.0s      54  
+chain    ok            21.6s     435  
+accept   ok             1.3s       6  
+------------------------------------------------------------------------------
+合计 ok=9 failed=0 skipped=0  耗时 129.5s  → state\pipeline\2026-11-30.json

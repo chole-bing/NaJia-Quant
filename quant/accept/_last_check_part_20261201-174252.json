@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-12-01T17:42:52",
+  "quant": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+  "checker_sha256": "d34796f094e9a886e58a9ae660288b401adde438d237fff0c552dafa6e37af1e",
+  "checker_path": "accept/check.py",
+  "results": [
+    {
+      "id": "C1",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "访问日志 41 条，未登记 0 条（不可归因 2 条，口径见 check_test_isolation.classify_access_log）"
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "上限 2023-12-29（来源 yaml，3620 个交易日）；扫描 66 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；17 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\\\RUN-001\\\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\\\packages\\\\P20261130-C-0001\\\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\\\packages\\\\P20261130-C-0002\\\\kh_plan.json: end_time=2023-12-29→2023-12-29']）"
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）"
+    },
+    {
+      "id": "C5",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "开锁 0/1；history 1 条"
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "status": "WARN",
+      "evidence": "研发输入干净；但代码里硬编码了切分点 2023-12-29（来源 yaml） 之后的日期：122 个（扫描 2130）；Top: d/events/selftest.py×24（如 2026-08-16, 2026-11-01, 2026-11-10）; d/verify/test_streak.py×24（如 2026-11-26, 2026-11-27, 2026-11-28）; scripts/build_ledger_46.py×20（如 2025-08-19, 2026-11-16, 2026-11-17）; ui/api/stubs.py×14（如 2026-09-21, 2026-11-14, 2026-11-15）; _stage_write_rulings_1201.py×9（如 2026-12-01, 2026-12-02, 2026-12-15）; e/selftest.py×9（如 2026-09-01, 2026-11-01, 2026-11-13） → 核对是否为写死的回测区间"
+    }
+  ],
+  "modules": [],
+  "summary": {
+    "A": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "B": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "C": {
+      "PASS": 4,
+      "WARN": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "D": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "E": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "F": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

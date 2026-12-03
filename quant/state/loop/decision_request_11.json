@@ -1,0 +1,225 @@
+{
+  "round": 11,
+  "generated_at": "2026-11-25T06:22:00+08:00",
+  "note": "四条 L2 全部未施工；每条 ≥2 方案，evidence.out 均为本轮 06:19–06:21 真跑输出。",
+  "requests": [
+    {
+      "id": "DR11-01",
+      "issue_id": "R11-04",
+      "question": "交付包/_工具-重建脚本.py 的 src 在仓库外（仍写 360 项/22 组），跑一次就会把仓内已清干净的交付包写回旧数字。选哪条路堵住这个回退面？",
+      "options": [
+        {
+          "key": "A",
+          "do": "把脚本 src 改为仓内 _AGENT-LOOP/contracts/05-提示词，BASES 只保留仓内 交付包（删掉仓外第二项），并在脚本末尾加一条自检：重建完成后对仓内跑 '360\\s*项|368\\s*项|22\\s*组|23\\s*组'，非 0 命中即 exit=2。",
+          "cost": "约 30 分钟：改 3 行 + 加 6 行自检 + 试跑一次核对 mtime/内容；不动任何契约正文。",
+          "risk": "仓外那份 src 从此不再被脚本同步，若有人绕过仓库直接读 E:\\workbuddy—project 下的旧副本发布，会拿到旧数字（当前无证据表明有这种发布路径，脚本被引用 9 次全在报告里）。不涉及资金。",
+          "reversible": true,
+          "rollback": "从 E:\\_NAJIA_ARCHIVE\\round11_rebuild 恢复 交付包/_工具-重建脚本.py 原文件；自检块随之消失，重建行为回到本轮之前。",
+          "evidence": [
+            {
+              "cmd": "(Get-ChildItem 'E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词' -Recurse -Include *.md | Select-String -Pattern '360\\s*项|368\\s*项|22\\s*组|23\\s*组' | Measure-Object).Count; (Get-ChildItem '..\\_AGENT-LOOP\\contracts\\05-提示词' -Recurse -Include *.md | Select-String -Pattern 同正则 | Measure-Object).Count",
+              "out": "5\n0   （06:20:29 实跑：仓外源 5 行命中，仓内源 0 命中）"
+            },
+            {
+              "cmd": "读取 交付包/_工具-重建脚本.py 第 3、9-12 行（python utf-8 读）",
+              "out": "3 src  = r\"E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词\"\n9 BASES = [\n10     r\"E:\\Deepseek Harness Project\\纳佳量化工作台\\交付包\",\n11     r\"E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\交付包\",\n12 ]"
+            },
+            {
+              "cmd": "Get-ChildItem . -Recurse -Include *.py,*.md | ? { $_.FullName -notmatch '\\\\(\\.venv|__pycache__|_bak|archive)\\\\' } | Select-String '_工具-重建脚本' | Select-Object Path,LineNumber",
+              "out": "state/loop/report_11-audit.md:28\nstate/loop/report_4-dev.md:67\nstate/loop/report_6-dev.md:19\nstate/loop/report_7-dev.md:68   （仅报告提及，无自动化调用）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "不动 src，改判据：把「重建后仓内 0 命中」写成硬断言（挂到 accept/check.py 或脚本末尾），脚本一跑就红。由于上游在仓外且铁律 §1 不许改，实际效果是永久禁用重建脚本、保留其文本。",
+          "cost": "约 20 分钟：加断言 + 挂载 + 造一次坏样本验证 exit=2。",
+          "risk": "等于永久失去批量重建能力（改文档只能手改 22 份副本），且每次审计都会看到一条「重建脚本被禁用」的既有红/跳过记录。不涉及资金，但会长期占着 T1 的注意力。",
+          "reversible": true,
+          "rollback": "删除新增断言与其调用点（accept/check.py 或脚本末尾 6 行），重建脚本恢复可用；改前备份在 E:\\_NAJIA_ARCHIVE\\round11_rebuild。",
+          "evidence": [
+            {
+              "cmd": "(Get-ChildItem 'E:\\workbuddy—project\\...\\05-提示词' -Recurse -Include *.md | Select-String '360\\s*项|22\\s*组' | Measure-Object).Count",
+              "out": "5   （06:20:29 实跑；该目录在仓库外，铁律 §1 禁止修改，故 B 只能靠判据挡住）"
+            },
+            {
+              "cmd": "(Get-ChildItem . -Recurse -Include *.md,*.py | ? { $_.FullName -notmatch '\\\\(state\\\\loop|archive|_bak)\\\\' } | Select-String '360\\s*项|22\\s*组' | Measure-Object).Count",
+              "out": "0   （仓内当前 0 命中，R1-13 已闭合；B 方案不改变这一事实，只是让「跑脚本→回退」当场变红）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "回退面是「脚本读仓外真值源」，只有把真值源换成仓内才能根治；B 只是把问题转成永久红条，每次审计都要重新解释一遍「为什么这条一直红」，且真正被禁的是我们自己的批量重建能力。A 的代价仅是仓外副本失去同步，而该副本当前无自动化调用（引用 9 次全在报告里）。",
+      "if_nobody_decides": "本轮不施工；重建脚本保持现状（src 仍指仓外），任何人手动跑一次仍会把 5 行旧数字写回 交付包，R11-04 下一轮继续以同一证据判红。"
+    },
+    {
+      "id": "DR11-02",
+      "issue_id": "R11-05",
+      "question": "accept/_check_baseline.sha256 停在 11-17 的 e2d02bf，check.py 已是 11-20 的 db3a92d5，导致每份 last_report 首段自报「本次结果不可采信」。是承认 11-20 的改动、回滚 check.py，还是取消独立基线文件？",
+      "options": [
+        {
+          "key": "A",
+          "do": "把 accept/_check_baseline.sha256 更新为当前 check.py 的 db3a92d5…（等价追认 11-20 那次改动），并在 baseline.json 的 checklist_hash 处加注「与 _check_baseline.sha256 同一 sha，单点真值为此处」，report.py 逻辑不动。",
+          "cost": "约 10 分钟：写 64 字节 + 重跑一次 accept/report.py 确认告警段消失 + 更新 baseline.json 一行注释。",
+          "risk": "等于给 11-20 那次未经会签的 check.py 改动背书；若那次改动本身有问题，从此不再有任何告警能提示。不影响资金与选股结论，影响的是「验收报告能否采信」。",
+          "reversible": true,
+          "rollback": "把 accept/_check_baseline.sha256 写回 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1（本轮已抄录在本文件 evidence 内），并删除 baseline.json 的那行注释。",
+          "evidence": [
+            {
+              "cmd": "(Get-FileHash accept/check.py -Algorithm SHA256).Hash.ToLower(); (Get-Content accept/_check_baseline.sha256 -Raw).Trim(); (Get-Item accept/check.py).LastWriteTime",
+              "out": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856\ne2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1\n2026-11-20 16:08:57   （06:20:31 实跑）"
+            },
+            {
+              "cmd": "Select-String accept/last_report.md -Pattern '不可采信' | Measure-Object",
+              "out": "1   （last_report.md 首段确有「出现本段即表示本次结果不可采信」；第 3 行 sha=db3a92d5…，第 7 行基線=e2d02bf…）"
+            },
+            {
+              "cmd": "Select-String accept/report.py -Pattern 'BASELINE =|--baseline-sha'",
+              "out": "32 BASELINE = Q / \"accept\" / \"_check_baseline.sha256\"\n8 python accept/report.py --baseline-sha  # 把当前 check.py 的 sha256 记为基线（人工确认后执行）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "回滚 accept/check.py 到 11-17 的 e2d02bf 版本，基线文件不动，baseline.json 的 checklist_hash 同步回退。",
+          "cost": "无法直接执行：全仓无 git、E:\\_NAJIA_ARCHIVE 下 check.py 归档数 0，11-17 版本没有留存；实际成本 = 手工重写 11-20 之后所有检查改动（当前文件 1000+ 行），并重新跑一遍 368 项自检。",
+          "risk": "会丢掉 11-20 之后的检查改动（其中可能包含 R6-01/R1-13 相关的收紧），且重写过程本身没有任何基线可对照，容易把检查逻辑改坏；风险直接落在「验收结论是否可信」上。",
+          "reversible": false,
+          "rollback": "无自动回滚路径；只能靠人工逐条比对 11-20 改动记录（当前不存在），或在回滚前先把现版 check.py 复制到 E:\\_NAJIA_ARCHIVE\\round11_check_py 再动手。",
+          "evidence": [
+            {
+              "cmd": "Test-Path .git; Test-Path ..\\.git; 遍历 E:\\_NAJIA_ARCHIVE 找 check.py",
+              "out": "False\nFalse\ncount= 0   （06:20:2x 实跑：既无 git 历史，也无 check.py 归档，11-17 版本已无副本）"
+            },
+            {
+              "cmd": "(Get-Item accept/check.py).LastWriteTime; (Get-FileHash accept/check.py).Hash",
+              "out": "2026-11-20 16:08:57\ndb3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "取消独立文件 accept/_check_baseline.sha256，report.py 改为直接读 baseline.json 的 checklist_hash（解析出 check.py=DB3A92D530FE 后比对），全仓只保留一处 sha 定版。",
+          "cost": "约 25 分钟：改 report.py 读取与解析（accept/report.py:32/105-106 一带）+ 重跑生成一份报告 + 删基线文件。",
+          "risk": "report.py 属于验收报告生成路径，改读取口径等于改「检查逻辑被改过」的判定来源，按 §3.1 属需会签的检查逻辑改动；且 baseline.json 是开发方可写的文件，等于把防篡改基线挪到可写处，防护强度下降。",
+          "reversible": true,
+          "rollback": "恢复 accept/report.py 与 accept/_check_baseline.sha256 原文件（备份 E:\\_NAJIA_ARCHIVE\\round11_check_baseline\\），baseline.json 删掉新增字段。",
+          "evidence": [
+            {
+              "cmd": "python -c \"json.load(baseline.json) 筛 hash/sha 键\"",
+              "out": "{\"checklist_hash\": \"accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB\"}   （06:20:2x 实跑；已含 check.py 的现行 sha）"
+            },
+            {
+              "cmd": "Select-String accept/report.py -Pattern 'BASELINE ='",
+              "out": "32 BASELINE = Q / \"accept\" / \"_check_baseline.sha256\"   （单点改动的唯一读取点）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "B 事实上不可执行（无 git、无归档，11-17 版本已不存在）；C 把防篡改基线挪到开发方可写的 baseline.json，且要改验收报告的判定读取路径（需另走会签）。A 是唯一能在 10 分钟内让「报告自报不可采信」停止、且不改任何判定逻辑的路；代价是给 11-20 改动背书，这一点必须在 report 里写清、并由裁定方承担。",
+      "if_nobody_decides": "本轮不施工；last_report.md 继续每份自报「本次结果不可采信」，验收体系的自我否定状态维持，下一轮 audit 以同一证据继续判红。"
+    },
+    {
+      "id": "DR11-03",
+      "issue_id": "R11-03",
+      "question": "scripts/validate_issues.py 是孤立脚本（全仓引用 1 次=自述），枚举多 closed/rejected_by_dev、缺 doing，deferred+L3 判反。修好规则是 L1，但「挂到哪里才不再漏检」是岔路口：接进验收闸门，还是只在写 issues 的路径前置调用？",
+      "options": [
+        {
+          "key": "A",
+          "do": "修枚举为四值（open/doing/deferred/closed_by_dev）、删掉 deferred+L3 判错（以 G04 为准），并接进 accept/check.py 成 G15：每次验收必跑，坏样本 exit=2。",
+          "cost": "约 40 分钟：改 3 行规则 + 在 check.py 注册 G15 + 用 issues_11 现有样本跑通 + 造一份坏样本验证红。",
+          "risk": "验收链多一条硬依赖：validate_issues.py 自身出 bug 会让所有验收连带变红（当前 368 项若加一条，分母变化需同步 baseline.json）；不改判据严格度。不涉及资金。",
+          "reversible": true,
+          "rollback": "删除 check.py 中 G15 注册块（约 15 行）与 validate_issues.py 的 3 行规则改动（备份 E:\\_NAJIA_ARCHIVE\\round11_validate\\），368 项分母恢复。",
+          "evidence": [
+            {
+              "cmd": "Get-ChildItem . -Recurse -Include *.py,*.md,*.json | ? { $_.FullName -notmatch '\\\\(\\.venv|__pycache__|_bak|state\\\\loop|logs|data)\\\\' } | Select-String 'validate_issues' | Measure-Object",
+              "out": "1   （06:20:32 实跑：唯一命中是脚本自述，等于装饰）"
+            },
+            {
+              "cmd": "Select-String scripts/validate_issues.py -Pattern 'ALLOWED_STATUS'; Select-String accept/_loop_gate.py -Pattern 'G04'",
+              "out": "19 ALLOWED_STATUS = {\"open\", \"closed_by_dev\", \"deferred\", \"closed\", \"rejected_by_dev\"}\n304 add(\"G04\", \"deferred 只装 L3，L2 不许挂起\","
+            },
+            {
+              "cmd": "Select-String accept/check.py -Pattern 'G04|G15|validate_issues' | Measure-Object",
+              "out": "0   （check.py 里既没有 G15，也没有任何 validate_issues 调用）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "修同样的规则，但不进 check.py：新建/改造「写 issues 的脚本」，在写盘前调用 validate_issues，校验失败则不落盘。",
+          "cost": "约 50 分钟：当前仓内没有写 issues 的脚本（审核方手写 JSON），需要先造一个写出器，等于新增一条产线。",
+          "risk": "绕过脚本手写 issues 仍然漏检（本轮 issues_11 就是手写产物）；轻量但防护面窄，下一轮很可能再立一条「手写绕过了校验」。",
+          "reversible": true,
+          "rollback": "删除新增写出器与其中的调用行，保留 validate_issues.py 规则修正；issues 写盘方式回到手写。",
+          "evidence": [
+            {
+              "cmd": "Get-ChildItem . -Recurse -Include *.py | ? { $_.FullName -notmatch '\\\\(\\.venv|__pycache__|_bak)\\\\' } | Select-String 'validate_issues' | Measure-Object",
+              "out": "1   （除自述外无任何调用点；仓内也不存在 issues 写出脚本）"
+            },
+            {
+              "cmd": "Get-ChildItem state/loop -Filter 'issues_*.json' | Select-Object Name,LastWriteTime",
+              "out": "issues_11.json 2026/11/25 6:14:28   （由审核方直接落盘，无脚本经手）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "B 的防护面正好漏掉本轮的真实攻击面（手写 issues），而且当前根本没有写出脚本可挂；A 虽让验收多一条依赖，但它是唯一能对「任何来源的 issues」都生效的位置。枚举与规则修正本身不改变判定严格度（与 G04 对齐）。",
+      "if_nobody_decides": "本轮不施工；validate_issues.py 继续孤立，下一份 issues 若 status 拼错或 deferred 挂 L2，仍无人自动拦截。"
+    },
+    {
+      "id": "DR11-04",
+      "issue_id": "R11-02",
+      "question": "G8 覆盖 104/106，2 个历史 trial 完全没有 G8 行；两条 ACTIVE 行 rho 16 位相同是因为它们互为对方的比对对象（同一 run、expr 分别是 ts_delta/ts_rank，Spearman 对称），并不是自比对。历史 2 条怎么补：只标不可用，还是全量重算？",
+      "options": [
+        {
+          "key": "A",
+          "do": "收尾补算覆盖全部 trial：缺 G8 行的历史 2 条显式写 status=RETIRED（reason 注明「历史 trial，无留存因子序列，未参与相关性比对」）；G8 行新增 compared_factor_id 与两侧数组 sha256 前 12 位两列，指纹相同直接判红。",
+          "cost": "约 30 分钟：改 ledger.py 建表/写入 2 列 + 跑一次回填（只动 verdicts，不重算因子）+ gates_selftest 加一条「同数组自比 → passed=False」用例。",
+          "risk": "账本仍有 2 条空洞：PBO/排名统计少 2 条样本，且这两条的真实相关性永远未知；若这 2 条恰是高相关因子，相关性门的历史结论会偏乐观。不涉及资金，但影响「门是否真的拦过东西」。",
+          "reversible": true,
+          "rollback": "删掉新增两列（ALTER TABLE DROP COLUMN）与那 2 行 RETIRED 记录，恢复 DR 前 verdicts 快照（E:\\_NAJIA_ARCHIVE\\round11_ledger\\verdicts_g8.csv）。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r11_g8_q.py（duckdb read_only）",
+              "out": "trials 106\ng8_rows 104\norphan_trials [('T-3675528b395a',), ('T-fc5a711dc2a7',)]\nfake_green 0"
+            },
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r11_trial_expr.py（同一 run 的两条 ACTIVE trial）",
+              "out": "('T-b1d321947066', 'ts_delta(close, 5)', 'R10G8-20261125T045904', 1, 'done')\n('T-a584ba37a787', 'ts_rank(close, 20)', 'R10G8-20261125T045904', 1, 'done')   → 互为比对对象，rho 相同是 Spearman 对称，不是自比对"
+            },
+            {
+              "cmd": "select * from trials limit 1（列清单）",
+              "out": "['trial_id','run_id','round_no','expr_hash','expr','params_json','start_date','end_date','snapshot_id','is_dryrun','created_at','status','params_locked_at']   （无因子序列列，重算须重跑面板）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "对全部 106 个历史 trial 重算真实 rho：按 expr 重跑因子面板（727 日期 × 200 码），逐对计算 Spearman，并按因子数组 sha256 去重，补齐 2 条空洞。",
+          "cost": "高：需重跑 106 条因子 + 106×105/2 对相关性（或按 run 内配对）；已有脚本 scripts/round10_g8_probe.py 可作骨架，但单次面板构造在本机耗时以十分钟计。",
+          "risk": "重算会覆盖现有 104 条 G8 结论：若新指纹显示某两条其实是同一数组（自比对），会有历史 ACTIVE 变红，直接影响「已通过因子」的成色；且耗时可能挤占下一轮时间盒。",
+          "reversible": true,
+          "rollback": "先导出 verdicts 的 G8 全量到 E:\\_NAJIA_ARCHIVE\\round11_ledger\\g8_before.csv，重算脚本只在 --apply 时写库；回滚即 TRUNCATE gate_id='G8' 后从该 csv 重灌。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r11_g8_q.py",
+              "out": "trials 106 / g8_rows 104 → 重算对象 106；现有 G8 中 RETIRED 102 条（历史占位）+ ACTIVE 2 条"
+            },
+            {
+              "cmd": "Test-Path scripts\\round10_g8_probe.py; Select-String engine\\gates.py -Pattern 'def g8_recompute'",
+              "out": "True\n320 def g8_recompute(factor_values: pd.DataFrame,   （补算入口已存在，B 可复用，但要自备面板与配对循环）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "门要能自证拦过东西，关键是「每条 trial 都有交代 + 每条比对都留指纹」，A 用 30 分钟把这件结构性缺口补上；B 的收益是 2 条历史样本，却要重算 106 条并可能把现有 ACTIVE 翻红，属于花大钱修小洞，且指纹断言（防自比对）在 A 里已经一并落地。",
+      "if_nobody_decides": "本轮不施工；G8 仍 104/106，2 个历史 trial 永远没有 G8 交代，且 G8 行仍不记录比对对象指纹，下一轮 audit 可能用同一证据再立一条。"
+    }
+  ]
+}

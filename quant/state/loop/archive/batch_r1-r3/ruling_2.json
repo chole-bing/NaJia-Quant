@@ -1,0 +1,48 @@
+{
+  "round": 2,
+  "executed": true,
+  "executed_at": "2026-11-24T20:00:34+08:00",
+  "executed_note": "由 round3 开发方按 choose=A 执行：baseline.json 增 selftest_growth 字段点名 26 项来源（W4 落盘与包校验 26 项 0/0→26/26；W4 槽位契约 43 项 1 FAIL→43/43，分母未变），selftest_source 覆盖为 round3 干净全量跑（356/356，日志 logs/loop/R2-01.log）。证据见 evidence_3.json 第 1 条。",
+  "rulings": [
+    {
+      "request_id": "DR2-01",
+      "issue_id": "R2-01",
+      "choose": "A",
+      "why": "evidence_checked 第 2 条（c.build --selftest 实跑 exit=0、末行 26/26 PASS）配第 1 条（旧基线 failed 列表里正是 'W4 槽位契约' 与 'W4 落盘与包校验' 两组）证明这 26 项是「原先组级 0/0 没跑起来、现被 R1-01 修好后跑起来了」，不是「删了断言所以分母变小」，且 pass 由 329 升到 356 未下降 —— 故按合法增长处理，不按 §2.2 blocker 处理；但 A 的风险（分母漂移被当成万能借口）用 constraints 三条锁住。",
+      "evidence_checked": [
+        {
+          "cmd": "Get-Content \"quant\\state\\loop\\archive\\baseline_20261124T173555.json\" -Raw -Encoding UTF8",
+          "out": "{\"ts\":\"2026-11-24T16:14:48+08:00\",\"env_fingerprint\":\"kh_root=present;sh=3280;sz=3686;bj=0;disk_c=23.93GB;py=3.12.10\",\"selftest\":{\"total\":330,\"pass\":329,\"failed\":[\"W4 槽位契约\",\"W4 落盘与包校验\"]},\"checklist_hash\":\"accept/check.py=db3a92d530fe;_selftest_all.py=aa0ec335620c\"}",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant; $env:PYTHONIOENCODING=utf-8; .\\.venv\\Scripts\\python.exe -m c.build --selftest",
+          "out": "PASS B17 行情库里没有的标的被拒 26/26 PASS\nexit=0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "26 项新增必须留档点名：哪两组、各多少项、原来为何是 0/0，写进 baseline.json 的可追溯字段并在报告里点名，不许只写一句「合法增长」",
+        "必须在慢轮补一次干净全量跑覆盖 baseline.selftest_source 的「第 1 轮实测」标注；未补之前该基线只能用于本轮判定，不得引用为定版",
+        "同型漂移再现时（分母变但 pass 未升，或找不到「组级 failed→pass」解释），一律按 §2.2 blocker 处理，不许复用本裁定"
+      ],
+      "constraints_evidence": [
+        "evidence_3.json 第 1 条：baseline.selftest_growth.named_groups 两条目 + round1 日志 R1-01.log:29-38 现场",
+        "evidence_3.json 第 2 条：round3 干净全量跑 356/356（19:57:27 起跑）已写入 baseline.selftest_source",
+        "evidence_3.json 第 3 条：本轮 pass 由 329→356 单调上升、checklist_hash 两项未变，故未触发该约束；下次若分母变而 pass 不升，按 §2.2 blocker 处理"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-24T17:53:10+08:00"
+    }
+  ],
+  "issues_not_proposed": {
+    "count": 17,
+    "note": "开发方受 2 条/轮配额与 12 分钟时间盒未拆方案（decision_request_2.not_proposed_why 自陈）。这些条目本轮无 ruling，按协议不算已裁，下一轮由审核方重新出题后回到第 5.5 步。"
+  },
+  "request_schema_deviations": [
+    "decision_request_2.json 缺 requests[].id 字段：按 00 §2.9 命名式补为 DR2-01（该式仅由 round 与序号决定，非自创值）",
+    "options[] 用 desc 代替 do；evidence 为对象而非 [{cmd,out}] 数组；另有 evidence_common。已按可执行内容实跑，未因此拒绝裁定，但格式不合 00 §2.9，须在下一轮修正"
+  ]
+}

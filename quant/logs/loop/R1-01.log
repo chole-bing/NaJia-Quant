@@ -1,0 +1,145 @@
+# R1-01 复现与验证日志（round 1 / dev-r1）
+# 工作目录：quant/    解释器：.venv\Scripts\python.exe
+# 环境：PYTHONIOENCODING=utf-8  PYTHONUTF8=1  TEMP=TMP=TMPDIR=E:\_NAJIA_TMP
+# 说明：本文件按 §2.1 的键名（issue id = R1-01）命名；下方每段均为本轮真实执行的命令与原始输出。
+
+########## 一、修复前（BEFORE） ##########
+
+-- [B1] 契约判据命令 --
+$ .venv\Scripts\python.exe -c "from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT.exists(),KH_EXE.exists())"
+  File "<string>", line 1, in <module>
+ModuleNotFoundError: No module named 'd.kh_paths'
+exit=1
+
+-- [B2] 全仓旧根命中（在用 py，排除 _bak/_backup/.venv） --
+b\verify\run_kh.py:42: KH_EXE = Path(r"E:\量化\khQuant\kh.exe")
+b\verify\run_kh.py:43: KH_DATA_ROOT = Path(r"E:\量化\khQuant\数据")
+b\export_bars.py:43: KH_ROOT = Path(r"E:\量化\khQuant\数据")
+c\slots\schema.py:267: root = Path(data_root) if data_root else Path(r"E:\量化\khQuant\数据")
+c\w4\run_kh_c.py:39: KH_EXE = Path(r"E:\量化\khQuant\kh.exe")
+c\w4\run_kh_c.py:40: DATA_ROOT = Path(r"E:\量化\khQuant\数据")
+在用 py 命中行数=6
+
+-- [B3] 合法标的可用性校验 --
+$ .venv\Scripts\python.exe -c "from c.slots.schema import check_universe_available as c;print(c('510300.SH'))"
+['无法确认标的可用性：行情根目录不存在（E:\\量化\\khQuant\\数据）']
+exit=0
+
+-- [B4] _selftest_all 尾部 --
+W4 渲染        PASS     25/25
+W4 落盘与包校验   ERROR     0/0
+W4 编排层       PASS     17/17
+W4 实跑通道      PASS     12/12
+L1 调度        PASS      6/6
+W3 指标数值对拍    PASS      8/8
+UI 端点接线      PASS      7/7
+------------------------------------------------------------------------------
+合计 329/330
+失败组：['W4 槽位契约', 'W4 落盘与包校验']
+exit=1
+
+########## 二、修复动作 ##########
+
+新建 d/kh_paths.py —— 全仓唯一允许出现 kh 绝对路径字面量的地方：
+  KH_HOME        缺省 = E:\Quant\khQuant
+  KH_DATA_ROOT   缺省 = <KH_HOME>/data      （可被同名环境变量覆盖）
+  KH_EXE         缺省 = <KH_HOME>/kh.exe
+  describe()     报 来源(env/default) + 存在性，给看板/自检用
+  require_ready()  任一不在位即抛 FileNotFoundError（fail-closed，不用空库跑出 0 笔交易的成功）
+
+6 行硬编码的改法：
+  b/export_bars.py:43       KH_ROOT = Path(r"E:\量化\khQuant\数据")
+                         -> from d.kh_paths import KH_DATA_ROOT ; KH_ROOT = KH_DATA_ROOT
+  b/verify/run_kh.py:42-43  KH_EXE / KH_DATA_ROOT 两个字面量
+                         -> from d.kh_paths import KH_DATA_ROOT, KH_EXE
+  c/w4/run_kh_c.py:39-40    KH_EXE / DATA_ROOT 两个字面量
+                         -> from d.kh_paths import KH_DATA_ROOT, KH_EXE ; DATA_ROOT = KH_DATA_ROOT
+  c/slots/schema.py:267     默认根字面量
+                         -> 函数内延迟 import KH_DATA_ROOT（默认根不再有第二处字面量）
+
+########## 三、修复后（AFTER） ##########
+
+-- [A1] 契约判据命令 --
+$ .venv\Scripts\python.exe -c "from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT.exists(),KH_EXE.exists())"
+True True
+exit=0
+
+-- [A2] 全仓旧根命中（在用 py，排除 _bak/_backup/.venv） --
+在用 py 命中行数=0
+非 py 文件命中（对照）: state\loop\report_1-audit.md:109 —— 审核方历史报告正文里的引用，不改
+
+-- [A3] check_universe_available（合法标的 / 库里没有的标的） --
+$ .venv\Scripts\python.exe -c "from c.slots.schema import check_universe_available as c;print(c('510300.SH'));print(c('999999.SH'))"
+[]
+['universe=999999.SH 在行情库里没有数据（找不到 E:\\Quant\\khQuant\\data\\SH\\999999.db），回测会是 0 笔交易且不报错']
+exit=0
+
+-- [A4] python -m d.kh_paths（describe） --
+{
+  "home":      {"path": "E:\\Quant\\khQuant",          "source": "default", "exists": true},
+  "data_root": {"path": "E:\\Quant\\khQuant\\data",     "source": "default", "exists": true},
+  "exe":       {"path": "E:\\Quant\\khQuant\\kh.exe",   "source": "default", "exists": true},
+  "override_keys": []
+}
+exit=0
+
+-- [A5] C 出包探针（universe=510300.SH，产物写 E:\_NAJIA_TMP，不动 c/packages） --
+$ .venv\Scripts\python.exe E:\_NAJIA_TMP\probe_cbuild.py
+WORK= E:\_NAJIA_TMP\tmpx38m51t0\work PKGS= E:\_NAJIA_TMP\tmpx38m51t0\packages
+RC= 0
+S1KEYS= ['cfg_id', 'kh_plan_file', 'n_assumed', 'n_lines', 'package_dir', 'package_id',
+         'q11_deterministic', 'q12_behavioral', 'q12_present', 'q8_passed', 'q8_untraceable',
+         'slot_coverage', 'stage', 'strategy_sha256', 'template_id', 'work_dir']
+exit=0
+（修复前同一探针 rc=1，errors=[无法确认标的可用性：行情根目录不存在]）
+
+-- [A6] _selftest_all 尾部 --
+合计 356/356
+全部通过。
+exit=0
+（修复前 合计 329/330，失败组 ['W4 槽位契约','W4 落盘与包校验']；分母 330->356 的差额来自
+  W4 落盘与包校验 这一组此前是 ERROR 0/0 —— c.build 在 B5 失败后 KeyError 直接崩，
+  结果列表一条都没打印，等于整组 26 项没被计数。R1-01 修好后该组 26/26 PASS，故分母补齐。
+  R1-02 要求的 try/finally 结构性兜底**本轮未做**，已列 partial。）
+
+-- [A7] c.build --selftest（R1-02 的复现命令）尾部 --
+PASS B16b 标了 assumed 就放行（改由核对环节兜）
+PASS B17 行情库里没有的标的被拒
+26/26 PASS
+exit=0
+
+-- [A8] accept/check.py --all（--json 重定向到 E:\_NAJIA_TMP，未覆盖 accept/_last_check.json） --
+$ .venv\Scripts\python.exe accept\check.py --all --json E:\_NAJIA_TMP\check_r1_after.json
+  A: 8 条 → PASS 8 / WARN 0 / FAIL 0 / BLOCKED 0
+  B: 8 条 → PASS 5 / WARN 3 / FAIL 0 / BLOCKED 0
+  C: 5 条 → PASS 3 / WARN 1 / FAIL 1 / BLOCKED 0
+  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0
+  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0
+  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0
+  合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}
+耗时 15.6s（16:25:36 复跑；首次 17.8s，两次结果一致）
+非 PASS 条目对照（after=本轮，before=基线 accept/_last_check.json 2026-11-20T16:16:31）：
+  after : [('B1','WARN'), ('B4','WARN'), ('B7','WARN'), ('C2','FAIL'), ('C3','WARN')]
+  before: [('B1','WARN'), ('B4','WARN'), ('B7','WARN'), ('C2','FAIL'), ('C3','WARN')]
+（集合完全一致 → 本轮无回归；C2 FAIL 是 R1-06 的 end_time=20241231，属 T2，本轮不动）
+
+-- [A9] 可编译性 / tree_state --
+$ .venv\Scripts\python.exe -m compileall -q b c d
+compileall b c d → exit=0
+git：本机未安装（C:\Program Files\Git\cmd\git.exe、(x86)、用户目录 Programs\Git\cmd\git.exe
+      三处 Test-Path 均 False），无法产出 git diff --stat。
+      按 00 §2.2 第 1 条的实质执行：工作树可编译 + 改动清单 sha256 存档（见 A10）。
+
+-- [A10] 本轮改动清单（5 个文件，sha256 前 16 位） --
+  d\kh_paths.py        sha256[:16]=CAAFC4031E643099    3601B   2026-11-24T16:20:17
+  b\export_bars.py     sha256[:16]=2B58152064FBF44D    6686B   2026-11-24T16:20:46
+  b\verify\run_kh.py   sha256[:16]=26C1E33750AA5C4B   19287B   2026-11-24T16:24:30
+  c\slots\schema.py    sha256[:16]=98A59D4656CA8F1C   24104B   2026-11-24T16:20:25
+  c\w4\run_kh_c.py     sha256[:16]=25F3601D052F95CE   17224B   2026-11-24T16:24:30
+（run_kh.py / run_kh_c.py 在 16:24 把两处 import 从常量区上移到文件头 import 块，
+  纯位置调整；上移后重跑 compileall/自检/验收，结果与上表一致）
+
+-- [A11] C 盘可用空间 --
+C: Free=23.89GB  Used=274.94GB（16:26 采样）；收尾复采 Free=23.98GB
+本轮起点 23.93GB；区间 23.88~23.98GB 属系统其它进程波动，本轮未向 C 盘写任何文件
+（临时文件全部写 E:\_NAJIA_TMP；tempfile.gettempdir() 实测返回 E:\_NAJIA_TMP）。

@@ -1,0 +1,90 @@
+{
+ "round": 46,
+ "generated_by": "scripts/collect_evidence_r46.py（现跑）",
+ "items": [
+  {
+   "id": "F-AKSHARE",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import sys;sys.path.insert(0,'.')\nfrom d.sources import s_baostock\ns_baostock.fetch_many=lambda *a,**k:(_ for _ in ()).throw(RuntimeError('sim 10002007'))\nfrom d.f.compute import build_market_frame\nd=build_market_frame('2025-11-01','2026-12-01')\nprint('rows',len(d),'last',d['date'].max(),'amount_sum',round(float(d['amount'].sum())/1e12,2),'万亿')\nprint('index_close_last',round(float(d['index_close'].iloc[-1]),2))",
+   "exit": 0,
+   "out": "[market_frame] baostock 不可用（baostock 取数异常：RuntimeError: sim 10002007），改用 akshare：2025-11-03~2026-12-01 263 行\nrows 263 last 2026-12-01 amount_sum 606.47 万亿\nindex_close_last 4082.27"
+  },
+  {
+   "id": "F-SELFTEST",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/selftest_market_frame.py",
+   "exit": 0,
+   "out": "========================================================================\nPASS  T1 baostock挂→akshare兜底         OK\nPASS  T2 三源全挂→报错且三因齐全                ERR_OK\nPASS  T3 写坏→丢弃临时件保旧文件                T3a=过 / T3b exit=3 sha同=是 | T3a_OK\nPASS  T4 NULL行→拒写                    OK\n========================================================================\n合计 4 条：PASS 4 / FAIL 0"
+  },
+  {
+   "id": "P06-SELFTEST",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/selftest_probe_p06.py",
+   "exit": 0,
+   "out": "========================================================================\nPASS  A 运行中→BLOCKED(2)           exit=2(期望2) verdict=BLOCKED\nPASS  B 卡2小时→RED(1)              exit=1(期望1) verdict=RED\nPASS  C 九步全ok→GREEN(0)           exit=0(期望0) verdict=GREEN\nPASS  D 9条但2步skipped→RED(1)      exit=1(期望1) verdict=RED\n========================================================================\n合计 4 条：PASS 4 / FAIL 0"
+  },
+  {
+   "id": "BANNER-SELFTEST",
+   "cmd": "node scripts/selftest_probe_banner.mjs",
+   "exit": 0,
+   "out": "========================================================================\nPASS  C1 真报告→数字来自 facts          311日/超期251\nPASS  C2 无报告→unknown且无数字         【无法判定】F 折减状态：取不到探针报告：目录不存在（不显示任何数字）\nPASS  C3 缺facts→拒绝凑数             【无法判定】F 折减状态：探针没有给出结构化数字（facts），不拿中文里的数凑\nPASS  C4 空payload→不抛异常           【无法判定】F 折减状态：接口没有返回横幅内容（不显示任何数字）\n========================================================================\n合计 4 条：PASS 4 / FAIL 0"
+  },
+  {
+   "id": "BANNER-API",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import sys,json;sys.path.insert(0,'ui');sys.path.insert(0,'.')\nfrom api import probe_api\nd=probe_api.get_latest()\nprint('ok',d['ok'],'round',d.get('round'),'counts',d.get('counts'))\nprint('banner',d['banner']['tone'],'|',d['banner']['text'])",
+   "exit": 0,
+   "out": "ok True round 46 counts {'total': 15, 'red': 1, 'blocked': 0, 'green': 14}\nbanner danger | 【红灯】F 折减超期：dry 已持续 311 个交易日（校准期 60），超期 251，其中 97 天该折未折；转正待老板审批（HR-75）。数据源：P11 @ 第 46 轮"
+  },
+  {
+   "id": "PKG-MATRIX",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -m c.verify_pkg --all",
+   "exit": 0,
+   "out": "包 11 \\P20261130-C-0011 ma_cross   steps=1111 4/4 PASS\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r45_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r45_pkg_12\\dual_sha_signature.json\n包 12 \\P20261130-C-0012 breakout   steps=1111 4/4 PASS\n\n合计 12 个包：PASS 12 / FAIL 0（全绿）\n矩阵落盘：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\pkg_matrix.json"
+  },
+  {
+   "id": "PROBE-ALL",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/run_probes.py --round 46",
+   "exit": 1,
+   "out": "[GREEN  ] P05                          交易日历覆盖最新行情日\n[GREEN  ] P06                          日更九步 state 历史完整性\n[GREEN  ] P07                          采集端限速审计（实际间隔 ≥ min_interval）\n[GREEN  ] P08                          f_daily 覆盖最新已收盘交易日\n[GREEN  ] P09                          emit_kh 出包 8 键 G 门块\n[GREEN  ] P10                          裁定诚实性（待老板却 applied=true）\n[GREEN  ] P12                          must_carry 接线完整性（str 形态不被静默忽略）\n[GREEN  ] P13                          参数 decision_ref 可回搜（登记簿 BOM 假红修复 +\n[GREEN  ] P14                          看板今日盈亏与真账一致\n[GREEN  ] P15                          F 步已产出当日因子\n==============================================================================\n合计 15 条：RED/BROKEN 1 / BLOCKED 0 / GREEN 14"
+  },
+  {
+   "id": "F-DAILY",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import pandas as pd\nd=pd.read_parquet('d/out/f_daily.parquet')\nprint('rows',len(d),'first',d['date'].min(),'last',d['date'].max())\ngap=[x for x in ('2026-11-17','2026-11-20','2026-11-30','2026-12-01') if x in set(d['date'])]\nprint('回补命中',gap)\nprint('F_volume null',int(d['F_volume'].isna().sum()),'f_raw<1 行',int((d['f_raw']<1).sum()))",
+   "exit": 0,
+   "out": "rows 311 first 2025-08-19 last 2026-12-01\n回补命中 ['2026-11-17', '2026-11-20', '2026-11-30', '2026-12-01']\nF_volume null 0 f_raw<1 行 97"
+  },
+  {
+   "id": "PIPELINE-9",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import json\nd=json.load(open('state/pipeline/2026-12-01.json',encoding='utf-8-sig'))\nprint('updated_at',d['updated_at'])\nprint('steps',len(d['steps']),'ok',sum(1 for s in d['steps'] if s['status']=='ok'))",
+   "exit": 0,
+   "out": "updated_at 2026-12-01T17:26:53\nsteps 9 ok 9"
+  },
+  {
+   "id": "PT-TRACE",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/check_run_trace.py",
+   "exit": 0,
+   "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-001-override-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-bad-default-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-illegal-total-asset.json verdict=red steps=5 eff=5\n\n共 5 个 trace，问题 0 个"
+  },
+  {
+   "id": "LOST-ISSUES",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/check_lost_issues.py",
+   "exit": 0,
+   "out": "当前轮 round=46 | issues 快照 45 份 | 历史 id 541 个\n  已收口 368 / 仍活跃 173 / **失联 0**\n\n没有失联条目。"
+  },
+  {
+   "id": "VERIFY-BOARD",
+   "cmd": "python scripts/verify_board.py --round 46（第二遍：首遍硬失败 1 项=端点 stub 覆盖 55/56，复跑 56/56）",
+   "exit": 0,
+   "out": "      c/draft        success\n      c/finalize     success\n      d/liquidate    success\n  动作真接线 : 通过（8/8）\n  空态词频   : 48 处\n  截图       : 9 / 9  -> E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_shots\\round46\n\n无硬失败：可进入审核方六维评分（美学/布局/易用/信息清晰度/简单易学/参数说明）\n\n产物： E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_verify\\round46.json"
+  },
+  {
+   "id": "TU-SHA",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import json,glob; s={json.load(open(p,encoding=\"utf-8-sig\"))[\"config_sha256\"] for p in glob.glob(\"c/packages/P*/package.json\")}; print(\"distinct_pkg_sha=\",len(s))",
+   "exit": 0,
+   "out": "distinct_pkg_sha= 12"
+  },
+  {
+   "id": "P15-SINGLE",
+   "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/probes/p15_f_failure_attribution.py",
+   "exit": 0,
+   "out": " \"title\": \"F 步已产出当日因子\",\n \"fact\": \"breadth 末行=2026-12-01（当日可得=True）；f_daily 末行=2026-12-01；baostock 可用=True（login ok，当日指数行数=1）\",\n \"expect\": \"f_daily 末行 = 当日\",\n \"actual\": \"f_daily 末行 2026-12-01\",\n \"source\": \"d/out/f_daily.parquet\",\n \"repro\": \"python scripts/probes/p15_f_failure_attribution.py\",\n \"impact\": \"无\"\n}"
+  }
+ ]
+}

@@ -1,0 +1,34 @@
+# E 模块可调参数（可选覆盖；不写这份文件也能跑，默认值在 config.py）
+
+# 冷启动：策略上线 < 该交易日数 → verdict 强制 warmup（权重 1.0，只记录不降权）
+WARMUP_MIN_TRADING_DAYS: 20
+
+# verdict 四档权重（改这里会被 config.validate() 拦下：broken 必须 0，warmup 必须 1.0）
+WEIGHT_COEFF:
+  healthy: 1.0
+  warmup: 1.0
+  watch: 0.7
+  degraded: 0.4
+  broken: 0.0
+
+# 健康度阈值（必须单调：watch ≤ degraded ≤ broken）
+CONSEC_WATCH: 2          # 连亏 2–3 笔 → watch
+CONSEC_DEGRADED: 4       # 连亏 ≥4 → degraded
+CONSEC_BROKEN: 7         # 连亏 ≥7 → broken
+MDD_WATCH: 0.06          # 60 日 MDD 超过 → watch
+MDD_DEGRADED: 0.10       # → degraded
+MDD_BROKEN: 0.20         # 硬线（与 B/C 的 Q4「MDD<20%」对齐）→ broken
+IR_SLIP: 0.30            # 60 日 IR 相对前 60 日下滑 → watch
+
+# 干预护栏（P-E §6.2）
+COOLDOWN_HOURS: 4        # 同策略同类干预 4 小时内最多 1 次
+DEDUP_WINDOW_HOURS: 24   # 同参数组合 24 小时内只允许 1 次
+EXPIRE_HOURS: 24         # pending 超 24 小时 → expired
+MAX_AUTO_PER_DAY: 3      # 每账户每日自动干预额度
+
+# 纸面记账口径
+INIT_CAPITAL: 100000.0
+TICK: 0.001
+SLIPPAGE_TICKS: 1
+COMMISSION_RATE: 0.0003
+MIN_COMMISSION: 5.0

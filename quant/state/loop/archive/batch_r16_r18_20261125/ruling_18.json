@@ -1,0 +1,30 @@
+{
+ "round": 18,
+ "decided_at": "2026-11-25T22:37:05+08:00",
+ "decider": "driver (主 Agent)",
+ "rulings": [
+  {
+   "request_id": "DR18-01",
+   "issue_id": "R15-02",
+   "choose": "A",
+   "why": "实跑方案 B 的证据命令：ls -d e/out/*/ 只有 2026-11-19 与 2026-11-25 两个目录、ls -d d/out/*/ 计数 0、runs.csv 14 行——这正好证明「11-19 已有产物且已被账本记过一行（DJ-20261125-212815-sim）」而「11-25 是本轮新跑出来的」。B 要求从 11-19 全补，会在账本上再造一条 daily-2026-11-19 的重复日期行，这正是 R17-04 判「选择性删账」的同一类病（同一日期两行、靠人事后清理）；且 B 的前置是 R17-05（前沿闸把日历生成日当行情末日），而 R17-05 本身仍 open、rank 4 还没修，等于用一个未修的缺陷当前置。A 只往前走、不重跑历史，断口在 result 里如实标注即可，代价是审核方按「连续交易日」口径仍可能报红——这条红是可解释的真断口，不是伪造的完整。故 A。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && ls -d e/out/*/ ; ls -d d/out/*/ | wc -l",
+     "out": "e/out/2026-11-19/\ne/out/2026-11-25/\n0",
+     "by": "driver 22:45 自跑"
+    },
+    {
+     "cmd": "wc -l < b/_ledger/runs.csv ; tail -1 b/_ledger/runs.csv | cut -d, -f1,2",
+     "out": "14 ; DJ-20261125-212815-sim,daily-2026-11-19",
+     "by": "driver 22:45 自跑"
+    }
+   ],
+   "rollback": "账本 append-only 不删行：新追加的 daily-2026-11-2x 行标 status=voided，并删掉本轮新建的 e/out/<D> 目录（目录可逆）",
+   "fallback_used": false
+  }
+ ],
+ "executed": false,
+ "executed_at": null,
+ "note": "时间盒到期（21:58 起算 50 分钟，本轮剩 <8 分钟）→ 按 03 §5.6「剩余时间 <8 分钟不唤第二趟」，裁定已出未执行，executed 保持 false，下一轮第 5 步（5.0）补执行。"
+}

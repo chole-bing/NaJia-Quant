@@ -1,0 +1,213 @@
+{
+ "round": 25,
+ "pass": 2,
+ "mode": "backbone",
+ "status": "underload",
+ "generated_at": "2026-11-27T20:42:53+08:00",
+ "milestone": "M5 日更账本链收口：已打通（M5-1 断言反例转红 / M5-2 账本与产物同源 / M5-3 四条验收 rc=0）",
+ "closed": [
+  {
+   "id": "M5-1",
+   "evidence": "#1,#2,#14,#15,#16,#17",
+   "note": "check [3] 扩到 status∈{ok,partial}；控制组 a=1,b=0,c=1,d=0"
+  },
+  {
+   "id": "M5-2",
+   "evidence": "#3,#4,#18",
+   "note": "5 行 result_dir e/out/<date> → d/out/<date>，只改该列，行数 20→20；逐行 isdir 全 True"
+  },
+  {
+   "id": "M5-3",
+   "evidence": "#5,#6,#19",
+   "note": "四条验收 rc=0 / 行数 20 / 5 个 d/out / check rc=0"
+  },
+  {
+   "id": "R25-38",
+   "evidence": "#14,#15,#16,#17",
+   "note": "移走 d/out/2026-11-25 现 exit=1（原 exit=0）"
+  },
+  {
+   "id": "R25-34",
+   "evidence": "#20",
+   "note": "同 date+account 已有 ok/partial 则不追加；连跑两次 20→20"
+  },
+  {
+   "id": "R25-33",
+   "evidence": "#21",
+   "note": "同秒冲突加 -2/-3 序号；历史重号行改 DJ-20261125-225137-simb 并 note 注「重号修正」；20 行 run_id 全唯一"
+  },
+  {
+   "id": "R25-32",
+   "evidence": "#22,#23",
+   "note": "文件去 BOM；读统一 utf-8-sig、写统一 utf-8；utf-8 硬读表头无 \\ufeff，追加后 BOM 计数仍 0"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R16-10",
+   "reason": "M6 六组用例接真实断言，本轮时间被 M5 收口占满",
+   "progress": "0%"
+  },
+  {
+   "id": "R15-12",
+   "reason": "T5 看板块未动",
+   "progress": "0%"
+  },
+  {
+   "id": "R1-07",
+   "reason": "bars.csv 693 行越切分点，需重导数据，不可在剩余时间内安全完成",
+   "progress": "0%"
+  },
+  {
+   "id": "R15-12@backlog",
+   "reason": "分母口径统一未动",
+   "progress": "0%"
+  },
+  {
+   "id": "R16-03@backlog",
+   "reason": "四项成本参数进参数台未动",
+   "progress": "0%"
+  },
+  {
+   "id": "R16-04@backlog",
+   "reason": "13,588 处三套口径不一致未动",
+   "progress": "0%"
+  },
+  {
+   "id": "R25-35",
+   "reason": "L2：stale_days 分母口径（frontier vs calendar_end）已拆成 DR25-02 两方案，等裁",
+   "progress": "30%",
+   "pending_ruling": true
+  },
+  {
+   "id": "R25-37",
+   "reason": "L2：C1 保留 R18-09 还是 R24-11 已拆成 DR25-01 两方案，等裁",
+   "progress": "30%",
+   "pending_ruling": true
+  },
+  {
+   "id": "R21-01",
+   "reason": "跨轮重提 5 组（11/13、15/16、16/18、21/22、6/8），同一轮内无重复；是否算违规需裁定",
+   "progress": "40%"
+  }
+ ],
+ "deferred": [
+  {
+   "id": "R25-28",
+   "reason": "L3（00 §2.6），本轮不做"
+  },
+  {
+   "id": "R25-13",
+   "reason": "老板明确不做"
+  },
+  {
+   "id": "R25-17",
+   "reason": "老板明确不做"
+  }
+ ],
+ "already_fixed": [
+  {
+   "id": "R15-06",
+   "evidence": "#11",
+   "why": "21 个 ruling 中 applied=false 为 0"
+  },
+  {
+   "id": "R15-13",
+   "evidence": "#10",
+   "why": "md 头 sha = checker sha（6e2e70c…）"
+  },
+  {
+   "id": "R1-15",
+   "evidence": "#9",
+   "why": "ui/api/jobs.py 用 Popen+Thread，44 个作业含 exit_code"
+  },
+  {
+   "id": "R16-13",
+   "evidence": "#12",
+   "why": "已改读 bars_train.csv 并按 cutover 硬过滤，越界 0"
+  }
+ ],
+ "decision": [
+  {
+   "issue_id": "R25-38",
+   "level": "L1",
+   "question": "断言 [3] 是否扩到 partial",
+   "chose": "扩到 {ok,partial}",
+   "why": "交办明确要求扩到 partial，且断言改严属 03 §3.2「变严不需见证」，不改变任何下游结论",
+   "rollback": "把 scripts/check_ledger_append_only.py 第 [3] 条判断改回 == 'ok'",
+   "affects": [
+    "scripts/check_ledger_append_only.py"
+   ]
+  },
+  {
+   "issue_id": "R25-32",
+   "level": "L1",
+   "question": "BOM 统一口径",
+   "chose": "文件不带 BOM；读 utf-8-sig / 写 utf-8",
+   "why": "append 模式用 utf-8-sig 会在追加位置再写 BOM 污染表头；utf-8-sig 读对有无 BOM 均兼容，读写分工是唯一自洽解",
+   "rollback": "写侧改回 encoding='utf-8-sig'，备份见 E:/_NAJIA_ARCHIVE/runs_before_M5_*.csv",
+   "affects": [
+    "e/ledger.py",
+    "b/verify/run_kh.py",
+    "b/_ledger/runs.csv"
+   ]
+  },
+  {
+   "issue_id": "R25-34",
+   "level": "L1",
+   "question": "幂等实现方式",
+   "chose": "同 date+account 已有 ok/partial 行则跳过追加",
+   "why": "交办给的两个选项里，跳过追加不改历史行、不新增噪音行，账本行数稳定可被 append-only 断言核",
+   "rollback": "删掉 e/run_daily.py 的 has_active_daily 分支与 e/ledger.py 同名函数",
+   "affects": [
+    "e/ledger.py",
+    "e/run_daily.py",
+    "b/daily.py"
+   ]
+  },
+  {
+   "issue_id": "R25-33",
+   "level": "L1",
+   "question": "重号修法",
+   "chose": "生成侧同秒冲突加 -2/-3；历史行改 -simb 并在 note 注明",
+   "why": "交办已定口径；run_id 仅作主键，不改任何业务结论",
+   "rollback": "把 DJ-20261125-225137-simb 改回 DJ-20261125-225137-sim 并删 note 后缀",
+   "affects": [
+    "e/ledger.py",
+    "b/daily.py",
+    "b/_ledger/runs.csv"
+   ]
+  }
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "compileall": "rc=0",
+  "check_ledger_append_only": "rc=0",
+  "d_gate_selftest": "43/43 PASS rc=0"
+ },
+ "tree_state": {
+  "compileall": "rc=0",
+  "git": "非 git 仓库，以 compileall + 实跑为准"
+ },
+ "backup": [
+  "E:/_NAJIA_ARCHIVE/runs_before_M5_20261127-204021.csv",
+  "E:/_NAJIA_ARCHIVE/runs_before_M5run_20261127-204101.csv"
+ ],
+ "queue_before": 18,
+ "queue_after": 18,
+ "underload_reason": "本轮预算 20:41–21:05（24 分钟），M5-1/2/3 + 顺带 3 条（R25-32/33/34）+ 整改单 6 条占满；队列 6 条 blocker/executable 需改数据或改口径，无法在剩余时间内安全完成，如实留 partial；队列条数未降 → 按 03 §1.2 记 underload。",
+ "changed_files": [
+  "scripts/check_ledger_append_only.py",
+  "e/ledger.py",
+  "e/run_daily.py",
+  "b/daily.py",
+  "b/verify/run_kh.py",
+  "b/_ledger/runs.csv",
+  "state/loop/human_rulings.json",
+  "state/loop/evidence_25.json",
+  "state/loop/result_25.json",
+  "state/loop/report_25-dev.md"
+ ],
+ "automation_plan": [],
+ "decision_request": "state/loop/decision_request_25.json（DR25-01 R25-37 / DR25-02 R25-35）"
+}

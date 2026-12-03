@@ -1,0 +1,73 @@
+{
+  "round": 3,
+  "generated_at": "2026-11-24T20:00:34+08:00",
+  "note": "两条 L2 均按 task_card T0→T1 顺序出。每条 ≥2 方案，方案内 evidence 为本次真跑输出。dev_lean 是决断超时时的默认动作。",
+  "requests": [
+    {
+      "id": "DR3-01",
+      "issue_id": "R1-16",
+      "queue_item": "T0",
+      "question": "日更流水线的调度载体用哪一个：WorkBuddy automation 定时唤起，还是常驻 python 轮询进程？",
+      "options": [
+        {
+          "key": "A",
+          "do": "由主 Agent 建一个 automation（每个交易日 15:40 唤起），执行 quant 的日更入口；开发方只提供被调用的命令与缺跑判定脚本，不碰 automation",
+          "cost": "需主 Agent 权限；平台最小可达间隔 1 小时（分钟级 RRULE 报错），故只能是「每小时跑一次、非交易日自跳过」的近似，不是精确的 15:40",
+          "risk": "宿主没开机/没登录就不跑，缺 6 日那类问题仍可能复现；但至少每次唤起都会在会话里留痕，比现在零调度可追溯。不改任何金额与交易参数",
+          "rollback": "主 Agent delete 该 automation 任务即可；state/pipeline 下已新增的产物保留（它们只是数据，删不删都不影响判定）",
+          "evidence": [
+            {"cmd": "Read _AGENT-LOOP/人工改动登记.md:218-221", "out": "**`FREQ=MINUTELY;INTERVAL=30` → 直接报错**：`Minute-level intervals are not supported; the minimum interval is 1 hour`\n- 结论：**单任务最小可达间隔 = 1 小时**，平台层面无解。"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "常驻 python 轮询：给 d/schedule.py 加 while 循环（每 10 分钟判一次该不该跑、缺跑写 ALERT），在 E 盘临时目录落锁，由人启动一次后挂着",
+          "cost": "要新写缺跑检测 + ALERT 落盘（现有 ALERT 关键词 0 次、缺跑 0 次，等于从零写）；要人启动一次并保持终端",
+          "risk": "进程被宿主回收或机器重启后静默停摆，且它自己就是告警器，停了没人告警（除非另有一条外部心跳）；优点是完全不依赖外部调度器、也不碰 automation 权限",
+          "rollback": "kill 该进程并删 d/schedule.py 里新增的轮询函数（保留原 schedule_plan.yaml 与既有函数），state/pipeline 产物不受影响",
+          "evidence": [
+            {"cmd": ".venv\\Scripts\\python.exe -c \"t=open('d/schedule.py',encoding='utf-8').read();print('ALERT',t.count('ALERT'),'MISS',t.count('缺跑'))\"", "out": "ALERT 0 MISS 0"},
+            {"cmd": ".venv\\Scripts\\python.exe -c \"import os,glob;print(sorted(os.listdir('state/pipeline')))\"", "out": "['2026-11-18.acceptD.json', '2026-11-18.json']"}
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A",
+      "dev_lean_why": "A 不碰 automation 权限、代码改动最小（只加被调用入口），且缺 6 日本质是「没人唤起」；B 需要从零写告警器并且告警器自身会静默死掉。",
+      "blocked_note": "无论选哪个，本轮开发方都不能自己建 automation（硬禁止），只能提供入口脚本+缺跑判定。"
+    },
+    {
+      "id": "DR3-02",
+      "issue_id": "R1-14",
+      "queue_item": "T1",
+      "question": "补三条能抓 B-1（G5 双口径）/B-2（promote 缺门必抛）/B-5（PBO 排名）的断言，是直接进现有 A~F 六组，还是单开一组 G「红线回归」？",
+      "options": [
+        {
+          "key": "A",
+          "do": "三条直接进最相关的现有组（B-1→B 组、B-2→C 组、B-5→B 组），38 条变 41 条，文档数字同步改 41",
+          "cost": "要同步改 P-Z-公共验收.md、00-索引、交付包 2 份里的 38→41；accept/check.py 的 sha256 必变，检查器指纹再动一次",
+          "risk": "分母与指纹同时变：下一份验收报告首段会叠上「检查器完整性告警」与「条数变更」，审核方按 00 §2.2 极可能把该轮判 aborted 或再判一次分母漂移，白丢一整轮吞吐；对「能不能用」的影响是——门到底拦不拦人这件事还要再等至少两轮才能验证",
+          "rollback": "删掉 check.py 里新增的三条 assert 与其注册项，把三份文档的 41 改回 38，重跑 python -m accept.check --all 覆盖 _last_check.json",
+          "evidence": [
+            {"cmd": ".venv\\Scripts\\python.exe -c \"s=open('accept/check.py',encoding='utf-8').read();print({k:s.count(k) for k in ['promote','PBO','pbo','G5']})\"", "out": "KW {'promote': 0, 'PBO': 0, 'pbo': 2, 'G5': 4}"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "单开 G 组「红线回归」（3 条），A~F 的 38 条一条不动，文档写「38 条 + G 组 3 条」并只在一处给出合计 41",
+          "cost": "要新增一组枚举与一段文档说明（P-Z 一处 + 索引一处），check.py 仍会变指纹，但既有 38 条的 id 与结论一条不变",
+          "risk": "「38 条」与「41 条」两种说法并存的风险回流（R1-12 刚统一过），必须靠「合计只在一处出现」钉住；好处是历史 38 条结论完全可比，审核方对旧条目的复议成本为零",
+          "rollback": "删掉 check.py 的 G 组定义与三条 assert，重跑 --all 覆盖 _last_check.json；文档只删 G 组那一句，38 条部分不用回改",
+          "evidence": [
+            {"cmd": ".venv\\Scripts\\python.exe -c 读 accept/_last_check.json summary", "out": "N32 38 {'A': {'PASS': 8}, 'B': {'PASS': 5, 'WARN': 3}, 'C': {'PASS': 3, 'WARN': 1, 'FAIL': 1}, 'D': {'PASS': 6}, 'E': {'PASS': 6}, 'F': {'PASS': 5}}"}
+          ]
+        }
+      ],
+      "if_nobody_decides": "B",
+      "dev_lean": "B",
+      "dev_lean_why": "B 不动既有 38 条的 id 与结论，历史可比；A 会让分母与指纹同时变，与 T1 卡着的「检查器基线与现行 check.py 不一致」叠成两个告警。",
+      "blocked_note": "本条还与 T1 的未决项耦合：accept/_check_baseline.sha256 仍是 e2d02bf1，check.py 已是 db3a92d5 → 无论选 A 还是 B，改完 check.py 都要先定「接受那次改动（更新基线）还是回滚基线版本」，否则报告会新增第二个告警。该口径不在本请求内，需主 Agent 一并裁。"
+    }
+  ],
+  "not_proposed_why": "本轮 20 分钟时间盒内只拆到 T0（R1-16）与 T1（R1-14）两条；T2 起的 10 条 L2（R1-03/04/05/06/09/10/17、R3-01/02、R1-07/18、R1-08、R1-15）按 task_card 顺序留到下一轮拆，已在 result_3.partial 里逐条记 progress=0，未混入 deferred。"
+}

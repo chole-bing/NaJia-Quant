@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Q02 核验台 · khQuant 成交明细人工核对（3 只票）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --ink2:#4a5159; --ink3:#767e87;
+    --line:#e4e7ec; --line2:#eef0f4; --blue:#2563eb; --blue-bg:#eff6ff;
+    --red:#c62828; --red-bg:#fdf0ef; --green:#0f7a4d; --green-bg:#eef8f2;
+    --amber:#a8630a; --amber-bg:#fdf6e7;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:0 16px 100px;background:var(--bg);color:var(--ink);
+    font:15.5px/1.75 -apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:1080px;margin:0 auto}
+  .bar{position:sticky;top:0;z-index:60;margin:0 -16px;padding:9px 16px;
+    background:rgba(255,255,255,.95);backdrop-filter:blur(8px);
+    border-bottom:1px solid var(--line);display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:13.5px}
+  .bar b{color:var(--red)}
+  .bar .prog{font-variant-numeric:tabular-nums;background:var(--blue-bg);color:var(--blue);
+    border:1px solid #cfdffb;border-radius:20px;padding:0 10px;font-weight:700;font-size:12.5px}
+  .bar .sp{flex:1}
+  .bar button{font:inherit;font-size:13px;padding:5px 13px;border-radius:7px;cursor:pointer;
+    border:1px solid #cfd4dc;background:#fff;color:var(--ink)}
+  .bar button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+  header{padding:34px 0 20px;border-bottom:1px solid var(--line);margin-bottom:24px}
+  h1{font-size:26px;margin:0 0 8px;letter-spacing:-.3px}
+  .sub{color:var(--ink3);font-size:13.5px;margin:0}
+  h2{font-size:20px;margin:40px 0 10px;padding-top:12px;border-top:2px solid var(--ink);display:inline-block;padding-right:10px}
+  h3{font-size:16.5px;margin:24px 0 8px}
+  p{margin:9px 0}
+  .lead{color:var(--ink2);font-size:14.5px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin:14px 0}
+  .callout{border-left:4px solid var(--blue);background:var(--blue-bg);padding:13px 17px;border-radius:0 9px 9px 0;margin:14px 0}
+  .callout.bad{border-color:var(--red);background:var(--red-bg)}
+  .callout.warn{border-color:var(--amber);background:var(--amber-bg)}
+  .callout.ok{border-color:var(--green);background:var(--green-bg)}
+  .callout p{margin:5px 0}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{padding:8px 10px;text-align:left;border-bottom:1px solid var(--line2);vertical-align:middle}
+  th{background:#f1f3f7;font-size:12.5px;color:var(--ink2);font-weight:600;position:sticky;top:40px;z-index:20}
+  td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  code{background:#f1f3f6;padding:1.5px 6px;border-radius:4px;font-family:Consolas,monospace;font-size:13px;color:#a63a3a}
+  .tabs{display:flex;gap:8px;margin:18px 0 0;flex-wrap:wrap}
+  .tab{border:1px solid var(--line);background:#fff;border-radius:10px 10px 0 0;padding:9px 16px;cursor:pointer;font-size:14.5px;border-bottom:none}
+  .tab.on{background:var(--card);font-weight:700;box-shadow:inset 0 3px 0 var(--blue)}
+  .tab .badge{font-size:11.5px;padding:1px 7px;border-radius:20px;margin-left:6px;font-weight:600}
+  .bg-red{background:var(--red-bg);color:var(--red)}
+  .bg-green{background:var(--green-bg);color:var(--green)}
+  .bg-amber{background:var(--amber-bg);color:var(--amber)}
+  .pane{display:none;border-top:2px solid var(--blue);padding-top:14px}
+  .pane.on{display:block}
+  .verdict-cell{white-space:nowrap}
+  .vb{font:inherit;font-size:12.5px;padding:3px 9px;border-radius:6px;cursor:pointer;
+      border:1px solid #d7dbe2;background:#fafbfd;color:var(--ink2);margin-right:4px}
+  .vb:hover{border-color:#b9c0cb}
+  .vb.sel-ok{background:var(--green);border-color:var(--green);color:#fff;font-weight:700}
+  .vb.sel-bad{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+  .vb.sel-unsure{background:var(--amber);border-color:var(--amber);color:#fff;font-weight:700}
+  tr.key td{background:#fffdf3}
+  tr.done-ok td{background:#f4fbf7}
+  tr.done-bad td{background:#fdf5f4}
+  tr.done-unsure td{background:#fdfaf0}
+  .keymark{color:var(--red);font-weight:700;font-size:12px;margin-left:4px}
+  .note-in{width:100%;font:inherit;font-size:13px;padding:3px 7px;border:1px solid var(--line);border-radius:5px;background:#fff}
+  .q-in{width:100%;min-height:64px;font:inherit;font-size:14px;padding:9px 11px;border:1px solid var(--line);border-radius:7px;resize:vertical}
+  .one{width:100%;font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--line);border-radius:7px}
+  label.f{display:block;font-size:13px;font-weight:700;color:var(--ink2);margin:14px 0 5px}
+  .gen{background:#1e2430;color:#e6e9ef;border-radius:12px;padding:18px 20px;margin:18px 0}
+  .gen h4{color:#fff;margin:0 0 6px;font-size:15px}
+  .gen p{color:#9aa4b5;font-size:13px;margin:4px 0 12px}
+  .gen button{font:inherit;font-size:14px;padding:9px 18px;border-radius:8px;cursor:pointer;
+    border:1px solid #c62828;background:#c62828;color:#fff;font-weight:700}
+  .gen pre{background:#151a23;border:1px solid #2a3240;margin:12px 0 0;padding:12px 14px;
+    border-radius:8px;color:#d8f3e4;font-size:12.5px;white-space:pre-wrap;word-break:break-all;max-height:280px;overflow:auto}
+  .gen .st{font-size:12.5px;color:#8d97a8;margin-top:8px}
+  .chk{display:flex;gap:9px;align-items:flex-start;margin:8px 0;font-size:14.5px}
+  .chk input{margin-top:5px;width:16px;height:16px;accent-color:var(--blue)}
+  footer{margin-top:50px;padding-top:18px;border-top:1px solid var(--line);color:var(--ink3);font-size:12.5px;line-height:1.9}
+  @media print{.bar,.gen{display:none}body{background:#fff}}
+</style>
+</head>
+<body>
+
+<div class="bar">
+  <b>Q02 人工核对</b>
+  <span class="prog" id="prog">已判 0 / 98</span>
+  <span id="cnt-ok" style="color:var(--green)">一致 0</span>
+  <span id="cnt-bad" style="color:var(--red)">不一致 0</span>
+  <span id="cnt-un" style="color:var(--amber)">存疑 0</span>
+  <span class="sp"></span>
+  <button onclick="window.scrollTo({top:document.body.scrollHeight,behavior:'smooth'})">跳到导出</button>
+  <button class="pri" onclick="exportTxt()">导出 txt</button>
+</div>
+
+<div class="wrap">
+
+<header>
+  <h1>Q02 核验台 · 核 khQuant 的成交价到底对不对</h1>
+  <p class="sub">生成于 2026-11-25 13:50 ｜ 3 只票 98 笔 ｜ 预计 25–35 分钟 ｜ 你的操作会生成一个 txt，回传给我即可</p>
+  <div class="card" style="margin:14px 0 0;border-color:#cfdffb;background:var(--blue-bg)">
+    <p style="margin:2px 0"><b>数据日期</b>：2020-05-06 ~ 2023-08-15（98 笔逐笔日期见下）（回测区间 2020-01-01 ~ 2023-12-29，下表每笔的日期都在这个区间内）</p>
+    <p style="margin:2px 0"><b>复权口径</b>：<b>前复权</b>。kh 跑批配置 <code>dividend_type: "front"</code>，本地对照价 = 原价 × 当日因子 ÷ 最新因子。你在通达信上也必须切到<b>前复权</b>，否则差的是口径不是错。</p>
+    <p style="margin:2px 0"><b>判定权在你</b>：页面不预填任何「一致/不一致」；每一笔都要你点了才算数，未点的笔在回执里留空，脚本会按「未判」退回。</p>
+  </div>
+  <div class="callout warn" style="margin:14px 0 0">
+    <p><b>笔数不足 30 的票，这里先说明，不用别的票凑数：</b></p>
+    <p><b>159915.SZ 创业板ETF</b> 仅 <b>28 笔</b>（kh 该区间全部成交就这么多，不足 30）。其余票均 ≥30 笔。合计 98 笔，一行未凑。</p>
+  </div>
+</header>
+
+<div class="callout">
+  <p><b>你现在只需要做一件事：</b>打开通达信，把下面每笔的日期调出来，看那天的价格，跟「kh 记的价」对不对得上，然后点三个按钮里的一个。</p>
+  <p><b>为什么要你亲自看：</b>这笔账是 khQuant 这个外部软件算的，我们又用自己的代码算了一遍去跟它比——两边吃的还是同一份本地行情。如果 kh 错了，我们跟着一起错，「对拍」照样 100% 一致。这叫自己跟自己握手，握手握不出真相，只有第三个人（你，用通达信）能判。</p>
+</div>
+
+<h2>一、先花 2 分钟看清楚：这次要核什么</h2>
+
+<table>
+  <thead><tr><th>票</th><th>笔数</th><th>时间范围</th><th>本地前复权价 vs kh 价</th><th>结论</th></tr></thead>
+  <tbody>
+<tr><td><b>510300.SH</b> 沪深300ETF</td><td class="n">36</td><td>2020-06-03 ~ 2023-08-15</td><td class="n">-8.12% ~ -4.44%<br><span style="color:var(--ink3);font-size:12.5px">36/36 笔超 0.5%</span></td><td><span style="color:var(--red);font-weight:700">大面积对不上，必须逐笔看</span></td></tr>
+<tr><td><b>510500.SH</b> 中证500ETF</td><td class="n">34</td><td>2020-05-06 ~ 2023-08-14</td><td class="n">-19.49% ~ -6.0%<br><span style="color:var(--ink3);font-size:12.5px">34/34 笔超 0.5%</span></td><td><span style="color:var(--red);font-weight:700">大面积对不上，必须逐笔看</span></td></tr>
+<tr><td><b>159915.SZ</b> 创业板ETF</td><td class="n">28</td><td>2020-06-03 ~ 2023-08-15</td><td class="n">±0.5% 以内<br><span style="color:var(--ink3);font-size:12.5px">0/28 笔超 0.5%</span></td><td><span style="color:var(--green);font-weight:700">全对得上，抽查 3 笔即可</span></td></tr>
+  </tbody>
+</table>
+
+<div class="callout bad">
+  <p><b>这里有个必须先告诉你的坏消息，而且问题在我们自己身上。</b></p>
+  <p>我查了本地复权因子表 <code>data/adj_factor.parquet</code> 里这三只票的复权因子：</p>
+  <p>· <b>510300</b>：有 12 个不同取值（有做复权）<br>
+     · <b>510500</b>：<b>恒等于 1.0，一个值都没变过</b> —— 也就是说这只票在我们系统里<b>从来没做过复权</b><br>
+     · <b>159915</b>：恒等于 1.0（这只 ETF 本身长期不分红，恒 1 是合理的）</p>
+  <p>所以 510500 那 34 笔差 −6% 到 −19.5%，<b>至少有一部分是我们自己没复权造成的</b>，不一定是 kh 的错。而 159915 因为双方都不用复权，28 笔全部对得上（差都在 ±0.5% 内）——这反过来证明「我的对照方法是对的」。</p>
+  <p><b>这条已经单独立账，不靠你核。</b>你在核验台上要判的是：<b>那天通达信上的真实价格是多少</b>，然后哪一边更接近它。</p>
+</div>
+
+<h2>二、开核前的设置（30 秒，别跳过）</h2>
+
+<div class="card">
+  <div class="chk"><input type="checkbox" id="ck1"><div><b>① 把通达信切到「前复权」</b><br>
+    <span class="lead">为什么：kh 跑批配置里写的是 <code>dividend_type: "front"</code>（前复权）。如果你用不复权的图去看，历史价会跟 kh 差一截，那差的是复权口径，不是错。切换方式：K 线界面右键 → 复权处理 → 前复权（不同版本菜单略有差异）。</span></div></div>
+  <div class="chk"><input type="checkbox" id="ck2"><div><b>② 再看一眼「不复权」作为对照</b><br>
+    <span class="lead">重点就落在 510500 上：如果前复权价也跟 kh 差很远，那就要看它是不是<b>份额折算或大比例分红</b>造成的跳空。</span></div></div>
+  <div class="chk"><input type="checkbox" id="ck3"><div><b>③ 日线、看收盘价为主</b><br>
+    <span class="lead">kh 的成交价如果等于某天的开/高/低/收之一，就能解释成「成交时点假设」，不算错；如果跟四个价都对不上，那才是真问题。所以表里我留了「本地开/高/低/收」四个数给你对照。</span></div></div>
+</div>
+
+<h2>三、逐笔核对（这是主体）</h2>
+<p class="lead">点票切换。每行三个按钮：<b>一致</b>／<b>不一致</b>／<b>存疑</b>。「本地」那一列默认折叠，建议你先在通达信上看完再点「看本地」，避免被我给的数带偏。</p>
+
+<div class="tabs" id="tabs"></div>
+<div id="panes"></div>
+
+<h2>四、三个必须回答的问题</h2>
+<p class="lead">这三问决定这 98 笔到底算「通过」还是「不通过」，比逐笔点按钮更重要。</p>
+
+<label class="f">问题 A：你在通达信上看到的收盘价，跟「本地前复权收盘」这一列对得上吗？</label>
+<textarea class="q-in" id="qA" placeholder="例：510300 和 159915 基本对得上；510500 在 2020 年那几笔与本地差约 18%，通达信显示的是 5.89 附近，本地写 5.897，对得上——所以是 kh 偏低。"></textarea>
+
+<label class="f">问题 B：kh 记的那个价，在通达信上能不能找到对应？（哪天 / 哪个价：开高低收 / 或差多少）</label>
+<textarea class="q-in" id="qB" placeholder="例：510300 的 3.497 在 2020-06-03 找不到任何一个价接近；但把坐标往前折（前复权基准不同）后大致能对上。"></textarea>
+
+<label class="f">问题 C：510500 在 2020 年前后有没有发生过份额折算、大比例分红或拆分？（这只能你查）</label>
+<textarea class="q-in" id="qC" placeholder="例：查了分红送配，2020 年没有 18% 级别的除权；通达信该日真实收盘 5.897，kh 的 4.769 找不到依据。"></textarea>
+
+<h2>五、签字 &amp; 导出</h2>
+
+<div class="card">
+  <label class="f">核对人</label>
+  <input class="one" id="reviewer" placeholder="你的名字">
+  <label class="f">核对日期</label>
+  <input class="one" id="rdate" type="date">
+  <label class="f">总体结论（四选一，对应核验方法里的四档判定）</label>
+  <select class="one" id="verdict">
+    <option value="">— 请选择 —</option>
+    <option value="通过">通过：本地价与通达信一致，且 kh 的价能用固定复权口径解释</option>
+    <option value="部分通过">部分通过：本地价没问题，但 kh 的价无法用任何固定口径解释</option>
+    <option value="不通过">不通过：本地价与通达信对不上 —— 我们的行情数据有问题，比 kh 错更严重</option>
+    <option value="数据缺失">数据缺失：通达信查不到那几天的数据</option>
+  </select>
+</div>
+
+<div class="gen">
+  <h4>导出回执</h4>
+  <p>点这里生成 txt 并下载。不用你手工整理格式 —— 我这边有脚本直接读它。</p>
+  <button onclick="exportTxt()">生成并下载 txt</button>
+  <div class="st" id="genst"></div>
+  <pre id="preview">（还没导出）</pre>
+</div>
+
+<footer>
+  <p>数据来源：kh 真跑结果目录的 <code>trades.csv</code>（3 只票各一次回测，区间 2020-01-01 至 2023-12-29，策略同为 C-0003 的双均线 5/20），本地对照取 <code>data/etf_daily.parquet</code> 并按「前复权 = 原价 × 当日因子 ÷ 最新因子」换算。</p>
+  <p>本页面不联网、不上传任何东西；你的勾选只存在本机浏览器里，导出靠浏览器自己生成文件。</p>
+</footer>
+
+</div>
+
+<script>
+/* 自曝机制：万一某处脚本出错，不要白屏，直接把错误显示在页面顶部。
+   这台机器上截图接口不可用，我只能靠它替代「肉眼确认页面没炸」。 */
+window.onerror = function(msg, src, line, col){
+  try{
+    var d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:999;background:#c62828;color:#fff;padding:10px 16px;font:14px/1.6 sans-serif';
+    d.textContent = '页面脚本出错（请把这行告诉我）：' + msg + ' @ 行 ' + line;
+    document.body.appendChild(d);
+  }catch(e){}
+};
+
+const DATA = {"schema": "q02_verify/v1", "tickets": [{"code": "510300.SH", "exit_code": 0, "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-6384e824_20200101_20231229_20261125_120508", "reused": true, "elapsed_s": 0.0, "stdout_tail": "reused", "trades_csv": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-6384e824_20200101_20231229_20261125_120508\\trades.csv", "n_fills": 36, "n_over_0p5pct": 36, "fills": [{"date": "2020-06-03", "side": "buy", "qty": 285800, "kh_price": 3.497, "local_front": 3.8061, "local_raw": 3.978, "local_open": 3.8253, "local_high": 3.8463, "local_low": 3.8042, "diff_pct": -8.122}, {"date": "2020-07-28", "side": "sell", "qty": 285800, "kh_price": 4.116, "local_front": 4.4175, "local_raw": 4.617, "local_open": 4.4156, "local_high": 4.4405, "local_low": 4.3888, "diff_pct": -6.826}, {"date": "2020-08-04", "side": "buy", "qty": 270400, "kh_price": 4.348, "local_front": 4.6204, "local_raw": 4.829, "local_open": 4.6395, "local_high": 4.6529, "local_low": 4.5965, "diff_pct": -5.895}, {"date": "2020-08-14", "side": "sell", "qty": 270400, "kh_price": 4.277, "local_front": 4.5716, "local_raw": 4.778, "local_open": 4.4855, "local_high": 4.5735, "local_low": 4.4682, "diff_pct": -6.444}, {"date": "2020-08-17", "side": "buy", "qty": 263000, "kh_price": 4.396, "local_front": 4.6663, "local_raw": 4.877, "local_open": 4.5907, "local_high": 4.6979, "local_low": 4.5764, "diff_pct": -5.793}, {"date": "2020-09-09", "side": "sell", "qty": 263000, "kh_price": 4.144, "local_front": 4.4443, "local_raw": 4.645, "local_open": 4.4969, "local_high": 4.5065, "local_low": 4.4156, "diff_pct": -6.757}, {"date": "2020-10-12", "side": "buy", "qty": 247200, "kh_price": 4.406, "local_front": 4.6759, "local_raw": 4.887, "local_open": 4.5591, "local_high": 4.6816, "local_low": 4.5572, "diff_pct": -5.771}, {"date": "2020-10-30", "side": "sell", "qty": 247200, "kh_price": 4.256, "local_front": 4.5515, "local_raw": 4.757, "local_open": 4.629, "local_high": 4.6376, "local_low": 4.5429, "diff_pct": -6.492}, {"date": "2020-11-04", "side": "buy", "qty": 239400, "kh_price": 4.392, "local_front": 4.6625, "local_raw": 4.873, "local_open": 4.6357, "local_high": 4.6835, "local_low": 4.6213, "diff_pct": -5.801}, {"date": "2020-12-11", "side": "sell", "qty": 239400, "kh_price": 4.453, "local_front": 4.74, "local_raw": 4.954, "local_open": 4.8031, "local_high": 4.8175, "local_low": 4.7055, "diff_pct": -6.054}, {"date": "2020-12-21", "side": "buy", "qty": 230200, "kh_price": 4.629, "local_front": 4.8892, "local_raw": 5.11, "local_open": 4.8433, "local_high": 4.8998, "local_low": 4.8175, "diff_pct": -5.323}, {"date": "2021-02-01", "side": "sell", "qty": 230200, "kh_price": 4.982, "local_front": 5.2456, "local_raw": 5.411, "local_open": 5.1845, "local_high": 5.2485, "local_low": 5.1826, "diff_pct": -5.025}, {"date": "2021-02-08", "side": "buy", "qty": 222800, "kh_price": 5.145, "local_front": 5.3842, "local_raw": 5.554, "local_open": 5.3512, "local_high": 5.4026, "local_low": 5.3144, "diff_pct": -4.443}, {"date": "2021-02-26", "side": "sell", "qty": 222800, "kh_price": 4.9, "local_front": 5.1661, "local_raw": 5.329, "local_open": 5.2242, "local_high": 5.2543, "local_low": 5.1583, "diff_pct": -5.151}, {"date": "2021-05-17", "side": "buy", "qty": 228300, "kh_price": 4.779, "local_front": 5.0294, "local_raw": 5.188, "local_open": 4.9664, "local_high": 5.0556, "local_low": 4.9606, "diff_pct": -4.979}, {"date": "2021-06-15", "side": "sell", "qty": 228300, "kh_price": 4.752, "local_front": 5.0226, "local_raw": 5.181, "local_open": 5.0798, "local_high": 5.0895, "local_low": 4.9964, "diff_pct": -5.388}, {"date": "2021-06-29", "side": "buy", "qty": 225200, "kh_price": 4.816, "local_front": 5.0653, "local_raw": 5.225, "local_open": 5.1176, "local_high": 5.1176, "local_low": 5.0556, "diff_pct": -4.921}, {"date": "2021-07-05", "side": "sell", "qty": 225200, "kh_price": 4.691, "local_front": 4.9635, "local_raw": 5.12, "local_open": 4.9567, "local_high": 4.9751, "local_low": 4.9344, "diff_pct": -5.489}, {"date": "2021-09-07", "side": "buy", "qty": 226800, "kh_price": 4.656, "local_front": 4.9102, "local_raw": 5.065, "local_open": 4.8471, "local_high": 4.9334, "local_low": 4.8336, "diff_pct": -5.176}, {"date": "2021-09-22", "side": "sell", "qty": 226800, "kh_price": 4.466, "local_front": 4.7453, "local_raw": 4.895, "local_open": 4.7114, "local_high": 4.7618, "local_low": 4.7037, "diff_pct": -5.887}, {"date": "2021-10-13", "side": "buy", "qty": 220100, "kh_price": 4.6, "local_front": 4.8559, "local_raw": 5.009, "local_open": 4.7938, "local_high": 4.8714, "local_low": 4.7919, "diff_pct": -5.269}, {"date": "2021-11-01", "side": "sell", "qty": 220100, "kh_price": 4.536, "local_front": 4.8132, "local_raw": 4.965, "local_open": 4.8055, "local_high": 4.8355, "local_low": 4.788, "diff_pct": -5.759}, {"date": "2021-11-17", "side": "buy", "qty": 219300, "kh_price": 4.55, "local_front": 4.8074, "local_raw": 4.959, "local_open": 4.8016, "local_high": 4.8219, "local_low": 4.7899, "diff_pct": -5.354}, {"date": "2021-11-18", "side": "sell", "qty": 219300, "kh_price": 4.486, "local_front": 4.7647, "local_raw": 4.915, "local_open": 4.7958, "local_high": 4.8006, "local_low": 4.7521, "diff_pct": -5.85}, {"date": "2021-11-19", "side": "buy", "qty": 215600, "kh_price": 4.561, "local_front": 4.8181, "local_raw": 4.97, "local_open": 4.7599, "local_high": 4.8239, "local_low": 4.755, "diff_pct": -5.335}, {"date": "2021-12-01", "side": "sell", "qty": 215600, "kh_price": 4.495, "local_front": 4.7735, "local_raw": 4.924, "local_open": 4.7609, "local_high": 4.7783, "local_low": 4.757, "diff_pct": -5.834}, {"date": "2021-12-07", "side": "buy", "qty": 210900, "kh_price": 4.593, "local_front": 4.8491, "local_raw": 5.002, "local_open": 4.8423, "local_high": 4.8559, "local_low": 4.8258, "diff_pct": -5.281}, {"date": "2021-12-22", "side": "sell", "qty": 210900, "kh_price": 4.553, "local_front": 4.8297, "local_raw": 4.982, "local_open": 4.8394, "local_high": 4.851, "local_low": 4.8181, "diff_pct": -5.729}, {"date": "2023-01-06", "side": "buy", "qty": 258600, "kh_price": 3.711, "local_front": 3.9825, "local_raw": 4.045, "local_open": 3.9678, "local_high": 3.9993, "local_low": 3.9638, "diff_pct": -6.818}, {"date": "2023-02-09", "side": "sell", "qty": 258600, "kh_price": 3.837, "local_front": 4.127, "local_raw": 4.127, "local_open": 4.067, "local_high": 4.131, "local_low": 4.063, "diff_pct": -7.027}, {"date": "2023-03-06", "side": "buy", "qty": 259000, "kh_price": 3.829, "local_front": 4.099, "local_raw": 4.099, "local_open": 4.125, "local_high": 4.127, "local_low": 4.08, "diff_pct": -6.587}, {"date": "2023-03-08", "side": "sell", "qty": 259000, "kh_price": 3.736, "local_front": 4.026, "local_raw": 4.026, "local_open": 4.03, "local_high": 4.035, "local_low": 4.01, "diff_pct": -7.203}, {"date": "2023-07-14", "side": "buy", "qty": 262700, "kh_price": 3.682, "local_front": 3.952, "local_raw": 3.952, "local_open": 3.96, "local_high": 3.964, "local_low": 3.95, "diff_pct": -6.832}, {"date": "2023-07-24", "side": "sell", "qty": 262700, "kh_price": 3.583, "local_front": 3.873, "local_raw": 3.873, "local_open": 3.87, "local_high": 3.897, "local_low": 3.864, "diff_pct": -7.488}, {"date": "2023-07-25", "side": "buy", "qty": 253200, "kh_price": 3.715, "local_front": 3.985, "local_raw": 3.985, "local_open": 3.92, "local_high": 3.986, "local_low": 3.92, "diff_pct": -6.775}, {"date": "2023-08-15", "side": "sell", "qty": 253200, "kh_price": 3.629, "local_front": 3.919, "local_raw": 3.919, "local_open": 3.927, "local_high": 3.935, "local_low": 3.881, "diff_pct": -7.4}], "name": "沪深300ETF", "stats": {"n": 36, "n_big": 36, "lo": -8.12, "hi": -4.44, "med": 5.83}, "count_note": ""}, {"code": "510500.SH", "exit_code": 0, "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-399b2b15_20200101_20231229_20261125_120514", "reused": true, "elapsed_s": 0.0, "stdout_tail": "reused", "trades_csv": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-399b2b15_20200101_20231229_20261125_120514\\trades.csv", "n_fills": 34, "n_over_0p5pct": 34, "fills": [{"date": "2020-05-06", "side": "buy", "qty": 209600, "kh_price": 4.769, "local_front": 5.897, "local_raw": 5.897, "local_open": 5.77, "local_high": 5.913, "local_low": 5.756, "diff_pct": -19.128}, {"date": "2020-05-26", "side": "sell", "qty": 209600, "kh_price": 4.725, "local_front": 5.869, "local_raw": 5.869, "local_open": 5.795, "local_high": 5.875, "local_low": 5.783, "diff_pct": -19.492}, {"date": "2020-06-02", "side": "buy", "qty": 201700, "kh_price": 4.907, "local_front": 6.055, "local_raw": 6.055, "local_open": 6.08, "local_high": 6.085, "local_low": 6.023, "diff_pct": -18.96}, {"date": "2020-07-28", "side": "sell", "qty": 201700, "kh_price": 5.692, "local_front": 6.976, "local_raw": 6.976, "local_open": 6.955, "local_high": 7.009, "local_low": 6.916, "diff_pct": -18.406}, {"date": "2020-08-03", "side": "buy", "qty": 188700, "kh_price": 6.08, "local_front": 7.398, "local_raw": 7.398, "local_open": 7.268, "local_high": 7.399, "local_low": 7.249, "diff_pct": -17.816}, {"date": "2020-08-25", "side": "sell", "qty": 188700, "kh_price": 5.974, "local_front": 7.299, "local_raw": 7.299, "local_open": 7.35, "local_high": 7.403, "local_low": 7.282, "diff_pct": -18.153}, {"date": "2020-09-02", "side": "buy", "qty": 186000, "kh_price": 6.058, "local_front": 7.373, "local_raw": 7.373, "local_open": 7.382, "local_high": 7.405, "local_low": 7.295, "diff_pct": -17.835}, {"date": "2020-09-08", "side": "sell", "qty": 186000, "kh_price": 5.866, "local_front": 7.176, "local_raw": 7.176, "local_open": 7.139, "local_high": 7.204, "local_low": 7.085, "diff_pct": -18.255}, {"date": "2020-10-13", "side": "buy", "qty": 184500, "kh_price": 5.912, "local_front": 7.206, "local_raw": 7.206, "local_open": 7.185, "local_high": 7.216, "local_low": 7.132, "diff_pct": -17.957}, {"date": "2020-10-23", "side": "sell", "qty": 184500, "kh_price": 5.585, "local_front": 6.854, "local_raw": 6.854, "local_open": 6.952, "local_high": 7.019, "local_low": 6.841, "diff_pct": -18.515}, {"date": "2021-01-04", "side": "buy", "qty": 175300, "kh_price": 5.875, "local_front": 7.163, "local_raw": 7.163, "local_open": 7.063, "local_high": 7.2, "local_low": 7.031, "diff_pct": -17.981}, {"date": "2021-01-29", "side": "sell", "qty": 175300, "kh_price": 5.733, "local_front": 7.024, "local_raw": 7.024, "local_open": 7.139, "local_high": 7.162, "local_low": 6.93, "diff_pct": -18.38}, {"date": "2021-02-19", "side": "buy", "qty": 164400, "kh_price": 6.111, "local_front": 7.434, "local_raw": 7.434, "local_open": 7.317, "local_high": 7.443, "local_low": 7.253, "diff_pct": -17.797}, {"date": "2021-03-02", "side": "sell", "qty": 164400, "kh_price": 5.822, "local_front": 7.125, "local_raw": 7.125, "local_open": 7.203, "local_high": 7.21, "local_low": 7.081, "diff_pct": -18.288}, {"date": "2021-06-23", "side": "buy", "qty": 153300, "kh_price": 6.24, "local_front": 7.581, "local_raw": 7.581, "local_open": 7.529, "local_high": 7.596, "local_low": 7.502, "diff_pct": -17.689}, {"date": "2021-07-07", "side": "sell", "qty": 153300, "kh_price": 6.202, "local_front": 7.561, "local_raw": 7.561, "local_open": 7.45, "local_high": 7.565, "local_low": 7.438, "diff_pct": -17.974}, {"date": "2021-07-09", "side": "buy", "qty": 151600, "kh_price": 6.269, "local_front": 7.615, "local_raw": 7.615, "local_open": 7.549, "local_high": 7.622, "local_low": 7.488, "diff_pct": -17.676}, {"date": "2021-07-29", "side": "sell", "qty": 151600, "kh_price": 6.216, "local_front": 7.577, "local_raw": 7.577, "local_open": 7.55, "local_high": 7.596, "local_low": 7.502, "diff_pct": -17.962}, {"date": "2021-08-06", "side": "buy", "qty": 146600, "kh_price": 6.422, "local_front": 7.79, "local_raw": 7.79, "local_open": 7.755, "local_high": 7.792, "local_low": 7.726, "diff_pct": -17.561}, {"date": "2021-09-27", "side": "sell", "qty": 146600, "kh_price": 6.651, "local_front": 8.075, "local_raw": 8.075, "local_open": 8.303, "local_high": 8.325, "local_low": 8.025, "diff_pct": -17.635}, {"date": "2021-12-28", "side": "buy", "qty": 144200, "kh_price": 6.761, "local_front": 8.178, "local_raw": 8.178, "local_open": 8.177, "local_high": 8.19, "local_low": 8.13, "diff_pct": -17.327}, {"date": "2021-12-29", "side": "sell", "qty": 144200, "kh_price": 6.723, "local_front": 8.157, "local_raw": 8.157, "local_open": 8.174, "local_high": 8.186, "local_low": 8.139, "diff_pct": -17.58}, {"date": "2022-01-04", "side": "buy", "qty": 141700, "kh_price": 6.837, "local_front": 8.265, "local_raw": 8.265, "local_open": 8.285, "local_high": 8.289, "local_low": 8.207, "diff_pct": -17.278}, {"date": "2022-01-05", "side": "sell", "qty": 141700, "kh_price": 6.675, "local_front": 8.103, "local_raw": 8.103, "local_open": 8.26, "local_high": 8.26, "local_low": 8.091, "diff_pct": -17.623}, {"date": "2022-08-11", "side": "buy", "qty": 156000, "kh_price": 6.061, "local_front": 7.376, "local_raw": 7.376, "local_open": 7.265, "local_high": 7.379, "local_low": 7.253, "diff_pct": -17.828}, {"date": "2022-08-29", "side": "sell", "qty": 156000, "kh_price": 5.901, "local_front": 6.3, "local_raw": 6.3, "local_open": 6.2, "local_high": 6.31, "local_low": 6.199, "diff_pct": -6.333}, {"date": "2022-12-05", "side": "buy", "qty": 157500, "kh_price": 5.839, "local_front": 6.218, "local_raw": 6.218, "local_open": 6.216, "local_high": 6.233, "local_low": 6.186, "diff_pct": -6.095}, {"date": "2022-12-15", "side": "sell", "qty": 157500, "kh_price": 5.723, "local_front": 6.122, "local_raw": 6.122, "local_open": 6.118, "local_high": 6.136, "local_low": 6.098, "diff_pct": -6.517}, {"date": "2023-01-09", "side": "buy", "qty": 158900, "kh_price": 5.673, "local_front": 6.052, "local_raw": 6.052, "local_open": 6.048, "local_high": 6.091, "local_low": 6.048, "diff_pct": -6.262}, {"date": "2023-03-08", "side": "sell", "qty": 158900, "kh_price": 5.914, "local_front": 6.313, "local_raw": 6.313, "local_open": 6.285, "local_high": 6.326, "local_low": 6.281, "diff_pct": -6.32}, {"date": "2023-03-27", "side": "buy", "qty": 158000, "kh_price": 5.942, "local_front": 6.321, "local_raw": 6.321, "local_open": 6.323, "local_high": 6.331, "local_low": 6.28, "diff_pct": -5.996}, {"date": "2023-04-24", "side": "sell", "qty": 158000, "kh_price": 5.828, "local_front": 6.227, "local_raw": 6.227, "local_open": 6.273, "local_high": 6.281, "local_low": 6.207, "diff_pct": -6.408}, {"date": "2023-07-31", "side": "buy", "qty": 158300, "kh_price": 5.817, "local_front": 6.196, "local_raw": 6.196, "local_open": 6.166, "local_high": 6.253, "local_low": 6.164, "diff_pct": -6.117}, {"date": "2023-08-14", "side": "sell", "qty": 158300, "kh_price": 5.622, "local_front": 6.021, "local_raw": 6.021, "local_open": 5.97, "local_high": 6.032, "local_low": 5.944, "diff_pct": -6.627}], "name": "中证500ETF", "stats": {"n": 34, "n_big": 34, "lo": -19.49, "hi": -6.0, "med": 17.8}, "count_note": ""}, {"code": "159915.SZ", "exit_code": 0, "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-9102fdef_20200101_20231229_20261125_120625", "reused": false, "elapsed_s": 5.2, "stdout_tail": "packages\\P20261117-C-0003\\strategy.py\n[DEBUG] 准备执行模块代码\n[DEBUG] 模块代码执行完成\n[DEBUG] 策略模块加载成功\n虚拟账户初始化完成: \n初始资产: {'account_type': 2, 'account_id': '', 'cash': 1000000.0, 'frozen_cash': 0.0, 'market_value': 0.0, 'total_asset': 1000000.0, 'benchmark': '000300.SH'}\n基准合约: 000300.SH\nT+1交易模式：当天买入的股票需等下一交易日才能卖出\n", "trades_csv": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-9102fdef_20200101_20231229_20261125_120625\\trades.csv", "n_fills": 28, "n_over_0p5pct": 0, "fills": [{"date": "2020-06-03", "side": "buy", "qty": 482900, "kh_price": 2.07, "local_front": 2.06, "local_raw": 2.06, "local_open": 2.075, "local_high": 2.085, "local_low": 2.059, "diff_pct": 0.485}, {"date": "2020-07-30", "side": "sell", "qty": 482900, "kh_price": 2.642, "local_front": 2.652, "local_raw": 2.652, "local_open": 2.68, "local_high": 2.692, "local_low": 2.641, "diff_pct": -0.377}, {"date": "2020-08-03", "side": "buy", "qty": 458000, "kh_price": 2.784, "local_front": 2.774, "local_raw": 2.774, "local_open": 2.734, "local_high": 2.774, "local_low": 2.704, "diff_pct": 0.36}, {"date": "2020-08-12", "side": "sell", "qty": 458000, "kh_price": 2.538, "local_front": 2.548, "local_raw": 2.548, "local_open": 2.596, "local_high": 2.604, "local_low": 2.492, "diff_pct": -0.392}, {"date": "2020-08-31", "side": "buy", "qty": 439000, "kh_price": 2.647, "local_front": 2.637, "local_raw": 2.637, "local_open": 2.676, "local_high": 2.687, "local_low": 2.633, "diff_pct": 0.379}, {"date": "2020-09-09", "side": "sell", "qty": 439000, "kh_price": 2.43, "local_front": 2.44, "local_raw": 2.44, "local_open": 2.533, "local_high": 2.533, "local_low": 2.421, "diff_pct": -0.41}, {"date": "2020-10-12", "side": "buy", "qty": 395900, "kh_price": 2.693, "local_front": 2.683, "local_raw": 2.683, "local_open": 2.606, "local_high": 2.683, "local_low": 2.601, "diff_pct": 0.373}, {"date": "2020-10-27", "side": "sell", "qty": 395900, "kh_price": 2.55, "local_front": 2.56, "local_raw": 2.56, "local_open": 2.52, "local_high": 2.563, "local_low": 2.52, "diff_pct": -0.391}, {"date": "2020-11-03", "side": "buy", "qty": 379500, "kh_price": 2.659, "local_front": 2.649, "local_raw": 2.649, "local_open": 2.622, "local_high": 2.657, "local_low": 2.605, "diff_pct": 0.378}, {"date": "2020-11-17", "side": "sell", "qty": 379500, "kh_price": 2.562, "local_front": 2.572, "local_raw": 2.572, "local_open": 2.614, "local_high": 2.622, "local_low": 2.538, "diff_pct": -0.389}, {"date": "2020-12-04", "side": "buy", "qty": 367100, "kh_price": 2.647, "local_front": 2.637, "local_raw": 2.637, "local_open": 2.608, "local_high": 2.64, "local_low": 2.604, "diff_pct": 0.379}, {"date": "2021-02-03", "side": "sell", "qty": 367100, "kh_price": 3.096, "local_front": 3.106, "local_raw": 3.106, "local_open": 3.128, "local_high": 3.16, "local_low": 3.105, "diff_pct": -0.322}, {"date": "2021-02-05", "side": "buy", "qty": 367200, "kh_price": 3.094, "local_front": 3.084, "local_raw": 3.084, "local_open": 3.102, "local_high": 3.144, "local_low": 3.08, "diff_pct": 0.324}, {"date": "2021-02-24", "side": "sell", "qty": 367200, "kh_price": 2.894, "local_front": 2.904, "local_raw": 2.904, "local_open": 3.01, "local_high": 3.016, "local_low": 2.87, "diff_pct": -0.344}, {"date": "2021-06-23", "side": "buy", "qty": 329100, "kh_price": 3.227, "local_front": 3.217, "local_raw": 3.217, "local_open": 3.179, "local_high": 3.234, "local_low": 3.164, "diff_pct": 0.311}, {"date": "2021-07-28", "side": "sell", "qty": 329100, "kh_price": 3.173, "local_front": 3.183, "local_raw": 3.183, "local_open": 3.11, "local_high": 3.201, "local_low": 3.063, "diff_pct": -0.314}, {"date": "2021-08-04", "side": "buy", "qty": 302000, "kh_price": 3.456, "local_front": 3.446, "local_raw": 3.446, "local_open": 3.356, "local_high": 3.451, "local_low": 3.34, "diff_pct": 0.29}, {"date": "2021-08-12", "side": "sell", "qty": 302000, "kh_price": 3.27, "local_front": 3.28, "local_raw": 3.28, "local_open": 3.32, "local_high": 3.33, "local_low": 3.276, "diff_pct": -0.305}, {"date": "2021-12-14", "side": "buy", "qty": 290800, "kh_price": 3.394, "local_front": 3.384, "local_raw": 3.384, "local_open": 3.37, "local_high": 3.396, "local_low": 3.37, "diff_pct": 0.296}, {"date": "2021-12-20", "side": "sell", "qty": 290800, "kh_price": 3.215, "local_front": 3.225, "local_raw": 3.225, "local_open": 3.322, "local_high": 3.328, "local_low": 3.218, "diff_pct": -0.31}, {"date": "2022-08-16", "side": "buy", "qty": 351100, "kh_price": 2.662, "local_front": 2.652, "local_raw": 2.652, "local_open": 2.639, "local_high": 2.679, "local_low": 2.638, "diff_pct": 0.377}, {"date": "2022-08-29", "side": "sell", "qty": 351100, "kh_price": 2.543, "local_front": 2.553, "local_raw": 2.553, "local_open": 2.541, "local_high": 2.564, "local_low": 2.525, "diff_pct": -0.392}, {"date": "2022-12-06", "side": "buy", "qty": 383100, "kh_price": 2.329, "local_front": 2.319, "local_raw": 2.319, "local_open": 2.301, "local_high": 2.346, "local_low": 2.299, "diff_pct": 0.431}, {"date": "2022-12-20", "side": "sell", "qty": 383100, "kh_price": 2.233, "local_front": 2.243, "local_raw": 2.243, "local_open": 2.27, "local_high": 2.271, "local_low": 2.242, "diff_pct": -0.446}, {"date": "2023-01-05", "side": "buy", "qty": 365400, "kh_price": 2.34, "local_front": 2.33, "local_raw": 2.33, "local_open": 2.276, "local_high": 2.334, "local_low": 2.274, "diff_pct": 0.429}, {"date": "2023-02-16", "side": "sell", "qty": 365400, "kh_price": 2.426, "local_front": 2.436, "local_raw": 2.436, "local_open": 2.473, "local_high": 2.491, "local_low": 2.422, "diff_pct": -0.411}, {"date": "2023-07-31", "side": "buy", "qty": 404300, "kh_price": 2.192, "local_front": 2.182, "local_raw": 2.182, "local_open": 2.172, "local_high": 2.199, "local_low": 2.172, "diff_pct": 0.458}, {"date": "2023-08-15", "side": "sell", "qty": 404300, "kh_price": 2.086, "local_front": 2.096, "local_raw": 2.096, "local_open": 2.112, "local_high": 2.116, "local_low": 2.078, "diff_pct": -0.477}], "name": "创业板ETF", "stats": {"n": 28, "n_big": 0, "lo": -0.48, "hi": 0.48, "med": 0.38}, "count_note": "159915.SZ 只有 28 笔，不足 30 笔。原因是 kh 在 2020-01-01 ~ 2023-12-29 这段区间里、按 C-0003 双均线 5/20 只成交了 28 笔（这是它产出的全部成交），不是漏抄，也没有拿另一只票的行来凑数。这 28 笔全部要你判。"}]};
+const KEY = 'q02_verify_v1';
+
+// ---------- 状态 ----------
+let state = {verdicts:{}, notes:{}, qA:'', qB:'', qC:'', reviewer:'', rdate:'', summary:''};
+try{ const s = JSON.parse(localStorage.getItem(KEY)||'null'); if(s) state = Object.assign(state, s); }catch(e){}
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){} }
+
+// ---------- 渲染 tabs / 表 ----------
+const tabsEl = document.getElementById('tabs');
+const panesEl = document.getElementById('panes');
+
+function fmt(x){ return (x===null||x===undefined) ? '—' : (x>0?'+':'') + x.toFixed(2) + '%'; }
+
+function keySet(fills){
+  // 重点抽查：差额绝对值最大的 3 笔 + 首笔 + 末笔
+  const idx = fills.map((f,i)=>({i, a: Math.abs(f.diff_pct||0)}))
+                   .sort((x,y)=>y.a-x.a).slice(0,3).map(o=>o.i);
+  const s = new Set(idx);
+  if(fills.length) { s.add(0); s.add(fills.length-1); }
+  return s;
+}
+
+DATA.tickets.forEach((t, ti) => {
+  const st = t.stats || {};
+  const tagClass = st.n_big === 0 ? 'bg-green' : (st.n_big >= st.n*0.8 ? 'bg-red' : 'bg-amber');
+  const tab = document.createElement('div');
+  tab.className = 'tab' + (ti===0?' on':'');
+  tab.dataset.ti = ti;
+  tab.innerHTML = t.code + ' <span class="note" style="color:var(--ink3);font-size:12.5px">' + t.name + '</span>' +
+                  '<span class="badge ' + tagClass + '">' + (st.n_big===0 ? '全对得上' : st.n_big + '/' + st.n + ' 有差') + '</span>';
+  tab.onclick = () => switchTab(ti);
+  tabsEl.appendChild(tab);
+
+  const pane = document.createElement('div');
+  pane.className = 'pane' + (ti===0?' on':'');
+  pane.id = 'pane-' + ti;
+
+  const keys = keySet(t.fills);
+  let rows = '';
+  t.fills.forEach((f, fi) => {
+    const id = t.code + '|' + f.date + '|' + f.side + '|' + fi;
+    const isKey = keys.has(fi);
+    rows += '<tr data-id="' + id + '" class="' + (isKey?'key':'') + '">' +
+      '<td class="n">' + f.date + (isKey?'<span class="keymark">重点</span>':'') + '</td>' +
+      '<td>' + (f.side==='buy'?'买入':'卖出') + '</td>' +
+      '<td class="n">' + f.qty.toLocaleString() + '</td>' +
+      '<td class="n"><b>' + f.kh_price.toFixed(3) + '</b></td>' +
+      '<td class="n local" data-v="' + (f.local_front===null?'':f.local_front) + '">' + (f.local_front===null?'—':f.local_front) + '</td>' +
+      '<td class="n" style="color:' + ((f.diff_pct===null)?'var(--ink3)':(Math.abs(f.diff_pct)>0.5?'var(--red)':'var(--green)')) + '">' + fmt(f.diff_pct) + '</td>' +
+      '<td class="verdict-cell">' +
+        '<button class="vb" data-v="ok">一致</button>' +
+        '<button class="vb" data-v="bad">不一致</button>' +
+        '<button class="vb" data-v="unsure">存疑</button>' +
+      '</td>' +
+      '<td><input class="note-in" placeholder="差异说明（不一致时必填）"></td>' +
+      '</tr>';
+  });
+
+  pane.innerHTML =
+    '<div class="callout' + (st.n_big===0?' ok':' warn') + '">' +
+      '<p><b>' + t.code + ' ' + t.name + '</b>：共 ' + t.fills.length + ' 笔，' +
+      (st.n_big===0
+        ? '所有笔的本地前复权价与 kh 价差都在 ±0.5% 以内 —— <b>这只票大概率没问题，抽查 3 笔就够</b>。'
+        : '其中 <b>' + st.n_big + ' 笔</b>差额超过 0.5%（范围 ' + st.lo + '% ~ ' + st.hi + '%）—— 需要你在通达信上逐笔确认哪边对。') +
+      '</p>' +
+      (t.count_note ? '<p style="background:#fff;border-left:3px solid var(--amber);padding:6px 10px;margin:6px 0"><b>注意：</b>' + t.count_note + '</p>' : '') +
+      '</div>' +
+    '<div class="card" style="padding:10px 12px">' +
+      '<label style="font-size:13.5px"><input type="checkbox" class="showlocal"> 显示「本地前复权/开高低收」列（默认隐藏，避免先入为主）</label>' +
+      ' <span style="color:var(--ink3);font-size:12.5px">可以看完通达信再打开对答案</span>' +
+    '</div>' +
+    '<table><thead><tr>' +
+      '<th style="width:120px">日期</th><th style="width:56px">方向</th><th class="n" style="width:90px">数量</th>' +
+      '<th class="n" style="width:84px">kh 记的价</th><th class="n" style="width:92px">本地前复权收</th>' +
+      '<th class="n" style="width:76px">差额</th><th style="width:190px">你的判断</th><th>备注</th>' +
+    '</tr></thead><tbody>' + rows + '</tbody></table>';
+
+  panesEl.appendChild(pane);
+});
+
+function switchTab(i){
+  document.querySelectorAll('.tab').forEach((el,k)=>el.classList.toggle('on', k===i));
+  document.querySelectorAll('.pane').forEach((el,k)=>el.classList.toggle('on', k===i));
+}
+
+// ---------- 交互 ----------
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.vb');
+  if(!b) return;
+  const tr = b.closest('tr');
+  const id = tr.dataset.id;
+  const v = b.dataset.v;
+  state.verdicts[id] = v;
+  tr.classList.remove('done-ok','done-bad','done-unsure');
+  tr.classList.add(v==='ok'?'done-ok':(v==='bad'?'done-bad':'done-unsure'));
+  tr.querySelectorAll('.vb').forEach(x=>x.classList.remove('sel-ok','sel-bad','sel-unsure'));
+  b.classList.add(v==='ok'?'sel-ok':(v==='bad'?'sel-bad':'sel-unsure'));
+  save(); refresh();
+});
+
+document.addEventListener('input', (e) => {
+  if(e.target.classList.contains('note-in')){
+    const tr = e.target.closest('tr');
+    state.notes[tr.dataset.id] = e.target.value;
+    save();
+  }
+});
+
+document.addEventListener('change', (e) => {
+  if(e.target.classList.contains('showlocal')){
+    const pane = e.target.closest('.pane');
+    pane.querySelectorAll('.local').forEach(td => { td.style.visibility = e.target.checked ? 'visible' : 'hidden'; });
+  }
+});
+
+['qA','qB','qC','reviewer','rdate','verdict'].forEach(id => {
+  const el = document.getElementById(id);
+  if(!el) return;
+  const field = (id==='verdict') ? 'summary' : id;
+  el.value = state[field] || '';
+  el.addEventListener('input', () => { state[field] = el.value; save(); refresh(); });
+  el.addEventListener('change', () => { state[field] = el.value; save(); refresh(); });
+});
+
+// 默认隐藏本地列
+document.querySelectorAll('.pane').forEach(p => {
+  p.querySelectorAll('.local').forEach(td => { td.style.visibility='hidden'; });
+});
+
+// ---------- 计数 ----------
+function refresh(){
+  let ok=0, bad=0, un=0, total=0;
+  DATA.tickets.forEach(t => { total += t.fills.length; });
+  Object.values(state.verdicts).forEach(v => { if(v==='ok')ok++; else if(v==='bad')bad++; else un++; });
+  document.getElementById('prog').textContent = '已判 ' + (ok+bad+un) + ' / ' + total;
+  document.getElementById('cnt-ok').textContent = '一致 ' + ok;
+  document.getElementById('cnt-bad').textContent = '不一致 ' + bad;
+  document.getElementById('cnt-un').textContent = '存疑 ' + un;
+  document.getElementById('progress') && (document.getElementById('progress').textContent = '');
+}
+
+// 恢复已点状态
+function restore(){
+  document.querySelectorAll('tr[data-id]').forEach(tr => {
+    const v = state.verdicts[tr.dataset.id];
+    if(!v) return;
+    tr.classList.add(v==='ok'?'done-ok':(v==='bad'?'done-bad':'done-unsure'));
+    const b = tr.querySelector('.vb[data-v="'+v+'"]');
+    if(b) b.classList.add(v==='ok'?'sel-ok':(v==='bad'?'sel-bad':'sel-unsure'));
+    const n = state.notes[tr.dataset.id];
+    if(n){ const inp = tr.querySelector('.note-in'); if(inp) inp.value = n; }
+  });
+}
+
+// ---------- 导出 ----------
+function pad(n){ return String(n).padStart(2,'0'); }
+function nowStr(){
+  const d = new Date();
+  return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds());
+}
+
+function buildText(){
+  const L = [];
+  L.push('=== Q02 核验回执 v1 ===');
+  L.push('exported_at: ' + nowStr());
+  L.push('reviewer: ' + (document.getElementById('reviewer').value || ''));
+  L.push('review_date: ' + (document.getElementById('rdate').value || ''));
+  L.push('verdict_summary: ' + (document.getElementById('verdict').value || ''));
+  L.push('qA: ' + (document.getElementById('qA').value || '').replace(/\r?\n/g, ' '));
+  L.push('qB: ' + (document.getElementById('qB').value || '').replace(/\r?\n/g, ' '));
+  L.push('qC: ' + (document.getElementById('qC').value || '').replace(/\r?\n/g, ' '));
+  L.push('--- FILLS ---');
+  L.push('code,date,side,qty,kh_price,local_front,diff_pct,verdict,note');
+  DATA.tickets.forEach(t => {
+    t.fills.forEach((f, fi) => {
+      const id = t.code + '|' + f.date + '|' + f.side + '|' + fi;
+      const v = state.verdicts[id] || '';
+      const note = (state.notes[id] || '').replace(/,/g, '，').replace(/\r?\n/g, ' ');
+      L.push([t.code, f.date, f.side, f.qty, f.kh_price, (f.local_front===null?'':f.local_front),
+              (f.diff_pct===null?'':f.diff_pct), v, note].join(','));
+    });
+  });
+  L.push('--- SUMMARY ---');
+  DATA.tickets.forEach(t => {
+    let ok=0,bad=0,un=0;
+    t.fills.forEach((f,fi)=>{
+      const v = state.verdicts[t.code+'|'+f.date+'|'+f.side+'|'+fi];
+      if(v==='ok')ok++; else if(v==='bad')bad++; else if(v==='unsure')un++;
+    });
+    L.push(t.code + ',total=' + t.fills.length + ',agree=' + ok + ',disagree=' + bad + ',unsure=' + un);
+  });
+  L.push('=== END ===');
+  return L.join('\n');
+}
+
+function exportTxt(){
+  const who = document.getElementById('reviewer').value.trim();
+  const vd  = document.getElementById('verdict').value;
+  const st  = document.getElementById('genst');
+  if(!who){ st.textContent = '先填「核对人」再导出 —— 没签名的回执我不收。'; return; }
+  if(!vd){ st.textContent = '先选「总体结论」再导出。'; return; }
+
+  const txt = buildText();
+  document.getElementById('preview').textContent = txt;
+
+  const blob = new Blob(['\ufeff' + txt], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  const d = new Date();
+  const stamp = d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+'_'+pad(d.getHours())+pad(d.getMinutes());
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Q02核验回执_' + stamp + '.txt';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+  st.textContent = '已生成并下载。把那个 txt 拖给我就行。';
+}
+
+restore();
+refresh();
+</script>
+</body>
+</html>

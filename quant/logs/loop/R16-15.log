@@ -1,0 +1,21 @@
+== R16-15 2026-11-25 16:58:25 ==
+--- R16-15 修复验证 ---
+cmd: sed -n '1,16p' accept/check.py
+#!/usr/bin/env python
+# -*- coding: utf-8 -*-
+"""P-Z 公共验收 · 检查条数不在此处写死，一律以 `--all` 实跑枚举为准。
+
+设计原则（P-Z §一）：
+  · 每条检查都**实际执行**（读文件 / 跑审计脚本 / 查账本 / 起服务），不接受"代码看起来对"。
+  · FAIL 不打折；无法实测的条目一律 WARN 并写明「规则空过」，绝不静默记 PASS。
+  · 本文件只读业务代码，不写 b/c/d/e/ui/engine/data，不改 golden_case.json。
+
+用法：
+  python accept/check.py --all                 # A–F 全部检查（条数以实跑为准）
+  python accept/check.py --all --modules       # 另跑 D/E/UI/C 完成定义核对（MOD，不计入总数）
+  python accept/check.py --groups A,B,F
+  python accept/check.py --all --json accept/_last_check.json
+
+产物：accept/_last_check.json（report.py 消费）
+cmd: grep -n '36 条|38 条' accept/check.py
+(无命中：两个数已全部删除)

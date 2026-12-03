@@ -1,0 +1,30 @@
+# P-C 模板注册表（P-C §零 D45 / 惯例对齐 d/f/registry.yaml）
+#
+# 作用：策略类型(strategy_type) → 骨架模板(skeleton)。
+# 理由：策略会越来越多（P-C §四 / 用户 2026-11-17 明确"源码会持续增长"），
+#       但渲染骨架只有少数几种形态。新增策略类型 = 本文件加一行；
+#       **不许复制骨架文件**，否则同一处改动要改 N 份，必然漂移。
+#
+# 单一真源声明：槽位的 key/类型/是否必问/default 只在 c/slots/schema.py 定义，
+#              本文件不覆盖它们（否则就是第二套真源）。
+version: 1
+
+# 每个策略类型必须显式登记。未登记 → render 抛错，**不许退回到"猜一个最像的"**。
+strategies:
+  ma_cross:
+    skeleton: single_timing
+    name: 均线交叉
+    desc: 两条均线金叉买、死叉卖（P-C §4.3 示例一）
+    example: "5日线上穿20日线买，跌破20日线卖"
+
+  breakout:
+    skeleton: single_timing
+    name: 突破
+    desc: 突破前 N 日高点买、跌破出场条件卖（P-C §4.3 示例二）
+    example: "收盘价突破前20日最高价买，跌回20日线卖"
+
+  pool_rotation:
+    skeleton: pool_selection
+    name: 池内轮动
+    desc: 在标的池里按条件筛选，每天买入触发的前 N 只，仓位按持仓数均分
+    example: "在沪深300里挑，5日线上穿20日线就买，最多同时持5只"

@@ -1,0 +1,95 @@
+{
+ "round": 18,
+ "written_at": "2026-11-25T22:36:00+08:00",
+ "status": "done",
+ "closed": [
+  {
+   "id": "R17-02",
+   "evidence_index": [
+    0,
+    1,
+    2,
+    3
+   ],
+   "one_line": "verdict_for 接进 tamper 与 0 条组两条硬失败条件；重渲染后 last_report 总判定已由通过变不可采信。"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R15-02",
+   "reason": "11-25 单日切片已跑通并产出 e/out/2026-11-25 三份产物，但账本 runs.csv 未追加该行、d/out 仍 0 个日期目录；剩余 11-20/11-23/11-24 的补跑区间选择是 issue 自带的 A/B 岔路口，已出 decision_request_18.json 等裁。",
+   "progress": "50%",
+   "pending_ruling": true
+  }
+ ],
+ "deferred": [],
+ "rejected_by_dev": [],
+ "decision": [
+  {
+   "issue_id": "R17-02",
+   "level": "L1",
+   "question": "验收报告在检查器完整性告警与 0 条检查组同时存在时还能否判通过",
+   "chose": "两条都接成硬失败：任一组 0 条 → 判未执行不通过；tamper 非空 → 判不可采信；六组齐全且无告警才可能通过。表格里 0 条组单元格也改红并注明按红线 16 不计通过。",
+   "why": "不是岔路口：HR-10、HR-26、03 红线 16 三处已把口径写死，只有一个做法；改动方向是变严（通过→不通过），不动阈值、不删断言，符合 §3.2「把断言改得更严 = L1」。",
+   "rollback": "accept/report.py 两处改动分别回退：(1) 删掉 verdict_for 的 tamper 形参与 empty_groups 分支；(2) 表格 gcolor/note 恢复为单行三元表达式；随后 `python accept/report.py --no-run` 重渲染即回旧报告。",
+   "affects": [
+    "accept/report.py",
+    "accept/last_report.md"
+   ]
+  }
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "compileall": "accept/report.py OK",
+  "last_report_verdict": "不可采信（完整性告警仍在：check.py 现值 ≠ 人工基线 db3a92d5，这是真告警，不许用 --baseline-sha 抹掉）"
+ },
+ "tree_state": {
+  "compilable": true,
+  "note": "accept/report.py compileall 通过；本轮未新增硬编码绝对路径、未碰 _test、未碰 automation、未改协议。",
+  "c_drive": "未测量（无采样余量）；本轮未向 C 盘写临时文件，TEMP/TMP/TMPDIR 均指向 E:/_NAJIA_TMP"
+ },
+ "automation_plan": [],
+ "not_reached": [
+  {
+   "id": "R17-04",
+   "rank": 3,
+   "reason": "时间盒到点，本轮未动"
+  },
+  {
+   "id": "R17-05",
+   "rank": 4,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R16-10",
+   "rank": 5,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R18-06",
+   "rank": 6,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R18-04",
+   "rank": 7,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R16-07",
+   "rank": 8,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R15-05",
+   "rank": 9,
+   "reason": "本轮未动"
+  },
+  {
+   "id": "R15-13",
+   "rank": 10,
+   "reason": "本轮未动"
+  }
+ ],
+ "not_reached_note": "task_card_18 共 29 条，本轮只走到 rank 2（rank 1 闭环、rank 2 部分且等裁），rank 3 起 27 条原样留给下一轮。"
+}

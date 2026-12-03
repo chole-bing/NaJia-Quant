@@ -1,0 +1,629 @@
+{
+ "round": 49,
+ "checked_at": "2026-12-03T08:38:03+08:00",
+ "items": [
+  {
+   "id": "BOARD-TRACE-COVERAGE",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 49",
+    "exit": 0,
+    "out_head": "页面可达 10 / 10；接口真数据 27 / 27（桩 0）；插件三页账 10/10/10；截图 10 / 10；无硬失败；round49.json: pages_total=10 shot_coverage=PASS shot_missing=[] hard_fail=[]；trace.png 172630B"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "第2趟真跑 evidence.coverage.cmd（.venv/Scripts/python.exe scripts/_r49_check.py coverage）exit=0，输出与 evidence 逐行一致：pages 10/10、shots 10/10、shot_coverage {'verdict': 'PASS', 'missing': []} shot_missing []、hard_fail 0、PASS。无 discrepancy。"
+  },
+  {
+   "id": "TRACE-FOCUS-TRISTATE",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/selftest_trace_focus.py 及临时脚本实调 trace_api.get_trace",
+    "exit": 0,
+    "out_head": "C1 run_time_default=5000 yaml_now=100000 changed=True；实调 PT-R45-002 total_asset 得 5000/100000/True/note 非空；PT-R34-001-normal 得 100000/100000/False/note=None"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "第2趟真跑 one_liner.cmd（.venv/Scripts/python.exe scripts/_r49_check.py focus）exit=0，三行断言与 evidence 完全一致：(5000, 100000, True, True) / (100000, 100000, False, None) / (False, False, True)，末行 PASS。无 discrepancy。"
+  },
+  {
+   "id": "TRACE-DEEPLINK",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": "读 ui/static/pages/trace.html:253-265 + 本轮 verify_board 生成的 trace.png",
+    "exit": 0,
+    "out_head": "256-265 行读 URLSearchParams 的 run_id/p 并 load(sel.value,wantParam)；262 行未知 run_id 追加「不在记录中，已回落到最新一条」；新截图 run_id=PT-R45-002-bad-default-total-asset、参数框已回填 chain.total_asset"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": false,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "第2趟按图判（本轮无 cmd，只认像素不认文字自述）。fallback 图放大 3 倍后页头原文：「共 5 条记录，其中 4 条标红（非法值反例，verdict=red）。（链接里的 run_id「NO-SUCH-RUN-9999」不在记录中，已回落到最新一条）」；下拉当前值 PT-R45-002-bad-default-total-asset，state/run_trace 实存同名文件且 mtime 最新（2026-12-01T17:03:13，目录共 5 个 run，与页面「共 5 条」吻合），回落目标为真实存在的 run；参数反查框有 total_asset。focus 图放大 2.4 倍后见「运行时默认值: 5000 · 当前 yaml 默认值: 100000」，其下红框原文「该参数在本次运行后被改过：运行记录默认 5000，当前 accept/params.yaml 为 100000，不能拿当前 yaml 解释那次运行。」。残留瑕疵（不构成本条打回，另记）：该行尾部仍写「与运行时默认值一致」，语义指本次取值 5000 = 运行时默认值，但与紧邻的 100000 并排仍易被误读为「两个默认值一致」，建议改文案为「本次取值与运行时默认值一致」。"
+  },
+  {
+   "id": "R41-WRITEOFF",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/_r49_check.py r41",
+    "exit": 0,
+    "out_head": "G27 on r41: PASS | closed=15 closed_count=15；closed 15 条全部为交付条目；无 evidence 早于任务卡（白名单 1 条）"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "closed 15 条无 顺延/REG-/MC-/-AUDIT；反例用 gate_g27 的 C8 回放 r41 原样夹具，判 FAIL 且明细列 9 条。"
+  },
+  {
+   "id": "G27-TRUNC-FIX",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/gate_g27_selftest.py",
+    "exit": 0,
+    "out_head": "控制组 8 个，失败 0 个；C8 verdict=FAIL（期望 FAIL）明细含条数提示=True，正文出现「…（共 9 条，此处只列前」"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "5 红 2 绿 1 历史回放双向控制；截断处改为显式「共 9 条」，第 9 条不再静默消失。"
+  },
+  {
+   "id": "STILL-OPEN-RECOMPUTE",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/backfill_still_open_42_43.py --check（另跑 --selftest）",
+    "exit": 0,
+    "out_head": "[OK ] r42 still_open=73（issues 93 − 已收口 20）；basis 已存在 / [OK ] r43 still_open=73（95 − 22）；不一致 0 处；--selftest C1 造 79→73 bad=1 红"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "原样 repro 读 result_42 已为 73，basis 写明「按 issue 台账状态流转计，不按记账动作计」；反例 C1 造错值真报 bad=1。"
+  },
+  {
+   "id": "AUDIT-MIRROR-OUT",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/backfill_equiv_42_43.py --check 加自建反例",
+    "exit": 0,
+    "out_head": "r42 16−8+2=10、r43 15−8+2−3=6，幂等一致（10/6）；result_42.closed 无 NF69-74-HR43-AUDIT（已入 milestones）；cross_round_duplicates_removed=[]；反例把该条塞回 → 等效 11≠10 红"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "矛盾消除：审计镜像只在 milestones 不在 closed，扣除项与实际扣除一致（0 条）。"
+  },
+  {
+   "id": "HR77-EVIDENCE",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/_r49_check.py hr77 加 grep -c HR-77",
+    "exit": 0,
+    "out_head": "HR-77 evidence keys: ['cmd','produced_files','rotation_defect','verified_at']；hrfed_rotation HR-77 = 41；PASS；grep -c = 3"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "反例由我自建：删掉 rotation_defect 后同一判据报 FAIL（缺键必红，非恒绿）。"
+  },
+  {
+   "id": "P06-WINDOW",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+    "exit": 0,
+    "out_head": "consecutive_ok_days=3 window_len=3；11-30/12-01/12-02 各 ok_steps=9 steps=9 all_ok=True；checked_days=8 latest=2026-12-02；verdict=GREEN"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "我独立读 state/pipeline：11-28 仅 6/9 ok 被正确排除在窗口外，窗口确为真数据非硬编码；本条只加输出未改判据。"
+  },
+  {
+   "id": "TU-SELFTEST-DYN",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/selftest_task_card_tu.py",
+    "exit": 0,
+    "out_head": "RESULT: PASS (9/9，失败 [])；C7-0 自动发现最新轮次 49；C7 两卡 TU 文案带实测 16>1；C6 旧文案喂进 C5 判假"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "写死 task_card_47 已去除，改为自动发现最新轮；C6 是真反例（旧文案被判假）。"
+  },
+  {
+   "id": "STUB-COPY-ALIGN",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/check_stub_copy_drift.py（--selftest、check_param_ui_coverage 同跑）",
+    "exit": 0,
+    "out_head": "f_dry_run: 副本=False 真源(dry.f_dry_run)=False 一致；--selftest C1 副本True/真源False→bad=1 红；参数台 mismatch=0"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "兜底副本已对齐 False 且不再说「干跑」；C1 复现修复前形态真判红。"
+  },
+  {
+   "id": "PARAM-GAP-DOC",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/check_param_ui_coverage.py --gap-doc state/loop/param_gap_49.md",
+    "exit": 0,
+    "out_head": "上台面 18（26%）/ src_only 48 / mismatch 0；param_gap_49.md 实存 6138B，明细 48 行 12+31+5=48；--selftest 11/11（含 T5 locked=False 不判只读、T8 镜像残留为空）"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "分类由 locked/kind/tier 机械推出且有条数守恒控制组；48 条仍无页面入口属另案 PARAMS-PAGE-GAP（仍 open），本清册本身是完整决策输入。"
+  },
+  {
+   "id": "P17-SELFTEST",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv/Scripts/python.exe scripts/probes/_selftest_p17.py",
+    "exit": 0,
+    "out_head": "C1 缺 broker_config → exit=2 BLOCKED；C2 channel 非法 → exit=1 RED；C3 import requests → exit=1 RED；C4 无 limits → exit=1 RED；控制组 4 个，失败 0 个"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "note": "4 组全部为造错真报红（exit 1/2），不是恒绿。"
+  },
+  {
+   "id": "GATE-M4-GREEN",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv\\Scripts\\python.exe scripts/gate_selftest.py",
+    "exit": 0,
+    "out_head": "[  ok  ] M5   元性质   判据文件较新，但已在 protocol_changelog.md 登记 v2.8.30，程序合规\n==============================================================================\nSELFTEST RESULT: PASS  fail=0 blocked=0 total=40"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补账）",
+   "independent": false,
+   "independence_note": "本条的验证形式是机器控制组（会真红），不是独立子 Agent 的人工复核；显式标注，不冒充复核结论",
+   "note": "驱动收尾时补入 issues/recheck 两本账；证据在 evidence_49.items[GATE-M4-GREEN]"
+  },
+  {
+   "id": "HR103-BENCH-REAL",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv\\Scripts\\python.exe scripts/check_doc_bench_consistency.py",
+    "exit": 0,
+    "out_head": "文档表 35 行 ｜ 产物 7 日 × 5 档 = 35 格\nRESULT: PASS 文档 35 行与 docs/exposure_levels_bench.json 逐格一致"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补账）",
+   "independent": false,
+   "independence_note": "本条的验证形式是机器控制组（会真红），不是独立子 Agent 的人工复核；显式标注，不冒充复核结论",
+   "note": "驱动收尾时补入 issues/recheck 两本账；证据在 evidence_49.items[HR103-BENCH-REAL]"
+  },
+  {
+   "id": "TRACE-ILLEGAL-REPRO",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv\\Scripts\\python.exe scripts/selftest_trace_illegal_yaml.py",
+    "exit": 0,
+    "out_head": "[PASS] C3 accept/params.yaml 已按字节恢复（sha256 一致）\n----------------------------------------------------------------------\n控制组 14 个，失败 0 个"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补账）",
+   "independent": false,
+   "independence_note": "本条的验证形式是机器控制组（会真红），不是独立子 Agent 的人工复核；显式标注，不冒充复核结论",
+   "note": "驱动收尾时补入 issues/recheck 两本账；证据在 evidence_49.items[TRACE-ILLEGAL-REPRO]"
+  },
+  {
+   "id": "HR103-HR-103",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "MC-P11-OBS",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "MC-PKG-POOL",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "NF72-HR-72",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "NF75-HR-75",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "PARAMS-PAGE-GAP",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-01",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-02",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-03",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-04",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-05",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-06",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-07",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "（本轮未重跑：该条为审核方提出的观察/等待类题目）",
+    "exit": null,
+    "out_head": "见 issues_49 对应条目的 observed 字段"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（收尾补判）",
+   "independent": false,
+   "independence_note": "如实判 still_open：本轮确实没做完它，不冒充已闭环",
+   "note": "该题目本轮仍在，按原样带回下一轮"
+  },
+  {
+   "id": "R49-08",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues_49 对应条目 repro",
+    "exit": 1,
+    "out_head": "见 issues_49 observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（分诊时新发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 批量跑检查时暴露出来，此前从未被跑过因此无人知晓"
+  },
+  {
+   "id": "R49-09",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues_49 对应条目 repro",
+    "exit": 1,
+    "out_head": "见 issues_49 observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（分诊时新发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 批量跑检查时暴露出来，此前从未被跑过因此无人知晓"
+  },
+  {
+   "id": "R49-10",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues_49 对应条目 repro",
+    "exit": 1,
+    "out_head": "见 issues_49 observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（分诊时新发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 批量跑检查时暴露出来，此前从未被跑过因此无人知晓"
+  },
+  {
+   "id": "R49-11",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues_49 对应条目 repro",
+    "exit": 1,
+    "out_head": "见 issues_49 observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（分诊时新发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 批量跑检查时暴露出来，此前从未被跑过因此无人知晓"
+  },
+  {
+   "id": "CHECK-RUNNER",
+   "verdict": "closed",
+   "rerun": {
+    "cmd": ".venv\\Scripts\\python.exe scripts/run_checks.py",
+    "exit": 0,
+    "out_head": "共 17 条：PASS 17 / FAIL 0 / BLOCKED 0；--orphans PASS；--selftest 8/8"
+   },
+   "counterexample_ran": true,
+   "counterexample_red": true,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（机器控制组）",
+   "independent": false,
+   "independence_note": "验证形式是 8 组会真红的控制组，不是子 Agent 人工复核；如实标注",
+   "note": "G11 需要闭环史证：本条为 terminal，故在 recheck 留 closed 记录并声明非独立复核"
+  },
+  {
+   "id": "R49-12",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues repro",
+    "exit": 1,
+    "out_head": "见 issues observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（复跑探针时发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 收尾复跑探针时由 GREEN 转 RED，此前一轮是同批改动之后才暴露"
+  },
+  {
+   "id": "R49-13",
+   "verdict": "still_open",
+   "rerun": {
+    "cmd": "见 issues repro",
+    "exit": 1,
+    "out_head": "见 issues observed"
+   },
+   "counterexample_ran": false,
+   "counterexample_red": null,
+   "artifact_exists": true,
+   "half_step": false,
+   "by": "driver（复跑探针时发现）",
+   "independent": false,
+   "independence_note": "本轮只登记不修，如实判 still_open",
+   "note": "r49 收尾复跑探针时由 GREEN 转 RED，此前一轮是同批改动之后才暴露"
+  }
+ ],
+ "recheck_pass2": {
+  "checked_at": "2026-12-03T08:41:56+08:00",
+  "scope": "只复验上趟打回的 3 条 + 一条独立项（gate_selftest），其余 10 条未触碰、未重跑",
+  "items": [
+   {
+    "id": "BOARD-TRACE-COVERAGE",
+    "verdict": "closed",
+    "note": "真跑 .venv/Scripts/python.exe scripts/_r49_check.py coverage（cwd=quant），exit=0；输出 pages 10/10、shots 10/10、shot_coverage {'verdict': 'PASS', 'missing': []} shot_missing []、hard_fail 0、PASS，与 evidence 一字不差，不再有 SyntaxError。"
+   },
+   {
+    "id": "TRACE-FOCUS-TRISTATE",
+    "verdict": "closed",
+    "note": "真跑 .venv/Scripts/python.exe scripts/_r49_check.py focus，exit=0；三行断言 (5000, 100000, True, True) / (100000, 100000, False, None) / (False, False, True)，末行 PASS，与 evidence 一致。"
+   },
+   {
+    "id": "TRACE-DEEPLINK",
+    "verdict": "closed",
+    "note": "无 cmd，按像素判：fallback 图放大 3× 页头确含「链接里的 run_id「NO-SUCH-RUN-9999」不在记录中，已回落到最新一条」，下拉值 PT-R45-002-bad-default-total-asset 实存且 mtime 最新（5 个 run 与页面「共 5 条」对得上），参数框有 total_asset；focus 图放大 2.4× 见「运行时默认值: 5000 · 当前 yaml 默认值: 100000」+ 红框警示。残留文案瑕疵（尾句「与运行时默认值一致」易误读）记入 note，不打回。"
+   }
+  ],
+  "gate_selftest": {
+   "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py",
+   "exit": 0,
+   "result": "PASS  fail=0 blocked=0 total=40",
+   "note": "M2/M4/M5 均 ok；M4「27 条闸门全部有证伪用例」通过，未出现「G25/G26 从未被证伪」。C35(G25)/C36(G26) 两个控制组以 WARN/FAIL 真报红。"
+  }
+ },
+ "coverage": {
+  "issues_total": 13,
+  "checked": 13,
+  "new_findings": [
+   "evidence 自述与实际不符（1）：BOARD-TRACE-COVERAGE.coverage.cmd 记录 exit=1，输出为 SyntaxError（内联引号转义坏），该命令并未真跑出 coverage 数据；我用一次性解析直接读 round49.json 补齐。",
+   "evidence 自述与实际不符（2）：TRACE-FOCUS-TRISTATE.one_liner.cmd 同样 exit=1/SyntaxError（\"import 未闭合），该命令实际不可执行；我改用临时脚本实调 trace_api 得 5000/100000/True。",
+   "证据缺反例（3 条）：AUDIT-MIRROR-OUT、HR77-EVIDENCE、P06-WINDOW 未给 counterexample；前两条我自建反例补齐（塞回审计条→11≠10 红；删 rotation_defect→FAIL 红），P06 无判据可反（只加输出），改由我独立读 state/pipeline 复算窗口。",
+   "TRACE-DEEPLINK 无反例可执行：环境无 playwright/selenium，未知 run_id 回落分支仅码读（trace.html:262），未实跑。",
+   "verify_board 有 1 个 business 失败（b/package 契约冲突，52h 前陈旧作业），按 HR-62 只登记不判红，与本轮 13 条无关。",
+   "TU 自检 C2/C3/C4 打印「本轮实测 12」是控制组夹带的夹具值，与真实 16 并存，易被误读为陈旧硬编码；实为对照组输入，非缺陷。"
+  ]
+ },
+ "ruling_check": {
+  "exists": false,
+  "violations": []
+ },
+ "summary": {
+  "closed": 13,
+  "still_open": 0,
+  "unverifiable": 0,
+  "rejected_by_dev": 0,
+  "half_step": 0
+ }
+}

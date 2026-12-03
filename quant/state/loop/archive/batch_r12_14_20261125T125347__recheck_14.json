@@ -1,0 +1,168 @@
+{
+  "round": 14,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R14-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: Grep(pattern='2\\s*\\*\\s*(COMMISSION|SLIPPAGE|commission|slippage)|(COMMISSION|SLIPPAGE|commission|slippage)\\s*\\*\\s*2|2\\.0\\s*\\*\\s*(commission|slippage)', glob='*.py', path=quant) → out: 'No matches found'（含 .venv 在内全仓 0 命中）；quant/engine/backtest.py:94 现为 `cost.loc[t] = u * (commission + slippage / px)`，issues 点名的 quant/scripts/pa3_caliber.py:110 已无 `2 *`",
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\pa3_caliber.py → out: '[PASS] E 成本 = 单边换手 × 单次成本（只乘 1 次） 单边换手 1 → 成本 0.000350'、'[PASS] H 成本 == 换手率 × 单次成本（逐日对拍） 换手 1 → 1×unit；换手 2/3 → 2/3×unit；换手 0 → 0'、'8/9 PASS'；对应断言源码 pa3_caliber.py:139 `assert abs(got - t * unit) < 1e-12`、:114 `assert abs(got - expect) < 1e-12`（精确等值，不是宽松区间），unit = COMMISSION + SLIPPAGE_TICK/10（pa3_caliber.py:111/133）"
+      ],
+      "note": "成本乘数确实只乘一次，单测是 1e-12 精确等值不是范围断言；但真实数据段数字不复现：dev 写 1024/1214=84.3%、换手 0.473、累计 -0.4752，我实跑 994/1214=81.9%、换手 0.459、累计 -0.4365——因为本轮 R14-01 在 R14-02 之后删了 207 只跨境票，池子从 1640 变 1433，不是代码问题。"
+    },
+    {
+      "id": "R14-01",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import pandas as pd;d=pd.read_parquet('data/etf_list.parquet');print(len(d),int(d['is_cross_border'].sum()),int(d['code'].astype(str).str.startswith('513').sum()))\" → out: '1433 0 0'；同法读备份 E:\\_NAJIA_ARCHIVE\\r14_etf_list_backup\\etf_list.parquet → '1640 195'，1640-207=1433 与 dev 的删行数自洽",
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\test_cross_border_reject.py → out: '[PASS] 抛 CrossBorderForbidden'、'build_pool/etf_list 出现 1 只跨境/QDII 标的：[\\'sh513050\\']…请把它们从数据快照里删掉，而不是在运行时筛掉'、'[PASS] 异常里带代码清单'、'EXIT=0'"
+      ],
+      "note": "1433 行、跨境标记 0、513 代码 0，且有人硬塞会抛异常并带代码清单——不是静默过滤；数据本体与硬拒绝两条都独立复现。"
+    },
+    {
+      "id": "R14-05",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'));print('top_keys',list(d.keys()));print('has_top_pbo','pbo' in d)\" → out: \"top_keys ['run_id','generated_at','window','gates','g4_rule','n_trials','items','n_trials_note'] / has_top_pbo False\"；Select-String -Path runs\\RUN-001\\gate_report.json -Pattern '\"pbo\"' → 0 行命中",
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_pbo_single_layer.py ; 再 --self-test → out: 'PASS | runs\\\\RUN-001\\\\gate_report.json | 只有逐轮值：6 轮 [(1, 0.288), (2, 0.288), (3, 0.288), (4, 0.288), (5, 0.288), (6, 0.775)]'、'EXIT_REAL=0'；自测 4 条全按期望（只有逐轮→PASS / 两层相同→WARN / 两层不同→FAIL / 同轮两个值→FAIL）、'EXIT_SELF=0'"
+      ],
+      "note": "顶层 pbo 已删、只剩逐轮，且第 6 轮真实值 0.775 不再被 0.288 盖住；pbo/过拟合概率 = 这套参数在样本外还能赢的概率有多低，越大越可疑（这里 0.775 远超 G6 的 0.40 门槛）。"
+    },
+    {
+      "id": "R14-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: Read quant/accept/check.py:255-263 → out: 判定语句为 `select count(*) from trials where snapshot_id is null or trim(cast(snapshot_id as varchar)) = ''`（全表，没有任何 status / RETIRED 过滤）",
+        "cmd: cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_a5.py → out: 'A5_verbatim_sql_result = 2 / total_trials = 106 / by_status [(\\'done\\',102),(\\'RETIRED\\',4)] / null_in_effective_set(dev口径 status<>RETIRED) = 0 / retired_ids [(T-fc5a711dc2a7,RUN-002),(T-3675528b395a,RUN-002),(T-b1d321947066,R10G8-…),(T-a584ba37a787,R10G8-…)]'"
+      ],
+      "note": "标 RETIRED 只是把这 2 条移出「有效集」，A5 判的是全表 → A5 仍 FAIL（我用它自己的 SQL 跑出 2）；A5 要转绿只能把判据改成「有效集」（=改判定逻辑，须会签/主 Agent 裁，开发方不能自改，这点他没做是对的），而 ruling_14 的 constraints 第 3 条又写「必须 A5 转 PASS 且不许改判据本身」→ 该条件自相矛盾、按现状不可达；另 fix_hint ②「主表 FAIL 必须映射 issue id」的闸门规则也未建（accept/_loop_gate.py 无此检查），属改闸门规则（L4）。因此本条无法在本轮闭环。（snapshot_id = 这条结论用的是哪份行情切片的编号）"
+    },
+    {
+      "id": "HR-06",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_kh_scan.py → out: 'run_kh_total = 15 / run_kh_with_drive = 0 [] / all_kh_total = 17 / all_kh_with_drive = 1 [(\\'b\\\\work\\\\1d3da57179f7\\\\04_config.kh\\', 2)]'（run.kh 恰好 15 个、含盘符 0 个；唯一残留是 b 侧 scratch 的 04_config.kh，不是 run.kh）",
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\verify_kh_migration.py → out: '[PASS] 包 1/3 P20261117-C-0001 … userdata_path -> …\\P20261117-C-0001\\khQuant\\data 区间 20200101~20231229'、'[PASS] 包 2/3 …'、'[PASS] 包 3/3 …'、'[PASS] 负向：探不到 kh 根 → KhHomeNotFound'、'RESULT: 4/4'、'MIGRATION 3/3 PASS'、'EXIT=0'"
+      ],
+      "note": "按验收口径只判两件事：15 个 run.kh 盘符归零、三个 C 包迁移 3/3——两条都独立复现；「迁移后真跑 kh 结果是否一致」是另一件事（dev 自陈没做），不并入本条。"
+    },
+    {
+      "id": "R13-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_q3.py → out: \"G5 N_trials 分布 = {'98': 98, '1': 3, '2': 3}\"；verdicts 里 G5 的 reason 原文仍为 'DSR=0.0000（N_trials=98, SR_daily=-0.0654, skew=-1.43, kurt=15.43）'"
+      ],
+      "note": "同一批 trial 的 DSR（收缩夏普，把「试了很多次才挑出的好成绩」按试验次数打折）分母仍是 98/2/1 三把尺子，一行没回写；本轮只出了 40% 诊断。"
+    },
+    {
+      "id": "R13-05",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open(r'state/loop/ruling_13.json',encoding='utf-8'));[print(r['request_id'],r['issue_id'],r.get('executed')) for r in d['rulings']]\" → out: 'DR13-01 HR-06 True / DR13-02 HR-03 True / DR13-03 R11-02 False / DR13-04 R13-02 False / DR13-05 R13-01 True / DR13-06 R13-03 False'，ruling_14 只有 'DR14-01 R14-07'；两份裁定里都没有 issue_id=R13-05 的条目"
+      ],
+      "note": "L3（kh 算得对不对只能人眼核一次）仍在等老板签字，本轮无任何裁定或执行痕迹，保持挂起态势；未动是正确的，不算开发方拖延。"
+    },
+    {
+      "id": "HR-02",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import csv,io;rows=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print([(r['item_id'],r['result_dir']) for r in rows if 'daily' in r['item_id'].lower()])\" → out: \"[('daily-2026-11-23', 'e/out'), ('daily-2026-11-24', 'e/out')]\"，无 11-25 行"
+      ],
+      "note": "日更断口原样：两天共用一个输出目录（后跑覆盖前跑），今天仍无日更记录。"
+    },
+    {
+      "id": "R11-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_q2.py → out: \"[('G1',104,104),('G2',104,0),('G3',104,104),('G4',104,104),('G5',104,104),('G6',104,100),('G7',104,104),('G8',106,2)] / G8 status 分布 = [('RETIRED', 106)]\""
+      ],
+      "note": "八门覆盖仍是名义上的：G1–G7 各 104 行（缺 2 条 trial），G8 106 行全是 RETIRED、只有 2 行有数值——第 8 道门依旧几乎不打分。"
+    },
+    {
+      "id": "R13-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open(r'state/loop/baseline.json',encoding='utf-8'));print({k:d[k] for k in ('ts','env_fingerprint','round') if k in d})\" → out: \"{'ts': '2026-11-25T12:24:11+08:00', 'env_fingerprint': 'kh_root=present;sh=3280;sz=3686;bj=0;disk_c=28.95GB;py=3.12.10', 'round': 13}\"；同刻 Get-PSDrive C: Free=31283482624（29.14GB）"
+      ],
+      "note": "baseline 是 12:24 生成的本轮文件，里面却写着 round=13、disk_c=28.95GB（磁盘实测已 29.14GB）——环境格仍是手抄死字符串，没接实测。"
+    },
+    {
+      "id": "R13-03",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -c \"import csv,io,collections;r=list(csv.DictReader(io.open('reports/kh_fills_check.csv',encoding='utf-8-sig')));print(len(r),collections.Counter(x['code'] for x in r))\" → out: \"36 Counter({'510300.SH': 36})\""
+      ],
+      "note": "人工核对样本 36 行仍是同一只 510300.SH（沪深 300ETF），跨票抽样（≤60 行）未执行。"
+    },
+    {
+      "id": "R14-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Select-String -Path b\\batch.py -Pattern 'except Exception as _exc' -Context 1,3 → out: '658: except Exception as _exc:' 后接 '⚠ _load_bars: 训练集过滤未生效：{type(_exc).__name__}' 与 '⚠ _load_bars: 未找到 bars_train.csv，已退回 bars.csv 并就地过滤'"
+      ],
+      "note": "静默兜底原样保留：训练集读不到就退回 bars.csv、切分过滤失败只打一行警告照跑，不抛错不中止。"
+    },
+    {
+      "id": "R14-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe accept\\check.py --all → out: '合计 38 条 → {\\'PASS\\': 33, \\'WARN\\': 4, \\'FAIL\\': 1, \\'BLOCKED\\': 0}'、'耗时 11.3s'、'EXIT=1'；_last_check.json 同值（A 组 FAIL 1 = A5，B 组 WARN 3，C 组 WARN 1）"
+      ],
+      "note": "主表现在实跑仍是 38 条、并且明确允许 WARN 留在通过状态；老板要的三条硬断言（DSR 双口径 / 未过包校验不许升级 / PBO 按块内夏普排序）仍不在表里，「全部硬失败、不许分级」未落地。"
+    },
+    {
+      "id": "R14-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; Test-Path accept\\_contracts_manifest.json ; (Get-ChildItem accept -Filter *.sha256).Count ; (Get-ChildItem accept -Filter *.sha256).Name → out: 'False' / '1' / '_check_baseline.sha256'（唯一 sha256 文件是 baseline 自检的，不是契约逐文件清单）"
+      ],
+      "note": "契约指纹双轨一条都没建：没有契约逐文件 sha256 清单进闸门，也没有备份盘 diff 存档——这也是本轮事故 1 无法自证「按原文还原」的直接原因。"
+    }
+  ],
+  "coverage": [
+    {"item": "R14-02 成本乘数残留全仓扫描", "method": "正则同时匹配 2*X 与 X*2，覆盖 *.py 全仓（含 .venv）", "cmd": "Grep pattern='2\\s*\\*\\s*(COMMISSION|SLIPPAGE|commission|slippage)|(COMMISSION|SLIPPAGE|commission|slippage)\\s*\\*\\s*2' path=quant glob=*.py", "result": "PASS", "kind": "first"},
+    {"item": "R14-02 单测断言强度（是否精确等值）", "method": "读 pa3_caliber.py E/H 两段断言并实跑，确认是 1e-12 精确等值而非区间", "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\pa3_caliber.py", "result": "PASS", "kind": "deepen"},
+    {"item": "R14-01 跨境删行与硬拒绝", "method": "直接读 parquet 计数 + 反例脚本塞一只 513050 看是否抛异常", "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\test_cross_border_reject.py", "result": "PASS", "kind": "first"},
+    {"item": "R14-05 pbo 单层化", "method": "扫 gate_report.json 顶层键 + 校验器实跑 + 自测四象限", "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_pbo_single_layer.py --self-test", "result": "PASS", "kind": "first"},
+    {"item": "R14-07 A5 判定语句原文与账本实况", "method": "读 check.py 原 SQL 后原样执行，并同时算「有效集」口径对比", "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_a5.py", "result": "REJECT", "kind": "deepen"},
+    {"item": "HR-06 全仓 .kh 盘符路径", "method": "自写扫描：遍历 quant 下全部 .kh（排除 .venv），逐个内容正则找盘符", "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_kh_scan.py", "result": "PASS", "kind": "routine"},
+    {"item": "HR-06 三个 C 包迁移验证", "method": "重跑迁移脚本，看 3 个包 + 1 个负向是否全绿", "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\verify_kh_migration.py", "result": "PASS", "kind": "routine"},
+    {"item": "ruling_14 三项合规（choose 逐字 / evidence 非空 / 重跑对得上）", "method": "读 decision_request_14 的 options key，重跑 ruling 里那条 cmd 比对 out", "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14_probe3.py", "result": "PASS", "kind": "first"},
+    {"item": "ruling_13 DR13-01 executed 回写是否有真实落地", "method": "读 executed 时间戳后独立复跑盘符扫描与迁移验证", "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open(r'state/loop/ruling_13.json',encoding='utf-8'));print(d.get('executed'));[print(r['request_id'],r['issue_id'],r.get('executed'),r.get('executed_at')) for r in d['rulings']]\"", "result": "PASS", "kind": "first"},
+    {"item": "事故1 P-A 误拷进只读参照目录后「按原文还原」", "method": "全盘找副本、比 sha256、找原始哈希基线", "cmd": "Get-ChildItem E:\\Deepseek Harness Project\\纳佳量化工作台 -Recurse -Filter 'P-A-因子挖掘.md' ; Get-FileHash 两份 -Algorithm SHA256", "result": "BLOCKED", "kind": "first"},
+    {"item": "事故2 相对化脚本误碰 b/work 与 packages_bak 后「逐字节还原」", "method": "取两个样本与 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup 对应副本比 sha256 与 mtime", "cmd": "Get-FileHash <quant\\b\\work\\1d3da57179f7\\04_config.kh>,<backup 同路径> -Algorithm SHA256", "result": "PASS", "kind": "first"},
+    {"item": "accept 检查 B1 的证据串是否与 gate_report 现状一致", "method": "重跑 ruling 证据脚本，比对 B1 输出里引用的顶层 pbo 与 gate_report 实际键", "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14_probe3.py", "result": "REJECT", "kind": "first"},
+    {"item": "6 条未动项逐一复跑其原始 repro（HR-02/R13-01/R13-03/R14-03/R14-04/R14-06）", "method": "照 issues_14 里各条 repro 原样跑，看输出是否还是旧值", "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all ; .venv\\Scripts\\python.exe -c \"import json;j=json.load(open('accept/_last_check.json',encoding='utf-8'));print(len(j['results']))\"", "result": "REJECT", "kind": "routine"},
+    {"item": "G5 分母 / 八门行数（R13-02、R11-02 共用一次查询）", "method": "duckdb 直读 verdicts，按 gate_id 分组并正则解析 reason 里的 N_trials", "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc14_q3.py", "result": "REJECT", "kind": "routine"}
+  ],
+  "new_findings_count": 2
+}

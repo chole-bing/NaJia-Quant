@@ -1,0 +1,27 @@
+# R17-01 · 佣金双真值统一（0.00025 -> 0.0003）
+# 2026-11-25 round19 · 命令与输出均为实跑
+
+$ grep -rn '0.00025' c/ e/ d/ | grep -v params.yaml | wc -l
+90          # 审核方上轮测 105；本轮实测 90，差值为本轮前已完成的真代码改动
+
+$ grep -rn '0.00025' c/ e/ d/ --include=*.py | grep -v params.yaml | grep -v _backup | wc -l
+0           # 真代码 0 处
+
+$ .venv/Scripts/python.exe -c "from c.param_ref import COMMISSION_RATE, get; print(COMMISSION_RATE, get('e.config.COMMISSION_RATE'))"
+0.0003 0.0003      # 实跑从 accept/params.yaml 读到新值
+
+$ .venv/Scripts/python.exe -c "from c.kh_plan import cost_from_slot; print(cost_from_slot({})['commission_rate'])"
+0.0003      # kh 计划实际算出的 trade_cost 佣金
+
+$ grep -rn '0.00025' c/ e/ d/ | grep -v params.yaml | grep -v '/packages' | grep -v '_backup' | grep -v '/work/' | grep -v '/plain/' | grep -v '/runs/'
+c/w4/cases/caseB_config.json:42:        "commission_rate": 0.00025,
+c/w4/cases/caseB_final.json:51:        "commission_rate": 0.00025,
+c/w4/M2对照表.md:23:| 8 | `costs` | {"commission_rate": 0.00025, "slippage_ticks": 1} | 按默认成本 | ✅ | 否 | kh | — |
+c/w4/M2对照表.md:29:- trade_cost：佣金 `0.00025`、印花税 `0.0`、滑点 `1` 跳  ← costs
+c/w4/W4执行报告-2026-11-17.md:61:| costs | `{"commission_rate":0.00025,"slippage_ticks":1}` | 按默认成本 | 否 | kh（trade_cost） |
+
+# 上述 5 处为历史用例快照与历史报告正文，按 M1 口径不改；其余 85 处在
+# c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs、c/w4/_backup 等历史出包产物内。
+
+$ .venv/Scripts/python.exe scripts/audit_consistency.py
+[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期

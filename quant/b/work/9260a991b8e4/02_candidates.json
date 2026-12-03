@@ -1,0 +1,147 @@
+{
+  "item_id": "9260a991b8e4",
+  "src_name": "布林带宽槽-BW160.txt",
+  "formula_hash": "9260a991b8e4b0399455a22d12939e34891f857e9bdfaf4f1ef9cac45f9e7cd6",
+  "orig_lines": 118,
+  "clean_lines": 58,
+  "n_stmt": 58,
+  "candidates": [
+    {
+      "name": "BRDY",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(BARSCOUNT(CLOSE)>=PN)",
+      "semantics": "BARSCOUNT(CLOSE) 不低于 PN"
+    },
+    {
+      "name": "WRDY",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(BRDYAND(MID>0))",
+      "semantics": "BRDY 且 MID 大于 0"
+    },
+    {
+      "name": "RDY",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((BARSCOUNT(CLOSE)>(2*PN))AND(MID>0))",
+      "semantics": "BARSCOUNT(CLOSE) 大于 (2*PN) 且 MID 大于 0"
+    },
+    {
+      "name": "RIN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(BRDYAND(CLOSE>U2))",
+      "semantics": "BRDY 且 CLOSE 大于 U2"
+    },
+    {
+      "name": "ROUT",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(BRDYAND(CLOSE<U1))",
+      "semantics": "BRDY 且 CLOSE 小于 U1"
+    },
+    {
+      "name": "TUP",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID>REF(MID,3))AND(CLOSE>MID))",
+      "semantics": "MID 大于 REF(MID,3) 且 CLOSE 大于 MID"
+    },
+    {
+      "name": "TDN",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "((MID<REF(MID,3))AND(CLOSE<MID))",
+      "semantics": "MID 小于 REF(MID,3) 且 CLOSE 小于 MID"
+    },
+    {
+      "name": "UP2",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(TUP,2)=2))",
+      "semantics": "RDY 且 COUNT(TUP,2) 等于 2"
+    },
+    {
+      "name": "DN2",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(TDN,2)=2))",
+      "semantics": "RDY 且 COUNT(TDN,2) 等于 2"
+    },
+    {
+      "name": "EXP2",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(((BW-REF(BW,1))>EPS),2)=2))",
+      "semantics": "RDY 且 COUNT(((BW-REF(BW,1))>EPS),2) 等于 2"
+    },
+    {
+      "name": "CON2",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(RDYAND(COUNT(((BW-REF(BW,1))<(0-EPS)),2)=2))",
+      "semantics": "RDY 且 COUNT(((BW-REF(BW,1))<(0-EPS)),2) 等于 2"
+    },
+    {
+      "name": "PFULL",
+      "is_output": false,
+      "kind": "COMPARE",
+      "expr_fingerprint": "(BARSCOUNT(CLOSE)>=((PN+PL)-1))",
+      "semantics": "BARSCOUNT(CLOSE) 不低于 ((PN+PL)-1)"
+    },
+    {
+      "name": "PVALID0",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(WRDYANDPFULLAND(PRANGE>EPS))",
+      "semantics": "WRDY 且 PFULL 且 PRANGE 大于 EPS"
+    },
+    {
+      "name": "BSHOW",
+      "is_output": false,
+      "kind": "AND",
+      "expr_fingerprint": "(SHOWBWAND(CURRBARSCOUNT<=NVIEW)ANDPVALID0)",
+      "semantics": "SHOWBW 且 CURRBARSCOUNT 不高于 NVIEW 且 PVALID0"
+    }
+  ],
+  "has_bool": true,
+  "funcs_used": [
+    "ABS",
+    "BARSCOUNT",
+    "CONST",
+    "COUNT",
+    "HHV",
+    "IF",
+    "INTPART",
+    "LLV",
+    "MA",
+    "MAX",
+    "MIN",
+    "REF",
+    "STD"
+  ],
+  "dropped_unreferenced": [
+    "BFIRST",
+    "BWVALID",
+    "INFO",
+    "PBW",
+    "PCON",
+    "PDAT",
+    "PDN",
+    "PEXP",
+    "PFULLP",
+    "PHR",
+    "PMIN",
+    "POSP",
+    "PRDY",
+    "PUP",
+    "PURPLEBAR",
+    "PVALID",
+    "PZ",
+    "PZVALID",
+    "REDBAR",
+    "YELLOWBAR"
+  ],
+  "generated_at": "2026-11-19T18:23:42.779815"
+}

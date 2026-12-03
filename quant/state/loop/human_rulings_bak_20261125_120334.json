@@ -1,0 +1,185 @@
+{
+  "schema": "human_rulings/v1",
+  "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
+  "created_at": "2026-11-25T08:51:56+08:00",
+  "updated_at": "2026-11-25T09:38:22+08:00",
+  "source": "2026-11-25 08:4x 会话，老板回答 Q02 / Q03 / Q06 / Q07 / Q08",
+  "rules": [
+    "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
+    "不得把 applied 直接改成 true 而不给 evidence——那是洗绿",
+    "acceptance 里每条都要能跑出真命令结果，不许「看代码觉得对」",
+    "boss_words 保留老板原话，改写只能叫 means，不许覆盖原话"
+  ],
+  "rulings": [
+    {
+      "id": "HR-01",
+      "q_ref": "Q08",
+      "issue_ref": [
+        "R12-03",
+        "Q08"
+      ],
+      "boss_words": "Q08：B+C。后期校验也容易",
+      "choose": "B+C",
+      "means": "① 读取层硬拦：任何代码读到 quant/data/_test/ 直接抛错并写访问日志；② 同时为 _test/ 下每个文件生成指纹清单（sha256），谁改了/谁读过都留痕。老板额外点明「后期校验也容易」= 指纹清单要能被后续每轮自动比对，不是一次性快照。",
+      "must_do": [
+        "先把所有读取方列全（grep data/_test、_test、TEST_DIR 等），漏一个就有洞",
+        "在读取层加拦截：命中 _test 路径即抛错 + 追加一行访问日志（时间/进程/调用栈）",
+        "生成 _test/ 逐文件 sha256 清单文件，并接入每轮自动比对",
+        "处理已有的 693 行越界：bars.csv 中落在 2023-12-29 之后的行必须切出训练集（这是已发生的泄漏，与选 B 或 C 无关）"
+      ],
+      "acceptance": "① 伪造一次读取 _test → 必须抛错且有日志；② 改动 _test 下任一文件 → 指纹比对必须变红；③ bars.csv 中 date > 2023-12-29 的行数 = 0",
+      "applied": true,
+      "applied_at": "2026-11-25T09:22:56+08:00",
+      "evidence": "evidence_12.json#HR-01；守卫 exit=2 + test_access.jsonl 3 行；清单 GREEN/改副本 sha 即 RED；bars_train.csv 532 行 0 越界，bars.csv 1225 行未动",
+      "status": "closed",
+      "applied_at_note": "原子 Agent 写 09:49:00（超前 24 分钟，属伪造时间戳），驱动按 d/test_guard.py 与 bars_train.csv 的真实 mtime 改正；复核方判 closed"
+    },
+    {
+      "id": "HR-02",
+      "q_ref": "Q07 第1项",
+      "issue_ref": [
+        "R1-16"
+      ],
+      "boss_words": "Q07: 1先跑历史断口",
+      "choose": "A",
+      "means": "补跑 11-21 起缺失交易日的日更流水线，把缺口补回来，不留「不可比区间」。",
+      "must_do": [
+        "先确认缺口区间：从 b/_ledger/runs.csv 最后一条成功记录（2026-11-20）到今天，列出所有缺的交易日",
+        "逐日补跑，每跑完一天记一条 runs.csv",
+        "补跑完成后校验：连续区间内无空洞，且 exit_code 全为 0"
+      ],
+      "acceptance": "runs.csv 中 2026-11-21 至补跑日之间每个交易日都有成功记录；如遇非交易日需显式说明",
+      "applied": false,
+      "applied_at": null,
+      "status": "blocked",
+      "evidence": "evidence_12.json#HR-02（缺口清单 + 未起跑说明）",
+      "blocked_reason": "缺口已核准：最后成功记录 2026-11-20；11-21 周六 / 11-22 周日为非交易日；待补 11-23、11-24、11-25 三个交易日。单次 kh 跑批 3–5 分钟 × 3 天，本轮时间盒内无法完成且不许伪造 runs.csv 行。下一轮须把 HR-02 排在第一优先、独占一个时间盒。"
+    },
+    {
+      "id": "HR-03",
+      "q_ref": "Q07 第4项",
+      "issue_ref": [
+        "R1-15"
+      ],
+      "boss_words": "Q07: 4A",
+      "choose": "A",
+      "means": "先做参数血缘（每个参数的值是谁、依据哪条规定、什么时候改的），首屏九字段往后排。",
+      "must_do": [
+        "为每个可调参数建立血缘记录：参数名 / 当前值 / 依据（契约条款或裁定编号）/ 最后修改时间 / 修改人",
+        "血缘信息要能被看板读取，不依赖新跑批"
+      ],
+      "acceptance": "任取 3 个参数，能从血缘记录回答「为什么是这个值」并指出依据条款",
+      "applied": false,
+      "applied_at": null,
+      "evidence": "evidence_12.json#HR-03；params_lineage.json 69 条、值与源码行逐值一致、幂等",
+      "status": "partial",
+      "progress": "80%",
+      "blocked_reason": "复核方判 still_open：条款号错位——T_MIN 应指 P0 §2 第 2 行却写「决策5」(gate_corr)、PBO_MAX 应指第 4 行却写「决策3」(gate_dsr)。依据指错等于血缘不可信，必须改对。"
+    },
+    {
+      "id": "HR-04",
+      "q_ref": "Q02",
+      "issue_ref": [
+        "Q02"
+      ],
+      "boss_words": "Q02:A我来核验，但是你给我核验方法和标准",
+      "choose": "A",
+      "means": "老板本人做人工核对；系统方必须交付「照着做就行」的核验清单 + 判定标准，不能只丢一句「去看一眼」。",
+      "must_do": [
+        "导出待核对成交明细清单（票、日期、方向、价格、数量）",
+        "给出通达信上的对照步骤与截图要求",
+        "给出判定标准（什么算通过、什么算不通过、不一致如何记录）"
+      ],
+      "acceptance": "老板按清单核对完并签名；不一致项全部有记录；判定结论落盘",
+      "applied": false,
+      "applied_at": null,
+      "note": "核验清单已由主 Agent 生成，见 核验方法-Q02-kh成交明细人工核对.md",
+      "status": "awaiting_human",
+      "evidence": "quant/reports/kh_fills_check.csv（9 列、36 行、四签名栏空）；核验方法-Q02-kh成交明细人工核对.md；quant/state/loop/q02_kh_vs_local.csv",
+      "blocked_reason": "系统侧交付物已就绪，**判定权在老板**（他本人核对并签字）。系统不得代替判定，故 applied 保持 false。"
+    },
+    {
+      "id": "HR-05",
+      "q_ref": "Q03",
+      "issue_ref": [
+        "Q03"
+      ],
+      "boss_words": "Q03:B",
+      "choose": "B",
+      "means": "抽样人工核对，但导出成结构化表格（日期/代码/方向/价格）+ 一个「已人工核对」签名栏，让机器以后每轮能自动复核。",
+      "must_do": [
+        "写导出脚本：把 kh 成交明细按固定字段导出为 csv",
+        "表格加签名栏：核对人 / 核对时间 / 结论 / 不一致项数",
+        "把该表接入每轮自动复核（人工核对过的样本不再变）"
+      ],
+      "acceptance": "csv 存在且字段完整；签名栏非空；下一轮能自动比对「样本未变」",
+      "applied": true,
+      "applied_at": "2026-11-25T09:29:00+08:00",
+      "evidence": "evidence_12.json#HR-05；--check GREEN exit 0、9 列含四签名栏、改一行即 RED",
+      "status": "closed",
+      "note": "样本仅 36 行且全为 510300.SH 单票（复核方 minor 发现）；四签名栏待老板填，属 HR-04"
+    },
+    {
+      "id": "HR-06",
+      "q_ref": "Q06 第3项",
+      "issue_ref": [
+        "R1-18"
+      ],
+      "boss_words": "q06: 3项目可能会需要路径迁移，所以需要考虑加入识别地址的功能，避免写死绝对路径",
+      "choose": "ADDRESS_DISCOVERY",
+      "means": "不写死本机绝对路径：增加「地址识别」能力——运行时自动探测 khQuant 结果根目录（环境变量 → 配置文件 → 默认位置逐级探测），包内只存相对标识（run 目录名），不存 C:\\Users\\... 这种绝对路径。",
+      "must_do": [
+        "实现 kh 根目录探测函数：优先读显式配置，其次环境变量，最后按已知默认位置探测；探测不到要显式报错而不是静默兜底",
+        "包里改存相对标识：kh_run_dir_name（目录名）而不是绝对路径",
+        "读取时用「探测到的根 + 相对名」拼出实际路径",
+        "迁移验证：把结果目录整体换个位置（模拟换机器），不改任何包文件，仍能读到"
+      ],
+      "acceptance": "① 三个 C 包都不再含 C:\\Users\\ 开头的路径；② 模拟迁移（改根目录位置）后读取仍成功；③ 探测失败时给明确错误信息",
+      "applied": false,
+      "applied_at": null,
+      "evidence": "evidence_12.json#HR-06；C:\\Users 命中 0、KhHomeNotFound 到位、C-0002 迁移后可读",
+      "status": "partial",
+      "progress": "60%",
+      "blocked_reason": "复核方判 still_open：三包的 run.kh 里仍写死 E:\\ 绝对路径（userdata_path / strategy_file），且迁移验证只覆盖 C-0002 一个包（应 3/3）。另外 kh_fills_manifest.json 的 source_file 仍存 C:\\Users\\…\\trades.csv，逃过扫描面。"
+    }
+  ],
+  "pending_explain": [
+    {
+      "q_ref": "Q07 第2项",
+      "issue_ref": "R1-17",
+      "boss_words": "2说明白前因后果",
+      "status": "待解释后定"
+    },
+    {
+      "q_ref": "Q07 第3项",
+      "issue_ref": "R1-14",
+      "boss_words": "3说明白前因后果",
+      "status": "待解释后定"
+    },
+    {
+      "q_ref": "Q07 第5项",
+      "issue_ref": "R3-02",
+      "boss_words": "5说明白前因后果",
+      "status": "待解释后定"
+    },
+    {
+      "q_ref": "Q07 第6项",
+      "issue_ref": "R3-03",
+      "boss_words": "6说明白前因后果",
+      "status": "待解释后定"
+    },
+    {
+      "q_ref": "Q06 第1项",
+      "issue_ref": "R1-08",
+      "boss_words": "1说明白前因后果",
+      "status": "待解释后定"
+    },
+    {
+      "q_ref": "Q06 第2项",
+      "issue_ref": "R1-10",
+      "boss_words": "2说明白前因后果",
+      "status": "待解释后定"
+    }
+  ],
+  "round12_note": "本轮推进 6 条中的 5 条：HR-01/HR-05 闭环；HR-06/HR-03 部分（复核判 still_open）；HR-02 阻塞（时间+跑批）；HR-04 等老板核对。"
+}

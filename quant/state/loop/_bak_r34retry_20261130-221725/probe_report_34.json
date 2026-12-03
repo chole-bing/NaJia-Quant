@@ -1,0 +1,69 @@
+{
+ "round": 34,
+ "total": 5,
+ "red": 1,
+ "blocked": 0,
+ "green": 4,
+ "results": [
+  {
+   "probe": "P01",
+   "verdict": "RED",
+   "title": "模拟账户现金为负（穿仓）",
+   "fact": "本金 100,000.00；成交 218 笔；独立复算现金 -203,465.85；负持仓 {'sh512880': -800.0}；对外声明 cash=61688.0 negative_positions={}；首笔超卖 7918cd1e077fa36f 2026-11-11 sh512880 持仓掉到 -800（共 218 笔）",
+   "expect": "现金 >= 0 且每只持仓 >= 0",
+   "actual": "现金 -203,465.85，负持仓 {'sh512880': -800.0}",
+   "source": "quant/e/e.db · table trades where account='sim'（全量按日回放）",
+   "repro": "python scripts/probes/p01_account_truth.py",
+   "impact": "账户凭空多持 203,466 元的标的；对外汇总仍报 cash=61688.0，客户看到的净值是假的",
+   "exit_code": 1
+  },
+  {
+   "probe": "P02",
+   "verdict": "GREEN",
+   "title": "参数台账与真源一致（可比对部分）",
+   "fact": "台账 69 条；可比对 65 条；不一致 0 条；不解析 4 条",
+   "expect": "不一致 0 条",
+   "actual": "不一致 0 条 / 可比对 65 条",
+   "source": "quant/accept/params.yaml",
+   "repro": "python scripts/probes/p02_params_vs_source.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P03",
+   "verdict": "GREEN",
+   "title": "策略确有差异",
+   "fact": "包 12 个；distinct config_sha256 = 12；rank 分布 {'draft': 12}；strategy_type 硬编码 0 处 []",
+   "expect": "distinct sha > 1 且 strategy_type 不单一硬编码",
+   "actual": "distinct sha 12，硬编码 0 处",
+   "source": "quant/c/packages",
+   "repro": "python scripts/probes/p03_strategy_diversity.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P04",
+   "verdict": "GREEN",
+   "title": "四本账闭环数一致",
+   "fact": "第 34 轮：recheck 判 closed 14 条；result.closed_count = 14；result.closed 数组长度 = 14",
+   "expect": "closed_count == 14 且 issues 状态一致",
+   "actual": "closed_count=14",
+   "source": "quant/state/loop/*_34.json",
+   "repro": "python scripts/probes/p04_ledger_reconcile.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P05",
+   "verdict": "GREEN",
+   "title": "交易日历覆盖最新行情日",
+   "fact": "行情最新日 2023-12-29；日历覆盖到 2026-11-30；日历交易日 3619 天",
+   "expect": "2023-12-29 在日历中",
+   "actual": "已覆盖",
+   "source": "quant/data/trade_cal.parquet",
+   "repro": "python scripts/probes/p05_calendar_freshness.py",
+   "impact": "无",
+   "exit_code": 0
+  }
+ ]
+}

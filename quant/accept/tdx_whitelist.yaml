@@ -1,0 +1,35 @@
+# TDX 函数白名单唯一真源（D26 定夺：动态白名单，2026-11-16）
+# 增删函数只改本文件；08 §2 与 P-B §五 引用本文件，不各自维护列表。
+# 升级流程：provisional（用户报备，未实现）→ extended（已实现 + 对拍通过）→ core（契约保证，缺一即 FAIL）
+# 机器守门：C15 校验 core/extended 集合与本文件一致、08 与 P-B 均引用本文件。
+
+core:          # 12 个 —— 08 §2 与 P-B §五 共同保证实现，遇到即翻译，不许报「不支持」
+  - MA
+  - EMA
+  - SMA
+  - REF
+  - CROSS
+  - HHV
+  - LLV
+  - STD
+  - SUM
+  - COUNT
+  - BARSLAST
+  - IF
+
+extended:      # 8 个 —— 已实现 + 对拍通过（VALUEWHEN 是锁 RSV 关键、FILTER 信号屏蔽、INTPART 整数化）
+  - MAX
+  - MIN
+  - ABS
+  - BARSCOUNT
+  - VALUEWHEN
+  - FILTER
+  - BARSLASTCOUNT
+  - INTPART
+
+provisional: []   # 用户报备待实现；遇到时写 packages/<id>/unsupported.txt + RAISE，不得静默拒、不得私自实现
+
+rules:           # 配套裁定（同属 D26）
+  ref_n_min: 0                    # REF(X,0) 允许（= X 本身）
+  if_nesting_max: 2               # IF 嵌套 ≤ 2 层
+  encounter_unlisted: unsupported_and_raise   # 名单外且未报备 → 拒；报备中 → unsupported.txt 挂起

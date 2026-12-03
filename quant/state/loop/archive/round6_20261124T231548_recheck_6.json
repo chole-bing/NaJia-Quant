@@ -1,0 +1,174 @@
+{
+  "round": 6,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r103_promote_gate.py -> out: PASS 缺门草稿抛 ContractGap / 报错原文：P-TEST-R103-0001 包校验未通过 verdict=FAIL（失败 7 项 / skip 1 项）：C1, C4, C5, C6, C7, C10, C11；缺门包不许升 official / PASS 失败后 rank 仍为 draft / CLI exit_code=3 / EXITCODE=0",
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe1.py（读 b/batch.py 的 _promote_official 全函数体）-> out: FUNC_START_LINE 1352 FUNC_END_LINE 1406 / _run_check_pkg_calls= 1 / 1375 _chk = _run_check_pkg(pkg_dir) / 1376 if _chk[\"verdict\"] != \"PASS\": / 1378 raise ContractGap(...) / 1382 if pj.get(\"params_locked_at\"): / 1396 pj[\"rank\"] = \"official\"",
+        "cmd: .venv\\Scripts\\python.exe -c \"...seg=chr(10).join(b[1331:1375]);print(seg.count('check_pkg'))\"（裁定 DR6-01 的原命令）-> out: promote_seg_check_pkg_calls= 1（裁定记载为 0，差异源于 23:06 之后落地的修复，见 note）"
+      ],
+      "note": "调用顺序为自己读源码确认：门校验(1375) → params_locked_at 判重(1382) → 写 rank(1396)，与裁定约束一致；缺门草稿在 CLI 上以退出码 3 拒绝且 rank 仍为 draft，是有行为证据的闭环，不只是断言自证。"
+    },
+    {
+      "id": "R1-04",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r104_g5_trial_sharpes.py -> out: 无 Sharpe 分布(var_sr=0) DSR = 0.998256 / 窄分布 var_sr=0.000117 DSR = 0.994762 / 宽分布 var_sr=0.225750 DSR = 0.000000 / PASS 方差越大 DSR 越小 / OK (fail=0)",
+        "cmd: 读 engine\\runner.py:200-235 -> out: 224 sr_arr = np.array([float(s.mean() / s.std(ddof=1)) for s in rets.values() if s.std(ddof=1) > 0]) / 226 if len(sr_arr) > 2: / 231 g5 = gates.g5_recompute(o.daily_net, sr_arr, n_tr) / 234 self.ledger.write_verdicts(o.trial_id, o.verdicts)",
+        "cmd: 读 engine\\gates.py:242-251 + 233-235 -> out: def g5_recompute(...): return _g5(GateContext(executed=True, daily_returns=..., n_trials=n_trials, trial_sharpes=trial_sharpes)) / 233 var_sr = float(np.var(ctx.trial_sharpes, ddof=1)) if (ctx.trial_sharpes is not None ...)"
+      ],
+      "note": "在线构造点 runner.py:150 仍不传 trial_sharpes，但轮末在同一个 run_round 里补算并回写 G5，var_sr 非 0 且 DSR 随分布变化（三种分布三个值），契约要求的「方差项来自全部 trial 的 Sharpe 分布」已满足。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe3.py（读 engine/gates.py 第 155-175 行）-> out: 159 block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks]) / 170 tr_mean = block_ret[list(tr)].mean(axis=0) / 172 best = int(np.argmax(tr_mean)) / 173 oos_rank = int(np.sum(te_mean < te_mean[best]))",
+        "cmd: evidence_6.json 条目 id 列表（index 1-7）-> out: R1-04, R6-03, R1-06/DR4-03, R1-13, R1-03, R6-02, R1-06 —— 无 R1-05 登记，本轮未动"
+      ],
+      "note": "块内统计量仍是纯均值，全段无 std/sharpe/风险调整量；选择分支按均值 argmax，均值序与夏普序可相反的根因原样保留。"
+    },
+    {
+      "id": "R1-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; Select-String -Path b\\batch.py,b\\translate\\emit_kh.py -Pattern '20241231' -Encoding UTF8 -> out: （无匹配行，两文件均 0 处写死 20241231）",
+        "cmd: 读 b\\batch.py:573-598 的 _resolve_backtest_window -> out: 585 cap = _dr.cutover_date().replace(\"-\", \"\") / 593 _s, _e, _src = \"20200101\", cap, \"default(no-bars,cutover)\" / 594 if _e > cap: / 595 raise ContractGap(\"回测终点 ... 越过切分点 ...（窗口来源 ...），拒绝跑批\")",
+        "cmd: .venv\\Scripts\\python.exe scripts\\t2_r106_window_cutover.py -> out: 切分点 cutover_date=2023-12-29 → 上限 20231229（来源 yaml） / 默认档: start=20200101 end=20231229 source=default(no-bars,cutover) / 越界 cli end 报错： 回测终点 20241231 越过切分点 20231229（窗口来源 cli），拒绝跑批 / PASS 越界 cli end 抛 ContractGap / EXITCODE=0",
+        "cmd: .venv\\Scripts\\python.exe -c \"...读 c/packages/*/kh_plan.json 的 end_time\" -> out: P20261117-C-0001 20231229 / P20261117-C-0002 20231229 / P20261117-C-0003 20231229"
+      ],
+      "note": "三档来源（cli / bars.csv / 默认）统一以 cutover_date() 为上限，越界统一抛 ContractGap，无 --allow-test 类开关；三包实际窗口也已回到切分点。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe3.py（读 data/_test/_LOCK.json）-> out: bytes= 255 keys= ['locked', 'max_unlock', 'unlock_count', 'history']",
+        "cmd: evidence_6.json 条目 id 列表 -> out: 无 R1-07 登记，本轮未动"
+      ],
+      "note": "仍是 255 字节、4 个开关字段，无 files[]/sha256/目录登记，锁依然等价于一个布尔量。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: Select-String -Path _AGENT-LOOP\\00-循环协议.md,_AGENT-LOOP\\人工改动登记.md -Pattern '356' -Encoding UTF8 -> out: 00-循环协议.md:1021/1030/1031、人工改动登记.md:294 命中；1021 原文「以实跑为准（实测 356/356，21 组）」「分组求和 = 356」",
+        "cmd: Select-String -Path _AGENT-LOOP\\contracts\\05-提示词\\P-C-盘感转策略.md -Pattern '356' -> out: :15「2026-11-24 实测 356 项」、:52「实测 21 组共 356 项」",
+        "cmd: cd quant; .venv\\Scripts\\python.exe -m _selftest_all -> out: 末行合计 360/360（22 组，其中 T2 G8 相关性门 3/3）"
+      ],
+      "note": "文档仍写 356 / 21 组，实跑 360 / 22 组；同一数字散在 3 份文件 4 处以上，「只出现一处」也未做到。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe3.py（读三包 package.json）-> out: C-0001 rank= draft kh_result_dir= C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-32168566_20200101_20231229_20261124_225917 / C-0002 ...383d19db_... / C-0003 ...526967d0_...",
+        "cmd: evidence_6.json index 3 的 side_findings 自述 -> out: 「三包 package.json 的 kh_result_dir 仍是 C:\\Users\\... 库外绝对路径（R3-04 未动），本轮只是把指针更新到新产物」"
+      ],
+      "note": "路径只是换了新产物名，仍在 C 盘 AppData 库外；人工核对 kh 成交明细的留档仍不存在，跨源一致性依旧无法独立验证。"
+    },
+    {
+      "id": "R5-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe3.py（os.stat + signoff 扫描）-> out: size= 22568 mtime= 2026-11-24T22:39:36.258849 / signoff 文件数= 1 ['state/loop\\signoff_4.json'] / signoff_mentioning_loop_gate= []",
+        "cmd: evidence_6.json 条目 id 列表 -> out: 无 R5-01 登记（7 条只覆盖 R1-04/R6-03/R1-06/R1-13/R1-03/R6-02），本轮未补 signoff"
+      ],
+      "note": "闸门脚本保持 22:39:36 的 22568 字节版本，全仓仅一张 signoff（SO4-01，针对 accept/check.py），仍无任何一张覆盖 _loop_gate.py 的判据改动。"
+    },
+    {
+      "id": "R5-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -m _selftest_all -> out: 末行 360/360，22 组（与本轮 issues 记录同值，分母未变）；控制台经管道后中文变成「鍚堣 360/360」一类乱码，说明输出仍是本地编码文本而非结构化 JSON",
+        "cmd: evidence_6.json index 4（R1-13）-> out: 只登记了实跑 360/360 与「文档尚未改」，未提供任何逐组分母的机器可解析产物，也未对 356→357 的 +1 给出归属"
+      ],
+      "note": "本轮分母停在 360，所以 +1 的历史缺口既未被澄清也未被触发；自检输出仍为人读文本，跨轮逐行 diff 做不到，R5-02 要求的「分母可溯源」未落地。"
+    },
+    {
+      "id": "R6-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_g8.py（duckdb 只读）-> out: G8_AGG [(102, 102, 1, 0.0, 0.0)] / G8_REASON [('无已有因子可比对（首个因子）', 102)] / MAX_TRIAL_TS [(datetime.datetime(2026, 11, 19, 16, 43, 28),)]",
+        "cmd: evidence_6.json 条目 id 列表 -> out: 无 R6-01 登记，本轮未跑任何带因子库的批次"
+      ],
+      "note": "102 条 G8 仍全部 passed、value 只有 0.0 一个取值、reason 只有「首个因子」；账本最新 trial 仍是 2026-11-19，晚于 G8 修复（2026-11-24）的批次一条都没有，代码闭环但线上行为仍无一条记录可证。"
+    },
+    {
+      "id": "R6-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r602_turnover_span.py -> out: 总交易日 span=120 有仓日 active=55 累计换手 sum=25.500000 / 新口径 turnover_mean = 0.212500 annual=53.550000 / 旧口径（有仓日均值）= 0.463636 annual=116.836364 放大 2.1818 倍 / EXITCODE=0",
+        "cmd: .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r6_probe2.py（读 engine/backtest.py 与 scripts/pa4_four_tables.py 的 turnover 行）-> out: backtest.py:122 \"turnover_sum\": float(turn.sum()) / :123 \"turnover_mean\": (float(turn.sum() / max(len(net), 1)) / pa4_four_tables.py:83 \"annual_turnover\": float(bt[\"turnover_mean\"] * 252)",
+        "cmd: 读 engine\\backtest.py:100,123 -> out: 100 net = gross.fillna(0.0) - cost.reindex(dates).fillna(0.0)（net 为全样本日历，长度 120）/ 123 turnover_mean 除以 len(net) 即 span 分母"
+      ],
+      "note": "分母确已改为全样本交易日（len(net)=120），不是有仓日 55；我独立复算 25.5/120=0.2125、×252=53.55，与脚本一致；放大倍数 120/55=2.1818 与记载相符，annual 侧仍是 ×252（未偷改年化因子）。"
+    },
+    {
+      "id": "R6-03",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py -> out: 总交易日 = 120 有仓日 = 55 净收益序列长度 = 120 / run_portfolio 返回 sharpe = -1.725794 / 含空仓日手算 sharpe = -1.725794 / 仅按有仓日年化（旧口径） = -2.554531 （有仓日 55 天，分母差 65 天） / OK: 旧口径与新口径已分离 / EXITCODE=0",
+        "cmd: 读 scripts\\t2_r109_empty_day_sharpe.py:51-67 -> out: 53 active_mask = factor.notna().any(axis=1).reindex(net.index).fillna(False) / 54 net_active = net[active_mask] / 58 net_active.mean() / net_active.std(ddof=1) / 63 assert len(net_active) == res[\"n_days\"] / 66 assert abs(_old - float(res[\"sharpe\"])) > 1e-6"
+      ],
+      "note": "旧口径行现在吃的是另一个序列（55 行有仓日），三行不再全等；并新增「两口径相等即自报红」的断言，正是防本条复发。"
+    }
+  ],
+  "coverage": [
+    {"item": "promote 前门校验（读源码 + 缺门草稿实测）", "method": "切出 _promote_official 全函数体数调用点与顺序，并跑 CLI 取退出码", "cmd": "python scripts\\t2_r103_promote_gate.py; python E:\\_NAJIA_TMP\\r6_probe1.py", "result": "函数体 1 次 _run_check_pkg，位置在写 rank 之前；缺门草稿走 CLI 退出码 3，rank 未落 official", "kind": "deepen"},
+    {"item": "在线 G5 轮末重算接线", "method": "读 runner.run_round 尾部与 gates.g5_recompute，再跑分布对照脚本", "cmd": "python scripts\\t2_r104_g5_trial_sharpes.py", "result": "runner.py:224-234 组 sr_arr 并回写 G5；三种分布给出三个不同 DSR（0.9983/0.9948/0.0000）", "kind": "deepen"},
+    {"item": "PBO 块内统计量口径", "method": "读 gates.py 155-175 全段", "cmd": "python E:\\_NAJIA_TMP\\r6_probe3.py", "result": "159 行 nanmean、170 行块均值、172 行 argmax(tr_mean)，全段无风险调整量", "kind": "routine"},
+    {"item": "kh 默认窗口与越界拒绝", "method": "grep 字面量 + 读 _resolve_backtest_window + 跑越界用例 + 读三包 kh_plan", "cmd": "python scripts\\t2_r106_window_cutover.py", "result": "两文件 0 处 20241231；上限由 cutover_date() 派生；cli/bars 越界均抛 ContractGap；三包 end_time 全为 20231229", "kind": "deepen"},
+    {"item": "换手年化分母", "method": "读 backtest.py 121-124 与 pa4:83，独立复算 sum/len(span)×252", "cmd": "python scripts\\t2_r602_turnover_span.py", "result": "25.5/120=0.2125，×252=53.55；旧口径 0.463636 对应 ×252=116.836，倍差 2.1818", "kind": "first"},
+    {"item": "空仓日夏普对照臂", "method": "读 51-67 行确认旧口径用 net_active，跑脚本看三行是否互异", "cmd": "python scripts\\t2_r109_empty_day_sharpe.py", "result": "旧口径 -2.554531 与新口径 -1.725794 已分离，差值 0.828737", "kind": "first"},
+    {"item": "G8 账本实测值", "method": "duckdb 只读聚合 verdicts(gate=G8) 与 trials 最新时间", "cmd": "python E:\\_NAJIA_TMP\\r6_g8.py", "result": "102 条全 passed、value 仅 0.0、reason 仅「首个因子」；最新 trial 停在 2026-11-19", "kind": "deepen"},
+    {"item": "测试集锁登记内容", "method": "读 _LOCK.json 字节数与键集", "cmd": "python E:\\_NAJIA_TMP\\r6_probe3.py", "result": "255 字节、4 个开关键，无文件清单与哈希", "kind": "routine"},
+    {"item": "闸门脚本改动留痕", "method": "os.stat 取 size/mtime，扫全部 signoff 是否有 _loop_gate 关键字", "cmd": "python E:\\_NAJIA_TMP\\r6_probe3.py", "result": "22568 字节 / 22:39:36；signoff 仅 1 张，无一处提及 _loop_gate", "kind": "deepen"},
+    {"item": "全量自检分母", "method": "实跑取末行并与上轮比", "cmd": "python -m _selftest_all", "result": "合计 360/360、22 组，与 issues_6 同值；管道后中文乱码，输出仍是本地编码文本", "kind": "routine"},
+    {"item": "文档自检总数一致性", "method": "grep 356 并在 3 份文档定位原文", "cmd": "Select-String -Path _AGENT-LOOP\\*.md -Pattern '356'", "result": "00:1021、人工改动登记:294、P-C:15/52 仍写 356，实跑 360", "kind": "routine"},
+    {"item": "C 包产物路径可迁移性", "method": "读三包 package.json 的 kh_result_dir / kh_run_id / rank", "cmd": "python E:\\_NAJIA_TMP\\r6_probe3.py", "result": "三包 rank 均 draft，kh_result_dir 全为 C:\\Users\\...\\AppData 库外绝对路径", "kind": "routine"},
+    {"item": "裁定 DR6-01 过程合规", "method": "核对 choose 与 options key、evidence 非空、重跑其 cmd", "cmd": "python -c \"b=open('b/batch.py').read().splitlines();seg=chr(10).join(b[1331:1375]);print(seg.count('check_pkg'))\"", "result": "choose=A 命中 key；evidence 一条非空；重跑得 1（记载 0），差异由裁定后 2 分半落地的修复解释", "kind": "first"},
+    {"item": "裁定 DR6-02 过程合规", "method": "核对 choose、evidence 非空、重跑第二条 cmd", "cmd": "python scripts\\t2_r109_empty_day_sharpe.py", "result": "choose=A 命中 key；第二条 cmd 重跑输出与记载的 120/55 与 -2.554531/-1.725794 逐字相符", "kind": "first"},
+    {"item": "裁定 DR6-03 过程合规", "method": "核对 choose、evidence 非空、独立读其证据所指 kh_plan 字段", "cmd": "python -c \"...读 c/packages/*/kh_plan.json 的 end_time\"", "result": "choose=A 命中 key；三条 end_time 实测均为 20231229，与记载一致", "kind": "first"}
+  ],
+  "new_findings_count": 1,
+  "new_findings": [
+    "三份裁定中有两份的 evidence_checked[].cmd 用「…」省略了命令主体（DR6-02 第 1 条、DR6-03 第 1 条），第三方无法逐字重跑 §10.1 第 3 项所要求的命令，只能改用自定命令间接核对同一命题。"
+  ],
+  "ruling_check": {
+    "file": "quant/state/loop/ruling_6.json",
+    "items": [
+      {"request_id": "DR6-01", "issue_id": "R1-03", "choose_is_valid_key": true, "evidence_nonempty": true, "rerun_matches": false, "rerun_out": "promote_seg_check_pkg_calls= 1", "recorded_out": "promote_seg_check_pkg_calls= 0", "explained_by": "b/batch.py mtime 2026-11-24 23:07:36 晚于裁定 decided_at 2026-11-24T23:04:14，差异由裁定后的修复落地造成", "violation": false},
+      {"request_id": "DR6-02", "issue_id": "R6-02", "choose_is_valid_key": true, "evidence_nonempty": true, "rerun_matches": true, "rerun_out": "总交易日 = 120 有仓日 = 55 / OK: 旧口径（-2.554531）与新口径（-1.725794）已分离", "recorded_out": "总交易日 = 120 有仓日 = 55 / OK: 旧口径（-2.554531）与新口径（-1.725794）已分离", "explained_by": "", "violation": false, "caveat": "第 1 条 evidence 的 cmd 含「…」，不可逐字重跑；其 out 与 issues_6 同源记录逐字一致，故不判造假"},
+      {"request_id": "DR6-03", "issue_id": "R1-06", "choose_is_valid_key": true, "evidence_nonempty": true, "rerun_matches": true, "rerun_out": "P20261117-C-0001 20231229 / C-0002 20231229 / C-0003 20231229", "recorded_out": "P20261117-C-0001 end_time= 20231229 / C-0002 / C-0003", "explained_by": "", "violation": false, "caveat": "cmd 含「…」，用自定命令读同一字段复核，结果相符"}
+    ],
+    "violations_count": 0
+  }
+}

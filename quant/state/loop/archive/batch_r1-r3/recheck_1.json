@@ -1,0 +1,291 @@
+{
+  "round": 1,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-01",
+      "queue_item": "T0",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd E:\\Deepseek Harness Project\\纳佳量化工作台\\quant; .\\.venv\\Scripts\\python.exe -c \"from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT);print(KH_EXE);print(KH_DATA_ROOT.exists(),KH_EXE.exists())\"",
+        "E:\\Quant\\khQuant\\data\nE:\\Quant\\khQuant\\kh.exe\nTrue True\nexit=0",
+        "Get-ChildItem -Recurse -File -Include *.py | Where-Object { $_.FullName -notmatch '\\\\_bak\\\\|\\\\_backup\\\\|\\\\.venv\\\\' } | Select-String -Pattern 'E:\\\\量化'",
+        "count=0（在用 py 0 命中）。全仓（含历史快照）仍有 4 处：b\\_bak\\20261117-1156_fix\\run_kh.py:42,43 与 c\\w4\\_backup\\20261117-115334\\run_kh_c.py:39,40",
+        "Get-ChildItem -Recurse -File -Include *.py | Where-Object { $_.FullName -notmatch '\\\\_bak\\\\|\\\\_backup\\\\|\\\\.venv\\\\' } | Select-String -Pattern '^\\s*KH_(DATA_ROOT|EXE|HOME)\\s*='",
+        "唯一赋值只在 d\\kh_paths.py:33/35/37（KH_HOME/KH_DATA_ROOT/KH_EXE）；b\\verify\\run_kh.py:40、b\\export_bars.py:42、c\\slots\\schema.py:272、c\\w4\\run_kh_c.py:36 全部改为 import d.kh_paths",
+        ".\\.venv\\Scripts\\python.exe -c \"from c.slots.schema import check_universe_available as c;print(c('510300.SH'));print(c('999999.SH'))\"",
+        "[]\n['universe=999999.SH 在行情库里没有数据（找不到 E:\\\\Quant\\\\khQuant\\\\data\\\\SH\\\\999999.db），回测会是 0 笔交易且不报错']\nexit=0",
+        ".\\.venv\\Scripts\\python.exe -c \"import c.build as B; B.WORK=..., B.PKGS=...; rc,s=B.build(cfg(universe=510300.SH), package=True, verbose=False)\"（WORK/PKGS 重定向到 E:\\_NAJIA_TMP\\probe_r101）",
+        "RC= 0 / STAGE= built / ERRORS= None / PKG= E:\\_NAJIA_TMP\\probe_r101\\packages\\P20261124-C-0001",
+        ".\\.venv\\Scripts\\python.exe -m _selftest_all",
+        "合计 356/356，全部通过，exit=0；其中 W4 槽位契约 43/43、W4 落盘与包校验 26/26（该项上一轮为 42/43 与 ERROR 0/0）",
+        ".\\.venv\\Scripts\\python.exe -m c.build --selftest",
+        "26/26 PASS，exit=0（不再 KeyError 崩在 package_dir）"
+      ],
+      "note": "三条实质判据全部转真（单一来源 True True / 在用代码 0 命中 / 510300.SH 放行且能出包）。残留 4 处旧根全部在 b/_bak 与 c/w4/_backup 的冻结快照里：协议 §四-3 只要求「只许减少不许增加」，且改历史快照等于篡改证据；但 T0 完成判据字面写的是「全仓 grep 旧根 0 命中」，与之一句冲突——建议把判据措辞改成「在用代码 0 命中」，否则 T0 字面永不可达。此点不改变本条实质已修。"
+    },
+    {
+      "id": "R1-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "Read c\\build.py:737-740 + 873-877 + 896-900",
+        "737: try: / 738: rc, s1 = build(cfg, package=True, verbose=False) / 739: check(B5 … s1.get('package_id') is not None) / 740: pkg = Path(s1['package_dir'])   ← 取 package_dir 前未判 stage，B5 失败仍 KeyError；finally(873-875) 只恢复 WORK/PKGS 并 rmtree；_main(896-898) 为 if a.selftest: res = _selftest() 后直接 for 打印，无 try/except",
+        ".venv\\Scripts\\python.exe -c \"import c.build as B; B.build=lambda *a,**k:(1,{'stage':'validate','errors':['人为构造：行情根不存在']}); B._selftest()\"（独立探针：把 build 换成必然失败）",
+        "RAISED KeyError KeyError('package_dir')  ← 仍然抛异常，一条 PASS/FAIL 都不会打印",
+        ".venv\\Scripts\\python.exe -m c.build --selftest",
+        "26/26 PASS，exit=0（现在能全绿只是因为 build 恰好成功，失败路径未修）"
+      ],
+      "note": "开发方只补了 try/finally 的清理，没补「B5 失败 → 依赖包的用例记 skipped、结果列表一定打印」这半条。塞入必然失败的输入后仍是 KeyError('package_dir')，即 issue 描述的失效模式原样存在（本轮做了加深验证，不是重跑同一命令）。"
+    },
+    {
+      "id": "R1-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path b\\batch.py -Pattern 'def _promote_official' -Context 0,48",
+        "函数体只有：判 package.json 存在 / 判 package_rank 已是 official 则 raise / 判 params_locked_at 已存在则 raise / Ledger.mark_params_locked + count_trials / 写 pj['package_rank']='official'、operator、params_locked_at。全函数无 check_pkg、无 review_status、无 assumed 核对检查、无门结果检查",
+        ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('c/packages/P20261117-C-0001/package.json',encoding='utf-8'));print('rank' in d,'package_rank' in d)\"",
+        "True False   （包内键集：assumed_fields/assumed_review/gates/rank/review_status…，无 package_rank）",
+        "Select-String -Path c\\build.py -Pattern 'rank'  → 575: rank, mode = pj.get(\"rank\"), pj.get(\"mode\")；627: if pj.get(\"rank\") == \"official\"",
+        "C 侧只读 'rank'，B 侧 promote 只写 'package_rank' → 升级后 C 侧 C10/C13 读到的仍是 draft"
+      ],
+      "note": "两条子缺陷都未动：零门校验、字段名不通。"
+    },
+    {
+      "id": "R1-04",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path engine\\runner.py -Pattern 'trial_sharpes'",
+        "（无输出，0 命中）",
+        "全仓 grep trial_sharpes|GateContext\\(  → 唯一传 trial_sharpes 的是 scripts\\pa4_regrade.py:106；engine\\runner.py:150 的 GateContext( 未传该参数",
+        "Select-String -Path engine\\gates.py -Pattern 'var_sr|trial_sharpes'",
+        "230: var_sr = float(np.var(ctx.trial_sharpes, ddof=1)) if (ctx.trial_sharpes is not None / 231: and len(ctx.trial_sharpes) > 2) else 0.0 / 232: dsr = deflated_sharpe_ratio(sr, len(dr), max(ctx.n_trials,1), skew, kurt, var_sr)",
+        ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'));print(d['items'][0]['gates']['G5'])\"",
+        "value=5.819333730633098e-06，reason='DSR=0.0000（N_trials=98, SR_daily=-0.0654, skew=-1.43, kurt=15.43）'"
+      ],
+      "note": "在线跑批仍不给 GateContext 传候选夏普数组 → var_sr=0 → 试验次数不进公式。代码路径未改，双口径问题原样存在。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path engine\\gates.py -Pattern 'nanmean|block_ret|argmax'",
+        "156: block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K) / 167: tr_mean = block_ret[list(tr)].mean(axis=0) / 168: te_mean = block_ret[te].mean(axis=0) / 169: best = int(np.argmax(tr_mean))",
+        "同上命令第 156 行 → 块内统计量仍是「块内平均收益」，未改为块内夏普"
+      ],
+      "note": "PBO 块内统计量口径未改，均值/夏普排序可相反的问题原样存在。"
+    },
+    {
+      "id": "R1-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"import json,glob;[print(p, json.load(open(p,encoding='utf-8'))['backtest']['start_time'], json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in sorted(glob.glob('c/packages/*/kh_plan.json'))]\"",
+        "C-0001 20200101 20241231 / C-0002 20200101 20241231 / C-0003 20200101 20241231",
+        ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r1_audit.json",
+        "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}；非 PASS 项 = B1 WARN / B4 WARN / B7 WARN / C2 FAIL / C3 WARN（C2 即 kh 区间越界）"
+      ],
+      "note": "三个包 end_time 全为 20241231（切分点 2023-12-29），C2 仍 FAIL。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"import csv;r=list(csv.reader(open('b/_ledger/bars.csv',encoding='utf-8-sig')));print(len(r));print(r[0]);print(r[1][0],r[-1][0])\"",
+        "rows=1226；表头=['date','open','high','low','close','volume']；首行 2021-10-27、末行 2026-11-13（数据体 1225 行）",
+        "Get-Content data\\_test\\_LOCK.json",
+        "全文 13 行，只有 locked/max_unlock/unlock_count/history 四个键，没有任何「目录/路径清单」字段；b/_ledger 不在其中",
+        "Get-ChildItem logs -File + Select-String -Path logs\\* -Pattern 'data[\\\\/]_test'",
+        "日志 17 个文件，data_test 路径命中 0 处"
+      ],
+      "note": "bars.csv 仍覆盖到 2026-11-13（切分点之后近 3 年），tail(250) 仍全落测试段；锁文件连目录清单都没有，比 issue 描述的「只登记一个目录」更弱——无法作为隔离依据。主流程日志无 data\\_test 路径这一项本身无异常。"
+    },
+    {
+      "id": "R1-08",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path engine\\pool.py -Pattern 'is_cross_border|is_qdii'",
+        "75: cb = etf[\"is_cross_border\"].fillna(False).astype(bool)   ← 全文无 is_qdii",
+        ".venv\\Scripts\\python.exe -c \"p=pd.read_parquet('runs/RUN-001/pool_snapshot.parquet');codes=sorted(p[p['in_pool']==True]['code'].unique());e=pd.read_parquet('data/etf_list_qdii_v2_20261118.parquet');print(len(codes));print(e[e['code'].isin(codes)&(e['is_qdii']==True)]['code'].tolist())\"（独立复算，未 import engine.pool）",
+        "uniq codes in pool = 143；is_qdii True = ['sh513050', 'sz159747']；is_cross_border True = []；旧名单 etf_list.parquet 对这 143 只 is_cross_border=True 计数 = 0"
+      ],
+      "note": "池内仍混入 2 只 QDII（1.4%），过滤条件仍只读 is_cross_border。"
+    },
+    {
+      "id": "R1-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-Content engine\\backtest.py | 77 / 89 / 95 行",
+        "77: if len(row) < min_n: continue（截面不足直接丢弃，不补 0 收益）/ 89: net = (gross - cost).dropna() / 95: sharpe = net.mean()/net.std(ddof=1)*np.sqrt(252)",
+        "同上区域 85-96 行完整读取",
+        "被剔除的日子没有 reindex 回全交易日，年化因子仍是硬编码 252"
+      ],
+      "note": "空仓日剔除 + 按 252 年化，口径未改。"
+    },
+    {
+      "id": "R1-10",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path engine\\backtest.py -Pattern 'len\\(prev & cur\\)'",
+        "87: u = 1.0 if not prev else 1.0 - len(prev & cur) / max(len(prev | cur), 1)   ← 仍是 Jaccard 距离",
+        ".venv\\Scripts\\python.exe -c \"N=5;[print(k, round((N-k)/N,4), round(1-k/(2*N-k),4)) for k in range(N)]\"",
+        "N=5 时 k=1：单边真值 0.2 vs 该式 0.3333；k=2：0.6 vs 0.75；k=3：0.8 vs 0.8889"
+      ],
+      "note": "换手率公式未改，成本随之高估。"
+    },
+    {
+      "id": "R1-11",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-Content accept\\last_report.md -TotalCount 3",
+        "# 验收报告 2026-11-17 15:06 > 检查器：accept/check.py　sha256 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1",
+        ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(d.get('generated_at'));print(d.get('checker_sha256'))\"",
+        "2026-11-20T16:16:31 / db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856",
+        "(Get-FileHash accept\\check.py -Algorithm SHA256).Hash.Substring(0,16)",
+        "DB3A92D530FEEB6C（现行检查器指纹 = 结果文件指纹 ≠ 报告里的 e2d02bf1）"
+      ],
+      "note": "报告停在 11-17、结果文件 11-20、报告绑定指纹是旧检查器，三处仍不一致。"
+    },
+    {
+      "id": "R1-12",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r1_audit.json",
+        "分组实测：A:8 / B:8 / C:5 / D:6 / E:6 / F:5 → 合计 38 条  {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}",
+        "Select-String -Path '_AGENT-LOOP\\contracts\\05-提示词\\P-Z-公共验收.md','…\\00-索引与投喂顺序.md' -Pattern '36 条|九份|十份'",
+        "P-Z:21 'check.py  36 条检查（分六组）' / P-Z:30 '六组检查（36 条：A8 + B6 + C5 + D6 + E6 + F5）' / P-Z:233 '输出 36 条结果' / 00-索引:10 '## 一、九份提示词' / 00-索引:22 '36 条检查（六组…）'",
+        "Get-ChildItem '_AGENT-LOOP\\contracts\\05-提示词' -File | Measure-Object",
+        "11 个文件（10 份提示词 + 00-索引），文档仍写「九份」"
+      ],
+      "note": "文档 36 / 实测 38、B 组写 6 实为 8、索引九份实为十份，三处都未改。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path '_AGENT-LOOP\\contracts\\05-提示词\\P-C-盘感转策略.md','…\\P0-公共宪法.md' -Pattern '238'",
+        "P-C:15 '…代码已过 238 项自检' / P-C:52 '（12 组共 238 项，跨 b/c 统一跑）' / P0:331 '238 项自检全绿' / P0:333 '不塞进 238 基线' / P0:383 '`_selftest_all` 238/238'",
+        ".venv\\Scripts\\python.exe -m _selftest_all",
+        "合计 356/356（本轮实测），文档仍写 238，差 118 项"
+      ],
+      "note": "差值从上一轮的 92 项扩大到 118 项——因为分母长了 26，文档一个字没动。"
+    },
+    {
+      "id": "R1-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path accept\\check.py -Pattern 'pbo|PBO|promote|dsr|DSR'",
+        "pbo 仅 582 行（证据字符串 '顶层pbo='）；dsr 仅 616 行（B2 核 gate_dsr 分母=账本 N）与 785-814 行（读 dsr_detail.csv 的 DSR_N 列并比对 N=27/98 是否并列）；promote 0 命中",
+        ".venv\\Scripts\\python.exe accept\\check.py --all …",
+        "38 条里没有任何一条做「G5 在线 vs 离线逐值比对」「promote 缺门必抛」「PBO 排名与夏普一致」"
+      ],
+      "note": "B2 只比分母不核方差项；升级动作在验收里根本不存在。三条要求的检查项全缺。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path ui\\api\\overview_today.py -Pattern 'stub|source'",
+        "20: '- 不把 source 伪造成 \"real\"：九字段仍来自 stub，today.source 自己说明来历'；85: \"source\": \"shell\"；121: \"source\": \"demo\"；568: base[\"source\"] = \"parquet\"",
+        "(Select-String -Path ui\\api\\adapt_actions.py -Pattern '_not_wired').Count",
+        "16（上一轮为 13，未接线动作反而增加了 3 个）"
+      ],
+      "note": "首屏仍是桩数据，动作接口未接线数量由 13 增至 16。"
+    },
+    {
+      "id": "R1-16",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-ChildItem state\\pipeline -File | Select-Object -ExpandProperty Name",
+        "2026-11-18.acceptD.json / 2026-11-18.json（仅此两份）",
+        "Get-Content logs\\pipeline_20261118.log -Tail 2",
+        "合计 ok=9 failed=0 skipped=0  耗时 334.5s  → state\\pipeline\\2026-11-18.json",
+        "Get-ChildItem logs -File | Select-Object Name,LastWriteTime",
+        "最新流水线日志为 pipeline_20261118.log（写于 2026-11-19 14:54），今天 2026-11-24"
+      ],
+      "note": "仍停在 11-18，缺 11-19~11-24 六个交易日；无缺跑告警留痕。计划任务是否注册本机无法查（schtasks 被安全策略拦截），这部分记 unverifiable，不影响「没有新产物」这个可测事实。"
+    },
+    {
+      "id": "R1-17",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path d\\gate\\score.py -Pattern 'except Exception' -Context 1,2",
+        "36: except Exception:   # config 损坏时由调用方 load_config 报错，这里只兜底\n        return float(v[\"chain.t_low\"]), float(v[\"chain.max_symbol_pos\"])\n        return T_LOW, MAX_SYMBOL_POS"
+      ],
+      "note": "静默兜底分支仍在，无日志、无 source=fallback 标记。"
+    },
+    {
+      "id": "R1-18",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"import json,glob;[print(p, json.load(open(p,encoding='utf-8')).get('kh_result_dir'), json.load(open(p,encoding='utf-8')).get('kh_plan_file')) for p in sorted(glob.glob('c/packages/*/package.json'))]\"",
+        "C-0001 None kh_plan.json / C-0002 None kh_plan.json / C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338 kh_plan.json"
+      ],
+      "note": "绝对路径 + 本机用户目录仍在；另两个包仍为 None 而非 not_run。"
+    }
+  ],
+  "coverage": [
+    {"item": "C 盘可用空间（三级门槛定性）", "method": "Get-PSDrive C 读 Free", "cmd": "Get-PSDrive C", "result": "无异常（23.99 GB，≥5GB 全速）", "kind": "routine"},
+    {"item": "kh 数据根 / kh.exe 在位", "method": "Test-Path 两处", "cmd": "Test-Path E:\\Quant\\khQuant\\data; Test-Path E:\\Quant\\khQuant\\kh.exe", "result": "无异常（True True）", "kind": "routine"},
+    {"item": "票池 SH/SZ/BJ 计数", "method": "按 *.db 计数", "cmd": "Get-ChildItem E:\\Quant\\khQuant\\data\\<M> -Filter *.db | Measure-Object", "result": "无异常（SH=3280 SZ=3686 BJ=0，与 baseline 一致）", "kind": "routine"},
+    {"item": "KH_DATA_ROOT 三级来源", "method": "Process/User/Machine 分别读", "cmd": "[Environment]::GetEnvironmentVariable('KH_DATA_ROOT','<level>')", "result": "无异常（三级全空，d/kh_paths.py 走 default）", "kind": "routine"},
+    {"item": "解释器 / 临时目录 / 编码", "method": "python -V、tempfile.gettempdir()、打印 U+26A0", "cmd": ".venv\\Scripts\\python.exe -c \"import tempfile;print(tempfile.gettempdir())\"", "result": "无异常（3.12.10 / E:\\_NAJIA_TMP / ⚠ 正常输出）", "kind": "routine"},
+    {"item": "自检分母与 checklist_hash 是否漂移（白名单#4）", "method": "跑全量取合计 + Get-FileHash 两个脚本，与 baseline.json 逐字段比", "cmd": ".venv\\Scripts\\python.exe -m _selftest_all; (Get-FileHash accept\\check.py).Hash; (Get-FileHash _selftest_all.py).Hash", "result": "REJECT（分母 330→356；checklist_hash 未变 db3a92d530fe/aa0ec335620c；env_fingerprint 未变）", "kind": "deepen"},
+    {"item": "白名单#5 主流程日志有无 data\\_test 路径", "method": "grep 全部 logs", "cmd": "Select-String -Path logs\\* -Pattern 'data[\\\\/]_test'", "result": "无异常（17 个日志文件 0 命中）", "kind": "routine"},
+    {"item": "包校验器自检", "method": "b.check_pkg --selftest", "cmd": ".venv\\Scripts\\python.exe -m b.check_pkg --selftest", "result": "PASS（16/16）", "kind": "routine"},
+    {"item": "C 渲染器自检", "method": "c.build --selftest", "cmd": ".venv\\Scripts\\python.exe -m c.build --selftest", "result": "PASS（26/26）", "kind": "routine"},
+    {"item": "验收全量 A–F", "method": "accept/check.py --all（结果写临时目录，不覆盖 accept/_last_check.json）", "cmd": ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r1_audit.json", "result": "REJECT（38 条：33 PASS / 4 WARN / 1 FAIL）", "kind": "routine"},
+    {"item": "R1-01 单一来源：全仓 KH_* 赋值点枚举", "method": "grep '^\\s*KH_(DATA_ROOT|EXE|HOME)\\s*=' 与 'kh_paths' 引用点", "cmd": "Select-String -Path <在用py> -Pattern '^\\s*KH_(DATA_ROOT|EXE|HOME)\\s*='", "result": "PASS（唯一赋值 d/kh_paths.py:33/35/37，4 个模块均 import）", "kind": "first"},
+    {"item": "R1-01 C 层对合法标的真能出包（加深）", "method": "独立脚本调 c.build.build，universe=510300.SH，WORK/PKGS 重定向临时目录", "cmd": ".venv\\Scripts\\python.exe -c \"import c.build as B;…B.build(cfg,package=True)\"", "result": "PASS（RC=0 stage=built，产出 P20261124-C-0001）", "kind": "deepen"},
+    {"item": "R1-01 标的可用性校验的负例仍会红", "method": "check_universe_available('999999.SH')", "cmd": ".venv\\Scripts\\python.exe -c \"from c.slots.schema import check_universe_available as c;print(c('999999.SH'))\"", "result": "PASS（返回拒绝原因，不是空列表）", "kind": "deepen"},
+    {"item": "R1-02 失败路径是否仍崩（加深：塞必然失败的 build）", "method": "monkeypatch c.build.build 返回 validate 失败，再调 _selftest()", "cmd": ".venv\\Scripts\\python.exe -c \"import c.build as B;B.build=lambda *a,**k:(1,{'stage':'validate'});B._selftest()\"", "result": "REJECT（RAISED KeyError('package_dir')）", "kind": "deepen"},
+    {"item": "R1-03 promote 函数有无门", "method": "读 _promote_official 全文 + 包内键集", "cmd": "Select-String -Path b\\batch.py -Pattern 'def _promote_official' -Context 0,48", "result": "REJECT（无 check_pkg/review_status，rank vs package_rank 仍不通）", "kind": "routine"},
+    {"item": "R1-04 在线 G5 是否传候选夏普", "method": "全仓 grep trial_sharpes / GateContext(", "cmd": "Select-String -Path <在用py> -Pattern 'trial_sharpes|GateContext\\('", "result": "REJECT（runner.py:150 未传；仅 pa4_regrade.py:106 传）", "kind": "routine"},
+    {"item": "R1-05 PBO 块内统计量", "method": "读 gates.py:156/167-169", "cmd": "Select-String -Path engine\\gates.py -Pattern 'nanmean|argmax'", "result": "REJECT（仍是块内均值）", "kind": "routine"},
+    {"item": "R1-06 三个 C 包 kh 窗口", "method": "读 kh_plan.json backtest 段 + check.py C2", "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob;…['backtest']['end_time']\"", "result": "REJECT（三包均 20241231，C2 FAIL）", "kind": "routine"},
+    {"item": "R1-07 bars.csv 区间 + 锁覆盖范围", "method": "读 csv 首末行 + 读 _LOCK.json 全文", "cmd": ".venv\\Scripts\\python.exe -c \"import csv;r=list(csv.reader(open('b/_ledger/bars.csv',encoding='utf-8-sig')));print(len(r),r[1][0],r[-1][0])\"", "result": "REJECT（1226 行，2021-10-27~2026-11-13；锁无目录清单）", "kind": "routine"},
+    {"item": "R1-08 池内跨境/QDII 标的（独立复算）", "method": "读 pool_snapshot 统计 in_pool 唯一代码，与新名单 is_qdii/is_cross_border 交叉", "cmd": ".venv\\Scripts\\python.exe -c \"p=pd.read_parquet('runs/RUN-001/pool_snapshot.parquet')…\"", "result": "REJECT（143 只中 2 只 is_qdii=True）", "kind": "routine"},
+    {"item": "R1-09/R1-10 收益与换手口径", "method": "读 backtest.py:77/87/89/95 + 枚举 N=5 的重叠情形", "cmd": "Select-String -Path engine\\backtest.py -Pattern 'min_n|sqrt\\(252\\)|len\\(prev & cur\\)'", "result": "REJECT（continue 丢空仓日 + sqrt(252) + Jaccard 换手，均未改）", "kind": "routine"},
+    {"item": "R1-11 报告与结果文件对齐", "method": "比 last_report 首行、_last_check.generated_at/checker_sha256、现行 check.py 哈希", "cmd": "Get-Content accept\\last_report.md -TotalCount 3; (Get-FileHash accept\\check.py).Hash", "result": "REJECT（11-17 vs 11-20；e2d02bf1 vs db3a92d5）", "kind": "routine"},
+    {"item": "R1-12/R1-13 文档数字 vs 实测", "method": "grep 36 条/九份/238 + 跑 check.py --all 与 _selftest_all 取真值", "cmd": "Select-String -Path '_AGENT-LOOP\\contracts\\05-提示词\\*.md' -Pattern '36 条|九份|238'", "result": "REJECT（36≠38、九份≠10 份、238≠356）", "kind": "routine"},
+    {"item": "R1-14 验收条目能否抓出三条缺陷", "method": "grep pbo/promote/dsr 在 check.py 的落点", "cmd": "Select-String -Path accept\\check.py -Pattern 'pbo|PBO|promote|dsr|DSR'", "result": "REJECT（promote 0 命中，DSR 只比分母）", "kind": "routine"},
+    {"item": "R1-15 看板桩数据与未接线动作", "method": "读 overview_today 注释与 source 赋值，数 _not_wired", "cmd": "Select-String -Path ui\\api\\adapt_actions.py -Pattern '_not_wired'", "result": "REJECT（九字段仍 stub，_not_wired 16 处）", "kind": "routine"},
+    {"item": "R1-16 日更是否在跑", "method": "列 state/pipeline + 看最后一份流水线日志时间", "cmd": "Get-ChildItem state\\pipeline -File; Get-Content logs\\pipeline_20261118.log -Tail 2", "result": "REJECT（仅 11-18，缺 6 个交易日）", "kind": "routine"},
+    {"item": "R1-17 风控配置兜底", "method": "读 score.py 异常分支", "cmd": "Select-String -Path d\\gate\\score.py -Pattern 'except Exception' -Context 1,2", "result": "REJECT（静默返回 0.26/0.20）", "kind": "routine"},
+    {"item": "R1-18 产物路径可移植性", "method": "读三包 kh_result_dir / kh_plan_file", "cmd": ".venv\\Scripts\\python.exe -c \"import json,glob;…['kh_result_dir']\"", "result": "REJECT（C-0003 为本机绝对路径，另两包 None）", "kind": "routine"}
+  ],
+  "new_findings_count": 1
+}

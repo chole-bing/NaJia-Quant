@@ -1,0 +1,108 @@
+{
+  "round": 8,
+  "round_type": "fast",
+  "closed": [
+    {"id": "R8-01", "evidence_index": 1, "quota": true},
+    {"id": "R7-A1", "evidence_index": 2, "quota": true},
+    {"id": "R7-A3", "evidence_index": 3, "quota": true},
+    {"id": "R7-01", "evidence_index": 4, "quota": false,
+     "note": "第 5.0 步补执行 ruling_7 DR7-01=A 的产物，不占本轮 3 条配额"}
+  ],
+  "partial": [
+    {
+      "id": "R6-01",
+      "reason": "L2：只拆方案不做（A/B/C 已写入 decision_request_8 DR8-01），等 ruling 后再动 gate 汇总与账本",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R8-02",
+      "reason": "L2：只拆方案不做（A/B/C 已写入 decision_request_8 DR8-02），等 ruling 后再改 runs.csv 与读侧",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R1-13",
+      "reason": "L2：只拆方案不做（A/B/C 已写入 decision_request_8 DR8-03），等 ruling 后再改 13 份文档里的 34 处",
+      "progress": "0%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [
+    {"id": "R1-07", "escalate": "L3", "reason": "命中 00 §2.6 ①：测试集移出工作区不可逆、改切分点，已在问题单 Q08，等人选 A/B"},
+    {"id": "R3-04", "escalate": "L3", "reason": "命中 00 §2.6 ①：需人在终端前做一次核对并留档，机器无法替代，已在问题单 Q03"}
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R8-01",
+      "level": "L1",
+      "question": "自检临时库写哪里、要不要顺手清历史残留",
+      "chose": "e/selftest.py 的 TMP 改为 tempfile.mkdtemp(dir=TEMP)、main() 用 try/finally 删除；仓库内历史 9 个 .db + 3 个 _probe*/t.db(含 journal) 移到 E:\\_NAJIA_ARCHIVE\\round8_selftest_tmp\\",
+      "why": "00 §七 明文规定临时文件只写 E:\\_NAJIA_TMP、禁止写仓库；这是照做，不是岔路口（不同做法之间没有口径差异，只影响文件落点）",
+      "rollback": "把 E:\\_NAJIA_ARCHIVE\\round8_selftest_tmp\\ 下四个目录移回 quant/e/；并还原 e/selftest.py 的 TMP 与 main() 两段（原写法：TMP = Path(__file__).parent/'_selftest_tmp'）",
+      "affects": ["e/selftest.py", "quant/e/_selftest_tmp（已移走）", "quant/e/_probe*（已移走）"]
+    },
+    {
+      "issue_id": "R7-A1",
+      "level": "L1",
+      "question": "signoff_6.json 用自造键名替代 00 §2.3 七项，auditor_decision 仍 pending",
+      "chose": "补齐 target/before/after/reason/impact/reversible/conditions 七项；按 issues_8.signoff_audit 回写 auditor_decision=approve_with_conditions、decided_at=2026-11-25T02:18:00+08:00、auditor_note（含 4 条附加条件全文）",
+      "why": "00 §2.3 已给死结构与本轮审核方的裁定枚举值，属照抄落盘；两个字段的取值都不是我选的（auditor_note 逐字来自 inputs_8.signoff_audit），不存在第二个选项",
+      "rollback": "还原为上一版结构：删掉新增七项，auditor_decision 改回 \"pending\"、auditor_note/decided_at 改回 null（上一版全文在 E:\\_NAJIA_ARCHIVE\\ 无备份，按 R7-A1 审计证据里的缺失键清单可重建）",
+      "affects": ["state/loop/signoff_6.json"]
+    },
+    {
+      "issue_id": "R7-A3",
+      "level": "L1",
+      "question": "_last_check.json 与 last_report.md 相隔 6 小时 08 分，怎么对齐",
+      "chose": "用同一条命令链跑 accept/check.py --all --json accept/_last_check.json 再跑 accept/report.py，两份产物 mtime 均为 2026-11-25 02:25:14",
+      "why": "00 §五 T1 ⑤ 已规定两份必须对齐；修法唯一（重跑一次），不改 check.py 判定逻辑、不改 report.py 渲染规则，也不动基线 sha",
+      "rollback": "两份产物都是可再生文件：删掉 accept/_last_check.json 与 accept/last_report.md，按上一条命令重跑即可回到同一状态",
+      "affects": ["accept/_last_check.json", "accept/last_report.md"]
+    },
+    {
+      "issue_id": "R7-01",
+      "level": "L1",
+      "question": "测试集读取要不要包一层统一入口并自动记账（ruling_7 已裁 A）",
+      "chose": "新增 d/testset_guard.py（read_test_parquet/read_test_csv：不在 _test 下直接透传；在 _test 下按锁状态记到 logs/testset_access.jsonl 或 data/_test/_access_log.jsonl，记账失败 fail-open 并留标记）；把 t6_verify.py、t6_restore_archive.py、p1_5_t6_split.py 三处真读 data/_test 的调用改走它",
+      "why": "这不是我的自决：ruling_7 的 DR7-01 已裁 choose=A 且给了 4 条 constraints，本轮只是执行（第 5.0 步）。C1/C4 判据一字未改。",
+      "rollback": "删除 d/testset_guard.py；把三处调用还原为 pd.read_parquet(TEST)；日志文件 logs/testset_access.jsonl 与 data/_test/_access_log.jsonl 可直接删除（本轮未向仓库 _test 写入任何行）",
+      "affects": ["d/testset_guard.py（新增）", "scripts/t6_verify.py", "scripts/t6_restore_archive.py", "scripts/p1_5_t6_split.py"]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "e_selftest": "11/11 PASS（EXIT=0），临时目录落在 E:\\_NAJIA_TMP 并已清理",
+    "accept_check_all": "38 条 → PASS 34 / WARN 4 / FAIL 0 / BLOCKED 0（EXIT=0，耗时 11.3s）",
+    "c_group": "仓库侧 C1 PASS（无访问日志=从未被读取）；沙箱侧 C1 能被 1 行违规记录变 FAIL",
+    "compileall": "d/testset_guard.py、e/selftest.py、scripts/t6_verify.py、scripts/t6_restore_archive.py、scripts/p1_5_t6_split.py 全部 exit=0"
+  },
+  "tree_state": {
+    "variant": 1,
+    "compilable": true,
+    "compileall_exit": 0,
+    "git": "非 git 仓库，git diff --stat 不可用；改动文件清单见 decision[].affects",
+    "note": "工作树可编译，无半成品文件；演示沙箱与临时脚本全部在 E:\\_NAJIA_TMP，未落仓库"
+  },
+  "ruling_7_execution": {
+    "request_id": "DR7-01",
+    "choose": "A",
+    "executed": true,
+    "executed_at": "2026-11-25T02:33:00+08:00",
+    "constraint_status": [
+      "① 读取方清单已落 logs/loop/R7-01.log（7 个候选，其中 3 个真读 data/_test，已全部接线）",
+      "② C1/C4 判据与文字一字未改（只加读取入口与日志写入）",
+      "③ 日志写入 fail-open，失败在 stderr 留 [testset_guard] log_write_failed（沙箱已实测）",
+      "④ 未达成：constraints 第 4 条要求「日志多一行且 C1 仍 PASS」，与第 2 条「不许改 C1」互斥（现行 C1 是「有行即 FAIL」）。已按第 2 条执行，冲突如实写进 evidence_8 的 conflicts_disclosed"
+    ]
+  },
+  "disk": {
+    "c_free_note": "本轮未在 C 盘写任何文件；临时产物全部落 E:\\_NAJIA_TMP，仓库内历史临时库移到 E:\\_NAJIA_ARCHIVE（约 1.0 MB）"
+  },
+  "notes": [
+    "本轮闭环 3 条（R8-01 / R7-A1 / R7-A3），另补执行 ruling_7 DR7-01=A（不计配额）",
+    "3 条 L2（R6-01 / R8-02 / R1-13）只拆方案，已写 decision_request_8，标 pending_ruling=true，未记 deferred",
+    "R1-07 / R3-04 为 L3，记 deferred，未动；R1-08/R1-10/R1-18/R1-14~17/R3-02/R3-03 本轮 status=deferred，未重做，未写进四个集合"
+  ]
+}

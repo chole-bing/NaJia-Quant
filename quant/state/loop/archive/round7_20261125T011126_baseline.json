@@ -1,0 +1,54 @@
+{
+  "ts": "2026-11-25T00:52:30+08:00",
+  "round": 7,
+  "round_type": "slow",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=28.8GB;py=3.12.10",
+  "selftest": {
+    "total": 360,
+    "pass": 360,
+    "failed": []
+  },
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=E57355FAEBD5;_loop_gate.py=BD2782D67724",
+  "env_blockers": [],
+  "selftest_source": "第 7 轮审核方亲手实跑：cd quant; .venv\\Scripts\\python.exe -m _selftest_all → exit=0，22 组，末行「合计 360/360 全部通过」，原始输出落 E:\\_NAJIA_TMP\\R7_selftest_json.txt（UTF-16）。",
+  "selftest_self_check": "pass(360) + len(failed)(0) == total(360) → 自洽（闸门 G07 同式复核；G07 坏输入 9+0!=10 已实测会红）",
+  "group_count": 22,
+  "env_items": {
+    "disk_c_gb": 28.8,
+    "disk_tier": ">=5GB 全速档，全程未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data 存在；SH 3280 / SZ 3686 / BJ 0（00 §五 T0 已登记 BJ 豁免）",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe 存在",
+    "KH_DATA_ROOT": "Process / User / Machine 三级均空（本轮实测）",
+    "tmpdir": "E:\\_NAJIA_TMP（本轮所有临时文件写此处）",
+    "console": "打印 ⚠ 正常；自检原始输出为 UTF-16，解析需按 utf-16 读（R5-02 的取证难点）"
+  },
+  "checklist_hash_detail": {
+    "accept/check.py": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856",
+    "accept/_loop_gate.py": "BD2782D67724（22568 字节，mtime 2026-11-24T22:39:36，本轮未变）",
+    "_selftest_all.py": "E57355FAEBD5（mtime 2026-11-24T22:26:37，本轮未变）"
+  },
+  "fingerprint_comparison": {
+    "prev_baseline_ts": "2026-11-24T23:25:57+08:00（第 6 轮）",
+    "total": "360 → 360（未变）",
+    "pass": "360 → 360（未下降）",
+    "checklist_hash": "三把尺子哈希逐字未变（DB3A92D530FE / E57355FAEBD5 / BD2782D67724）",
+    "env_fingerprint": "仅 disk_c 21.12GB → 28.8GB，属环境变化，检查集合未变",
+    "judgement": "分母与哈希均未变、pass 未降 → 按 00 §2.2 不构成 blocker；本轮无 baseline_shift"
+  },
+  "acceptance": {
+    "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\R7_accept.json",
+    "exit": 0,
+    "n_checks": 38,
+    "status_counts": {"PASS": 34, "WARN": 4, "FAIL": 0},
+    "warn_ids": ["B1", "B4", "B7", "C3"],
+    "checker_sha256_prefix": "DB3A92D530FE",
+    "generated_at": "2026-11-25T00:47:18"
+  },
+  "notable_non_env": [
+    "C3 WARN 实测：b/_ledger/bars.csv 1225 行、日期 2021-10-27~2026-11-13，其中 693 行晚于切分点 2023-12-29 —— 与 R1-07 同一现象，本轮独立复算复现。",
+    "accept/_loop_gate.py 本轮做了坏输入注入：G01/G02/G06/G07/G10/G11/G12/G13/G14 全部按预期变红，证明这些闸门不是装饰；但仓内没有任何固化用例（DR6-02 未执行）。",
+    "gate_report（RUN-001）顶层仍有 pbo=0.288 单值，同时 items 里有逐 trial 值 —— R3-02 的两种读法仍并存。",
+    "accept/last_report.md 与 accept/_last_check.json 停在 2026-11-24T18:53，而 engine/gates.py 22:59:17、engine/backtest.py 23:07:06 均在其后改动。",
+    "quant/reports/ 目录文件数 0；3 个 C 包 package.json 的 kh_result_dir 全为本机绝对路径、无 status/not_run 字段、files 为空。"
+  ]
+}

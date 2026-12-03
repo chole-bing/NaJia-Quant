@@ -1,0 +1,49 @@
+{
+  "round": 24,
+  "agent": "devA24（账本/契约域）",
+  "generated_at": "2026-11-26T09:24:10+08:00",
+  "requests": [
+    {
+      "id": "DR24-A02",
+      "issue_id": "R24-02",
+      "title": "G8 覆盖：认 98 条并记录 106 缺口，还是把 G8 判 RETIRED",
+      "why_this_is_L2": "两条路都合法且会改变本季研究结论：A' 让 T6/G4 立刻有数据可判（但分母比 issue 要求少 8 条、且 G8 自身是零方差）；B 承认 G8 这门在本季没有判别力，把它从判据里摘掉。改的是『这条门还算不算门』，不是排版。",
+      "facts": {
+        "trials_available": 98,
+        "trials_expected_in_issue": 106,
+        "gap": 8,
+        "g8_all_same_value": "98/98 条 value=0.0，reason 全为『无已有因子可比对（首个因子）』→ 零方差，秩相关不可计算（已写进 spearman_null_reasons）",
+        "matrix_written": "state/gate_report.json.g8：98 trial × 8 门 = 784 行 + 8×8 spearman（有值格给系数，null 格给零方差/样本不足原因）"
+      },
+      "options": [
+        {
+          "key": "A_prime",
+          "summary": "认 98 条为上限，把 106 缺口写成 g8.n_trials_gap=8 与 gap_note，G8 结论表述为『无基准放行 98/98，非 G8 通过』",
+          "how": "已完成（scripts/append_g8_coverage.py 幂等重跑）；只需在 T2 判据里接受 98 作分母",
+          "cost": "低。不需要新跑 trial。",
+          "risk": "G8 在这一季实际上是『没判过』——98 条里 0 条有可比基准，秩相关矩阵整列为 null。若拿它当『G8 通过』用，等于把『没检查』记成『检查过且通过』，G4 之后的因子去重仍无拦网。",
+          "rollback": "删 state/gate_report.json 的 g8 键（回到只有 M1 65/65 的状态），删 scripts/append_g8_coverage.py",
+          "evidence": {
+            "cmd": "cd quant && ls runs/RUN-001/ic | wc -l && .venv/Scripts/python.exe -c \"import json;g=json.load(open('state/gate_report.json',encoding='utf-8'))['g8'];print(g['n_trials_available'],g['n_trials_expected'],g['g8_verdicts'],g['rows'][0]['G8'],g['rows'][0]['g8_reason'][:40])\"",
+            "out": "98\n98 106 {'passed': 98, 'failed': 0, 'null': 0, 'no_baseline_released': 98} 0.0 无已有因子可比对（首个因子）"
+          }
+        },
+        {
+          "key": "B_retired",
+          "summary": "把 G8 判 RETIRED（status=RETIRED、passed=null），并在 T2 判据里挂『RETIRED + 证据链』，秩相关矩阵降为『无判别力说明』",
+          "how": "改 runs/<RUN>/gate_report.json 的 G8 记录为 RETIRED 并同步 accept/gate_breakdown 的标签；state/gate_report.json.g8 保留但标 retired_reason",
+          "cost": "中。要动 gate 记录的字段语义（G2 已有先例：RETIRED 且 passed=null），并让所有读 8 门的地方接受第 2 个 RETIRED 门。",
+          "risk": "G4（因子去重/饱和）在本季彻底没有相关性拦网，新因子可以带着与已有因子 0.9 的相关性进池——这是会选到重复票、把仓位堆在一个风险因子上的那类损失。同时『RETIRED 一条门』是不可逆的方向：以后要恢复得重跑 98 条 trial 的基准比对。",
+          "rollback": "把 G8 记录从 RETIRED 改回 ACTIVE 并把 passed 恢复为原值（原值在 E:/_NAJIA_ARCHIVE 备份与 runs/RUN-001/gate_report.json 的 items 里都有）",
+          "evidence": {
+            "cmd": "cd quant && grep -n \"G8 | ACTIVE\" b/out/W2-补件-每道门通过条数.md",
+            "out": "22:| G8 | ACTIVE | **98 / 98** | 100% | \\|rho\\| < 0.75 | **不是「G8 通过」**：98 条 `reason` 均为「无已有因子可比对（首个因子）」→ 应表述为**「无基准放行」**（B1② 明文要求） |"
+          }
+        }
+      ],
+      "if_nobody_decides": "按 A_prime 继续（现状即 A_prime，已落盘）：g8 段保留、106 缺口如实写明、结论一律表述为『无基准放行 98/98，非 G8 通过』；不改任何门的 status。这条不需要人在场即可继续推进，所以它是 L2 不是 L3。",
+      "dev_lean": "A_prime",
+      "deadline_note": "不阻塞本轮其余三条（R24-07/08/10 已 closed）；下一轮可继续用这条待裁结论"
+    }
+  ]
+}

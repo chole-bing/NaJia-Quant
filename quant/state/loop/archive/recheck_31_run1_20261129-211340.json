@@ -1,0 +1,205 @@
+{
+ "round": 31,
+ "round_type": "recheck",
+ "protocol_version": "v2.8.6",
+ "ts": "2026-11-29T20:05:40+08:00",
+ "auditor": "auditor-r31-recheck",
+ "items": [
+  {
+   "id": "R27-01",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && ls b/packages | wc -l && ls c/packages | wc -l && .venv/Scripts/python.exe -c \"import json,glob,collections;fs=glob.glob('c/packages/*/package.json')+glob.glob('b/packages/*/package.json');print(len(fs),dict(collections.Counter(json.load(open(f,encoding='utf-8')).get('rank') for f in fs)))\"",
+     "out": "0\n14\n12 {'draft': 12}"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules; echo EXIT=$?",
+     "out": "合计 41 条 → {'PASS': 36, 'WARN': 5, 'FAIL': 0, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 26, 'WARN': 2, 'FAIL': 1, 'BLOCKED': 0}\n✗ 硬失败 1 条 → 退出码 1：MOD-D4\nEXIT=1"}
+   ],
+   "note": "b/packages 仍 0 条目；c/packages 14 个目录只有 12 个 package.json（仍缺 2）；12 个 rank 全 draft，0 个 official。B1 仍只 WARN。本轮进度 0%。"
+  },
+  {
+   "id": "R30-04",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules; echo EXIT=$?  # 第一步 修复态",
+     "out": "合计 41 条 → {'PASS': 36, 'WARN': 5, 'FAIL': 0, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 26, 'WARN': 2, 'FAIL': 1, 'BLOCKED': 0}\n耗时 71.2s\n✗ 硬失败 1 条 → 退出码 1：MOD-D4\nEXIT=1"},
+    {"cmd": "cd quant && cp accept/check.py E:/_NAJIA_TMP/check_r31_orig.py && .venv/Scripts/python.exe E:/_NAJIA_TMP/aud_ctrl_r3004.py patch  # 改回旧口径 r[\"group\"] in \"ABCEF\"",
+     "out": "PATCHED -> _fails = [r[\"id\"] for r in RESULTS if r[\"status\"] == \"FAIL\" and r[\"group\"] in \"ABCEF\"]\ncur_sha256 = 665ed8bcde453d40"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules; echo CTRL_EXIT=$?  # 第二步 控制组",
+     "out": "MOD 29 条 → {'PASS': 26, 'WARN': 2, 'FAIL': 1, 'BLOCKED': 0}\n耗时 71.1s\nCTRL_EXIT=0  ← 同样 MOD FAIL 1 条，旧口径下退出码回到 0"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe E:/_NAJIA_TMP/aud_ctrl_r3004.py restore  # 还原",
+     "out": "RESTORED sha256 = b0210f4299358d07\ncur_sha256 = b0210f4299358d07  ← 与 patch 前逐字节一致"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules; echo EXIT3=$?  # 第三步 还原后复跑",
+     "out": "MOD 29 条 → {'PASS': 26, 'WARN': 2, 'FAIL': 1, 'BLOCKED': 0}\n耗时 69.3s\n✗ 硬失败 1 条 → 退出码 1：MOD-D4\nEXIT3=1"}
+   ],
+   "note": "三步控制组全实跑：修复态 EXIT=1 → 旧口径 EXIT=0 → 还原后 EXIT=1，且还原后 sha256 与修复态逐字节相同（b0210f42…）。证明这个 1 由本次改动带来、不是恒为 1。临时补丁已完全还原，quant/ 无残留改动。"
+  },
+  {
+   "id": "R30-05",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"读 as_of / as_of_range / staleness\"",
+     "out": "as_of 2026-11-19\nas_of_range 2026-11-19\nstaleness.today=20261129 / latest_available=2026-11-19 / behind_days=10 / strategy_date=2026-11-19 / market_date=2026-11-19 / render_available=2026-11-27"},
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/meta/health | python -c \"读 freshness\"",
+     "out": "freshness.latest_available=2026-11-19 / latest_source=strategy_product / last_trade_date=2026-11-27 / lag_trading_days=6 / calendar_expired=False / calendar_end=2026-11-27 / calendar_lag_days=0 / evidence={'daily_ext':'2026-11-19','scores':'2026-11-18','strategy':'2026-11-19'}"},
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"读 headline 与四张卡 sub\"",
+     "out": "HEADLINE: 今日 20261129 无产物，以下为策略日 2026-11-19（落后 10 天） · 行情块 参考·非策略日（切片 2026-11-27 / 行情日 2026-11-19）：5 条告警（2 条需人工处理）；sim 盈亏 163.08 元；涨跌 5384 / 181\nCARD pnl | 策略日 2026-11-19（落后 10 天） · 行情块 参考·非策略日（切片 2026-11-27 / 行情日 2026-11-19） · +0.16% · 估值日 2026-11-19（滞后 10 天，mark_to_last）"}
+   ],
+   "note": "两接口对『最新可用』给出同一答案 2026-11-19；11-16 已消失，11-27 只剩 render_available/切片并逐处标『参考·非策略日』（裁定 A 的约束已满足）；calendar_expired/calendar_end/calendar_lag_days 三字段都在；behind_days 仍 10、lag_trading_days 仍 6，一个都没改小。残留观察：health 的 lag_trading_days=6（交易日、基准 11-27）与 overview behind_days=10（自然日、基准今日）仍并存，但单位与基准已显式命名，首屏只出现 10，不再构成『同一屏三个对不上的数』。"
+  },
+  {
+   "id": "R30-01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && ls state/pipeline/ | tail -3 && .venv/Scripts/python.exe -c \"读 steps 终态 + has_1129\"",
+     "out": "2026-11-26.json → 1 步 [('probe','running')]\n2026-11-27.json → 8 步 […,('chain','running')]\n2026-11-28.json → 2 步 [('flow','ok'),('ingest','ok')]\nhas_1129 False"}
+   ],
+   "note": "连续 4 天无完整终态、11-29 仍无流水线文件，running 仍不回写 failed。本轮进度 0%。"
+  },
+  {
+   "id": "R31-01",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -4; .venv/Scripts/python.exe -m d.gate.selftest >/dev/null 2>&1; echo GATE_RC2=$?",
+     "out": "anomaly: types=['cusum','drift','single'] tier=3\norders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nFAIL\nGATE_RC2=1"},
+    {"cmd": "cd quant && grep -rn \"f_source\" --include=*.py d/ e/ | grep -v gate/selftest.py | grep -v gate/__init__ | wc -l",
+     "out": "0"}
+   ],
+   "note": "G6.4 仍红、RC=1；裁定选 A（dry 期严格 NULL）但 ruling.executed=false，理由『改 f_raw 语义须先跑 probe_sim_risk.py+replay 全量回归，本轮时间盒不足』——与事实相符（19:54 裁定、20:14 硬截止、回归 15+ 分钟），不算违规。门本身未被改动，本轮进度 0%。"
+  },
+  {
+   "id": "R31-02",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/params/tiers | python -c \"统计 counts / items / 字段 / has_why\"",
+     "out": "counts {'free': 36, 'soft': 15, 'hard': 18} n 69\nkeys ['editable','has_locked_value','label','path','range','source','tier','value']\nhas_why 0"}
+   ],
+   "note": "69 项里带 why/provenance 的仍是 0 项（连字段都没加）；可溯源仍只有 source 12 项≈17.4%。本轮进度 0%。"
+  },
+  {
+   "id": "R31-03",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && ls -la --time-style=+%H:%M:%S state/board_shots/round31/overview.png ui/api/adapt_overview.py  # 先验手头截图是否过期",
+     "out": "19:42:39 overview.png / 19:55:45 ui/api/adapt_overview.py ← 图早于修复 13 分钟，图里仍是『告警 3 条』无作业行，旧图作废"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 31  # 我自己重跑、重截首屏",
+     "out": "VB_EXIT=0；产物 state/board_verify/round31.json；overview.png 重新生成 mtime 20:04:15"},
+    {"cmd": "看图 state/board_shots/round31/overview.png 首屏『告警』卡（1440 宽 Edge headless）",
+     "out": "告警 5 条，逐行：① broken | sim · P20260803-A-0004 判 broken，需人工恢复（写 operator 执行 resume）后才回升 ② watch | sim · P20260803-B-0002 连亏2笔 ③ degraded | sim · P20260803-C-0003 连亏4笔 ④ warn | 动作 a/run 上次作业被停止：[job] status=failed exit_code=1 finished_at=2026-11-26T05:50:42 ⑤ broken | 动作 b/package 上次作业失败：[job] status=failed exit_code=3 finished_at=2026-11-26T05:50:44；首屏 KPI 区『告警条数 5』"},
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"print(alert_count, alerts)\" ; grep -n 'alertTable(d.alerts)' ui/static/pages/overview.html",
+     "out": "alert_count 5 / alert_count_disp 5；数据侧同 5 条（b/package=broken、a/run=warn）\n700: safe('ov-alerts', function () { return alertTable(d.alerts); });"}
+   ],
+   "note": "先证旧图过期（19:42:39 < 修复 19:55:45），再自己重跑 verify_board 重截，取得目视凭证：首屏告警卡 5 条，b/package 以 broken 级红条出现并带 exit_code=3，a/run 以 warn 级出现，KPI『告警条数 5』。failed 已从后台搬到首屏，不再『点了出包看到正常页面』。"
+  },
+  {
+   "id": "R31-04",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"读 staleness\"",
+     "out": "latest_available=2026-11-19 / strategy_date=2026-11-19 / market_date=2026-11-19 / behind_days=10 / render_available=2026-11-27"},
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob;print(sorted(f.split('scores_')[-1][:8] for f in glob.glob('d/out/scores_*.parquet'))[-2:])\" ; ls d/data/daily_ext | tail -1 ; ls d/out | grep -c scores_20261127 ; ls d/out/2026-11-27",
+     "out": "['20261116', '20261118']\n2026-11-19.verify.json\n0\n（11-27 目录下无 scores_20261127）"}
+   ],
+   "note": "『最新可用』不再取 d/out 目录名，已落回策略真产物日 11-19（e.db 当日成交）；11-27 只以 render_available/切片身份出现并标注『参考·非策略日』。与 scores(11-18)、daily_ext(11-19) 实测前沿自洽，不再比真实数据新 9 天。"
+  },
+  {
+   "id": "R31-05",
+   "queue_item": "T6",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/a/tasks | python -c \"统计 tasks status 分布\"",
+     "out": "n_tasks 5 status {'draft': 5}；total/verified 字段均为 None"},
+    {"cmd": "cd quant && ls c/packages | wc -l ; 读 rank 分布",
+     "out": "14 个目录 / 12 个 package.json / rank 全 draft → 0 条过 G4 进 official"}
+   ],
+   "note": "仍 0 条因子过 G4、5 个 A 线任务全 draft；也没有『现族不可达 G4』的证据链（校正后 p 值分布与阈值均未落盘）。本轮进度 0%。"
+  },
+  {
+   "id": "R31-06",
+   "queue_item": "T5",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && curl -s http://127.0.0.1:8877/api/e/report | python -c \"print(denominator_note, summary['sim'])\"",
+     "out": "denominator_note = 胜率/盈亏比分母 = 已平仓 98 笔；成交 213 笔（含未平仓，比已平仓多 115）；e.db 原始 218 行（同笔合并去重 5 行）。三个数不是矛盾，是三种口径。\nsim = {closed_trades: 98, filled_trades: 213, trades: 98, win_rate: 0.7143, pl_ratio: 2.5659}"},
+    {"cmd": "cd quant && grep -n \"denominator_note\" ui/static/pages/review.html",
+     "out": "233: (d.denominator_note\n234: ? '<div class=\"row\" ...><span class=\"pill-note\">分母口径：'\n235: + UI.esc(d.denominator_note) + '</span></div>'"}
+   ],
+   "note": "三个分母 218/213/98 的差额与口径已在接口层写清（去重 5 行、未平仓多 115），review.html 口径表下确有渲染分支且字段非空。三个数字我自己从接口重取，与 issue 记录的 218/213/98 一致。"
+  },
+  {
+   "id": "R31-07",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"复权\\|adjust\\|hfactor\" d/kh_paths.py b/batch.py | head",
+     "out": "仅见 data 侧复权因子处理；kh 侧复权口径不在仓库内可读范围，无法以代码自证（与上轮结论一致）"},
+    {"cmd": "cd quant && grep -rln \"成交明细.*核对\\|通达信.*看图\" state/ 2>/dev/null | head",
+     "out": "无 kh 成交明细人工核对记录，全仓 0 条登记"}
+   ],
+   "note": "L3：按 01 §12 只能由老板本人核一份 kh 成交明细（买卖日 vs 通达信看图日）后登记。机器不可自证，本轮无新增人工记录 → 不判 closed、也不代老板判定。"
+  }
+ ],
+ "ruling_audit": {
+  "file": "state/loop/ruling_31.json",
+  "rulings": 2,
+  "compliant": true,
+  "detail": [
+   {"issue_id": "R30-05", "choose": "A", "options_keys": ["A", "B"], "verbatim_match": true, "evidence_nonempty": true,
+    "rerun": "① scores 后缀 ['20261116','20261118'] 相符 ② daily_ext tail=2026-11-19.verify.json、ls d/out | grep -c scores_20261127=0 相符 ③ curl overview 记的 as_of=2026-11-16 是 19:54 裁定时的实测快照，我 20:00 复跑已是 11-19（因 19:57:12 才执行）——时间线自洽，不判造假"},
+   {"issue_id": "R31-01", "choose": "A", "options_keys": ["A", "B"], "verbatim_match": true, "evidence_nonempty": true,
+    "rerun": "① d.gate.selftest RC=1 相符 ② f_source 在 d//e/ 的消费者计数=0 相符",
+    "executed_false": "blocked_reason 与事实相符：19:54 裁定、20:14 硬截止，回归 15+ 分钟装不下，按红线 9 只裁不做——不算违规，但必须下一轮第一优先执行"}
+  ],
+  "violation": "无。未命中『自创方案 / 未实测 / 输出造假』任一条，故不单提 R31-08。"
+ },
+ "summary": {
+  "total": 11,
+  "closed": 5,
+  "rejected_by_dev": 0,
+  "still_open": 6,
+  "unverifiable": 0,
+  "closed_ids": ["R30-04", "R30-05", "R31-04", "R31-06", "R31-03"],
+  "still_open_ids": ["R27-01", "R30-01", "R31-01", "R31-02", "R31-05", "R31-07"],
+  "unverifiable_ids": [],
+  "dev_claimed_closed": 6,
+  "auditor_confirmed_closed": 5,
+  "hr15_extra": "accept/params_pair_selftest.py 实跑 10/10 PASS EXIT=0；抽查 w_min（0.0→有效强度0.2/E_score 0.920000 vs 0.5→0.5 clamped/E_score 0.808000）与 sources_registry（默认34源 vs 指1源表→1源['only_one']）两侧实际值确实不同 → 通过。控制组（改默认值档位）本轮未做：需动配置源、时间盒不足，未做即不写『已验』。HR-15 不在 issues_31 的 11 条内，仅作旁证。",
+  "progress": {"R27-01": "0%", "R30-01": "0%", "R31-01": "0%", "R31-02": "0%", "R31-05": "0%", "R31-07": "0%"},
+  "gate_08_ids": ["R27-01", "R30-04", "R30-05", "R30-01", "R31-01", "R31-02", "R31-03", "R31-04", "R31-05", "R31-06", "R31-07"],
+  "tree_clean": "accept/check.py 控制组临时补丁已还原，sha256=b0210f4299358d07…（与 patch 前一致）；未改任何其他业务文件"
+ },
+ "coverage": [
+  {"item": "R30-04 退出码三步控制组", "method": "修复态/旧口径/还原态各实跑一次 accept/check.py --all --modules，比退出码 + sha256", "cmd": "accept/check.py --all --modules x3", "result": "PASS", "kind": "deepen"},
+  {"item": "R30-05 两接口『最新可用』是否同源", "method": "同批 curl overview 与 meta/health，逐字段比对 latest_available/as_of/as_of_range/behind_days/calendar 三字段", "cmd": "curl :8877/api/overview; curl :8877/api/meta/health", "result": "PASS", "kind": "first"},
+  {"item": "R31-04 首屏最新可用是否等于策略真产物日", "method": "curl staleness 与 d/out scores 后缀、daily_ext 尾部、scores_20261127 计数对拍", "cmd": "curl + glob + ls", "result": "PASS", "kind": "first"},
+  {"item": "R31-03 首屏是否真有作业失败红字", "method": "先证旧截图早于修复 → 自己重跑 verify_board 重截图 → 看图逐行读告警卡", "cmd": "verify_board.py --round 31 + 看图", "result": "PASS", "kind": "first"},
+  {"item": "R31-06 复盘页分母标注", "method": "curl denominator_note + 读 review.html 渲染行 + 与 issue 记录的 218/213/98 对拍", "cmd": "curl :8877/api/e/report; grep review.html", "result": "PASS", "kind": "first"},
+  {"item": "HR-15 参数对断言 10 条", "method": "实跑 params_pair_selftest，抽查 w_min 与 sources_registry 两条两侧实际值（控制组未做，已注明）", "cmd": ".venv/Scripts/python.exe accept/params_pair_selftest.py", "result": "PASS", "kind": "first"},
+  {"item": "R27-01 official 包是否出现", "method": "数 b/packages 条目与 c/packages 目录/package.json 数，读 rank 分布", "cmd": "ls + Counter(rank)", "result": "REJECT", "kind": "deepen"},
+  {"item": "R30-01 日更终态", "method": "读 state/pipeline 最近 3 天 steps 终态并确认今日文件存在性", "cmd": "ls state/pipeline | tail -3; 读 steps", "result": "REJECT", "kind": "deepen"},
+  {"item": "R31-01 风控门 G6.4", "method": "实跑 d.gate.selftest 看尾部与退出码", "cmd": "-m d.gate.selftest", "result": "REJECT", "kind": "deepen"},
+  {"item": "R31-02 参数可溯源占比", "method": "curl /api/params/tiers 统计 why/provenance 命中数", "cmd": "curl :8877/api/params/tiers", "result": "REJECT", "kind": "deepen"},
+  {"item": "R31-05 A 线 G4 通过数", "method": "curl /api/a/tasks 统计 status 分布 + c/packages rank 分布", "cmd": "curl :8877/api/a/tasks", "result": "REJECT", "kind": "deepen"},
+  {"item": "R31-07 kh 复权人工核对", "method": "grep 全仓是否有 kh 成交明细核对记录（不可由机器代判）", "cmd": "grep -rn 复权/adjust; grep 核对", "result": "BLOCKED", "kind": "routine"},
+  {"item": "ruling_31 合规三查", "method": "choose 逐字比 options[].key、evidence_checked 非空、重跑其 cmd 比 out", "cmd": "读 decision_request_31.json options keys + 重跑 4 条 cmd", "result": "PASS", "kind": "first"}
+ ],
+ "new_findings_count": 0
+}

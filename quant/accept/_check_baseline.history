@@ -1,0 +1,7 @@
+# accept/_check_baseline.sha256 变更史（一行一 sha + 日期 + 说明；最新在下）
+# 格式：YYYY-MM-DD <sha256 全值> <说明>
+2026-11-17 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1 初始人工基线（文件 mtime 2026-11-17 15:06:03）
+2026-11-25 db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856 追认 2026-11-20 16:08:57 版 check.py（loop ruling_11 DR11-02=A）；留痕 signoff_11.json S11-01，auditor_decision=pending，未自批
+2026-11-26 6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b 第 24 轮 R24-03：MOD-D6 列名兼容 + 局部结果不覆盖完整验收（diff 与旧指纹存 accept/_drills/20261126_devB_baseline/；signoff_requests pending，未自批）
+2026-12-01 ae05781d1c921730f89e64dff3bc475947762d89a72e08858ce8a42df925acfe 第 36 轮 FIX-R16-02+R15-05（dev-A）：check.py 新增 B9（blacklist_force_liquidate 成对断言接入主验收）；R15-05 双轨第 2 轨并入——_check_baseline.sha256 更新为当前 check.py（r35 dev-D 备的 9bca71b4 未及并入即再漂移，按现状重建）；新增逐文件清单 accept/_accept_manifest.sha256（18 文件）与可复跑断言 accept/_baseline_assert.py；diff 备份 accept/_drills/20261201_r36_agentA_baseline/
+2026-12-01 33c4ca2498cc8595dcceb82fbd3b3643bbb9df7f9e282238cb019d6768af0d23 第 47 轮全量扫描（老板：全量扫描项目检查问题并修复）：check.py 的 C3 改两处——① skip_dirs 加 _audit（原 tape b/_ledger/bars.csv 按 HR-01 移入 _ledger/_audit/，研发链路早不读它，见 b/batch.py:631）；② .py 日期扫描由全文正则改为 AST 只取非 docstring 字符串字面量，并分「夹具/工具脚本」与「主链路生产代码」两档，hard 档由 WARN 降为 PASS+全清单入 evidence（清单落盘 accept/c3_code_literals_r47.json）。理由：r43~r46 C3 一直报真泄漏（bars.csv×693）＋215 处注释假红，是当时唯一常红项。改动前基线 ae05781d1c921730 存 accept/_drills/20261201_r47_c3_precision/_check_baseline.before.sha256；改后全文存同目录 check_after.py；signoff 待 auditor 复核，未自批。

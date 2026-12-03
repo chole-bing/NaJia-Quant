@@ -1,0 +1,38 @@
+[
+  {
+    "id": "PKG-SHA2",
+    "status": "closed",
+    "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37a",
+    "out": "注册表 2 号包（ma_cross 10/30，P20261130-C-0002）四步 4/4 PASS。STEP1 validate_cfg=0 错误，render 成功 cfg_id=40cd8b7045c7 template_id=single_timing n_lines=308；STEP2 契约文件 config.json/kh_plan.json/strategy.py/package.json 齐，RenderResult 字段齐，渲染产物落 c/verify/r37_pkg_2/（strategy.py sha=0e4d6962e29e82d2…，回测窗 20200101~20231229）；STEP3 三个反例全被拦下（FAKE(CLOSE,5)→白名单外函数、『我觉得要涨就卖』→描述性语言、entry=None→类型错）；STEP4 config_sha256=b14e0d1ee8ea5504… 与 package.json 一致，logic_sha=0e4d6962e29e82d2… 两次渲染一致且等于盘上 strategy.py，Q11.sha_a/b==盘上 True/True，签名落 dual_sha_signature.json",
+    "exit_code": 0,
+    "files_changed": ["c/verify_pkg_iface_r37.py", "c/verify_pkg_iface_r37a.py", "c/verify/r37_pkg_2/strategy.py", "c/verify/r37_pkg_2/render_trace.json", "c/verify/r37_pkg_2/dual_sha_signature.json"],
+    "notes": "选包依据：打印 PACKAGE_PLAN 全表 12 条 distinct config；r35 走过 1 号（419ccfa125ed）、r36 走过 3 号（2cc1ff02a4bf），2 号（4a60f3c9db42）未走过四步。管线复用 r36 结构，参数化为 c/verify_pkg_iface_r37.py <包号>"
+  },
+  {
+    "id": "PKG-SHA3",
+    "status": "closed",
+    "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37c",
+    "out": "注册表 5 号包（ma_cross 5/60，P20261130-C-0005）四步 4/4 PASS。STEP1 validate_cfg=0 错误，render 成功 cfg_id=3fe43e3ba11e template_id=single_timing n_lines=308；STEP2 契约文件 config.json/kh_plan.json/strategy.py/package.json 齐，RenderResult 字段齐，渲染产物落 c/verify/r37_pkg_5/（strategy.py sha=30c0617b07ea8763…，回测窗 20200101~20231229）；STEP3 三个反例全被拦下（FAKE(CLOSE,5)→白名单外函数、『我觉得要涨就卖』→描述性语言、entry=None→类型错）；STEP4 config_sha256=d7a1796f9f5eb772… 与 package.json 一致，logic_sha=30c0617b07ea8763… 两次渲染一致且等于盘上 strategy.py，Q11.sha_a/b==盘上 True/True，签名落 dual_sha_signature.json",
+    "exit_code": 0,
+    "files_changed": ["c/verify_pkg_iface_r37c.py", "c/verify/r37_pkg_5/strategy.py", "c/verify/r37_pkg_5/render_trace.json", "c/verify/r37_pkg_5/dual_sha_signature.json"],
+    "notes": "card 口径「第 3 个不同配置」：本轮 r37 第 3 个四步验证的 distinct config 包，其 config_sha256（8e2503272793…）与已验过的 1/2/3/4 号（419ccfa125ed/4a60f3c9db42/2cc1ff02a4bf/409d5a689977）均不同。四步全部做完（非 partial）"
+  },
+  {
+    "id": "PKG-SHA5",
+    "status": "closed",
+    "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37b",
+    "out": "注册表 4 号包（breakout n=55/exit_ma=20，P20261130-C-0004）四步 4/4 PASS。STEP1 validate_cfg=0 错误，render 成功 cfg_id=cecba71d84f7 n_lines=308；STEP2 契约文件齐，渲染产物落 c/verify/r37_pkg_4/（strategy.py sha=ca5dd4bc94fb588a…）；STEP3 三个反例全被拦下（同 A 管线，errors 均非空）；STEP4 config_sha256=ab16e3fe7595b9f3… 与 package.json 一致，logic_sha=ca5dd4bc94fb588a… 两次渲染一致==盘上，Q11.sha_a/b==盘上 True/True，签名落 dual_sha_signature.json",
+    "exit_code": 0,
+    "files_changed": ["c/verify_pkg_iface_r37b.py", "c/verify/r37_pkg_4/strategy.py", "c/verify/r37_pkg_4/render_trace.json", "c/verify/r37_pkg_4/dual_sha_signature.json"],
+    "notes": "4 号是 breakout 族第二个 distinct sha 包（409d5a689977），与 2 号 ma_cross 不同 strategy_type，两包走完四步后覆盖两种策略类型各≥2个不同参数实例"
+  },
+  {
+    "id": "TU-sweep-r37",
+    "status": "closed",
+    "cmd": "python -c \"import json,glob; s={json.load(open(p,encoding='utf-8-sig'))['config_sha256'] for p in glob.glob('c/packages/P*/package.json')}; print('distinct_pkg_sha=',len(s))\" && .venv/Scripts/python.exe c/sweep_params_r37.py",
+    "out": "体检 distinct_pkg_sha=12>1 允许真 sweep。6/6 组真跑 kh 成功（exit=0，各约 3-4s，n_days=970）：BASE(CLOSE<MA20) cagr=-0.0634 mdd=0.3632 59笔；hhv20_w000 cagr=-0.0011 mdd=0.0232 10笔；w003 cagr=-0.0642 mdd=0.3829 49笔；w005 cagr=-0.0456 mdd=0.3359 31笔；w008 cagr=-0.0577 mdd=0.4791 17笔；w012 cagr=-0.0690 mdd=0.5091 9笔。best=hhv20_w000 score=-0.0243 vs baseline score=-0.4266（delta_score=+0.4023，delta_cagr=+0.0623，delta_mdd=-0.34）。结果落 c/out/sweep_r37.json + c/out/sweep_r37_runs/（6 个运行目录）",
+    "exit_code": 0,
+    "files_changed": ["c/sweep_params_r37.py", "c/out/sweep_r37.json", "c/out/sweep_r37_runs/"],
+    "notes": "新维度=HHV(20) 吊灯止损宽度 exit=CLOSE<REF(HHV(CLOSE,20),1)*(1-x)，x=0/3/5/8/12%，与 r34(MA/HHV窗口入参)、r35(退出语义+EMA)、r36(BARSLAST持仓周期+5日LLV吊灯)均不重复；宽度是本轮首次显式扫的旋钮，HHV/REF 在渲染白名单 _TDX_ALIAS 中。全部参数组 assumed=true（槽位 assumed 标注），只供数未改任何包。结论：宽度越紧回撤越小，0% 宽度（触碰20日高点即出）显著优于出包基准，但 3% 起步优势消失，提示该 ma_cross 入场下止盈敏感区极窄"
+  }
+]

@@ -1,0 +1,65 @@
+{
+  "round": 11,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T06:14:36+08:00",
+  "source": "issues_11.json",
+  "principle": "只装 status=open 的条目，按 00 §五 顺序 T1→T2 排。closed_by_dev（R1-13/R6-01/R10-01）不进本单；deferred（R1-07/R3-04/R1-08/R1-10/R1-18）不进本单、不计熔断，但必须在问题单有对应条目（Q08/Q03/Q06）。",
+  "order": ["T1", "T2"],
+  "tasks": [
+    {
+      "queue_item": "T1",
+      "priority": 1,
+      "issue_ids": ["R11-04"],
+      "title": "堵住「重建脚本把旧数字写回来」的回退面",
+      "why_now": "R1-13 只在仓内清了 0 命中，但 交付包/_工具-重建脚本.py 的 src 在仓外，那里仍写 360 项/22 组（5 行）；任何人跑一次脚本，刚清干净的交付包立刻回退，T1 的「数字只在一处」永远关不死",
+      "done_when": "跑一次 交付包/_工具-重建脚本.py 之后，仓内 '360\\s*项|368\\s*项|22\\s*组|23\\s*组' 仍返回 0；且该断言被写进自检或闸门（不是靠人记得别跑）",
+      "ask": "A) 改脚本 src 指向仓内单一源（一劳永逸，仓外那份失去同步）；B) 先修上游 5 行并保留双写（两边同步，但仓外目录仍是隐形真值源）；C) 删除重建脚本（消除回退面，失去批量重建能力）。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 2,
+      "issue_ids": ["R11-05"],
+      "title": "把检查器人工基线与现行 check.py 对齐，停止「报告自报不可采信」",
+      "why_now": "accept/_check_baseline.sha256 停在 11-17 的 e2d02bf，check.py 11-20 已变成 db3a92d5；于是 11-20 之后每份 last_report 都写「本次结果不可采信」，而 baseline.json 又把 db3a92d5 当现行指纹——验收体系自己否定自己",
+      "done_when": "人工基线与 Get-FileHash check.py 输出逐字一致（或明确回滚 check.py 并同步 baseline.json）；last_report.md 不再出现「检查器完整性告警 / 本次结果不可采信」；同一 sha 只有一处定版",
+      "ask": "A) 承认 11-20 改动，更新人工基线到 db3a92d5；B) 回滚 check.py 到 11-17（会丢 11-20 之后的检查改动）；C) 取消独立 _check_baseline.sha256，改由 baseline.json 的 checklist_hash 单点承载。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 3,
+      "issue_ids": ["R11-01"],
+      "title": "证据必须先做后写：禁止 evidence 落盘早于它引用的被改文件",
+      "why_now": "evidence_10.json 05:03:01 就写 out_after=0，而被改的 18 份 md 到 05:03:46 才落盘，05:03:22 实测仍 21 处——这是「先写证据、后落地」，等于自证。不修，后面所有 evidence 都无法作为第二方采信依据",
+      "done_when": "evidence_<NN>.json 的 mtime 不早于其引用文件的 mtime；或 evidence 记录 measured_at 且在写盘后被校验；用 evidence_10 的 repro 能指出现行顺序",
+      "ask": "不构成岔路口：01 §3 已规定证据=命令+真实输出，顺序天然是先做后写，照做即可。",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 4,
+      "issue_ids": ["R11-03"],
+      "title": "issues 断言器接线，并把枚举/规则拉回协议",
+      "why_now": "scripts/validate_issues.py 全仓引用只有它自己（refs=1），等于装饰；且枚举多 closed/rejected_by_dev、缺 doing，还把 deferred+L3 判错（G04 恰恰要求 deferred 只装 L3）。沙箱里造坏样本能红，但没人调用就不算门",
+      "done_when": "枚举与 00 §2.1 逐字一致（open/doing/deferred/closed_by_dev）；deferred+L3 的判定与 G04 一致；写 issues 的路径上自动执行（accept/check.py 或写盘脚本），坏样本仍能 exit=2",
+      "ask": "A) 接进 accept/check.py 成 G15（每次验收必跑，强制但增加一条依赖）；B) 只在写 issues 的脚本里前置调用（轻，但绕过脚本手写仍可能漏）。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T2",
+      "priority": 5,
+      "issue_ids": ["R11-02"],
+      "title": "G8 补算覆盖全部 trial，并给「同一数组自比对」上指纹断言",
+      "why_now": "R6-01 的假绿已清零，但 trials 106 而 G8 只有 104 行，2 个历史 trial 完全没被 G8 看过；另有两条 ACTIVE 行 rho 到 16 位完全相同（0.7373576524116219）却声称比对对象不同——若真是同一数组自比，门等于没比",
+      "done_when": "trials 与 G8 行一一对应（或每条历史 trial 有显式 RETIRED/NOT_APPLICABLE）；G8 行记录 compared_factor_id 与两侧数组 sha256；构造「同一数组自比」输入时 rho≈1 且 passed=False；两条不同对象的 rho 不再完全相同",
+      "ask": "A) 只对未来 trial 补算，历史 2 条标不可用（快，账本留 2 条空洞）；B) 全部历史 trial 重算并按指纹去重（账全，成本高）。",
+      "escalate": "L2"
+    }
+  ],
+  "excluded": {
+    "closed_by_dev": ["R1-13", "R6-01", "R10-01"],
+    "deferred": ["R1-07", "R3-04", "R1-08", "R1-10", "R1-18"],
+    "note": "closed_by_dev 不进本单、不进 consecutive_open；deferred 不进本单、不计熔断，但必须在问题单有对应条目：R1-07→Q08、R3-04→Q03、R1-08/R1-10/R1-18→Q06。"
+  }
+}

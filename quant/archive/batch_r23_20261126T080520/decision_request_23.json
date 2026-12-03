@@ -1,0 +1,60 @@
+{
+  "round": 23,
+  "authored_by": "driver-transcription",
+  "provenance_note": "选项 A/B/C 系 `_AGENT-LOOP/04-回馈与整改单-20261126.md` §整改 1 原文列出的三选一，由驱动原样转录为结构化请求，**不是驱动自创的方案**；驱动只做选择（红线 21）。每个选项的 evidence 由驱动实测填入。",
+  "source": "_AGENT-LOOP/04-回馈与整改单-20261126.md#整改-1",
+  "requests": [
+    {
+      "id": "DR23-01",
+      "issue_id": "R23-01",
+      "question": "max_industry_pos 这道行业门拦不住东西（78% 股票敞口全绿），要把它改成哪种口径？",
+      "options": [
+        {
+          "key": "A",
+          "do": "接入权威行业分类数据源，给 1433 只 ETF 补真实行业字段，按行业而非 category 聚合。",
+          "cost": "需新数据源（采购或联网抓取）+ 字段落库 + 1433 只映射，本轮无法完成。",
+          "risk": "最坏情况：接了半套映射，大量标的落 unknown 被一律拒单，策略直接无法开仓。",
+          "reversible": true,
+          "rollback": "不落库即无副作用；若已落 parquet，用 `cp data/etf_list.parquet.bak data/etf_list.parquet` 还原。",
+          "evidence": [
+            {
+              "cmd": "python -c \"import pandas as pd; df=pd.read_parquet('data/etf_list.parquet'); o=df[df.category=='其他']; print(o.index_name.notna().sum(), o.index_code.notna().sum())\"",
+              "out": "其他 969 行中 index_name 非空 0 / index_code 非空 0\ncategory 分布: 其他 969 / 股票 435 / 商品 15 / 债券 12 / 可转债 2\n（全表 index_name 非空 451/1433，但 451 行全部不在「其他」桶内）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留 category 代理，但把「同桶累加」改成「全部多头市值累加」：所有桶合计权重 ≤ max_industry_pos；docstring 与报告如实写「这是总敞口门，不是行业分散门」。",
+          "cost": "改 d/gate/limits.py 两处 + d/gate/__init__.py 一处调用方，约 30 行内；无新数据源。",
+          "risk": "最坏情况：有效敞口上限由 1.0 降到 0.40（max_total_pos 事实上失效），回测/实盘的可用仓位被砍掉六成，收益随之下降。",
+          "reversible": true,
+          "rollback": "把 limits.py 的 `ind_mv = mv` 改回 `ind_mv = sum(... for s,v in positions.items() if industry_of(s)==ind)`；把 d/gate/__init__.py 的 `industry_used=total_used` 改回 `industry_used=ind_used.get(ind,0.0)` 并恢复 ind_used 记账；重跑验收命令应恢复「两只都放行」。",
+          "evidence": [
+            {
+              "cmd": ".venv/Scripts/python.exe -c \"...check_intent 39%+39% 验收命令...\"",
+              "out": "sh510050 放行\nsh510040 拦截max_industry_pos {'gate':'max_industry_pos','expected':0.4,'actual':0.780091,...}\n---正例 30% 放行---"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "参数改名为 max_category_bucket_pos，验收标准同步降级，在 M2 的 evidence 里标注「行业分散未实现」。",
+          "cost": "改名会波及 params.yaml（M1 唯一真源）、参数台、文档、gate_report 的分母，约 6 处联动。",
+          "risk": "最坏情况：门依然拦不住 78% 集中持仓，但名字变诚实了——等于承认风控核心一道门是空的，且改名会让参数溯源分母从 65 漂移。",
+          "reversible": true,
+          "rollback": "把参数名改回 max_industry_pos 并重跑 build_params_yaml.py / gen_params_doc.py。",
+          "evidence": [
+            {
+              "cmd": "（同验收命令，C 不改拦截逻辑）",
+              "out": "（C 方案只改参数名与验收口径，不改拦截逻辑）\n按整改单验收命令跑：sh510050 放行 / sh510040 放行 —— 两只都不拦，无法满足\n「整改后必须至少有一只被拦」的硬要求"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "B",
+      "dev_lean_why": "只有 B 能在不引入新数据源的前提下让门真的响，且能通过整改单的硬验收。",
+      "if_nobody_decides": "B"
+    }
+  ]
+}

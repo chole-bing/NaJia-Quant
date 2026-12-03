@@ -1,0 +1,93 @@
+{
+  "agent": "B43",
+  "round": 43,
+  "items": [
+    {
+      "id": "FUNC-05",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "step": "复现1·真实数据两口径差异（修复前）",
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/compare_gap_r36.py; echo EXIT=$?",
+          "out": "  ! 警告：对拍窗口重叠仅 9/250 天，一致率代表性不足\n  [buy] consistency=0.984 consistency_on_union=0.5 recall=0.571429 false_pos=0.2 orig_days=7 verdict=FAIL\n  [sell] consistency=0.984 consistency_on_union=0.428571 recall=0.5 false_pos=0.25 orig_days=6 verdict=FAIL\n  门禁用（取差侧 sell）：consistency=0.984 verdict=FAIL  reason=原公式仅触发 6 天（< 30），一致率无意义\n  【字段级分解】[sell] consistency=(6-3漏+4-3多+250-7双空)/250 —— 口径A 0.984 由 243 双空仓撑高\n  【历史 0.992 来历】n_bars=250 orig=3 strat=1 both=1 neither=247 missed=2 → consistency=0.992 recall=0.333333\n  FAIL 判据字段：gates.orig_days_ok=False（3<30）、gates.recall_ok=False（0.333<0.90）\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "step": "复现2·0.992 反例字段级失真（修复前）",
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe -c \"import pandas as pd; from b.verify.compare import consistency_one; idx=pd.RangeIndex(250); o=pd.Series(False,index=idx); o.iloc[[10,60,200]]=True; s=pd.Series(False,index=idx); s.iloc[[10]]=True; r=consistency_one(o,s,idx); print(r['consistency'], r['recall'], r.get('neither_days_share','<<字段缺失'), r.get('consistency_excl_neither','<<字段缺失'), r['gates'], r['reason'])\"",
+          "out": "consistency=0.992 recall=0.333333 neither_days_share=<<字段缺失 consistency_excl_neither=<<字段缺失 gates={'orig_days_ok': False, 'recall_ok': False, 'false_pos_ok': True} reason=原公式仅触发 3 天（< 30），一致率无意义\n—— 偏差确认：consistency 数字字段本身不带双空仓分解，0.992 裸露在外可被当接近满分读；真 FAIL 字段只在 gates 里，reason 不含字段级明细",
+          "exit": 0
+        },
+        {
+          "step": "修复 diff 说明",
+          "cmd": "changed_files: b/verify/compare.py（consistency_one + _selftest C15a-f）、b/batch.py（_slim 透传新字段）",
+          "out": "1) b/verify/compare.py::consistency_one 新增三个一等字段：neither_days_share=neither/n（双空仓占比）、consistency_excl_neither=both/(both+miss+extra)（剔除双空仓后的真实一致率）、sparse_sample（触发并集日 union<MIN_ORIG_DAYS 且 neither/n>=0.5 时 True）；sparse 时 reason 追加字段级分解尾注（consistency 由双空仓撑高 neither=x/n、剔除后仅 y、真 FAIL 字段=gates.orig_days_ok=False（缺 N 天）/gates.recall_ok=False/gates.false_pos_ok=False 逐项列出）。\n2) 判定口径零改动：gates 三布尔、MIN_ORIG_DAYS=30/RECALL_MIN=0.90/FALSE_POS_MAX=0.10/THRESH_OFFICIAL=0.90、verdict 分支顺序全部原样 —— 不触碰 DR29-1「修=改判定口径须人裁」裁定，未洗绿（FAIL 仍 FAIL）。\n3) b/batch.py::_slim 把三新字段透传进 06_compare.json 的 by_direction，未来组包自带分解（check_pkg 无键数硬断言，不受影响）。",
+          "exit": 0
+        },
+        {
+          "step": "反例测试（C15a-f 0.992 案例断言字段对齐）",
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/verify/compare.py; echo EXIT=$?",
+          "out": "PASS C15a 0.992 反例：consistency=(1+247)/250=0.992、recall=1/3\nPASS C15b 0.992 反例：neither_days_share=247/250=0.988（双空仓占比字段对齐）\nPASS C15c 0.992 反例：consistency_excl_neither=1/3=0.333333（剔除双空仓后字段对齐）\nPASS C15d 0.992 反例：sparse_sample=True 且 reason 含真 FAIL 字段明细\nPASS C15e 0.992 反例：判定口径不变——gates/verdict 与修复前逐字一致\nPASS C15f 非稀疏样本：sparse_sample=False、reason 无字段级分解尾注\n24/24 PASS（C1-C14 原有回归全过）\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "step": "修复后真实数据复跑（字段对齐验证）",
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe -c \"from b import batch as B; from pathlib import Path; it=B.Item('1d3da57179f7','1d3da57179f7','X3',B.WORK/'1d3da57179f7'); rdir=Path((it.dir/'05_result_dir.txt').read_text(encoding='utf-8').strip()); rep=B._do_compare(it,rdir); [print(d, rep['by_direction'][d]) for d in ('buy','sell')]; print(rep['by_direction']['sell']['reason'])\"; 另 b/compare_gap_r36.py 复跑 EXIT=0",
+          "out": "[buy] consistency=0.984 neither_days_share=0.968 consistency_excl_neither=0.5 sparse_sample=True orig_days=7 recall=0.571429 verdict=FAIL\n[sell] consistency=0.984 neither_days_share=0.972 consistency_excl_neither=0.428571 sparse_sample=True orig_days=6 recall=0.5 verdict=FAIL\nreason= 原公式仅触发 6 天（< 30），一致率无意义；字段级分解：consistency=0.984000 由双空仓撑高（neither=243/250=0.972），剔除双空仓后仅 0.428571；真 FAIL 字段=gates.orig_days_ok=False（6<30，缺 24 天）、gates.recall_ok=False（0.500000<0.9）、gates.false_pos_ok=False（0.250000>0.1）\n—— 与 r42 手算逐字对齐：0.984=（3both+243neither)/250，剔除双空仓 3/7=0.428571；verdict 仍 FAIL（未洗绿）",
+          "exit": 0
+        }
+      ],
+      "changed_files": ["b/verify/compare.py", "b/batch.py"],
+      "note": "FUNC-05 字段级偏差修复闭环。偏差=consistency（口径A）在稀疏信号下被双空仓日撑高（0.992=(1+247)/250），但数字字段本身不带分解，真 FAIL 字段（gates.orig_days_ok 缺 27 天 / gates.recall_ok）只埋在 gates dict 里、reason 无字段级明细——读 06_compare.json 的人会把 0.992 当接近满分读。修复=把 neither_days_share/consistency_excl_neither/sparse_sample 做成一等字段并透传进 06_compare.json，sparse 时 reason 逐项列出真 FAIL 字段；判定口径（gates/阈值/verdict 分支）零改动，DR29-1 裁定不触碰。反例测试 C15a-f 复现 0.992 案例断言字段与手算对齐（24/24 PASS exit 0），真实数据复跑字段逐字对齐且 verdict 仍 FAIL。"
+    },
+    {
+      "id": "P08-P05-P07-regression",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py; echo EXIT=$?",
+          "out": "{probe=P08, verdict=GREEN, fact=最新已收盘交易日 T=2026-11-30（now=2026-12-01 14:45）；f_daily 最新行 2026-11-30（共 300 行）}",
+          "exit": 0
+        },
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p05_calendar_freshness.py; echo EXIT=$?",
+          "out": "{probe=P05, verdict=GREEN, fact=行情最新日 2023-12-29；日历覆盖到 2026-12-01；日历交易日 3620 天，已覆盖}",
+          "exit": 0
+        },
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py; echo EXIT=$?",
+          "out": "{probe=P07, verdict=GREEN, fact=31 个真源 680 条可比间隔，未豁免违规 0（历史违规 6 条已按（文件名,sid）登记豁免：em_push2×2、sina×3、szse×1）}",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "P08/P05/P07 探针单条实测全 GREEN、exit=0，回归保持，未改任何探针与数据。"
+    },
+    {
+      "id": "P11-F-decay-watch-day2",
+      "verdict": "blocked",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py; echo EXIT=$?",
+          "out": "{probe=P11, verdict=RED, fact=f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180, actual=dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折}",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "观察期第 2 天（HR-75）如实记录：P11 仍 RED、exit=1，F 折减超期 240 个交易日（dry=300>180），f_total 恒 1.0。判据收敛待 HR-65（human_rulings），未改 P11 探针判据、未改 f_daily 数据、不洗绿，verdict=blocked 如实保留。"
+    },
+    {
+      "id": "R30-01",
+      "verdict": "blocked",
+      "evidence": [
+        {
+          "cmd": "date \"+now=%H:%M:%S\" && cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && python -c \"import json;d=json.load(open('state/pipeline/2026-12-01.json',encoding='utf-8'));print([(s['key'],s['status'],s.get('error')) for s in d['steps'] if s['status']!='ok'])\"",
+          "out": "now=14:45:46（< 15:30 盘后包发布时刻）；state/pipeline/2026-12-01.json：chain=failed（error=RuntimeError: 盘后包 20261201 不可用：status=404），accept=skipped（依赖未完成：chain）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "15:30 盘后包未发布（实测 now=14:45，chain 步 error=盘后包 20261201 不可用：status=404），verdict=blocked 如实写；盘后九步重跑由编排方 15:30 后执行，本路不代跑、不补记录凑数。"
+    }
+  ]
+}

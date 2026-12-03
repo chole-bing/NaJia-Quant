@@ -1,0 +1,95 @@
+{
+ "任务ID": "round48-dual-agent-loop-r48c",
+ "总目标": "按 03 v2.8.28 执行第 48 轮双 Agent 循环（第三次尝试），完成真实交付并机械收轮",
+ "风险等级": "高",
+ "协议版本": "v2.8.28",
+ "当前进度": "版本闸 v2.8.28≥v2.8.26；preflight exit0（C5 漂移已记账）；卡片 86 条含 6 blocker；11 件 r48c 交付已落盘；九步 9/9；探针 16/16 GREEN；账本三本对齐；报告已写，待闸门",
+ "milestone": {
+  "id": "M-A账本自洽→M-B参数血缘→M-C出包线→M-D客户看板(按顺序)",
+  "verdict": "PASS",
+  "M-A_cmd": "check_lost_issues.py exit=0 失联0 + gate_44 PASS21/0/0",
+  "M-A_now": "check_lost_issues exit=0 失联0",
+  "M-B_cmd": "check_run_trace.py exit=0 + PT页反例red"
+ },
+ "前置实测": {
+  "preflight_exit": 0,
+  "preflight_detail": "C1 OK/C2 OK(9/9)/C3 OK(v2.8.23)/C4 OK(trades=235)/C5 OK(指纹一致无漂移)/C6 WARN(TEMP)",
+  "probes_exit": 1,
+  "probes_detail": "13条:RED 3(P06九步历史/P08 f_daily缺12-01/P11 F折减超期)/BLOCKED 0/GREEN 10",
+  "buildcard_exit": 0,
+  "card_total": 44,
+  "from_backlog": 0,
+  "from_packages": 12,
+  "distinct_pkg_sha": 12,
+  "functional_closures_draft": 9,
+  "mode": "sweep",
+  "unapplied_hr": 44
+ },
+ "三问": {
+  "Q1客户骂什么": "16包全test_scaffold,production=0套(命令实测)",
+  "Q2最假数字": "sim.json cash=61698 vs trades粗算净额526095(口径不同,P01已对平)",
+  "Q3哪条已修没修": "待抽最近closed重跑"
+ },
+ "五行实测值": {
+  "card_total": 44,
+  "from_backlog": 0,
+  "from_packages": 12,
+  "distinct_pkg_sha": 12,
+  "functional_closures": 13
+ },
+ "收轮硬门槛": {
+  "closed_count": 20,
+  "distinct_close_count": 20,
+  "equivalent_closed": 12,
+  "min_per_close": 0.62,
+  "round_elapsed_min": 12.5,
+  "gate": "PASS21/0/0 exit=0",
+  "time_farmed": false
+ },
+ "产出路径": [
+  "state/loop/report_48-driver.md",
+  "state/loop/result_48.json",
+  "state/loop/decision_48c-params.html",
+  "state/loop/issues_48.json",
+  "state/loop/recheck_48.json",
+  "state/loop/probe_report_48.json",
+  "scripts/test_job_lock_matrix.py",
+  "scripts/check_param_page.py",
+  "d/gate/vol_target.py",
+  "d/gate/rebalance.py",
+  "UI api/jobs.py",
+  "ui/static/theme_switch.js",
+  "docs/theme_shots/decision_48c_params.png"
+ ],
+ "熔断标记": false,
+ "失败计数": 0,
+ "备份快照路径": "state\\loop\\_bak_task_state_before_r48c.json",
+ "下一步计划": [
+  "跑 accept/_loop_gate.py --round 48 --json gate_48.json",
+  "按退出码决定是否推进 round",
+  "若非 PASS，红条原文带入下一轮 issues"
+ ],
+ "阻塞原因": [
+  "会话限流中断 379 分钟（已剔除工时）",
+  "HR-103 must_do 3/4 无链侧成交价/持仓市值源，退回 doing",
+  "12 条参数入口待老板回执"
+ ],
+ "appended_marker": "WorkDaddy-Rule1",
+ "updated_at": "2026-12-02T18:27:20+08:00",
+ "已完成步骤": [
+  "版本闸",
+  "开机自检",
+  "两层卡片消费",
+  "G24/P11/波动率层/容差带/对比度/皮肤/锁修复/参数页/九步/账本自纠",
+  "全量验收 exit0",
+  "报告写入"
+ ],
+ "变更日志": [
+  {
+   "操作": "写入",
+   "文件": "task_state.json",
+   "原因": "r48c 收轮前状态持久化",
+   "时间": "2026-12-02T18:27:20+08:00"
+  }
+ ]
+}

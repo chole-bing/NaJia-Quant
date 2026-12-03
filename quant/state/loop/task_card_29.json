@@ -1,0 +1,190 @@
+{
+  "round": 29,
+  "round_type": "slow",
+  "issue_source": "issues_29.json",
+  "protocol_version": "v2.8.6",
+  "ordering_rule": "按 01 §4.1 铁律②离钱近排序：资金/成本/产物真实性 > 信号正确性 > 可复现性 > 文档一致性；must_carry 强制置顶",
+  "total": 13,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "看板「升级正式包」仍 0 包：X3 对拍不过 / X9 非交易系统，两个工作项都进终态",
+      "why_first": "must_carry，且它直接决定「公式能不能变成能跑的包」——0 包意味着整条 B 模块链路对老板不可用。本轮已把根因从「链路没接」推进到「终态判据」，下一步只需选判定口径，不需重搭链路。",
+      "done_when": "b/packages 下至少 1 个 */*.package.json，且 verify_board 的动作作业里 b/package 从 failed 变 success",
+      "cmd": "cd quant && ls b/packages && .venv/Scripts/python.exe scripts/verify_board.py --round 30 | sed -n '/动作作业/,/空态词频/p'",
+      "ask": "X3 走扩窗重跑（≥800 根，约 6 分钟/项）还是改判据（触发<30 天直接判 unverifiable）？"
+    },
+    {
+      "rank": 2,
+      "id": "R29-11",
+      "queue_item": "T4",
+      "severity": "major",
+      "must_carry": false,
+      "title": "行情前沿停在 2026-11-19，日更断 9 天，所有按日指标停在旧值",
+      "why_first": "离钱最近：数据断了，夏普/IC/连亏计数/告警全在算 9 天前的世界，后面所有结论都建立在这个断口上。",
+      "done_when": "/api/overview 的 data.headline 显示的前沿日期 = 2026-11-27 或 11-28（不再落后）",
+      "cmd": "curl -s http://127.0.0.1:8877/api/overview | .venv/Scripts/python.exe -c \"import json,sys;print(json.load(sys.stdin)['data']['headline'])\"",
+      "ask": "行情源能否取到 11-20 之后的数据？能取则逐日补跑；取不到要续费外部源，属花钱项。"
+    },
+    {
+      "rank": 3,
+      "id": "R29-09",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "HR-16：佣金/滑点/最低佣金/初始资金四项成本参数没进参数台，页面上看不见也改不了",
+      "why_first": "这四项直接决定回测赚多少（费率差 1 个万分点、滑点多 1 个 tick 就能改掉几个点年化），现在完全不可见。同批带 HR-31 第 7 组。",
+      "done_when": "参数台出现「执行成本与健康度」组，四项成本参数在台上且带 locked 标识；键数按实跑 18 项核对（裁定写的 22 项需更正）",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import re;print(len(re.findall(r'^([a-zA-Z_][\\w]*):',open('e/config.yaml').read(),re.M)))\" && 打开看板参数台看第 7 组",
+      "ask": "四项标 locked 只读（按老板原话）还是 free 可改？"
+    },
+    {
+      "rank": 4,
+      "id": "R29-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "对拍「一致率 0.992」是假高分：247 天空仓撑出来的，真实召回只有 0.333",
+      "why_first": "这个数如果被当成绩读，等于把「漏掉三分之二信号」写成「只差 0.8%」，会直接误导是否出包的判断。",
+      "done_when": "面向老板的任何汇总里不再出现 0.992，改为「触发 3 天 / 命中 1 天 / 漏 2 天」",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json'));print(d['consistency'],d['recall'],d['neither'])\"",
+      "ask": "不构成岔路口：01 §7.4 已定「一致率高但召回低判 FAIL」，照做。"
+    },
+    {
+      "rank": 5,
+      "id": "R29-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "自检分母 387→379→387 三轮来回，env_fingerprint 没变，无人登记少/多了哪 8 条",
+      "why_first": "分母是验收的地基。地基自己会伸缩，上面所有「387/387 全绿」都不成立。",
+      "done_when": "baseline_manifest.json 逐项列出 387 条 id+组归属，与上轮 diff 为 0 或每处变化有登记",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all | tail -4",
+      "ask": "A 出 manifest 逐项 diff；B 只冻结分母 387，少一条红、多一条要人确认。"
+    },
+    {
+      "rank": 6,
+      "id": "R29-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "对拍产物落在 C:/Users/14997/AppData/Local/khQuant/，换机器复现不了",
+      "why_first": "回测结论的唯一证据在仓库外，清一次缓存这条结论就查无实据。",
+      "done_when": "06_compare.json 的 result_dir 指向 quant/ 内路径",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;print(json.load(open('b/work/1d3da57179f7/06_compare.json'))['result_dir'])\"",
+      "ask": "拷进仓库（占空间、可复现）还是改 kh 输出根（只对以后生效）？"
+    },
+    {
+      "rank": 7,
+      "id": "R29-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "B1 从 FAIL 变 WARN 是检查对象消失（0 个 official 包），不是修好了",
+      "why_first": "空集折算成 WARN 会让「没得查」读成「轻微问题」，这是最容易被当绿的档。",
+      "done_when": "0 official 包时 B1 判 FAIL 或 BLOCKED，不再出现 WARN",
+      "cmd": "cd quant && ls b/packages | wc -l && .venv/Scripts/python.exe -m _selftest_all 2>&1 | grep -i B1",
+      "ask": "0 个 official 时判 FAIL（压整轮红）还是 BLOCKED（认前置未到）？"
+    },
+    {
+      "rank": 8,
+      "id": "R29-10",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "HR-17：参数双维度分级没有统一到 d/config.yaml 的 locked+kind，三处各写各的",
+      "why_first": "分级不统一会导致「页面上标 locked 但实际能改」，改参数的人不知道自己在动什么。",
+      "done_when": "d/config.yaml → 生成 json → 前端渲染 三步逐项比对，不一致 0",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_param_six_fields.py && grep -c kind d/config.yaml",
+      "ask": "对账放验收表（每轮跑）还是放生成脚本自检（只在重建时跑）？"
+    },
+    {
+      "rank": 9,
+      "id": "R29-08",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "B1 读 gates.Q11、B5 写 gate_extra，互斥，改任一边另一边就红",
+      "why_first": "会签级改动，必须一次改对；分两次改必然产生一轮假红。",
+      "done_when": "B1 与 B5 读同一个源，_selftest_all 中 B1/B5 同时绿且 Q11 有真值",
+      "cmd": "cd quant && sed -n '800,820p' accept/check.py",
+      "ask": "Q11 权威位置定 gates.Q11（B5 改写入）还是 gate_extra（B1 改读取）？"
+    },
+    {
+      "rank": 10,
+      "id": "R29-12",
+      "queue_item": "T5",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "首屏三栏全是空态，只写「今日无数据」不给下一步",
+      "why_first": "影响的是能不能用：新用户第一屏看到三块灰字，不知道点哪里开始，会把「还没跑」当成「坏了」。",
+      "done_when": "首屏空态给可点击的下一步按钮，且空态文案从 45 处降到 ≤20 处",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 29 | grep 空态",
+      "ask": "三栏合并成一栏带按钮，还是保留三栏各带按钮？"
+    },
+    {
+      "rank": 11,
+      "id": "R29-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "同源缺陷双开：R25-20/R25-37 与 R28-03/R28-04 未标 superseded_by",
+      "why_first": "台账账目不干净会让同一件事被数两次，虚增未闭环计数、把系统往熔断上推。",
+      "done_when": "旧号 status=closed_by_dev 且带 superseded_by=<新号>",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/issues_28.json'));print([(i['id'],i.get('superseded_by')) for i in d['issues']])\"",
+      "ask": "不构成岔路口：00 §2.1 已定 id 唯一、合并留痕，照做。"
+    },
+    {
+      "rank": 12,
+      "id": "R29-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "子 Agent 抢写 skip_log 的 ok 收工行（早 18 分钟）",
+      "why_first": "收工标记被提前写，等于「活没干完先盖合格章」，下一轮会把空转当完成。",
+      "done_when": "skip_log 的 ok 行只由驱动在关轮后写，时间戳晚于全部产物 mtime",
+      "cmd": "cd quant && grep -n 'round=28' state/skip_log.csv | head -3",
+      "ask": "不构成岔路口：00 §10.4 已定收工行归属，照做。"
+    },
+    {
+      "rank": 13,
+      "id": "R29-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "自产 JSON 无写前自检，decision_request_28 曾整份非法",
+      "why_first": "裁定请求坏掉会直接卡住整轮决断，且现场看不出是格式问题。",
+      "done_when": "写出题方使用 write_json_safe（dump→写临时→回读→rename），仓内可见该函数",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;json.load(open('state/loop/decision_request_28.json'));print('ok')\"",
+      "ask": "不构成岔路口：00 §2.9 已定 json.dump + 自检，照做。"
+    }
+  ],
+  "not_selected": [
+    {
+      "id": "R3-04",
+      "reason": "needs_boss：kh 成交明细需人眼与通达信图核对，系统不得代判（01 §12 边界）"
+    },
+    {
+      "id": "R15-07",
+      "reason": "needs_boss：三票同批重跑需老板本人签核 HR-04；待核清单已压到最小可判集，本轮只核清单仍在库、未过期"
+    },
+    {
+      "id": "R15-02",
+      "reason": "blocked_external：缺数清单已产出但已过期（清单写缺 11-20~11-25，实际已缺到 11-28），本轮由 R29-11 承接补数与续费决策"
+    }
+  ],
+  "must_carry_status": [
+    {
+      "id": "R27-01",
+      "queue_item": "T5",
+      "unchanged": true,
+      "state": "open",
+      "this_round_progress": "把失败点从「链路没接」推进到「终态判据」：X9 是设计内终态（指标公式不进 B，2026-11-19 人工裁定），不构成缺陷；X3 是稀疏信号被全样本分母稀释，consistency 0.992 / recall 0.333 / 触发 3 天（阈值 <30 判无意义）。链路 translate→package 已能跑通，b/package 仍 failed 是因为 0 个可出包对象。",
+      "still_open_because": "判据「b/packages 下 ≥1 个包、b/package=success」未变成真"
+    }
+  ]
+}

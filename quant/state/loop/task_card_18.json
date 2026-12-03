@@ -1,0 +1,354 @@
+{
+  "round": 18,
+  "created_at": "2026-11-25T22:47:56+08:00",
+  "rule": "按 00 §五 T0→T6 排序；同 T 内按离钱近（资金/成本/止损 > 信号正确性 > 可复现性 > 文档一致性）。T0 本轮无待办（旧根 grep 0 命中、kh_paths 输出 True True）。closed_by_dev（R17-02）与 deferred（R3-04）不入本卡。R1-15 为大工程，排 T5 首位但不许沉到末尾。",
+  "t_summary": [
+    {
+      "t": "T0",
+      "state": "pass",
+      "note": "grep 旧根 0 命中；d.kh_paths 输出 True True；无待办"
+    },
+    {
+      "t": "T1",
+      "state": "13 项",
+      "note": "验收/账本/基线：日更断口与前沿闸排最前；新增 R18-08 分母倒挂、R18-10 假闭环"
+    },
+    {
+      "t": "T2",
+      "state": "5 项",
+      "note": "钱：敞口 295% / 佣金双口径（15 处，比上轮多 8）/ 指令缺 trace / 本金 1M / G8 矩阵"
+    },
+    {
+      "t": "T3",
+      "state": "3 项",
+      "note": "测试集隔离：窗口越界 + bars 693 行 + C1 红灯分不清探针与越界"
+    },
+    {
+      "t": "T4",
+      "state": "1 项",
+      "note": "报告日期与数据截止"
+    },
+    {
+      "t": "T5",
+      "state": "9 项",
+      "note": "看板：13 动作未接线最前；本轮六维 3/2/2/3/2/3，两维 ≤2 → 打回重做"
+    },
+    {
+      "t": "T6",
+      "state": "0 项",
+      "note": "本轮无新增"
+    }
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R15-02",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "b/_ledger/runs.csv + e/out + d/out",
+      "claim": "日更断口只补了 11-19：daily 仅有 11-19 一条，11-24/11-25 无记录，d/out 0 个日期目录，最新业务产物停在 11-18",
+      "hr_ref": "HR-02/HR-24"
+    },
+    {
+      "rank": 2,
+      "id": "R17-05",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "b/daily.py:_market_frontier",
+      "claim": "前沿闸取日历生成日 11-19 当行情末日，实测 11-20/11-23/11-25 三天全被挡",
+      "hr_ref": "HR-24"
+    },
+    {
+      "rank": 3,
+      "id": "R17-04",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "b/_ledger/runs.csv + b/daily.py:append_row",
+      "claim": "账本无 status 列、voided 0 命中、无行数断言；两条无效日更仍记 exit_code=0",
+      "hr_ref": "HR-02"
+    },
+    {
+      "rank": 4,
+      "id": "R16-10",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/ + _selftest_all.py",
+      "claim": "342/343：W3 端到端 0/0、UI 端点接线 6/7，四轮一字未改",
+      "hr_ref": "HR-10/HR-26"
+    },
+    {
+      "rank": 5,
+      "id": "R18-10",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "state/loop/recheck_18.json + b/batch.py",
+      "claim": "复核回执把 R16-13 判 closed，但默认路径与越界行数一字未变 → 闭环回执不可信，排在这里因为它会让台账虚绿",
+      "hr_ref": ""
+    },
+    {
+      "rank": 6,
+      "id": "R18-06",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "contracts/39-参数主表.md 真源链",
+      "claim": "参数主表的真源 accept/params.yaml、生成器 gen_params_doc.py、校验器 audit_consistency.py 三个全不存在",
+      "hr_ref": "HR-12"
+    },
+    {
+      "rank": 7,
+      "id": "R18-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "P-Z-公共验收.md + accept/check.py",
+      "claim": "契约 4 处写 38（A8），实跑 41（A11）；T1「只在一处出现」未满足",
+      "hr_ref": "HR-10"
+    },
+    {
+      "rank": 8,
+      "id": "R18-08",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/last_report.md 组表",
+      "claim": "A 组「11/8」分母倒挂且同格判 🟢：分子分母不同源",
+      "hr_ref": ""
+    },
+    {
+      "rank": 9,
+      "id": "R16-07",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/_loop_gate.py",
+      "claim": "G18 跨轮 issue id 比对 0 处实现，同一缺陷换号仍无人抓",
+      "hr_ref": "HR-33"
+    },
+    {
+      "rank": 10,
+      "id": "R15-05",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/ + 备份盘",
+      "claim": "契约 sha256 清单 0、diff 备份 0；check.py 6c7e3155 与人工基线 db3a92d5 仍不一致",
+      "hr_ref": "HR-12/HR-27"
+    },
+    {
+      "rank": 11,
+      "id": "R15-13",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "accept/last_report.md + _last_check.json",
+      "claim": "标题自称 22:33、结果生成于 19:23:25，同一份报告两个时间戳（报告比检查器旧已消除）",
+      "hr_ref": "HR-37"
+    },
+    {
+      "rank": 12,
+      "id": "R15-06",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "state/loop/human_rulings.json",
+      "claim": "39 条裁定仍 25 条 applied=false；HR-13a/13b 仍未拆",
+      "hr_ref": "HR-13/HR-36"
+    },
+    {
+      "rank": 13,
+      "id": "R18-07",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "_selftest_all.py + baseline.json",
+      "claim": "工具侧仍 342/343 + 2 个失败组；审核基线已用 failed/empty_groups 分开记账达成自洽，工具口径未改",
+      "hr_ref": "HR-10"
+    },
+    {
+      "rank": 14,
+      "id": "R18-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "d/gate + e/e.db + health_report",
+      "claim": "max_total_pos / max_industry_pos 两字段 0 命中；健康报告自报敞口 2.9514，无门拦截",
+      "hr_ref": ""
+    },
+    {
+      "rank": 15,
+      "id": "R17-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "e/config.py + c/kh_plan.py + c/build.py",
+      "claim": "佣金真源 0.0003，C 生产代码 0.00025 从上轮 7 处涨到 15 处，且把错值写成断言",
+      "hr_ref": "HR-39"
+    },
+    {
+      "rank": 16,
+      "id": "R18-03",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "d/out/orders_*.csv + d/gate",
+      "claim": "指令表缺 5 个契约字段，reason_trace 0 命中 → 按 06 §6.3 视为非法指令",
+      "hr_ref": ""
+    },
+    {
+      "rank": 17,
+      "id": "R18-05",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "c/kh_plan.py + c/w4/run_kh_c.py",
+      "claim": "kh 回测默认本金 1,000,000，与账户 100,000 差 10 倍",
+      "hr_ref": ""
+    },
+    {
+      "rank": 18,
+      "id": "R15-09",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "state/gate_report.json",
+      "claim": "gate_report.json 不存在，106×8 覆盖矩阵未生成",
+      "hr_ref": "HR-28"
+    },
+    {
+      "rank": 19,
+      "id": "R16-13",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T3",
+      "area": "b/batch.py + bars.csv",
+      "claim": "Q9 对拍默认仍走 _ledger/bars.csv + tail(250)，越切分点 693 行",
+      "hr_ref": "HR-34"
+    },
+    {
+      "rank": 20,
+      "id": "R1-07",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T3",
+      "area": "data/_test + b/_ledger/bars.csv",
+      "claim": "指纹清单已 GREEN（前半闭环）；bars 693 行越界仍开",
+      "hr_ref": "HR-01"
+    },
+    {
+      "rank": 21,
+      "id": "R18-09",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T3",
+      "area": "logs/loop/test_access.jsonl + data/_test 锁",
+      "claim": "测试集访问 11/11 authorized=false，C1 判 9 条未登记；探针与越界读取分不清，红灯长期化",
+      "hr_ref": ""
+    },
+    {
+      "rank": 22,
+      "id": "R18-02",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T4",
+      "area": "e/out/health_report*.json",
+      "claim": "两份健康报告除日期外逐位相同：11-25 报告的数据只到 11-19",
+      "hr_ref": ""
+    },
+    {
+      "rank": 23,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/server.py + state/jobs",
+      "claim": "13 个动作全 NOT_BUILT、api/job 0 命中、state/jobs 不存在、首屏黄条仍在",
+      "hr_ref": "HR-18/HR-23"
+    },
+    {
+      "rank": 24,
+      "id": "R16-05",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/server.py + state/jobs",
+      "claim": "HR-18 作业模型零落地（与 R1-15 同一交付物，一次做完）",
+      "hr_ref": "HR-18"
+    },
+    {
+      "rank": 25,
+      "id": "R15-07",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "reports/kh_fills_check.csv",
+      "claim": "核验台仍 1 票 36 行、reviewer 0 条，且 36/36 MISMATCH",
+      "hr_ref": "HR-04"
+    },
+    {
+      "rank": 26,
+      "id": "R16-03",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "e/config.yaml + d/config.yaml + 参数台",
+      "claim": "成本四项不在 D 台，18/11/66/65 四套键数并存",
+      "hr_ref": "HR-16"
+    },
+    {
+      "rank": 27,
+      "id": "R16-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui 参数页 + d/config.yaml",
+      "claim": "同屏 13,568 与 13,588 两个总数互不相等，三套口径未收敛",
+      "hr_ref": "HR-17"
+    },
+    {
+      "rank": 28,
+      "id": "R15-12",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "params_six_fields.json",
+      "claim": "六字段分母 65，页面 66，差 1 项未定位",
+      "hr_ref": "HR-16/HR-17"
+    },
+    {
+      "rank": 29,
+      "id": "R17-03",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "ui/server.py + /api/overview",
+      "claim": "overview 仍为唯一 empty；8877 已活但 8890/8888 拒连；空态不给缺哪几天与补跑入口",
+      "hr_ref": "HR-35"
+    },
+    {
+      "rank": 30,
+      "id": "R16-14",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "scripts/ + accept/",
+      "claim": "「改坏页面 → 必须低分」的六维反向控制组仍 0 条",
+      "hr_ref": "HR-19/HR-35"
+    },
+    {
+      "rank": 31,
+      "id": "R16-02",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "accept/_tmp/inverted_levels.yaml + check.py",
+      "claim": "开关文字已改对，但成对断言仍 0 条",
+      "hr_ref": "HR-15"
+    }
+  ]
+}

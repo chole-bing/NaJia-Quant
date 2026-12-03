@@ -1,0 +1,56 @@
+﻿=== DR7-01=A 新增读取入口（d/testset_guard.py）===
+accept/check.py	6	read calls
+d/data_root.py	1	read calls
+d/testset_guard.py	4	read calls
+scripts/audit/check_w5_contract.py	2	read calls
+scripts/p1_5_t6_split.py	4	read calls
+scripts/t6_restore_archive.py	1	read calls
+scripts/t6_verify.py	2	read calls
+# 鍏?7 涓€欓€夎鍙栨柟
+=== 已接线的读取方（唯一 3 处读 data/_test 的脚本）===
+{'scripts/t6_verify.py': 2, 'scripts/t6_restore_archive.py': 2, 'scripts/p1_5_t6_split.py': 2}
+=== 沙箱演示（TEMP 内造 data/_test，不动仓库）===
+python.exe : [testset_guard] 鏈櫥璁拌鍙栨祴璇曢泦锛欵:\_NAJIA_TMP\dr701_sandbox\data\_test\etf_daily_test.parquet锛堝凡璁板叆 _access_l
+og.jsonl锛孋1 灏嗗垽 FAIL锛?
+所在位置 行:525 字符: 1
++ & ".\.venv\Scripts\python.exe" "E:\_NAJIA_TMP\dr701_demo.py" 2>&1 | O ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: ([testset_guard]...l锛孋1 灏嗗垽 FAIL锛?:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+[testset_guard] log_write_failed path=E:\_NAJIA_TMP\dr701_sandbox\file_as_dir\reg.jsonl err=FileExistsError: [WinError 
+183] 褰撴枃浠跺凡瀛樺湪鏃讹紝鏃犳硶鍒涘缓璇ユ枃浠躲€? 'E:\\_NAJIA_TMP\\dr701_sandbox\\file_as_dir'
+== 1) 閿佺潃鐩存帴璇伙紙鏈櫥璁帮級==
+璇诲埌琛屾暟: 1
+violation 琛屾暟: 1
+registry  琛屾暟: 0
+
+== 2) 鎸夊绾?unlock 鍚庡啀璇伙紙宸茬櫥璁帮級==
+璇诲埌琛屾暟: 1
+registry 琛屾暟: 1
+registry 鏈: {"ts": "2026-11-25T02:26:16+08:00", "kind": "read_parquet", "authorized": true, "file": "etf_daily_test.parquet", "rel": "E:\\_NAJIA_TMP\\dr701_sandbox\\data\\_test\\etf_daily_test.parquet", "unlock_id": "u-20261125T000000", "script": "demo", "purpose": "宸茬櫥璁拌鍙?, "pid": 204}
+
+== 3) 璁拌处澶辫触 fail-open ==
+璁拌处澶辫触鏃惰鍙栦粛鎴愬姛锛岃鏁? 1
+
+sandbox: E:\_NAJIA_TMP\dr701_sandbox
+=== 沙箱 C 组：有违规行 → C1 FAIL ===
+lock reset
+宸ヤ綔鍖猴細E:\_NAJIA_TMP\dr701_sandbox
+娴嬭瘯闆嗙洰褰曪細E:\_NAJIA_TMP\dr701_sandbox\data\_test
+
+=== 清空违规行 → C1 PASS（证明日志是开关）===
+宸ヤ綔鍖猴細E:\_NAJIA_TMP\dr701_sandbox
+娴嬭瘯闆嗙洰褰曪細E:\_NAJIA_TMP\dr701_sandbox\data\_test
+
+=== 仓库侧 C 组现状（未跑真读，日志不存在）===
+宸ヤ綔鍖猴細E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant
+娴嬭瘯闆嗙洰褰曪細E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\data\_test
+
+PASS | C1 | 鏃犺闂棩蹇楁枃浠?= 浠庢湭琚鍙栵紙閿佹満鍒跺凡寤虹珛锛?
+
+=== C1 两态对照（复跑日期 2026-11-25）===
+沙箱：_access_log.jsonl 有 1 行违规记录
+  FAIL | C1 | 访问日志 1 条（首条：{"ts": "2026-11-25T02:23:35+08:00", "kind": "read_parquet", "authorized": false, "file": "etf_daily_test.parquet", "unlo）
+沙箱：无 _access_log.jsonl
+  PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）

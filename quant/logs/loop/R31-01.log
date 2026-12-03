@@ -1,0 +1,78 @@
+W5-D 风控网关自检（全部实际运行）
+quant 根：E:\Deepseek Harness Project\纳佳量化工作台\quant
+
+=== G1 配置合规（三字段 / 宪法一致性 / 无 random） ===
+PASS | G1.1 每个参数含 default/range/desc | 54 个参数，三字段齐全
+PASS | G1.2 t_low = 0.26（P0 第 1 项） | 0.26
+PASS | G1.3 max_symbol_pos = 0.20（P0 第 9 项） | 0.2
+PASS | G1.4 min_order_amount = 2000（P0 第 10 项） | 2000
+PASS | G1.5 W_Lx = 0.80/0.40/0.20/0.10（P0 第 8 项） | [0.8, 0.4, 0.2, 0.1]
+PASS | G1.6 F_total 规则硬锁 min（禁连乘） | total_rule=min
+PASS | G1.7 本金 10 万（P0 §1） | 100000
+PASS | G1.8 无随机默认值（两次加载完全一致） | len=9096 字节
+PASS | G1.9 config 与 events/resolve.py 常量一致 | W_L={'L0': 0.8, 'L1': 0.4, 'L2': 0.2, 'L3': 0.1}
+
+=== G2 金标准对拍（F2/F3/F4/F5，与 expected_outputs 逐字段） ===
+PASS | G2.F2 | ['S_final', 'w_target', 'w_capped'] 全部命中（tol=1e-09）
+PASS | G2.F3 | ['qty', 'amount'] 全部命中（tol=1e-06）
+PASS | G2.F4 | ['w_target', 'w_capped', 'qty', 'order_count'] 全部命中（tol=0）
+PASS | G2.F5 | ['w_target', 'w_capped', 'qty', 'amount'] 全部命中（tol=1e-06）
+
+=== G3 端到端（真实 etf_daily 最后交易日） ===
+PASS | G3.1 端到端跑通 | as_of=2026-11-19 | 行情末日=2026-11-19 池内 435 只 | 日历判定交易日=True
+PASS | G3.2 发单数 ≤ 单标上限允许的最大只数 | 发单 2 只，占资金 39779.20 元
+PASS | G3.3 单只金额不超 2 万上限（P0 第 9 项） | max amount=19949.20
+  手算算式： sh516160 @ 1.882
+    S_final = 0.997701×1.000000×1.000000×1.000000 = 0.997701（scores=0.997701）
+    t_low 判一次：0.997701 ≥ 0.26 → 过
+    w_target = 0.997701×1.0×1.0 = 0.997701（scores=0.997701）
+    w_capped = min(0.997701, 0.2) = 0.200000（scores=0.200000）
+    qty = floor(0.200000×100000/1.882/100)×100 = 10600（scores=10600）
+    amount = 10600×1.882 = 19949.2000（scores=19949.2000）
+PASS | G3.4 抽 1 行四步乘积与 scores 完全一致 | S_final = 0.997701×1.000000×1.000000×1.000000 = 0.997701（scores=0.997701）
+PASS | G3.5 小仓位未被 2000 元门槛误杀（F5 语义外溢） | 发单中 2 只金额在 [2000, 20000)，最低 19830.00
+PASS | G3.6 池内无跨境/商品（P0 第 16 项） | QDII 残留 0 只 | 池内类别 {'股票'}
+PASS | G3.7 非交易日回退判据（日历解耦） | 探针 2026-11-21 非交易日 → 回退 2026-11-20（期望 2026-11-20）
+
+=== G4 倒挂配置 → 加载即报错拒绝启动 ===
+PASS | G4.1 W_L2>W_L1 被拒绝 | W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动
+PASS | G4.2 独立进程退出码非 0 | exit=1 stderr_tail=['d.gate.ConfigError: W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动']
+PASS | G4.3 真实 config 未被污染 | W_L2=0.2
+PASS | G4.4 参数缺 desc 被拒绝 | 参数 chain.t_low 缺字段「desc」（必须 default / range / desc 三字段齐全）
+
+=== G5 三层突变（假数据：首日 +10%、之后每天 +3%） ===
+PASS | G5.single 触发 | 首次 2025-09-10 {'z': 7.348}
+PASS | G5.cusum 触发 | 首次 2025-09-10 {'cusum': 7.8315}
+PASS | G5.drift 触发 | 首次 2025-09-15 {'drift': 3.1157}
+PASS | G5.tracking 取源档位（fast=3） | tier_days=3 active=True trigger=2025-10-07
+PASS | G5. registry 档位可读（34 源） | 34 源，档位分布 [3, 5, 10, 20]
+PASS | G5. 快慢共存取最长 | max(3,20)=20
+PASS | G5. 平稳序列不误报 | hits=0
+
+=== G6 dry 语义（P-D §二 4.3 / §九） ===
+PASS | G6.1 config.f_dry_run = true | True
+PASS | G6.2 scores.f_total 全为 1.0 | f_total 唯一值 [1.0]
+PASS | G6.3 f_daily.f_total 全 1.0 / f_raw 有非 1.0 | f_raw min=0.85 非1.0 行=94，f_total 唯一值=[np.float64(1.0)]
+PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None f_source=dry_forced_no_f_daily
+PASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None f_source=dry_forced_no_f_raw
+PASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值（不置空/不篡改） | as_of=2026-11-19 f_daily.f_raw=0.85 scores.f_raw=0.85
+PASS | G6.5 f_daily 16 因子列齐全、关闭的写 NULL | 16/16 列，13 个关闭因子全 NULL=True，行数=300
+
+=== G7 字段契约（P-D §七 自证 / §八 第 11 条） ===
+PASS | G7.1 scores 十列齐全（含 12 个具名列） | 12/12，缺 set()
+PASS | G7.2 orders 每行含 suppressed_reason | 435 行，空串(已发单) 2 行
+PASS | G7.3 未发单原因可区分 | {'max_industry_pos': 320, 'zero_weight': 113, '': 2}
+PASS | G7.3b 真碎单被拦（qty>0 且 amount<2000） | qty=1100 amount=550.0 emitted=False reason=below_min_order_amount
+PASS | G7.3c 2500 元小仓照常发单（非仓位地板） | amount=2500.0 emitted=True
+PASS | G7.4 第 7 步只用 w_capped（qty 与 w_target 无关） | qty×price 全 ≤ w_capped×总资产
+PASS | G7.5 w_capped ≤ 单标上限 | max=0.2
+
+=== 汇总 ===
+共 45 项，PASS 45，FAIL 0
+金标准：{'F2': 'PASS', 'F3': 'PASS', 'F4': 'PASS', 'F5': 'PASS'}
+产物路径：{'scores': None, 'orders': None, 'alerts': None}
+  config: 54 参数
+  end_to_end: 2026-11-19 | 435 行 | 发单 2 | 抽出 sh516160
+  anomaly: types=['cusum', 'drift', 'single'] tier=3
+  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}
+PASS

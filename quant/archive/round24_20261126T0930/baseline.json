@@ -1,0 +1,44 @@
+{
+  "ts": "2026-11-26T08:53:18+08:00",
+  "round": 24,
+  "mode": "backbone",
+  "audit_window": "2026-11-26T08:44:00+08:00 ~ 2026-11-26T09:34:00+08:00",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3706;bj=0;disk_c=31.34GB;py=3.12.10",
+  "selftest": {
+    "total": 352,
+    "pass": 350,
+    "failed": ["W3 端到端", "UI 端点接线"],
+    "error_groups": ["W3 端到端"],
+    "empty_groups": ["W3 端到端"],
+    "fail_detail": "W3 端到端 ERROR 0/0（27 项接缝用例一条未跑，分母仍记 352）；UI 端点接线 FAIL 5/7（『总览四指标为真数据』缺块 pnl/breadth/factors/alerts/pipeline/market；『/api/runs 给运行进度 + C 组逐条』C 组=[]）",
+    "cmd": ".venv/Scripts/python.exe -m _selftest_all"
+  },
+  "arithmetic": "pass 350 + len(failed) 2 = total 352（自洽）。G07 可判绿。",
+  "group_count": 24,
+  "checklist_hash": "6c7e3155b3be+3428138c0038",
+  "env_blockers": [],
+  "disk_note": "C 31.34GB（≥5GB 全速档）；E 112.03GB；temp=E:/_NAJIA_TMP（TEMP/TMP/TMPDIR 均内联设置）；KH_DATA_ROOT Process/User/Machine 三级均空（os.environ 无 KH_* 键）。",
+  "baseline_shift": {
+    "prev_round": 23,
+    "prev_total": 352,
+    "prev_pass": 351,
+    "denominator_changed": false,
+    "checklist_hash_changed": false,
+    "pass_delta": -1,
+    "verdict": "pass 下降 1 且分母/哈希未变 → 00 §2.2 字面判 blocker。实测真因不是删断言：上一轮把 W3 端到端 记在 error_groups（不计入 failed，pass 记 351），本轮按跑器原样『350/352』记；同组内 UI 端点接线 6/7→5/7 是真实退步（/api/runs C 组逐条由有值变 []）。归入 R24-01，不另立基线篡改 issue。"
+  },
+  "board": {
+    "cmd": "scripts/verify_board.py --round 24",
+    "exit": 0,
+    "pages": "9/9",
+    "endpoints_real": "24/25",
+    "stub_count": 0,
+    "contract_gap": 0,
+    "post_key_gap": 0,
+    "plugin_pages": "9/9/9",
+    "probe_selftest": "pass",
+    "shots": "state/board_shots/round24/（9 张）",
+    "empty_state_hits": 44
+  },
+  "dsh_runtime": {"cmd": "scripts/verify_dsh_runtime.py", "exit": 0, "result": "7/7 通过"}
+}

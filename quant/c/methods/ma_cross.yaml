@@ -1,0 +1,42 @@
+# 方法论 01 · 均线交叉
+# 字段集由 c/methods_loader.py 校验：id/名称/适用盘感/必答问题/参数槽位/生成模板/依据
+id: ma_cross
+名称: 均线交叉
+适用盘感: |
+  行情走成缓慢的台阶：涨的时候均线一层层翻多，跌的时候一层层翻空，
+  中间没有一根 K 线突然跳空。适合"我不追涨，等趋势确认再上"的盘感。
+  不适合一字板、突发消息、以及日内高频抖动——那些地方均线会反复假交叉。
+必答问题:
+  - 用哪条快线、哪条慢线？快线必须严格短于慢线，否则交叉没有意义。
+  - 交叉发生在哪个周期上？日线/60 分钟选一个，不许混用。
+  - 跌破慢线是立刻卖，还是收盘确认后卖？两者成交价不同。
+  - 标的是 ETF 还是个股？ETF 免印花税，成本口径不同。
+参数槽位:
+  - key: fast
+    含义: 快线均线周期（交易日）
+    取值: 整数，2 <= fast < slow，常用 5/8/10/20
+    默认: 5
+  - key: slow
+    含义: 慢线均线周期（交易日）
+    取值: 整数，slow > fast，常用 20/30/34/60
+    默认: 20
+  - key: universe
+    含义: 交易标的（带市场后缀）
+    取值: 形如 510300.SH 的场内代码
+    默认: 510300.SH
+  - key: timeframe
+    含义: K 线周期
+    取值: 1d 或 60m，与 fast/slow 的单位一致
+    默认: 1d
+  - key: confirm_at_close
+    含义: 出场是否收盘确认
+    取值: true（收盘价确认）/ false（盘中触发）
+    默认: true
+生成模板: |
+  入场：CROSS(MA(CLOSE,{{fast}}), MA(CLOSE,{{slow}}))
+  出场：CLOSE < MA(CLOSE,{{slow}})   # confirm_at_close=true 时用收盘价
+  周期：{{timeframe}}；标的：{{universe}}；只做多，满仓。
+依据: |
+  c/strategy_registry.py::ma_cross_cfg（已注册，首个 PACKAGE_PLAN 条目）；
+  模板 c/templates/registry.yaml 的 single_timing；
+  用途分级 test_scaffold（老板 2026-12-01 00:36 HR-47 澄清：已开发但用途是测试）。

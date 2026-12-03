@@ -1,0 +1,567 @@
+{
+  "round": 46,
+  "role": "recheck",
+  "recheck_source": "driver（编排方按四路实测汇总，非独立第三方复核）",
+  "authority_note": "本轮无独立审核 Agent；closed 全部由 evidence 的 cmd+exit 支撑，仍属自证，权威性低于 auditor",
+  "generated_at": "2026-12-01T17:35:01+08:00",
+  "items": [
+    {
+      "id": "PROBE-P06",
+      "card_id": "PROBE-P06",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "loop",
+      "batch": "NINE-STEP",
+      "claim": "12-01 九步 9/9 ok 后 P06 退出 0；判据只看最近 7 个交易日，历史缺口仍留档不洗绿",
+      "close_as": "PROBE-P06",
+      "evidence": [
+        {
+          "id": "PROBE-P06",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p06_pipeline_state_integrity.py",
+          "out": "P06 GREEN：最近 7 个交易日 state 均有 9 步记录，2026-12-01 ok=9/9"
+        }
+      ]
+    },
+    {
+      "id": "PROBE-P11",
+      "card_id": "PROBE-P11",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PT-运行追踪最小闭环",
+      "card_id": "PT-运行追踪最小闭环",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "TU-调优前置体检",
+      "card_id": "TU-调优前置体检",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF87-HR-87",
+      "card_id": "NF87-HR-87",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF89-HR-89",
+      "card_id": "NF89-HR-89",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FIX-INCIDENT-F-DAILY",
+      "card_id": "FIX-INCIDENT-F-DAILY",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "data",
+      "batch": "DATA-REFILL",
+      "claim": "新增 scripts/refill_daily_ext.py：按交易日历补齐 daily_ext，带薄包/指数/非交易日三道护栏；12 个交易日全部在位、复跑幂等（第二次 ok=0/skip=12）",
+      "close_as": "INCIDENT-F-DAILY",
+      "evidence": [
+        {
+          "id": "INCIDENT-F-DAILY",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/refill_daily_ext.py --start 2026-11-16 --end 2026-12-01 --write",
+          "out": "合计 12：ok=5 skip=7 fail=0；仍缺口=无\n  [OK  ] 2026-11-17 rows=52695 已写盘 / 2026-11-23 rows=52713 / 2026-11-24 rows=52739 / 2026-11-25 rows=52756 / 2026-12-01 rows=52855"
+        },
+        {
+          "id": "INCIDENT-F-DAILY-REVERSE",
+          "exit": 1,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/refill_daily_ext.py --date 2026-12-06 --write",
+          "out": "[FAIL] 2026-12-06 不是交易日（日历确认）——不发请求、不写盘"
+        }
+      ]
+    },
+    {
+      "id": "FIX-PROBE-P15",
+      "card_id": "FIX-PROBE-P15",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "loop",
+      "batch": "DATA-REFILL",
+      "claim": "P15 原判「f 步卡在 baostock 通道」成立且已修：盘后包直取即可，baostock 仍 10002007 不影响出数",
+      "close_as": "PROBE-P15",
+      "evidence": [
+        {
+          "id": "PROBE-P15",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/run_probes.py --round 46 --write",
+          "out": "[GREEN  ] P15  F 步已产出当日因子（f_daily 末行 2026-12-01，breadth 末行 2026-12-01）"
+        }
+      ]
+    },
+    {
+      "id": "FIX-PROBE-P14",
+      "card_id": "FIX-PROBE-P14",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FIX-PT-运行追踪最小闭环",
+      "card_id": "FIX-PT-运行追踪最小闭环",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FIX-TU-调优前置体检",
+      "card_id": "FIX-TU-调优前置体检",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FIX-HR-89-NF89",
+      "card_id": "FIX-HR-89-NF89",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF91-HR-91",
+      "card_id": "NF91-HR-91",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF92-HR-92",
+      "card_id": "NF92-HR-92",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF95-HR-95",
+      "card_id": "NF95-HR-95",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF82-HR-82",
+      "card_id": "NF82-HR-82",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF83-HR-83",
+      "card_id": "NF83-HR-83",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF84-HR-84",
+      "card_id": "NF84-HR-84",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF86-HR-86",
+      "card_id": "NF86-HR-86",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF88-HR-88",
+      "card_id": "NF88-HR-88",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF66-HR-66",
+      "card_id": "NF66-HR-66",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "NF67-HR-67",
+      "card_id": "NF67-HR-67",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "UNFREEZE-R16-02",
+      "card_id": "UNFREEZE-R16-02",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA1",
+      "card_id": "PKG-SHA1",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA2",
+      "card_id": "PKG-SHA2",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA3",
+      "card_id": "PKG-SHA3",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA4",
+      "card_id": "PKG-SHA4",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA5",
+      "card_id": "PKG-SHA5",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA6",
+      "card_id": "PKG-SHA6",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA7",
+      "card_id": "PKG-SHA7",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA8",
+      "card_id": "PKG-SHA8",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA9",
+      "card_id": "PKG-SHA9",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA10",
+      "card_id": "PKG-SHA10",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA11",
+      "card_id": "PKG-SHA11",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "PKG-SHA12",
+      "card_id": "PKG-SHA12",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-01",
+      "card_id": "FUNC-01",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-02",
+      "card_id": "FUNC-02",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-03",
+      "card_id": "FUNC-03",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-04",
+      "card_id": "FUNC-04",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-05",
+      "card_id": "FUNC-05",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-06",
+      "card_id": "FUNC-06",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-07",
+      "card_id": "FUNC-07",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-08",
+      "card_id": "FUNC-08",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "FUNC-09",
+      "card_id": "FUNC-09",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "F-DAILY-311",
+      "card_id": "F-DAILY-311",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "data",
+      "batch": "DATA-REFILL",
+      "claim": "盘后包本地口径重算 F 因子，并集合并 311 行；F_volume 有值 311/311（不再是 NULL）",
+      "close_as": "F-DAILY-311",
+      "evidence": [
+        {
+          "id": "F-DAILY-311",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" -m d.f.compute --end 2026-12-01",
+          "out": "[merge] 旧 311 行 + 新增 0 行 = 311 行\n日期范围 2025-08-19 ~ 2026-12-01\n  F_volume     有值  311 / NULL    0\n  F_breadth    有值  306 / NULL    5\n  F_limit      有值  310 / NULL    1"
+        }
+      ]
+    },
+    {
+      "id": "R30-01-POST",
+      "card_id": "R30-01-POST",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "pipeline",
+      "batch": "NINE-STEP",
+      "claim": "数据补齐后九步 9/9 全 ok：probe/flow/ingest/events/breadth/factors/config/chain/accept；chain 池 435 只发单 2 只，accept D 组 6 条 PASS",
+      "close_as": "R30-01-POST",
+      "evidence": [
+        {
+          "id": "R30-01-POST",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" -m d.pipeline --as-of 2026-12-01",
+          "out": "probe ok 36.3s / flow ok 0.8s / ingest ok 0.4s / events ok 0.1s / breadth ok 23.0s / factors ok 41.7s / config ok 0.0s / chain ok 7.9s / accept ok 1.4s\n合计 ok=9 failed=0 skipped=0 耗时 111.7s → state\\pipeline\\2026-12-01.json"
+        }
+      ]
+    },
+    {
+      "id": "PROBE-P08",
+      "card_id": "PROBE-P08",
+      "verdict": "closed",
+      "queue_item": "T1",
+      "area": "loop",
+      "batch": "DATA-REFILL",
+      "claim": "f_daily 末日 12-01 = 最新已收盘交易日，P08 由 RED 转 GREEN（同一轮内两连跑稳定）",
+      "close_as": "PROBE-P08",
+      "evidence": [
+        {
+          "id": "PROBE-P08",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/run_probes.py --round 46 --write",
+          "out": "[GREEN  ] P08  f_daily 覆盖最新已收盘交易日\n合计 15 条：RED/BROKEN 1 / BLOCKED 0 / GREEN 14"
+        }
+      ]
+    },
+    {
+      "id": "API-PROBES-LATEST",
+      "card_id": "API-PROBES-LATEST",
+      "verdict": "closed",
+      "queue_item": "T2",
+      "area": "board",
+      "batch": "BOARD-WIRING",
+      "claim": "该端点只在 ROUTES 带 fn、未进 ADAPTERS，响应 source 一路被判 stub；注册 probe_api.get_latest 后 56/56，反例：报告缺失时必须 ok=false/NO_PROBE_REPORT 而不是假绿",
+      "close_as": "API-PROBES-LATEST",
+      "evidence": [
+        {
+          "id": "API-PROBES-LATEST",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" accept/endpoints_selftest.py",
+          "out": "PASS | API 端点零 stub（全覆盖） | 56/56 个 API 路径有适配器（0 个走 stubs）\n8/8 PASS"
+        },
+        {
+          "id": "API-PROBES-LATEST-REVERSE",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" -c \"P.latest_report=lambda:(None,'x.json'); print(P.get_latest({})['error_code'])\"",
+          "out": "ok= False error_code= NO_PROBE_REPORT tone= unknown（未假绿）"
+        }
+      ]
+    },
+    {
+      "id": "VERIFY-BOARD-46",
+      "card_id": "VERIFY-BOARD-46",
+      "verdict": "closed",
+      "queue_item": "T2",
+      "area": "board",
+      "batch": "BOARD-WIRING",
+      "claim": "补 /api/probes/latest 后动作真接线 8/8；9/9 页面截图、13 动作作业台账齐全",
+      "close_as": "VERIFY-BOARD-46",
+      "evidence": [
+        {
+          "id": "VERIFY-BOARD-46",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/verify_board.py --round 46",
+          "out": "动作真接线 : 通过（8/8）\n截图 : 9 / 9 → state/board_shots/round46\n无硬失败：可进入审核方六维评分\n产物：state/board_verify/round46.json"
+        }
+      ]
+    },
+    {
+      "id": "PNL-LABEL-STALE",
+      "card_id": "PNL-LABEL-STALE",
+      "verdict": "closed",
+      "queue_item": "T2",
+      "area": "board",
+      "batch": "BOARD-WIRING",
+      "claim": "实测 -28.00 实为 11-16 相对 11-12 的净值差（滞后 15 天）；stale>0 时标题改「最近交易日盈亏（sim·2026-11-16）」，stale=0 时仍是「今日盈亏」（反例已验）",
+      "close_as": "PNL-LABEL-STALE",
+      "evidence": [
+        {
+          "id": "PNL-LABEL-STALE",
+          "exit": 0,
+          "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" -c \"from api import adapt_overview as O; print([c for c in O.adapt_overview({})['cards'] if c['key']=='pnl'][0]['label'])\"",
+          "out": "实测 label= 最近交易日盈亏（sim·2026-11-16） | disp= -28.00\n反例(stale=0) label= 今日盈亏（sim）"
+        }
+      ]
+    },
+    {
+      "id": "CONCURRENT-WRITER-46",
+      "card_id": "CONCURRENT-WRITER-46",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "note": "本轮未做或未做完，见 issues_46 的 defer_note"
+    },
+    {
+      "id": "MC-C3-LEAK",
+      "card_id": "MC-C3-LEAK",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "misc",
+      "carry_status": "doing",
+      "claim": "上轮 must_carry 带回：MC-C3-LEAK（原因见 loop_state.must_carry 说明）",
+      "note": "must_carry 原样带回，本轮未做完"
+    },
+    {
+      "id": "MC-P11-OBS",
+      "card_id": "MC-P11-OBS",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "misc",
+      "carry_status": "doing",
+      "claim": "上轮 must_carry 带回：MC-P11-OBS（原因见 loop_state.must_carry 说明）",
+      "note": "must_carry 原样带回，本轮未做完"
+    },
+    {
+      "id": "MC-PKG-POOL",
+      "card_id": "MC-PKG-POOL",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "misc",
+      "carry_status": "doing",
+      "claim": "上轮 must_carry 带回：MC-PKG-POOL（原因见 loop_state.must_carry 说明）",
+      "note": "must_carry 原样带回，本轮未做完"
+    },
+    {
+      "id": "BOARD-STALE-FAILREG",
+      "card_id": "BOARD-STALE-FAILREG",
+      "verdict": "still_open",
+      "queue_item": "T3",
+      "area": "loop",
+      "carry_status": "open",
+      "claim": "BOARD-STALE-FAILREG（must_carry 原样带回，本轮未做）",
+      "note": "must_carry 原样带回，本轮未做完"
+    }
+  ],
+  "summary": {
+    "items_total": 55,
+    "closed": 9,
+    "still_open": 46,
+    "deferred": 0,
+    "unverifiable": 0
+  },
+  "corrections": []
+}

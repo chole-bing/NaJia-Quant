@@ -1,0 +1,48 @@
+{
+ "round": 18,
+ "note": "只记本轮真跑过的命令与真实输出片段；未跑的一律不写。",
+ "evidence": [
+  {
+   "issue_id": "R17-02",
+   "type": "修复前复现",
+   "cmd": "cd quant && head -16 accept/last_report.md",
+   "out": "## 🔴 检查器完整性告警\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 运行记录 9315aa318e44a959（结果生成后检查逻辑被改动？）\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 人工基线 db3a92d530feeb6c（检查逻辑与基线不一致）\n> 出现本段即表示**本次结果不可采信**\n\n**总判定：🟢 通过**\n\n| B 闸门 | 0/8 | 0 | 0 | 0 | 0 | 🟢  |\n| C 测试集 | 0/5 | 0 | 0 | 0 | 0 | 🟢 ← 任一 FAIL 直接全红 |\n| D 数据 | 0/6 | 0 | 0 | 0 | 0 | 🟢  |\n| E 流程 | 0/6 | 0 | 0 | 0 | 0 | 🟢  |\n| F 金标准 | 0/5 | 0 | 0 | 0 | 0 | 🟢 ← 任一 FAIL 直接全红 |"
+  },
+  {
+   "issue_id": "R17-02",
+   "type": "判定单元用例（三条，含失败面）",
+   "cmd": ".venv/Scripts/python.exe - (verdict_for 三用例) > logs/loop/R17-02.log",
+   "out": "== 用例1：六组齐全、无告警 → 期望 🟢 ==\n('🟢', '通过')\n== 用例2：B~F 五组 0 条（复刻原报告） → 期望 🔴 未执行 ==\n('🔴', '未执行：B/C/D/E/F 组 0 条用例（空集不等于通过，按红线 16 判不通过）')\n== 用例3：全绿但有完整性告警 → 期望 🔴 不可采信 ==\n('🔴', '不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）')"
+  },
+  {
+   "issue_id": "R17-02",
+   "type": "重渲染后实测",
+   "cmd": ".venv/Scripts/python.exe accept/report.py --no-run && head -16 accept/last_report.md",
+   "out": "报告 → .../accept/last_report.md\n总判定：🔴 不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）\n\n**总判定：🔴 不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）**"
+  },
+  {
+   "issue_id": "R17-02",
+   "type": "语法闸门",
+   "cmd": ".venv/Scripts/python.exe -m compileall -q accept/report.py",
+   "out": "COMPILE_OK"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "修复前复现",
+   "cmd": "cd quant && wc -l < b/_ledger/runs.csv ; ls -d d/out/*/ | wc -l",
+   "out": "14\n0"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "试跑单日切片（11-25）",
+   "cmd": ".venv/Scripts/python.exe -m e.run_daily --date 2026-11-25 --account sim",
+   "out": "\"out\": [\n  \"...\\e/out/2026-11-25/health_report.json\",\n  \"...\\e/out/2026-11-25/daily_review.md\",\n  \"...\\e/out/2026-11-25/interventions.json\"\n],\n\"review_chars\": 5844\nrc=0"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "跑后核查：账本未追加、d/out 仍 0 个日期目录",
+   "cmd": "wc -l < b/_ledger/runs.csv ; ls -d d/out/*/ | wc -l ; ls -d e/out/*/",
+   "out": "14\n0\ne/out/2026-11-19/\ne/out/2026-11-25/"
+  }
+ ]
+}

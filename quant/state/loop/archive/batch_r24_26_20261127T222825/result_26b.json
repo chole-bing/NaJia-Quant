@@ -1,0 +1,91 @@
+{
+  "round": 26,
+  "pass": "2b",
+  "mode": "dev",
+  "status": "done",
+  "generated_at": "2026-11-27T23:08:00+08:00",
+  "scope_note": "本轮不重做 M6、不动 accept/report.py 的 M6 部分；上一趟已闭的 R25-12/R25-07/R25-10/R16-04@backlog/R18-05 未重做",
+  "closed": [
+    {"id": "R20-05", "evidence": "#1", "note": "paper.ingest 改为一次 load_state、跨文件共用 state（新增 db 参数便于隔离测试）；两文件同交易日只扣一次现金，旧/新行为成对差额 105.10"},
+    {"id": "R16-03@backlog", "evidence": "#2 / #6", "note": "d/config.yaml 新增 cost 段四项（locked=true）；e/config.py 从 d 读并校验 e/config.yaml 同值（不同值 ValueError）；参数台 69 条可见四项、editable=false、写路径两次被拒且指纹不变；三项成本各给 X≠Y 成对断言。INIT_CAPITAL 如实标注：e 侧无计算点"},
+    {"id": "R15-12@backlog", "evidence": "#3", "note": "单一出处 = baseline.selftest.total(387) + d/config.yaml 派生参数分母(54+12+3=69)；check_denominators.py 巡检五层展示面，0 处不一致；顺手修掉 params.yaml why 里写死的 48+12+3"},
+    {"id": "R1-07", "evidence": "#4", "note": "锁定清单落成 state/test_isolation_policy.json（3 个白名单脚本 + 7 条说明语境逐条理由）；scripts/check_test_isolation.py 四断言全绿，未授权读硬拦、授权读留痕"}
+  ],
+  "partial": [
+    {"id": "R15-12", "progress": "0%", "reason": "本轮未动（讲的是看板 T5 相关项，与分母无关；分母那条已由 R15-12@backlog 闭环）"},
+    {"id": "R17-03", "progress": "50%", "reason": "本轮未动；仍卡在 /api/overview 四卡空态的口径（要逐卡写缺哪天哪份产物）"},
+    {"id": "R18-09", "progress": "30%", "reason": "本轮未动；C1 判 11 条访问记录 authorized=false。R1-07 落地后访问日志已 17 行，其中本轮自检产生 2 行已授权，C1 的判定口径要另裁（属 R18-09 本体）"},
+    {"id": "R21-B01", "progress": "0%", "reason": "本轮未动"},
+    {"id": "R21-B02", "progress": "0%", "reason": "本轮未动"},
+    {"id": "R22-B01", "progress": "0%", "reason": "本轮未动"},
+    {"id": "R3-04", "progress": "0%", "reason": "本轮未动"},
+    {"id": "R20-06", "progress": "0%", "reason": "本轮未动"},
+    {"id": "R18-02", "progress": "0%", "reason": "本轮未动"}
+  ],
+  "deferred": [],
+  "already_fixed": [],
+  "decision": [
+    {"issue_id": "R20-05", "level": "L1",
+     "question": "跨文件共享 state 还是每文件各自重算后相加",
+     "chose": "一次 load_state，传同一个 state 给所有文件的 simulate（并给 ingest 增加 db 参数）",
+     "why": "run_daily.ingest_all 早已是这套写法（e/run_daily.py:120-125），paper.ingest 只是漏了；同一仓里已有单一口径，属补齐不是选口径",
+     "rollback": "删掉 paper.ingest 里 state 那一行与 db 形参，恢复 simulate(orders, account, book)",
+     "affects": ["e/ingest/paper.py"]},
+    {"issue_id": "R16-03@backlog", "level": "L1",
+     "question": "四项成本放 d/config.yaml 还是 e/config.yaml",
+     "chose": "d/config.yaml 新增 cost 段为唯一权威源；e/config.py 读它；e/config.yaml 写同名键必须同值，不同值启动即 ValueError",
+     "why": "任务书已指定 d 为唯一权威源、e 为执行侧且不一致必须为 0；契约 P-E §五 也把成本口径挂在纸面记账上。照做，不构成岔路口",
+     "rollback": "cp _bak/config.yaml.bak_r16_03_20261127 d/config.yaml；e/config.py 删 _cost_from_d 与 COST_KEYS 校验；重跑 build_params_yaml.py + gen_params_doc.py（回到 65 条）",
+     "affects": ["d/config.yaml", "e/config.py", "state/params_six_fields.json", "accept/params.yaml", "d/param_docs.json", "ui/api/admin.py", "ui/api/config_bridge.py"]},
+    {"issue_id": "R15-12@backlog", "level": "L1",
+     "question": "分母单一出处取 baseline 还是取参数表",
+     "chose": "两个出处各管一类：自检分母取 baseline.selftest.total，参数分母取 d/config.yaml 派生（54+registry12+e3）",
+     "why": "任务书已指定；且这两类数本来就不同量纲，硬并成一个数会再造一个新错。其余展示层只许引用不许自算",
+     "rollback": "删 scripts/check_denominators.py；params.yaml 的 why 回退为写死文案（不推荐：那正是被修的缺陷）",
+     "affects": ["scripts/check_denominators.py", "scripts/build_params_yaml.py"]},
+    {"issue_id": "R1-07", "level": "L1",
+     "question": "锁定清单落地成什么形态",
+     "chose": "state/test_isolation_policy.json（白名单 + 说明语境 + 放行规则）+ scripts/check_test_isolation.py 四断言",
+     "why": "Q08 已裁 B+C（默认拒绝 + 显式开关留痕），d/test_guard.py 已实现硬拦；本轮只是把『谁在什么条件下能读』写成可判定的文件与脚本，不改判据、不放宽任何阈值",
+     "rollback": "删 state/test_isolation_policy.json 与 scripts/check_test_isolation.py；d/test_guard.py 一字未动",
+     "affects": ["state/test_isolation_policy.json", "scripts/check_test_isolation.py"]}
+  ],
+  "regression": [],
+  "signoff_requests": [],
+  "tree_state": {
+    "compileall": "rc=0（scripts/repro_r20_05.py、scripts/verify_cost_params.py、scripts/check_denominators.py、scripts/check_test_isolation.py、e/config.py、e/ingest/paper.py、scripts/build_execution_queue.py）",
+    "git": "非 git 仓库",
+    "params_pair_selftest": "6/6 PASS（PYTHONPATH=.）",
+    "audit_consistency": "rc=0（69 条、四判据全过）"
+  },
+  "backup": [
+    "quant/_bak/config.yaml.bak_r16_03_20261127",
+    "quant/_bak/execution_queue.json.bak_d26_03_20261127_221737",
+    "accept/params.yaml.bak（build_params_yaml 自建）"
+  ],
+  "queue_before": {"items": 17, "counts_in_file": {"total_after_merge": 17, "by_class_sum": 25, "by_severity_sum": 27}, "note": "三个数不同源 = D26-03"},
+  "queue_after": {"items": 20, "counts": {"total_after_merge": 20, "by_class_sum": 20, "by_severity_sum": 20}, "note": "重算后按真源回填了 5 条曾被无记录手工出队的条目（R15-05/15-09/16-02/16-07/16-14），故 17→20 而不是下降；本轮闭环的 4 条尚未写入 queue_retired（等下一轮写 result 后统一出队，避免与 issues 状态打架）。见 discovered D26b-01/D26b-02"},
+  "underload_reason": "只闭 4 条：本轮从 22:17 起算，R16-03 涉及三处生成器（sidecar→params.yaml→param_docs）串行重跑与 65→69 条分母迁移，单它就用掉约 20 分钟；到 22:40 硬截止时 R15-12(看板 T5 类) 与 R18-09 未动",
+  "changed_files": [
+    "e/ingest/paper.py（ingest 跨文件共用 state；新增 db 形参；返回值带 state 快照）",
+    "e/config.py（cost 四项从 d/config.yaml 读；Cfg.validate 增加 e/config.yaml 与权威源同值校验）",
+    "d/config.yaml（新增 cost 段四项，locked: true）",
+    "state/params_six_fields.json（+4 行，65→69）",
+    "accept/params.yaml（重生成，69 条；why 里的分源条数改为现数派生；counts 增 by_source）",
+    "d/param_docs.json（重生成，69 条）",
+    "ui/api/admin.py、ui/api/config_bridge.py（参数台新增「十二、执行成本（硬锁·只读）」分组标题）",
+    "scripts/build_execution_queue.py（退役清单 + counts 三数同源 + 写入前硬断言）",
+    "state/loop/queue_retired.json（新增）",
+    "state/loop/execution_queue.json（按新口径重算）",
+    "scripts/repro_r20_05.py、scripts/verify_cost_params.py、scripts/check_denominators.py、scripts/check_test_isolation.py（新增）",
+    "state/test_isolation_policy.json（新增）"
+  ],
+  "discovered": {
+    "D26b-01": "state/loop/execution_queue.json 上一版 17 条是靠手工删条目达成，没有退役记录：重算后 5 条（R15-05/R15-09/R16-02/R16-07/R16-14）回到队列，各自是否真已修无证据。本轮据实回填（20 条），不敢用 queue_retired 掩盖。需人裁：这 5 条按 verify_first 重跑原命令，还是确认已修后退役",
+    "D26b-02": "build_execution_queue.py 的 MERGE 表依赖『领头条还在』：领头条一旦出队，子条会复活（上一版 17→27 的根因）。已用 queue_retired.json 修掉（领头条退役则子条一起退役），但退役清单本身成了新的手工维护点 —— 建议下一轮把它接到 issues_<NN>.json 的 status=closed_by_dev 自动生成",
+    "D26b-03": "e/config.py::INIT_CAPITAL 在 e 侧没有任何计算点（纸面记账本金走 accept/params.yaml::chain.total_asset，c/param_ref.py 也读 chain.total_asset）。所以 R16-03 的第四项只能验到『进台+硬锁+与 total_asset 同值』，无法给出数值生效的成对断言。要么删掉它（避免第二个本金概念），要么让 account_state.principal() 改读 cost.INIT_CAPITAL —— 后者会动记账口径，需裁",
+    "D26b-04": "ui/api/adapt_runs.py 直接读 data/_test/_LOCK.json 与 _access_log.jsonl 展示锁状态，绕过 d/test_guard.py。已按『元数据只读』登记进 policy 的 allowed_metadata_readers，但这意味着看板是测试集目录的第二个读取方，C1 台账统计口径要把它算进去",
+    "D26b-05": "e/config.py 的 load_overrides 是『yaml 覆盖层优先于模块常量』，所以本轮给成本参数做成对断言时，改模块常量不生效（被 e/config.yaml 的显式值盖住）。这类『覆盖层静默压过代码默认值』的语义在参数台里看不出来，建议在参数页标『当前生效值来自 e/config.yaml 覆盖层』"
+  },
+  "automation_plan": []
+}

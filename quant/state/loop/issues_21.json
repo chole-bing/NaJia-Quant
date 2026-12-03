@@ -1,0 +1,218 @@
+{
+  "round": 21,
+  "round_type": "slow",
+  "mode": "backbone",
+  "milestone": "M3",
+  "verdict": "REJECT",
+  "issues": [
+    {
+      "id": "R18-03",
+      "severity": "blocker",
+      "area": "e/store.py:115 + e/run_daily.py:158 + d/gate",
+      "claim": "M3 总账：指令表（真表 order_trace，非清单所写 orders）6 个契约字段只落地 2 个，reason_trace 全仓 0 实现，写入侧无任何缺字段即抛错的断言",
+      "evidence": "cmd: .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print([r[0] for r in c.execute('describe order_trace').fetchall()])\" → ['account','trade_date','strategy_id','symbol','symbol_name','side','decision','reason','s0','s_final','top_layer','events','f_factors','qty','fill_date','fill_price','fill_status','created_at']（18 列）；契约 6 项中 present=['side','created_at']，missing=['order_id','valid_until','audit_id','reason_trace']。cmd: grep -rn 'reason_trace' --include=*.py . | wc -l → 0。cmd: grep -rn 'valid_until' --include=*.py . | wc -l → 0（连消费方都不存在）。cmd: grep -rn 'INSERT.*order_trace' --include=*.py . → 仅 e/run_daily.py:164 一处（另 _bak 副本），即唯一写入点；该 SQL 的列清单 18 列与 DDL 完全一致，无任何必填校验分支。cmd: grep -rn 'order_trace|reason_trace|valid_until|audit_id|order_id' accept/ --include=*.py → 0 行（主验收 41 条无一条能抓本缺口）。",
+      "criterion": "06-契约-D网关-v3 §6.3「order_id / symbol / side / target_qty / target_weight / valid_until / reason_trace[] / audit_id / created_at」「缺 reason_trace 的指令视为非法」；09-契约-统一Schema §4（order_id=O<yyyymmdd>-<四位序号>、audit_id=A<yyyymmdd>-<序号>、valid_until=t+1 开盘后失效、reason_trace 逐条记 package_id/conf/w/contrib 或 event_id/level/level_score）；主干攻坚清单 M3 做什么 1+2+4",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);cols=[r[0] for r in c.execute('describe order_trace').fetchall()];print([x for x in ['order_id','side','valid_until','audit_id','created_at','reason_trace'] if x not in cols])\"",
+      "expected": "order_trace 含 6 字段且 order_id 唯一索引、五字段 NOT NULL；reason_trace 为 JSON 列且结构为 {factor_id,factor_value,rule_id,params_hash,decided_at}；_write_traces 落库前缺一即抛",
+      "observed": "缺 4 字段；reason_trace/valid_until 全仓 0 命中；唯一写入点无校验；主验收 0 条覆盖",
+      "fix_hint": "e/store.py:115 增列后必须在 e/run_daily.py:_write_traces 里做非空校验（不是只在 DDL 加列）；order_id 按 09§4 用 O<trade_date>-<四位序号> 由主键派生，valid_until 取 t+1 开盘，audit_id 写 audit_log 后回填其 id；reason_trace 由 paper.simulate 的 orders 行生成，缺源字段写 {\"backfill_unavailable\": true}",
+      "ask": "不构成岔路口：09-契约-统一Schema §4 已逐字段定死 order_id/audit_id 的格式与 valid_until 语义，06 §6.3 定死 reason_trace 必填，照做即可",
+      "escalate": "L1",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open",
+      "issue_ref": "M3/R18-03",
+      "blocked_reason": "M3 主目标第 1 次机会；本轮为出题轮，开发方尚未动手",
+      "title": "M3 总账：order_trace 6 契约字段缺 4，reason_trace 0 实现"
+    },
+    {
+      "id": "R21-01",
+      "severity": "blocker",
+      "area": "e/e.db order_trace + trades + audit_log",
+      "claim": "审计链对历史资金无效：227 笔 kept 成交只有 37 笔（16.3%）能反查到一条 place 决策行，其余 190 笔无来源；37 条 place 中 15 条写「已发单（人工执行）」且无 factor_ids、无操作人字段；reason_trace 合规行数为 0，audit_log 67 行无一行关联订单",
+      "evidence": "cmd: .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'\\\").fetchone())\" → (227, 37) → 190/227=83.7% 无法反查。cmd: select reason,count(*) from order_trace where decision='place' group by 1 → 首行 ('已发单（人工执行）',15)；其中 qty/factor 全空。cmd: select count(*) filter (where factor_ids is null or factor_ids=''),count(*) from trades → paper 通道 (15,223)，其余通道 6/6 全空；distinct factor_ids=3，值为 'F_breadth'/'F_volume'/'F_limit' 裸因子名，无 conf/w。cmd: select kind,count(*) from audit_log → suppressed_guard 42 / enqueue 9 / 状态迁移 16，ref 全为 P2026… 包号或 IV-… 干预号，无一笔订单号。cmd: select count(*) from trades where dedup_status='kept' → 227（sim 214 + live 13），而 order_trace decision='place' 仅 37 行。",
+      "criterion": "06 §6.3「reason_trace 必须记录每个来源包贡献的 confᵢ×wᵢ、命中的 event_id 与 Level_Lx、命中的名单字段」；09 §4 reason_trace 为 array 必填；主干攻坚清单 M3 做什么 3「回填 218 笔历史流水（能回填的填，不能的标 backfill_unavailable 并计数，不许留空）」",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) filter (where f_factors is null or f_factors=''), count(*) from order_trace\\\").fetchone());print(c.execute(\\\"select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'\\\").fetchone())\"",
+      "expected": "每条成交能顺着 order_id 找到 order_trace 行并读到结构化 reason_trace；确实无源的行写 backfill_unavailable=true 并在计数报告里给出数字；人工执行单必须有 operator 字段",
+      "observed": "可回填合规 reason_trace 0 条：f_factors 非空仅 28/1342 且值为裸因子名（无值/无权重），events 非空仅 12/1342 且无 event_id/Level；190 笔成交无 place 行；15 笔人工单无 operator；audit_log 与订单零关联",
+      "fix_hint": "回填分三档并在表内落标记：① order_id/valid_until 可由主键派生 → 1342 行全可填；② reason_trace 只能由 f_factors/events 拼出『仅因子名』的降级结构（factor_value/factor_id 缺失即写 backfill_unavailable 原因码）；③ audit_id 先建 order↔audit_log 关联再回填，无法关联的写 NULL + 计数。人工执行单补 operator='manual' 并计入不可归因统计",
+      "ask": "不构成岔路口：清单 M3 第 3 条已定「能回填的填，不能的标 backfill_unavailable 并计数」，无第二个选项",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open",
+      "inserted_during_backbone": true,
+      "inserted_why": "blocker 级：审计链对 83.7% 的历史成交为空，属数据/合规损坏，且是 M3 做什么 3 的交付内容，不是清扫期新发现",
+      "title": "227 笔成交 190 笔无决策来源，回填 0 条、零 backfill_unavailable 标记"
+    },
+    {
+      "id": "R1-15",
+      "severity": "blocker",
+      "area": "ui/server.py + ui/static/nav_common.js + state/jobs",
+      "claim": "看板 13 个动作仍 13/13 NOT_BUILT：无 POST /api/job/*、state/jobs 目录不存在",
+      "evidence": "cmd: ls -d state/jobs → No such file or directory；cmd: grep -rn 'api/job' ui/ | wc -l → 0；cmd: .venv/Scripts/python.exe scripts/verify_board.py --round 21 → EXIT=0，但『动作作业：作业系统尚未建设（13 个动作全为 NOT_BUILT）』，job_system_built=false",
+      "criterion": "00 §五 T5 + 主干攻坚清单 M4",
+      "repro": "cd quant && ls -d state/jobs ; grep -rn 'api/job' ui/ | wc -l ; .venv/Scripts/python.exe scripts/verify_board.py --round 21 | grep 动作作业",
+      "expected": "13 个动作各有 last_job_status∈{queued,running,done,failed}，state/jobs 下有真实条目",
+      "observed": "13/13 仍 NOT_BUILT，端点 0，state/jobs 不存在；M4 未动",
+      "fix_hint": "M4 统一作业模型：POST /api/job/<action> + GET /api/job/<id>，落盘 state/jobs + 单飞锁",
+      "ask": "不构成岔路口：HR-18 已定作业模型与单飞锁，HR-23 已选定真队列方案，照做即可",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open",
+      "blocked_reason": "属 M4，本轮 backbone 只做 M3；本轮不要求修，仅记录",
+      "title": "看板 13 动作仍 13/13 NOT_BUILT"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L4 · 指令表契约字段（M3 主项）",
+      "method": "describe order_trace + 逐字段比对 06 §6.3 / 09 §4",
+      "cmd": ".venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print([r[0] for r in c.execute('describe order_trace').fetchall()])\"",
+      "verdict": "fail",
+      "result": "18 列；6 契约字段中仅 side/created_at 在位，缺 order_id/valid_until/audit_id/reason_trace",
+      "kind": "first"
+    },
+    {
+      "item": "L4 · order_trace 空值口径可判性",
+      "method": "原样执行清单 M3 的两条验收命令",
+      "cmd": ".venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute('describe orders').fetchall())\"",
+      "verdict": "fail",
+      "result": "CatalogException: Table with name orders does not exist（真表 order_trace）；第二条 select … where reason_trace is null 报 BinderException 列不存在 —— 清单验收命令整体不可执行",
+      "kind": "deepen"
+    },
+    {
+      "item": "L4 · 历史成交可反查率",
+      "method": "自建 symbol+side+日期连接，不用被测代码",
+      "cmd": ".venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'\\\").fetchone())\"",
+      "verdict": "fail",
+      "result": "227 kept 中 37 可反查（16.3%），190 笔无 place 行；trades.factor_ids 非空 208/235 但取值为 3 个裸因子名，无 conf/w",
+      "kind": "first"
+    },
+    {
+      "item": "L2 · 三条红线断言是否真硬失败（HR-10）",
+      "method": "原样跑主验收 A 组并读退出码",
+      "cmd": ".venv/Scripts/python.exe accept/check.py --groups A",
+      "verdict": "pass",
+      "result": "A9/A10/A11 三条均 PASS；A 组 11 条全 PASS，EXIT=0；check.py:1894 判『ABCEF 任一 FAIL 即 rc=1』，无分级旁路",
+      "kind": "deepen"
+    },
+    {
+      "item": "L2/HR-10 · 主验收分母与全绿",
+      "method": "原样跑全量主验收",
+      "cmd": ".venv/Scripts/python.exe accept/check.py --all",
+      "verdict": "fail",
+      "result": "合计 41 条（A11/B8/C5/D6/E6/F5）→ PASS 36 / WARN 4 / FAIL 1，EXIT=1；FAIL 为 C1 测试集读取未登记 9 条（T3，需人在场）",
+      "kind": "first"
+    },
+    {
+      "item": "L6 · 主验收能否抓 M3",
+      "method": "在验收目录检索 5 个契约字段与真表名",
+      "cmd": "grep -rn 'order_trace|reason_trace|valid_until|audit_id|order_id' accept/ --include=*.py | wc -l",
+      "verdict": "fail",
+      "result": "0 行；主验收 41 条与自检 23 组（无 e 模块组）都无法在本缺口回归时变红",
+      "kind": "first"
+    },
+    {
+      "item": "L6 · 契约原文核对",
+      "method": "逐字读 06 §6.3 与 09 §4 字段表",
+      "cmd": "sed -n '144,152p' _AGENT-LOOP/contracts/06-契约-D网关-v3.md ; sed -n '96,126p' _AGENT-LOOP/contracts/09-契约-统一Schema.md",
+      "verdict": "pass",
+      "result": "两处对字段名/格式/语义说法一致，未发现契约互斥；order_id 与 audit_id 有确定编码规则，故 M3 无口径岔路",
+      "kind": "routine"
+    },
+    {
+      "item": "HR-12 · 契约指纹 + diff 双轨",
+      "method": "找清单文件、闸门引用、备份盘 diff 目录",
+      "cmd": "ls _contracts_manifest.json ; find . -maxdepth 3 -name '*contract*manifest*' | wc -l ; grep -c '契约|contracts' accept/_loop_gate.py ; ls E:/_NAJIA_CACHE | wc -l",
+      "verdict": "fail",
+      "result": "清单不存在（No such file）；全仓 0 个 manifest；闸门 0 处引用；备份盘 0 个文件 —— 双轨均 0%，progress 仍 0%",
+      "kind": "first"
+    },
+    {
+      "item": "L7 · 看板可达与真数据（必读 B）",
+      "method": "原样跑看板验收并读产物",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 21",
+      "verdict": "pass",
+      "result": "EXIT=0；9/9 页 200；接口 real 24/25（stub 0，empty 1=/api/overview）；契约缺口 0（49/47）；POST 键错位 0；插件三页 9/9/9；探活自检通过；截图 9 张",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 · 作业系统与未接线按钮",
+      "method": "读 round21.json 的 actions/job_system_built",
+      "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/board_verify/round21.json',encoding='utf-8'));print(d['stats']['job_system_built'],[a for a in d['stats']['actions'] if a.get('status')!='done'][:3])\"",
+      "verdict": "fail",
+      "result": "job_system_built=false；13 个动作全部 NOT_BUILT；空态词频 44 处",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 · 参数可溯源占比",
+      "method": "自算：分母取 six_fields 行数，分子分严格/宽松两档",
+      "cmd": ".venv/Scripts/python.exe -c \"import json;S=json.load(open('state/params_six_fields.json',encoding='utf-8'))['rows'];print(sum(1 for r in S if str(r['six'].get('basis','')).strip()),len(S));print(sum(1 for r in S if r.get('basis_hits')),len(S))\"",
+      "verdict": "pass",
+      "result": "有 basis 65/65=100%（宽松）；basis_hits 非空（能指到具体决策片段）12/65=18.5%（严格）；params_lineage 69/69 有出处",
+      "kind": "routine"
+    },
+    {
+      "item": "必读 C · dsh 运行时（HR-20）",
+      "method": "原样跑七项探活，不读源码推断",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "verdict": "pass",
+      "result": "EXIT=0；A–G 七项全通过，pid 23144，心跳 2026-11-26T04:19:47，积压工单 4/4 已回复",
+      "kind": "routine"
+    },
+    {
+      "item": "必读 A · 未落地裁定计数",
+      "method": "json 统计 applied=false",
+      "cmd": ".venv/Scripts/python.exe -c \"import json;r=json.load(open('state/loop/human_rulings.json',encoding='utf-8'))['rulings'];u=[x['id'] for x in r if x.get('applied') is False];print(len(u),u)\"",
+      "verdict": "pass",
+      "result": "40 条中 25 条 applied=false，与要求清单逐条一致（HR-02/04/10/12/13/15…39），未漏未多",
+      "kind": "routine"
+    },
+    {
+      "item": "L1 统计正确性 / L3 测试集隔离 / L5 流程",
+      "method": "backbone 换挡规则：只做 M3，不重算统计口径、不动隔离链路",
+      "cmd": "-",
+      "verdict": "skip",
+      "result": "未触达：L3 唯一相关证据是 C1（测试集读取未登记 9 条，T3 需人在场），已在上方主验收条目记录，不另立 issue",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 1,
+  "carryover": ["R18-03", "R21-01", "R1-15"],
+  "backbone_note": "mode=backbone 只攻 M3（第 1 次）。本轮判定事实全部来自 order_trace 现场读取与契约逐字比对：字段缺 4/6、reason_trace 0 实现、回填 0 条、主验收 0 条覆盖。清单 M3 的验收命令引用了不存在的 orders 表，本轮不采信其字面命令，改用 order_trace 等价命令（见 task_card_21）；该文档口径错误已进 backlog_frozen，不占本轮 issues。R16-04 已在 backlog_frozen，按换挡规则不再进 issues。",
+  "backlog_note": "新增 2 条 major 进 backlog_frozen：①清单 M3 验收命令与『218 笔成交』口径错误（真表 order_trace：place 37 / skip 1305；trades 235，kept 227）②37 条 place 中 15 条为人工执行、无 operator 字段。两者均不造成资金错误，故不插队。",
+  "human_rulings_progress": {
+    "checked_at": "2026-11-26T04:22:36+08:00",
+    "unapplied_count": 25,
+    "note": "human_rulings.json 共 40 条，applied=false 实测 25 条（本轮自数）。与 M3 直接相关的 HR-12、HR-10 本轮均已实测并在下方给出数字；其余 23 条属其他 M 项或需老板本人核对，主干期不推进。",
+    "items": [
+      {"id": "HR-02", "status": "blocked_by_backbone", "issue_ref": ["R1-16"], "blocked_reason": "属 T1 账本断口，非 M3 范围；主干期暂停清扫，挂 backlog", "progress": "0%"},
+      {"id": "HR-04", "status": "needs_human", "issue_ref": ["Q02", "R2-02"], "blocked_reason": "Q02 成交明细核对必须老板本人做；系统侧只保证核验台与回执解析可用", "progress": "waiting"},
+      {"id": "HR-10", "status": "advanced_this_round", "issue_ref": ["R1-14"], "blocked_reason": "三条断言已在线且硬失败（A9/A10/A11 全 PASS，exit=0；check.py:1894 任一 FAIL 即 rc=1，无分级旁路）；主表分母实测 41 条已达标；但主表未全绿（C1 FAIL，T3 需人在场），故 applied 仍为 false", "progress": "80%（3/3 断言 + 分母 41 均达；卡在 C1 非 M3 项）"},
+      {"id": "HR-12", "status": "advanced_this_round", "issue_ref": ["R3-03"], "blocked_reason": "本轮实测双轨均为 0：_contracts_manifest.json 不存在、全仓 0 个 manifest、accept/_loop_gate.py 0 处引用契约指纹、E:/_NAJIA_CACHE 0 个 diff 文件。M3 要改 06/09 两份契约的落地口径，正好是建清单的时机，故本轮给出基线 0%", "progress": "0%（基线已量化，等 M3 动契约时一起建）"},
+      {"id": "HR-13", "status": "blocked_by_dependency", "issue_ref": ["R1-15"], "blocked_reason": "协议侧已 v2.8.1 改完；HR-36 要求拆 13a/13b 尚未执行，等主干期后处理", "progress": "20%"},
+      {"id": "HR-15", "status": "blocked_by_backbone", "issue_ref": ["D-ORPHAN"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "90%"},
+      {"id": "HR-16", "status": "blocked_by_backbone", "issue_ref": ["D-COVER"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-17", "status": "blocked_by_backbone", "issue_ref": ["D-TIER"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-18", "status": "blocked_by_backbone", "issue_ref": ["R1-15", "D-ACTION"], "blocked_reason": "非 M3 范围，属 M4；本轮 verify_board 仍报 13/13 NOT_BUILT", "progress": "0%"},
+      {"id": "HR-19", "status": "advanced_this_round", "issue_ref": ["R1-13", "D-VERIFY"], "blocked_reason": "本趟实跑 verify_board.py --round 21 exit=0（9/9 页、24/25 真数据、stub 0）；六维按 backbone 规则不打分，等 M6 整体打一次", "progress": "验收基础设施 100%；六维 0%（本轮按规则不打分）"},
+      {"id": "HR-23", "status": "blocked_by_dependency", "issue_ref": ["R1-15", "R16-05"], "blocked_reason": "M4 才做；本机无 redis，真队列方案仍阻塞，已进 Q11", "progress": "0%"},
+      {"id": "HR-24", "status": "blocked_by_backbone", "issue_ref": ["R15-02"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-25", "status": "blocked_by_backbone", "issue_ref": ["R15-07"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-26", "status": "blocked_by_backbone", "issue_ref": ["R16-10"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-27", "status": "blocked_by_backbone", "issue_ref": ["R15-05"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-28", "status": "blocked_by_backbone", "issue_ref": ["R15-09"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-29", "status": "blocked_by_backbone", "issue_ref": ["R15-12", "R16-03", "R16-04"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "30%（生成器已跑通；写回 param_docs 与 G19 未做）"},
+      {"id": "HR-30", "status": "blocked_by_backbone", "issue_ref": ["R16-02"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-31", "status": "blocked_by_backbone", "issue_ref": ["R16-03"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-33", "status": "blocked_by_backbone", "issue_ref": ["R16-07"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-34", "status": "blocked_by_backbone", "issue_ref": ["R16-13"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-35", "status": "blocked_by_backbone", "issue_ref": ["R16-14"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-36", "status": "blocked_by_backbone", "issue_ref": ["R15-06"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-37", "status": "blocked_by_backbone", "issue_ref": ["R15-13"], "blocked_reason": "非 M3 范围；mode=backbone 期暂停清扫", "progress": "0%"},
+      {"id": "HR-39", "status": "blocked_by_backbone", "issue_ref": ["R16-04"], "blocked_reason": "c/ 出包链副本收敛属 M1 收尾，R16-04 已冻结在 backlog，不在 M3 范围", "progress": "0%"}
+    ]
+  }
+}

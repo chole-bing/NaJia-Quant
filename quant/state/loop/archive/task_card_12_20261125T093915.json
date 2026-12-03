@@ -1,0 +1,60 @@
+{
+  "round": 12,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T07:40:11+08:00",
+  "source": "issues_12.json",
+  "principle": "只装 status=open 的条目，按 00 §五 顺序 T1→T2 排。closed_by_dev（R11-05/R11-01/R1-13/R6-01/R10-01）不进本单；deferred（R1-07/R3-04/R1-08/R1-10/R1-18）不进本单、不计熔断，但必须在问题单有对应条目（Q08/Q03/Q06）。",
+  "order": ["T1", "T2"],
+  "tasks": [
+    {
+      "queue_item": "T1",
+      "priority": 1,
+      "issue_ids": ["R12-02"],
+      "title": "让验收报告要么是新跑的，要么自己说清楚是旧的",
+      "why_now": "现行 last_report 抬头写 06:24，正文却写结果生成于 02:25:14；那之后 engine/gates.py、engine/ledger.py、engine/runner.py 与 ledger.duckdb 都变过，报告 A1 还写着 trials=104，现库已是 106。等于拿五个小时前的体检单说今天身体没事。",
+      "done_when": "连续两次出报告：若期间有被检文件变动，报告首段必须出现「结果生成于 X，之后 N 个文件已变动」并列出文件名；或 report.py 自动先跑 check 再渲染，使结果生成时间与报告时间差 < 5 分钟。",
+      "ask": "A) report.py 默认先跑 check 再渲染；B) 保留重渲染但强制在首行印新鲜度并在变动时标红。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 2,
+      "issue_ids": ["R11-04"],
+      "title": "堵住重建脚本把旧数字写回来的口子",
+      "why_now": "重建脚本的 src 还在仓外，那目录里仍有 5 行「360 项 / 22 组」。任何人跑一次，刚清干净的交付包立刻回退，T1 的「数字只在一处」永远关不死。",
+      "done_when": "跑一次 交付包/_工具-重建脚本.py 之后，仓内 360项|368项|22组|23组 仍 0 命中；且该断言写进脚本末尾或自检，不靠人记得别跑。",
+      "ask": "A) src 指仓内单一源；B) 保留双写但先修仓外 5 行；C) 删除重建脚本。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 3,
+      "issue_ids": ["R11-03"],
+      "title": "把 issues 断言器接上线，并把枚举拉回协议",
+      "why_now": "validate_issues.py 全仓没有任何执行路径引用，等于装饰；枚举里多 closed/rejected_by_dev、缺 doing，与 00 §2.1 不一致。写坏一份 issues 也不会有人拦。",
+      "done_when": "枚举与 00 §2.1 逐字一致（open/doing/deferred/closed_by_dev）；写 issues 的路径上自动执行；塞一份 status=done 的坏样本能 exit 2。",
+      "ask": "A) 接进 accept/check.py 成 G15；B) 只在写 issues 的脚本里前置调用。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 4,
+      "issue_ids": ["R12-01"],
+      "title": "补齐 baseline.json 的单点真值注记（会签条件 C3）",
+      "why_now": "第 11 轮裁定的子项没做：同一份 check.py sha 在 baseline.json 与 _check_baseline.sha256 两处各自表述。我的会签是附条件的，C3 逾期不落地，批准自动撤回。",
+      "done_when": "baseline.json 的 checklist_hash 处出现明确注记，指明 accept/_check_baseline.sha256 为定版处、baseline.json 仅引用；两处值逐字一致。",
+      "ask": "不构成岔路口：00 §2.1 已规定四要素，加一行注记照做即可。",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T2",
+      "priority": 5,
+      "issue_ids": ["R11-02"],
+      "title": "G8 补算覆盖全部 trial，并给「同一数组自比对」上指纹断言",
+      "why_now": "106 个 trial 里 2 个从没被 G8 看过；两条 ACTIVE 行的 rho 到 16 位完全相同，却声称比对对象不同。若真是同一数组自比，这道相关门等于没比——新因子可以带着 0.737 的相关度混进池子。",
+      "done_when": "trials 与 G8 行一一对应（或每条历史 trial 有显式 NOT_APPLICABLE）；G8 行记录 compared_factor_id 与两侧数组 sha256；构造同一数组自比时 rho≈1 且 passed=False；两条不同对象的 rho 不再完全相同。",
+      "ask": "A) 只对未来 trial 补算，历史 2 条标 NOT_APPLICABLE；B) 回填两条历史 trial 的真实 rho。",
+      "escalate": "L2"
+    }
+  ]
+}

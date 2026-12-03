@@ -1,0 +1,312 @@
+{
+  "round": 34,
+  "generated_by": "scripts/build_task_card.py",
+  "policy": "03 必读 I.2 三条管道 + HR-44 强制两条 + I.2c 功能级活源；本文件是草稿，最终 task_card 不许少于本文件条数",
+  "count": 24,
+  "distinct_pkg_sha": 1,
+  "by_source": {
+    "P00": 3,
+    "HR-44": 2,
+    "P3": 6,
+    "P1": 4,
+    "P2": 4,
+    "P4": 5
+  },
+  "items": [
+    {
+      "id": "PROBE-P01",
+      "source": "P00",
+      "severity": "blocker",
+      "task": "修探针 P01 报出的问题：模拟账户现金为负（穿仓）｜事实：本金 100,000.00；成交 218 笔；独立复算现金 -203,465.85；负持仓 {'sh512880': -800.0}；对外声明 cash=61688.0 negative_positions={}；首笔超卖 7918cd1e077fa36f 2026-11-11 sh512880 持仓掉到 -800（共",
+      "acceptance": "重跑 `python scripts/probes/p01_account_truth.py` 必须退出 0 且该探针转 GREEN；若判为误报，须改探针并在探针文件里写明为什么原判据不成立（不许只改结论）",
+      "issue_ids": [
+        "P01"
+      ],
+      "why_first": "探针实测为 RED，影响：账户凭空多持 203,466 元的标的；对外汇总仍报 cash=61688.0，客户看到的净值是假的",
+      "priority": 1
+    },
+    {
+      "id": "PROBE-P03",
+      "source": "P00",
+      "severity": "blocker",
+      "task": "修探针 P03 报出的问题：12 个包是同一份配置复制 N 份（假供给）｜事实：包 12 个；distinct config_sha256 = 1；rank 分布 {'draft': 12}；strategy_type 硬编码 4 处 ['c/build.py:719 → ma_cross', 'c/kh_plan.py:161 → ma_cross', 'c/kh_plan.py:190 → m",
+      "acceptance": "重跑 `python scripts/probes/p03_strategy_diversity.py` 必须退出 0 且该探针转 GREEN；若判为误报，须改探针并在探针文件里写明为什么原判据不成立（不许只改结论）",
+      "issue_ids": [
+        "P03"
+      ],
+      "why_first": "探针实测为 RED，影响：① 任务供给被虚报为 48 条（实际 4 条）；② 参数调优没有对象，调同一份配置得同一组数；③ 客户买到的「多策略」实际是一个策略",
+      "priority": 2
+    },
+    {
+      "id": "PROBE-P04",
+      "source": "P00",
+      "severity": "blocker",
+      "task": "修探针 P04 报出的问题：result 缺 closed_count（闭环数不可机械核对）｜事实：第 33 轮：recheck 判 closed 8 条；result.closed_count = None；result.closed 数组长度 = 0",
+      "acceptance": "重跑 `python scripts/probes/p04_ledger_reconcile.py` 必须退出 0 且该探针转 GREEN；若判为误报，须改探针并在探针文件里写明为什么原判据不成立（不许只改结论）",
+      "issue_ids": [
+        "P04"
+      ],
+      "why_first": "探针实测为 RED，影响：推进门槛靠这个数判定，字段缺失＝门槛可被任意解释，「本轮做了多少」变成谁写谁算",
+      "priority": 3
+    },
+    {
+      "id": "PT-运行追踪最小闭环",
+      "source": "HR-44",
+      "severity": "blocker",
+      "task": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、与 accept/params.yaml 差在哪，无数据显式写「本次运行未记录」；一条反例：把 accept/params.yaml 改非法值 → trace 必须记 override 且该 run 标红，禁止静默回默认值",
+      "acceptance": "check_run_trace.py exit=0；看板页面截图；反例 run 确实标红",
+      "issue_ids": [
+        "HR-44-PT"
+      ],
+      "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含",
+      "priority": 4
+    },
+    {
+      "id": "TU-调优前置体检",
+      "source": "HR-44",
+      "severity": "blocker",
+      "task": "先跑 distinct_pkg_sha；>1 才允许建参数网格；现值 1 必须在报告标 TU_BLOCKED 并写清原因（12 包是同一包复制 12 份）",
+      "acceptance": "报告出现 TU_BLOCKED 或 distinct_pkg_sha>1 的实测输出，二者必居其一",
+      "issue_ids": [
+        "HR-44-TU"
+      ],
+      "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含",
+      "priority": 5
+    },
+    {
+      "id": "FIX-R30-01",
+      "source": "P3",
+      "severity": "blocker",
+      "task": "修复 R30-01：日更九步连续三个交易日 9/9 ok 的判据仍未达成：11-30 首次 9/9，但 11-27 为 7 ok + 2 skipped、11-28 只落了 1 步，连续达标天数仍为 0",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R30-01"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 6
+    },
+    {
+      "id": "FIX-R32-B1",
+      "source": "P3",
+      "severity": "blocker",
+      "task": "修复 R32-B1：主表红条 B1 仍成立：12 个候选包 rank 全部为 draft，没有 1 个进入 official",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R32-B1"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 7
+    },
+    {
+      "id": "FIX-R32-B5",
+      "source": "P3",
+      "severity": "blocker",
+      "task": "修复 R32-B5：主表红条 B5 仍成立：12/12 包被 check.py 判 Q11=MISSING，但这些包的 gate_extra.Q11.sha_a/sha_b 双哈希全部非空（主表条目 B5，历史键 B7）",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R32-B5"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 8
+    },
+    {
+      "id": "FIX-R33-01",
+      "source": "P3",
+      "severity": "blocker",
+      "task": "修复 R33-01：HR-42 点名的 auto-ingest 自动抓取模块不存在：七项硬指标 0/7，仓库里只有一个 172 行的单点抓取脚本，无调度、无台账、无幂等、无退避",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R33-01"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 9
+    },
+    {
+      "id": "FIX-R32-B4",
+      "source": "P3",
+      "severity": "major",
+      "task": "修复 R32-B4：主表红条 B4 仍成立：b/packages 下 0 个 package.json，B 线出包目录为空（主表条目 B4，历史键 B7）",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R32-B4"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 10
+    },
+    {
+      "id": "FIX-R33-02",
+      "source": "P3",
+      "severity": "major",
+      "task": "修复 R33-02：HR-43 销账质量不合格：24 条 applied=true 里 20 条 applied_by 为空、仅 1 条带 evidence.cmd+out；21 条 applied=false 的 status 仍是 待执行/todo/Non",
+      "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+      "issue_ids": [
+        "R33-02"
+      ],
+      "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+      "priority": 11
+    },
+    {
+      "id": "UNFREEZE-R16-02",
+      "source": "P1",
+      "severity": "major",
+      "task": "解冻并修复 R16-02（accept/_tmp/inverted_levels.yaml + accept/check.py）：blacklist_force_liquidate 的说明文字已改对（默认 false=永不清仓，true=人工极端操作），但验收里仍没有该开关的成对断言",
+      "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+      "issue_ids": [
+        "R16-02"
+      ],
+      "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 18 轮",
+      "priority": 12
+    },
+    {
+      "id": "UNFREEZE-R16-03",
+      "source": "P1",
+      "severity": "major",
+      "task": "解冻并修复 R16-03（e/config.yaml + d/config.yaml + ui 参数台）：四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml（18 键），d/config.yaml 只有 11 ",
+      "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+      "issue_ids": [
+        "R16-03"
+      ],
+      "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 18 轮",
+      "priority": 13
+    },
+    {
+      "id": "UNFREEZE-R16-04",
+      "source": "P1",
+      "severity": "major",
+      "task": "解冻并修复 R16-04（ui 参数页 + d/config.yaml）：三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威",
+      "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+      "issue_ids": [
+        "R16-04"
+      ],
+      "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 18 轮",
+      "priority": 14
+    },
+    {
+      "id": "UNFREEZE-R16-07",
+      "source": "P1",
+      "severity": "major",
+      "task": "解冻并修复 R16-07（accept/_loop_gate.py + accept/check.py）：HR-33 的 G18 跨轮 issue id 比对仍未实现：闸门里 0 处 G18，「同一缺陷每轮换号」仍只靠人沿用",
+      "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+      "issue_ids": [
+        "R16-07"
+      ],
+      "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 18 轮",
+      "priority": 15
+    },
+    {
+      "id": "PKG-SHA1-1",
+      "source": "P2",
+      "severity": "major",
+      "task": "包线（第 1 个不同配置）：后端接口可调用",
+      "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+      "issue_ids": [
+        "PKG"
+      ],
+      "why_first": "P2 供给 = distinct_pkg_sha(1) × 4",
+      "priority": 16
+    },
+    {
+      "id": "PKG-SHA1-2",
+      "source": "P2",
+      "severity": "major",
+      "task": "包线（第 1 个不同配置）：数据与契约落盘",
+      "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+      "issue_ids": [
+        "PKG"
+      ],
+      "why_first": "P2 供给 = distinct_pkg_sha(1) × 4",
+      "priority": 17
+    },
+    {
+      "id": "PKG-SHA1-3",
+      "source": "P2",
+      "severity": "major",
+      "task": "包线（第 1 个不同配置）：反例测试",
+      "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+      "issue_ids": [
+        "PKG"
+      ],
+      "why_first": "P2 供给 = distinct_pkg_sha(1) × 4",
+      "priority": 18
+    },
+    {
+      "id": "PKG-SHA1-4",
+      "source": "P2",
+      "severity": "major",
+      "task": "包线（第 1 个不同配置）：出包与双 sha 签名",
+      "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+      "issue_ids": [
+        "PKG"
+      ],
+      "why_first": "P2 供给 = distinct_pkg_sha(1) × 4",
+      "priority": 19
+    },
+    {
+      "id": "FUNC-01",
+      "source": "P4",
+      "severity": "major",
+      "task": "auto-ingest 手工兜底拒绝：禁止「手工抓一次就结案」：脚本必须能独立跑通并留台账",
+      "acceptance": "删掉手工产物后重跑仍 exit=0",
+      "issue_ids": [
+        "HR-42"
+      ],
+      "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+      "priority": 20
+    },
+    {
+      "id": "FUNC-02",
+      "source": "P4",
+      "severity": "major",
+      "task": "策略注册表：把 c/build.py:719 与 c/kh_plan.py:161 的 \"strategy_type\": \"ma_cross\" 硬编码改成读 accept/strategies.yaml",
+      "acceptance": "注册表加 1 种策略 → 出包 strategy_type 随之变化；不读注册表时 exit!=0 指出缺哪个键",
+      "issue_ids": [
+        "M-C"
+      ],
+      "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+      "priority": 21
+    },
+    {
+      "id": "FUNC-03",
+      "source": "P4",
+      "severity": "major",
+      "task": "看板 13 动作入口：界面每条作业能在 state/jobs 找到同 id 同 started_at 的记录（现全仓 0 处真实路由）",
+      "acceptance": "13 个动作逐个点一遍，每个都能在 jobs 目录找到对应记录",
+      "issue_ids": [
+        "R33-04"
+      ],
+      "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+      "priority": 22
+    },
+    {
+      "id": "FUNC-04",
+      "source": "P4",
+      "severity": "major",
+      "task": "参数决策出处：为 69 个参数回填 decision_ref，无裁定的显式标「未裁定·默认值」",
+      "acceptance": "参数页能点开任一参数的决策出处；未裁定项单列",
+      "issue_ids": [
+        "R32-04"
+      ],
+      "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+      "priority": 23
+    },
+    {
+      "id": "FUNC-05",
+      "source": "P4",
+      "severity": "major",
+      "task": "看板 UI 令牌化：nav_common.js / ask_widget.js / _start_failed.html 改用 tokens",
+      "acceptance": "三处无硬编码色值；降级页如需豁免在 P-UI 契约登记",
+      "issue_ids": [
+        "R32-MOD-UI3"
+      ],
+      "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+      "priority": 24
+    }
+  ],
+  "audit_note": "审核方 r34 复核：草稿24条全数落定，未删改；PROBE-P01/P03/P04 对应探针3条RED已立账(G20)；6条FIX沿用老号(id即issue_ids[0])非重立新号(元规则34)；PROBE/PT/TU/PKG/FUNC 前缀全保留。",
+  "audited_at": "2026-11-30T21:40:37+08:00",
+  "probe_red_claimed": [
+    "PROBE-P01",
+    "PROBE-P03",
+    "PROBE-P04"
+  ]
+}

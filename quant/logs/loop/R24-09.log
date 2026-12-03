@@ -1,0 +1,19 @@
+=== 现状（DR23-01=B 全局累计口径）===
+limits: {'max_total_pos': 1.0, 'max_industry_pos': 0.4}
+总0.35+新0.10 -> (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.45, 'symbol': '', 'side': 'buy', 'qty': None})
+总0.75+新0.10 -> (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.85, 'symbol': '', 'side': 'buy', 'qty': None})
+总0.95+新0.10 -> (0.0, {'gate': 'max_total_pos', 'expected': 1.0, 'actual': 1.05, 'symbol': '', 'side': 'buy', 'qty': None})
+
+=== 方案A：max_industry_pos 提到 1.0（行业门移交给真正的 index_name 门）===
+A 总0.35+0.10 -> (0.1, None)
+A 总0.95+0.10 -> (0.0, {'gate': 'max_total_pos', 'expected': 1.0, 'actual': 1.05, 'symbol': '', 'side': 'buy', 'qty': None})
+A 依赖字段：etf_list 是否有 index_name -> ['code', 'name', 'list_date', 'category', 'index_code', 'index_name', 'exchange', 'is_cross_border']
+
+=== 方案B：保留 0.40，删 max_total_pos（承认只有半仓）===
+B 总0.35+0.10 -> (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.45, 'symbol': '', 'side': 'buy', 'qty': None})
+B 总0.75+0.10 -> (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.85, 'symbol': '', 'side': 'buy', 'qty': None})
+
+=== 方案C：按桶 0.40 + 全市场合计 0.70（两道门各判一件事）===
+C 同桶已用0.35、总0.35、新0.10 -> (0.0, {'gate': 'max_industry_pos(bucket)', 'expected': 0.4, 'actual': 0.45})
+C 他桶已用0.00、总0.35、新0.10 -> (0.1, None)
+C 总0.65、桶0.10、新0.10 -> (0.0, {'gate': 'max_total_pos', 'expected': 0.7, 'actual': 0.75})

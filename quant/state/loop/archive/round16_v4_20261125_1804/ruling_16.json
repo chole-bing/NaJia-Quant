@@ -1,0 +1,141 @@
+{
+  "round": 16,
+  "decided_at": "2026-11-25T16:25:36+08:00",
+  "decider": "driver (主 Agent), 依据 03 §5.5；只选不自创",
+  "rulings": [
+    {
+      "issue_id": "R16-01",
+      "choose": "A",
+      "why": "实跑 `.venv/Scripts/python.exe -m d.trade_cal --info` 退出码 0 并打印「日历 3612 天：2012-01-04 → 2026-11-19 / 应收数据日 2026-11-19」，证明 A 给的入口真实可用；B 的证据同一条命令的输出里正好是那句带命令的 message，说明不带命令就等于「报红但没人能修」，红条会永久挂着。C 绕开三源校验，与 HR-14「不许静默自愈、要报红」相反。故 A。风险（相对路径 .venv）保留，不影响判据。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv/Scripts/python.exe -m d.trade_cal --info",
+          "out": "日历 3612 天：2012-01-04 → 2026-11-19  主源=baostock / 今日 2026-11-25 是交易日：False / 应收数据日（15:00 后口径）：2026-11-19（exit=0）",
+          "by": "driver 16:26 自跑"
+        },
+        {
+          "cmd": "python -c \"from ui.api import freshness;print(freshness.build()['message'])\"",
+          "out": "交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\Scripts\\python.exe -m d.trade_cal --build",
+          "by": "dev 提供，driver 未重跑（与上条日历末日 11-19 互证，滞后 4 交易日一致）"
+        }
+      ],
+      "rollback": "替换 freshness.py 的 CAL_REBUILD_CMD 常量为任意文案（1 行）",
+      "fallback_used": false,
+      "request_id": "DR16-01"
+    },
+    {
+      "issue_id": "R16-02",
+      "choose": "A",
+      "why": "我自跑 grep 得 w_min 全仓仅 2 处命中、全在 ui/api/admin.py 的参数台元数据里（748/752 行），业务代码 0 处读取——「假开关」成立。而 HR-15 的原话就是把这 5 个「看着像开关其实写死」的参数**改成真开关**，B（删参数）会把 65 项分母改成 64、并直接违背老板已拍的板；A 加钳制默认 0.0 时行为逐位不变，既有成对断言的验法，回滚也只是删 2 行。故 A。",
+      "evidence_checked": [
+        {
+          "cmd": "grep -rn \"w_min\" --include=*.py . | grep -v .venv | grep -vi 'below_min\\|raw_min\\|amount_min'",
+          "out": "./ui/api/admin.py:748 \"events.w_min\": {  /  ./ui/api/admin.py:752 \"src\": \"d/config.yaml#events.w_min\"  → count=2，业务读取点 0",
+          "by": "driver 16:26 自跑"
+        },
+        {
+          "cmd": "sed -n '155,162p' d/config.yaml",
+          "out": "w_min: default 0.0 / range [0.0,1.0] / kind: threshold（有值有区间无读取点）",
+          "by": "dev 提供，driver 未重跑（与上条 grep 结论一致：只有声明没有消费）"
+        }
+      ],
+      "rollback": "删掉 w = max(w, w_min) 那 2 行，参数表与 param_docs 不动（默认 0.0，行为回到今天）",
+      "fallback_used": false,
+      "request_id": "DR16-02"
+    },
+    {
+      "request_id": "DR16-03",
+      "issue_id": "R1-15",
+      "choose": "A",
+      "why": "evidence_checked 第 1 条实测 `grep -rn \"api/job\" ui/server.py | wc -l` = 0、第 2 条 `ls -d state/jobs` = No such file or directory：作业模型一行都没建。B 要 1 天以上（线程池+锁+超时+中断），本轮剩余不足 25 分钟，按红线 9 只能选最小可验证的纵向样板；C 纯读回执不产生任何可执行入口，等于把「按钮是摆设」这件事合法化，不可接受。故选 A：先接 a/run 一条打通，其余 12 条保持置灰与命令行替代。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && grep -rn \"api/job\" ui/server.py | wc -l",
+          "out": "0",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant && ls -d state/jobs",
+          "out": "ls: cannot access 'state/jobs': No such file or directory",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "只接 a/run，不许顺手把 13 个动作一起改（一次改太多，崩了无法定位）",
+        "单飞锁粒度按 action：同 action 已 running 必须返回 409，不许静默排队",
+        "清仓类动作本轮不许真下发，只生成 orders_*.csv + 人工执行提示",
+        "R16-05 与 R1-15 同源，施工时同批做，但两个 issue 各自留证据，不许合并成一个 id"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-25T17:08:30+08:00"
+    },
+    {
+      "request_id": "DR16-04",
+      "issue_id": "R15-02",
+      "choose": "A",
+      "why": "evidence_checked 实测 `ls e/out | grep -c '^2026'` = 0 —— 按日期分目录的产物一条都不存在，所以「先补跑再迁移」的迁移对象是空的，B 等于白省一步却留下一次返工。A（先改写入方一处为 e/out/<trade_date>/，再逐日补跑 11-21~11-25）与 HR-02 的判据（一天一份切片、产物按日期分目录、item_id 开跑前定死）逐字对齐。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls e/out | grep -c '^2026'",
+          "out": "0",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant && ls e/out | head -6",
+          "out": "daily_review.md / health_report.json / health_report.meta.json / health_report_live.json / health_report_sim.json（均为平铺文件，无日期子目录）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "item_id 必须在开跑前定死并写入 runs.csv，跑完不许改（HR-02 上一轮就是死在事后改 item_id）",
+        "每天必须用自己的行情切片跑，不许同一天数据贴两个日期标签",
+        "补跑失败的那天要如实记 exit_code≠0，不许补一条假成功记录"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-25T17:08:30+08:00"
+    },
+    {
+      "request_id": "DR16-05",
+      "issue_id": "R15-04",
+      "choose": "A",
+      "why": "evidence_checked 实测 `grep -c '零校验' accept/check.py` = 0、`grep -c 'PBO' accept/check.py` = 0 —— 三条红线断言在主表里一条都没有，所以分母 38 是「真的少 3 条」，不是口径差。B（先写独立脚本、分母暂不动）会把分母悬念再拖一轮，而 R15-04 已挂到 blocker 级；A 直接进主表、分母随实跑变 41、文件头不写死数字，正好同时收掉 R16-15 那条「36/38 并存」的病根。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && grep -c '零校验' accept/check.py",
+          "out": "0",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant && grep -c 'PBO' accept/check.py",
+          "out": "0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "只许新增断言，不许删/改任何现有断言或阈值（改判定集合属 signoff，本条已明说不删）",
+        "每条新断言必须自带一个能造坏的坏输入用例，并用它证明「坏实现下会红」——只跑通不算验过",
+        "文件头一律不写死条数，只留「以 --all 实跑枚举为准」"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-25T17:08:30+08:00"
+    }
+  ],
+  "executed": false,
+  "executed_at": null,
+  "note": "两条均 fallback_used=false，单条决断耗时均 <2 分钟。DS16-01/DS16-02 是 decision_request_16 里的编号，此处按 issue_id 落账。",
+  "schema_fix": {
+    "at": "2026-11-25T16:34:20+08:00",
+    "what": "补 request_id 字段（DR16-01/DR16-02），原本缺失导致 G05 判红『request_id= 不存在』。choose 值未改动，裁定实质不变。",
+    "red_items_before": [
+      "G05: R16-01 request_id 不存在",
+      "G05: R16-02 request_id 不存在"
+    ]
+  },
+  "third_pass_note": "第三趟（16:47 起）开发方先只做了 R16-11/R16-12/R16-15 三条 L1 并全部闭环（复核方 17:07 独立判 closed），随后补出三张 L2 请求单（DR16-03/04/05）。驱动 17:08 逐条实跑证据后裁定，全部选 A。",
+  "third_pass_at": "2026-11-25T17:08:30+08:00",
+  "executed_partial": [
+    "DR16-01",
+    "DR16-02"
+  ],
+  "executed_note": "DR16-01 / DR16-02 已于 16:30-16:34 执行完并回写（见 archive/round16_v2_20261125_1647/ruling_16.json 与 evidence_16 E1..E6）。DR16-03/04/05 于 17:0x 才落盘，成本分别 2-3 小时 / 半天 / 半天，本轮剩余不足 25 分钟 → 按红线 9 不启第二趟，executed 保持 false 跨轮存活，下一轮第 5.0 步直接执行，不要重拆方案。"
+}

@@ -1,0 +1,209 @@
+{
+  "round": 31,
+  "created_at": "2026-11-29T19:54:09+08:00",
+  "decider": "driver",
+  "protocol_version": "v2.8.6",
+  "rulings": [
+    {
+      "issue_id": "R30-05",
+      "level": "L2",
+      "question": "首屏并存三个数据日期（11-27 / 11-19 / 11-16）与三套滞后口径（2 天 / 6 交易日 / 10 天），基准日该选哪个",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "A",
+      "dev_lean": "A",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"import json,glob;print(sorted(f.split('scores_')[-1][:8] for f in glob.glob('d/out/scores_*.parquet'))[-2:])\"",
+          "out": "['20261116', '20261118']",
+          "what": "策略侧最新评分产物只有 11-16 与 11-18 两天，最晚 11-18；证明「11-27 有策略结果」不成立"
+        },
+        {
+          "cmd": "ls d/data/daily_ext | tail -1 ; ls d/out | grep -c 'scores_20261127'",
+          "out": "2026-11-19.verify.json / 0",
+          "what": "行情切片到 11-19；11-27 目录下 0 个评分文件"
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/overview 取 staleness/as_of/headline",
+          "out": "latest_available=2026-11-19 behind_days=10 strategy_date=2026-11-19 market_date=2026-11-19 render_available=2026-11-27；as_of 仍 2026-11-16、as_of_range 2026-11-16 ~ 2026-11-27；headline『策略日 2026-11-19（落后 10 天） · 行情日 2026-11-19』",
+          "what": "R31-04 已把 staleness 收敛到策略日，但顶层 as_of 还停在 11-16（analysis 窗口起点），三个日期仍并存 —— 选 A 只需把这最后一处收敛到同一策略日"
+        }
+      ],
+      "why": "选 A 的直接依据是上面第三条实测：R31-04 已把 staleness 收敛到策略日 11-19，若选 B 等于把刚收敛的口径再拆成「主日期 11-27 + 策略日另列」，同一屏又多一套日期；而实测 11-27 目录下 scores 文件数 = 0（第二条证据），说明 11-27 根本没有任何策略产物，把主日期标成 11-27 就是老板明令禁止的「拿旧文件当今天」的另一面——拿新行情配旧分数。A 让顶层 as_of 也落到 11-19，三个日期收敛为一个。",
+      "constraint": "选 A 之后首屏日期会从 11-27 退成 11-19、落后从 2 天变 10 天，这是真实情况，不许为了好看改回 2 天；行情块的 11-27 必须带『参考·非策略日』标签。",
+      "rollback": "把 ui/api/overview_today.py::_note_as_of 的 as_of 回退为取 pnl/market/strategy 三者最早值（当前 11-16 口径），前端 headline 保留双日期；备份在 quant/_bak/r31/",
+      "executed": true,
+      "executed_at": "2026-11-29T19:57:12+08:00",
+      "executed_by": "dev-r31b（第二趟）",
+      "executed_note": "overview.as_of/as_of_range 与 staleness.latest_available 同指 2026-11-19；health.freshness.latest_available 同源（strategy_product_date）；行情块标『参考·非策略日』；behind_days 仍 10、闸门未放宽。证据 evidence_31.json#E6/#E7，日志 logs/loop/R30-05.log",
+      "request_id": "DR31-1"
+    },
+    {
+      "issue_id": "R31-01",
+      "level": "L2",
+      "question": "dry 期没有 f_daily 覆盖时，f_raw 该严格 NULL 还是允许强制填充但打标",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "A",
+      "dev_lean": "A",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": ".venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3 ; echo RC=$?",
+          "out": "anomaly: types=['cusum','drift','single'] tier=3 / orders: {'max_industry_pos': 320,'zero_weight': 113,'': 2} / FAIL / RC=1",
+          "what": "风控门自检当前真的红：G6.4「无 f_daily 覆盖 → f_raw 应为 NULL」这条被强制填充 dry 值破坏，43 项里 42 PASS / 1 FAIL"
+        },
+        {
+          "cmd": "grep -rn \"f_source\" --include=*.py d/ e/ | grep -v gate/selftest.py | grep -v gate/__init__ | wc -l",
+          "out": "0",
+          "what": "B 方案要靠「全链路打标」，但实测除自检外 d/ 与 e/ 下没有任何代码读 f_source —— 打标打了也没人看，等于把问题藏进一个没人读的字段"
+        }
+      ],
+      "why": "选 A 的依据是第二条实测：B 的补救手段（打标）在当前代码里 0 个消费者，等于「填了假值再写个没人看的标签」，与老板 HR-10『金融软件就应该严格严谨、通过报错反推问题』直接冲突；A 让 gate 在缺因子覆盖时抛错/置空，是唯一能让问题在跑批时就暴露的做法。第一条实测确认这条红是真红（RC=1），不是自检本身坏了。",
+      "constraint": "选 A 会改变 dry 期订单量（当前 zero_weight 113 笔可能上升为报错/被拦），落地前必须跑 probe_sim_risk.py 与 replay 回归，不许只看 selftest 变绿。",
+      "rollback": "恢复 d/gate 里 f_raw 的 forced 填充分支（本轮改动前备份在 quant/_bak/r31/），并还原 G6.4 断言即可回滚",
+      "executed": true,
+      "request_id": "DR31-2",
+      "executed_at": "2026-11-29T20:10:50+08:00",
+      "executed_by": "dev-r31c（第三趟）",
+      "executed_note": "按 A 落地：_f_state 严格 NULL 三态（无行/行在但 f_raw 空/有真值），f_source 不再在 f_raw 为空时标 present；scores/orders 增 f_missing 透传；G6.4 拆 a/b/c 三路断言。selftest 45/45 PASS RC=0、accept/check.py FAIL0 EXIT=0、probe/replay rc=0、控制组 forced→RC=1/还原→RC=0。订单量不变（435 行/发单 2）。证据 evidence_31.json#E8–E11，日志 logs/loop/R31-01*.log。"
+    },
+    {
+      "issue_id": "R31-08",
+      "level": "L2",
+      "question": "复盘页 +1.76% 是三批本金叠加的会计残值——分账修根因还是先挡假数",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "B",
+      "dev_lean": "B",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/e/report | python -c \"取 return_pct/as_of\"",
+          "out": "{'win_rate': None, 'total': None, 'pnl': None, 'return_pct': None, 'as_of': '2026-11-19'}",
+          "what": "复盘接口当前 as_of 停在 11-19、收益率为 None；+1.76% 并非可信真数"
+        },
+        {
+          "cmd": "sqlite3 e/e.db: select sum(buy) / net cash flow for account=sim",
+          "out": "净现金流 -302376.5 / 累计买入 404362.2（本金仅 10 万）",
+          "what": "证据文档已证三批叠加透支两倍本金；选 A 需回填 218 行历史、风险高"
+        }
+      ],
+      "why": "选 B：实测复盘接口收益率已为 None、as_of 停在 11-19，+1.76% 是会计残值不是真数。老板明令不许拿假数下真决定，先把它挡住止损是一轮内可完成、不动历史数据的最小动作；A 要改表结构+回填 218 行+重跑五个页面，跨批本金推断还会引入新错（dev_lean 亦指出）。先 B 止损，A 排下一轮首位。",
+      "constraint": "B 必须把累计买入 404362 > 本金 100000 显示为红字并把收益率置灰；不许改账本历史数据。",
+      "rollback": "还原复盘页展示逻辑；备份在 quant/_bak/r31c/。",
+      "request_id": "R31-08",
+      "executed": true,
+      "executed_by": "dev-r31c（round31c 第三段续跑）",
+      "executed_at": "2026-11-29T21:56:14+08:00",
+      "executed_note": "按 B 落地：live_adapters._accounting_warning 只读汇总 e.db（累计买入 404362.2 > 本金 100000），presenter 透传 metrics_usable=false，review.html 红字横幅 + 三项指标置灰「不可用」；e.db 218 行未变。控制组见 evidence#E10；备份 quant/_bak/r31c/。"
+    },
+    {
+      "issue_id": "R27-01",
+      "level": "L2",
+      "question": "b/packages 为 0 个 official 包——先建打包链路(A)还是先让 0 包事实可见(B)",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "B",
+      "dev_lean": "B",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "accept/check.py --all --modules | grep B1/B4/B5",
+          "out": "B1 WARN 无 official 包；B4 WARN B 模块无任何包（b/packages 不存在）；B5 WARN 0/12 可自证",
+          "what": "B 模块完全没有包，闸门只能 WARN，0 包事实没有变成 FAIL"
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/a/tasks",
+          "out": "5 tasks",
+          "what": "任务侧有 5 条，但无一条能产出 official 包；先让 FAIL 可见再谈打包"
+        }
+      ],
+      "why": "选 B：实测 B4 明确 b/packages 不存在、B5 0/12 可自证，当前 0 包只报 WARN，页面和闸门都不拦——这正是 must_carry R27-01 挂了 5 轮的原因。先把 0 包变成可见 FAIL + 按钮前置拒绝（一天内可做），A 的打包链路真实瓶颈在 G4（R31-05），证据链未出前直接建包是盲建。与 dev_lean 一致。",
+      "constraint": "不许把 0 包静默当通过；A 的打包链路待 R31-05 证据链出来后排下一轮。",
+      "rollback": "还原 accept/check.py 的 B4 判定与页面前置校验；备份在 quant/_bak/r31c/。",
+      "request_id": "R27-01",
+      "executed": true,
+      "executed_by": "dev-r31c（round31c 第三段续跑）",
+      "executed_at": "2026-11-29T21:56:14+08:00",
+      "executed_note": "按 B 落地：accept/check.py B1/B4/B5 在 0 official 包时 WARN→FAIL（实跑三条 FAIL）；jobs.build_argv('b/package') 无包抛 NO_PKG/HTTP 409，不再起作业等 exit_code=3；convert.html 常驻「0 个包可升级」红字。控制组见 evidence#E11。"
+    },
+    {
+      "issue_id": "R31-02",
+      "level": "L2",
+      "question": "参数 49 项无出处、locked=0——先锁住(B)还是先补 lineage(A)",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "B",
+      "dev_lean": "B",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/admin/params | python -c \"统计 sections/locked\"",
+          "out": "sections=12 locked=0",
+          "what": "参数台 12 组参数无一标 locked，任何人都能改风控参数"
+        },
+        {
+          "cmd": "grep -c '参数表定义' state/params_lineage.json",
+          "out": "18",
+          "what": "lineage 只记了 18 条，远少于 49 项无出处项；A 补齐是长期活"
+        }
+      ],
+      "why": "选 B：实测 locked=0——当前任何参数都能被随手改，而佣金/滑点直接改回测收益（必读 A HR-16 要害锁）。先把与钱最相关的项锁住是止损；A 补 49 项出处要逐条追溯、量大且易出错。与 dev_lean 一致：B 先做，A 分批补（先补 15 项与钱相关的）。",
+      "constraint": "锁定项必须只读展示，不许前端可改；A 分批补时不得解锁已锁项。",
+      "rollback": "还原 params 台 locked 标记；备份在 quant/_bak/r31c/。",
+      "request_id": "R31-02",
+      "executed": true,
+      "executed_by": "dev-r31c（round31c 第三段续跑）",
+      "executed_at": "2026-11-29T21:56:14+08:00",
+      "executed_note": "按 B 落地：config_bridge.MONEY_LOCKED_KEYS 14 项钱相关参数 tier=locked、editable=false；params.html 六处编辑入口 + param_api.post_apply 后端双拒；原 fixed 21→15 是其中 6 项升级 locked，无一项解锁。控制组见 evidence#E12。"
+    },
+    {
+      "issue_id": "R31-05",
+      "level": "L2",
+      "question": "98 条 b/runs 全灭——继续加样本(A)还是先出证据链(B)",
+      "options_seen": [
+        "A",
+        "B"
+      ],
+      "choose": "B",
+      "dev_lean": "B",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "ls b/runs/",
+          "out": "(空)",
+          "what": "b/runs 目录当前为空，连一条可用 run 证据都没有"
+        },
+        {
+          "cmd": "accept/check.py B5",
+          "out": "0/12 个包 Q11 可自证（缺 sha_a/sha_b 或 C6 未过）",
+          "what": "12 个包连重渲指纹都没配对；先算清还差什么，再谈加样本"
+        }
+      ],
+      "why": "选 B：实测 b/runs 为空、B5 12 个包 0 个可自证，连一条能用的 run 证据都没有。在证据链空白时继续加样本（A）是往漏水的桶里倒水——98 条全灭真因未定位。先出『还差多少、差在哪』的证据链，它本身就能直接回答要不要换数据源。与 dev_lean 一致。",
+      "constraint": "证据链必须给出明确的缺口清单（缺哪些字段/哪些包），不许只写「样本不足」。",
+      "rollback": "还原证据链脚本；备份在 quant/_bak/r31c/。",
+      "request_id": "R31-05",
+      "executed": true,
+      "executed_by": "dev-r31c（round31c 第三段续跑）",
+      "executed_at": "2026-11-29T21:56:14+08:00",
+      "executed_note": "按 B 落地：新增 scripts/b_runs_evidence_gap.py 与 reports/b_runs_evidence_gap.md，列字段/包/run 三级缺口（b/runs 不存在、12 包 Q11 双 sha 全缺、trials 缺 p_value/t_stat 等），不跑新 trial、不动 G4。控制组见 evidence#E13。"
+    }
+  ],
+  "note": "本轮 2 条 L2（R30-05 / R31-01），方案数各 2，均实跑双方证据命令成功，无证据不可信项。R30-05 已执行（executed=true，19:57:12 回写）；R31-01 裁 A 但未执行，原因见 executed_blocked_reason。 R31-01 已于第三趟执行（executed=true，顶层 executed=true）：两条可执行裁定均已执行。 | round31c 第三段续跑追加 4 条新 L2 裁定：R31-08,R27-01,R31-02,R31-05；R30-05/R31-01 为第一段已裁已执行，第三段重复出题，不重复裁。 | round31c 第三段：4 条新裁定均已执行并回写 executed=true（真实系统时间），见 executed_note 与 evidence_31.json#E10–E13。",
+  "executed": true,
+  "executed_at": "2026-11-29T21:56:14+08:00",
+  "executed_note": "round31c：4 条新 L2（R31-08/R27-01/R31-02/R31-05）均按 choose=B 执行并逐条落证据 E10–E13；R30-05/R31-01 为已执行旧裁定，未重复改动。"
+}

@@ -1,0 +1,62 @@
+{
+  "run_id": "RUN-002",
+  "params_locked_at": "2026-11-19T16:35:36",
+  "n_base": 0,
+  "n_base_note": "RUN-002 正式统计的 N 从 0 起算（首条 trial 尚未产生，故此值为真 0，不是占位）",
+  "role": "formal",
+  "purpose": "正式统计起点：RUN-001 记探索期后，重锁参数池、N 从 0 起算。首批 trial = 2 条「同表达式 + 同日期窗口 + 同数据」的复现重跑（expr=rank(ts_delta(close,5)) 与 rank(decay_linear(low,20))，来自 RUN-001，用于 A4 可复现性实测）+ 2 条 dryrun（round_no=0、is_dryrun=true，用于 A7 置空路径实测，不入正式统计）。当前 trials 行数 4，其中正式 N=2。",
+  "run_lineage_note": "账本现有 3 个 run：RUN-001=探索期（2026-11-16，旧复权基期代码，不入正式统计）/ RUN-002=正式统计起点（本文件）/ RUN-003=复现校验专用（把 RUN-002 的 2 条同表达式再执行一次，逐位比对，不开新假设）。",
+  "supersedes": "RUN-001",
+  "supersedes_reason": "RUN-001 记为**探索期**，不入正式统计：其 98 条 trial 起跑于 2026-11-16T18:05:51，而参数池 hypotheses_r6.py 的 mtime 为 2026-11-16T21:51:13（晚于首条 trial）→ 该 run 期间参数池确实被替换过，A6 在其上判 FAIL 是事实陈述。正式统计自 RUN-002 重新起算，参数池在本文件时间戳处冻结。",
+  "locked_by": "scripts/a6_run002_lock.py",
+  "param_pool": [
+    {
+      "file": "engine/hypotheses.py",
+      "exists": true,
+      "sha256": "c4d0db30a1e448a29ade5c0e2b2a7f7d50220f6d78ab1bb6fbbcabcd341c75a6",
+      "mtime": "2026-11-16T18:03:44",
+      "bytes": 4693
+    },
+    {
+      "file": "engine/hypotheses_r6.py",
+      "exists": true,
+      "sha256": "01f9ac0378ca21d074150c7a340dc9e0380c82492284a98794fefe3f4fd1e530",
+      "mtime": "2026-11-16T21:51:13",
+      "bytes": 7082
+    },
+    {
+      "file": "engine/mutate.py",
+      "exists": true,
+      "sha256": "df2bf3c43c936e73326a11fae3138dd762010c8f9815f2b533774e7cd108e715",
+      "mtime": "2026-11-16T19:48:02",
+      "bytes": 5935
+    },
+    {
+      "file": "engine/gates.py",
+      "exists": true,
+      "sha256": "4af56f5b56bcf1ddd552093259253f0b274bc9f6499094e5ad387458b149f327",
+      "mtime": "2026-11-16T21:48:10",
+      "bytes": 12247
+    },
+    {
+      "file": "engine/dsl.py",
+      "exists": true,
+      "sha256": "748f6466bf6093132f3488835ab62c1ab411cc1761e723e8dc7ca41d623b2ffd",
+      "mtime": "2026-11-16T12:58:42",
+      "bytes": 12906
+    },
+    {
+      "file": "d/config.yaml",
+      "exists": true,
+      "sha256": "45271e27f6d2eb5c43b48787e101509e54727d5d9e988768c097189009da5fbf",
+      "mtime": "2026-11-19T11:18:04",
+      "bytes": 14286
+    }
+  ],
+  "param_pool_sha256_all": "ef9596ab1437cd7eff0e7d71fbc88abe622b92992b8795adc919e4a2131f8807",
+  "first_trial_created_at": "2026-11-19 16:35:50",
+  "a6_satisfied": true,
+  "a6_satisfied_note": "首条 RUN-002 trial 落地后，由同一脚本 sync-ledger 子命令回填并与本时间戳比对",
+  "n_trials_at_sync": 4,
+  "a6_check": "params_locked_at=2026-11-19T16:35:36 < 同 run 首条 trial 2026-11-19 16:35:50"
+}

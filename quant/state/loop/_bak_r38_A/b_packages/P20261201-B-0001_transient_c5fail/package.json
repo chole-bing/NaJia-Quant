@@ -1,0 +1,227 @@
+{
+  "package_id": "P20261201-B-0001",
+  "rank": "draft",
+  "status": "scored",
+  "producer": "b.batch/emit_kh",
+  "signal_type": "tdx_signal",
+  "pool_snapshot_id": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_98cba0dd-899f6e23_20200102_20231229_20261130_223546",
+  "config_json": {
+    "system": {
+      "userdata_path": "E:\\Quant\\khQuant\\data"
+    },
+    "run_mode": "backtest",
+    "account": {
+      "account_id": "",
+      "account_type": "STOCK"
+    },
+    "strategy_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\b\\work\\54b6c15c7959\\04_strategy.py",
+    "data_mode": "custom",
+    "backtest": {
+      "start_time": "20200102",
+      "end_time": "20231229",
+      "init_capital": 1000000.0,
+      "min_volume": 100,
+      "benchmark": "sh.000300",
+      "trade_cost": {
+        "min_commission": 5.0,
+        "commission_rate": 0.0001,
+        "stamp_tax_rate": 0.0005,
+        "flow_fee": 0.0,
+        "slippage": {
+          "type": "ratio",
+          "tick_size": 0.01,
+          "tick_count": 2,
+          "ratio": 0.01
+        }
+      },
+      "trigger": {
+        "type": "1d",
+        "custom_times": [
+          "09:30:00"
+        ],
+        "start_time": "09:30:00",
+        "end_time": "15:00:00",
+        "interval": 300
+      }
+    },
+    "data": {
+      "kline_period": "1d",
+      "dividend_type": "front",
+      "fields": [
+        "open",
+        "high",
+        "low",
+        "close",
+        "volume",
+        "amount",
+        "settelementPrice",
+        "openInterest",
+        "preClose",
+        "suspendFlag"
+      ],
+      "stock_list": [
+        "510300.SH"
+      ]
+    },
+    "market_callback": {
+      "pre_market_enabled": false,
+      "pre_market_time": "08:30:00",
+      "post_market_enabled": false,
+      "post_market_time": "15:30:00"
+    },
+    "risk": {
+      "position_limit": 0.95,
+      "order_limit": 100,
+      "loss_limit": 0.1
+    }
+  },
+  "params_locked_at": "",
+  "trial_ledger_id": "54b6c15c7959",
+  "backtest_run_id": "strategy_98cba0dd-899f6e23_20200102_20231229_20261130_223546",
+  "parent_package_id": null,
+  "gate_report": {
+    "Q7": {
+      "passed": true
+    },
+    "Q9": {
+      "consistency": 0.992,
+      "recall": 0.9375,
+      "false_pos": 0.0625,
+      "consistency_on_union": 0.882353
+    }
+  },
+  "q9": {
+    "agreement": 0.992,
+    "consistency_on_union": 0.882353,
+    "recall": 0.9375,
+    "false_pos": 0.0625,
+    "direction": "sell",
+    "n_bars": 250,
+    "orig_signal_days": 16,
+    "strat_signal_days": 16,
+    "verdict": "FAIL",
+    "method": "原公式侧 = b.parser.funcs.evaluate(净文本, bars.csv)；策略侧 = kh trades.csv 逐日重建成交；两侧按同一日历逐日比对（全样本分母，P-B §八 D46）",
+    "computed_at": "2026-12-01T08:03:58.486813"
+  },
+  "n_trials": 1,
+  "created_at": "2026-12-01T08:03:58.486813",
+  "operator": "b.batch",
+  "source_formula": "MA20:=MA(CLOSE,20);\nB1:CROSS(CLOSE,MA20);\nS1:CROSS(MA20,CLOSE);\n",
+  "formula_hash": "54b6c15c7959ca282f476bebf57c992e374ea5220e0bfc71bf67785a5b37a2f1",
+  "func_used": [
+    "CROSS",
+    "MA"
+  ],
+  "rejected_funcs": [],
+  "param_grid": {},
+  "diff_report": "06_diff_report.md",
+  "kh_run_id": "strategy_98cba0dd-899f6e23_20200102_20231229_20261130_223546",
+  "item_id": "54b6c15c7959",
+  "src_name": "趋势带-MA20双穿.txt",
+  "src_sha256": "54b6c15c7959ca282f476bebf57c992e374ea5220e0bfc71bf67785a5b37a2f1",
+  "signal_map": {
+    "item_id": "54b6c15c7959",
+    "buy_vars": [
+      "B1"
+    ],
+    "sell_vars": [
+      "S1"
+    ],
+    "filter_vars": [],
+    "skip_vars": [],
+    "combine": "and",
+    "decided_at": "2026-11-30T22:35:40.050974",
+    "decided_by": "user",
+    "confirmed_at": "2026-11-30T22:35:40.050974",
+    "confirmed_by": "user(gate-token)",
+    "confirmation": {
+      "channel": "gate-token",
+      "token_fingerprint": "e7b527facf80",
+      "rows_fingerprint": "edb62c4c7ec3b657f597a9823fae574d4f5dfcadabbc1977be93b13befd2fa7a",
+      "issued_at": "2026-11-30T22:35:21.176601",
+      "applied_at": "2026-11-30T22:35:40.050974",
+      "host": "氰化欧派",
+      "pid": 38844,
+      "note": "口令由 run --to S2 发放、apply-map 消费，一次性。框架只能证明'有人拿到了口令'，不能证明此人是用户本人；同机同权限下任何软件方案都做不到后者。"
+    }
+  },
+  "kh_result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_98cba0dd-899f6e23_20200102_20231229_20261130_223546",
+  "review_status": "PENDING_SECOND_PARTY",
+  "n_trials_source": "cli",
+  "backtest_window": {
+    "stocks": [
+      "510300.SH"
+    ],
+    "start": "20200102",
+    "end": "20231229",
+    "source": "bars.csv"
+  },
+  "config_sha256": "b9660c68e07fd3bf5cd8bd78f25b81067d012e8b3ce7be2ce3e4458e2a09da38",
+  "strategy_type": "tdx_signal_54b6c15c7959",
+  "gates": {
+    "G1": {
+      "gate_id": "G1",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G3": {
+      "gate_id": "G3",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G4": {
+      "gate_id": "G4",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G5": {
+      "gate_id": "G5",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G6": {
+      "gate_id": "G6",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G7": {
+      "gate_id": "G7",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G8": {
+      "gate_id": "G8",
+      "status": "ACTIVE",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "出包时尚未判定（没有记录 ≠ 通过）"
+    },
+    "G2": {
+      "gate_id": "G2",
+      "status": "RETIRED",
+      "passed": null,
+      "value": null,
+      "threshold": null,
+      "note": "G2 与 G4 判同一 RankIC t，G4⊇G2、独家拦下 0 条（2026-11-16 裁撤）"
+    }
+  }
+}

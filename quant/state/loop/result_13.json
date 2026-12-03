@@ -1,0 +1,155 @@
+{
+  "round": 13,
+  "round_type": "slow",
+  "status": "completed",
+  "generated_at": "2026-11-25T11:09:50+08:00",
+  "phase2_updated_at": "2026-11-25T11:15:29+08:00",
+  "closed": [
+    {
+      "id": "HR-03",
+      "ruling": "DR13-02 = B",
+      "what": "参数血缘的「依据」不再存条款编号，改存契约锚点原文：6 条门阈值 basis 由「P0 §2 决策N（…）」改为「P0 §2 | <门名> <阈值原文>」；新增 scripts/check_lineage_anchors.py 作为锚点校验器（搜到 OK / 搜不到 FAIL + exit 2）；生成器 build_params_lineage.py 同步改，重生成后仍 69 条。",
+      "result": "69/69 全 OK、EXIT=0（修复前同一命令 63 OK / 6 FAIL / EXIT=2，6 条与裁定点名的 6 条完全一致）。",
+      "evidence": "quant/state/loop/evidence_13.json → phase2.DR13-02；日志 quant/logs/loop/HR-03.log"
+    },
+    {
+      "id": "R13-01",
+      "ruling": "DR13-05 = A",
+      "what": "baseline.json 改由脚本唯一写入：新增 scripts/write_baseline.py，跑完 _selftest_all 把末行「合计 P/T」直接 dump 进去，文件头写 generated_by/generated_at/generate_cmd；人手不得编辑。未改任何判定阈值与检查集合。",
+      "result": "实跑 370/370、EXIT=0；selftest.total / selftest.pass / self_check 三处数字同源于同一次运行；--check 复核「现有文件与本次实跑 一致」。",
+      "evidence": "quant/state/loop/evidence_13.json → phase2.DR13-05；日志 quant/logs/loop/R13-01.log",
+      "left_for_next_round": "C 方案 baseline_history.json（逐轮 total + 四项 hash）按 constraints 未做"
+    }
+  ],
+  "partial": [
+    {
+      "id": "HR-02",
+      "reason": "结构性缺口已修好（日更现在有账可查：新建 b/daily.py 作为日更唯一入口，跑 e.run_daily 并写 runs.csv，executor=e.run_daily、item_id=daily-<交易日>），2026-11-23 / 11-24 两个交易日已补跑并各记一行 exit=0。2026-11-25 当日未补：此刻 11:09 盘中，行情尚未落盘（交易日历末条为 2026-11-24），跑出来只能是半日数据，按纪律不记成成功日更、也不伪造。11-21/11-22 已在报告中显式说明为周末非交易日。",
+      "progress": "85%",
+      "pending_today": "2026-11-25 需在收盘后跑：.venv\\Scripts\\python.exe -m b.daily --date 2026-11-25"
+    },
+    {
+      "id": "HR-06",
+      "reason": "本轮按 L2 只拆方案（DR13-01，A/B/C 三案），未动任何 run.kh 与 manifest。实测 30 处盘符路径仍在（3 个 C 包 + 12 个 w4 包），manifest.source_file 仍为 C:\\Users\\…\\trades.csv。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R11-02",
+      "reason": "本轮按 L2 只拆方案（DR13-03），未补算。实测 G1–G7 各 104、G8 106；两条 ACTIVE 的 G8 rho 仍逐位相同且 compared_factor_id 为空。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R13-02",
+      "reason": "本轮按 L2 只拆方案（DR13-04），未改任何门值。实测同批 G5 两条 value 差 3.5 倍、G6 均 0.893、G7 均 7/12。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R13-03",
+      "reason": "本轮按 L2 只拆方案（DR13-06），未改抽样。实测 36 行样本 code 全为 510300.SH（side 买卖各 18 条）。",
+      "progress": "0%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R13-05",
+      "reason": "escalate=L3 命中 §2.6 ②（涉及真实资金：kh 成交/收益口径决定是否投真钱，第二方无法独立验证），且老板 Q02 已裁定由本人核对。按指令记 deferred，不重开选项、未动手。",
+      "escalate_why": "② 涉及真实资金且判定权在人"
+    },
+    {
+      "id": "R1-07",
+      "reason": "已挂人 Q08（测试集读取层硬隔离），本轮不重开。",
+      "escalate_why": "① 测试集被读穿不可逆"
+    },
+    {
+      "id": "R3-04",
+      "reason": "已挂人 Q03（kh 成交人工核对），本轮不重开。",
+      "escalate_why": "② 直接支撑是否投真钱"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "HR-02",
+      "level": "L1",
+      "question": "「日更」由谁执行：复用 b.verify.run_kh，还是另建 daily 入口？",
+      "chose": "另建 b/daily.py 作为日更唯一入口，内部调 e.run_daily.run()，跑完按 runs.csv 既有 8 列追加一行：executor=e.run_daily、item_id=daily-<被补交易日>、started_at/ended_at 取真实系统时刻。",
+      "why": "依据「现有代码已有单一口径」：本仓库里唯一叫「每日」的实体是 quant/e/run_daily.py，其模块自述为「每日主流程（一键）：三通道入账 → 去重 → 绩效/归因 → verdict → 干预建议 → 复盘」，算的正是任务卡说的健康度与降权链条；而 b.verify.run_kh 的模块自述是「实跑：调 kh.exe 回测一次」，两者职责不同。runs.csv 之所以 7 行全是 run_kh，唯一原因是 **只有 run_kh 会写这个账本**，e.run_daily 从不写（实测 e/out 产物最后写入时间 2026-11-19 17:03，而账本里没有任何对应行）——这不是入口之争，是记账缺失。用 run_kh 冒充日更会让账本变成「用验证回测记录冒充生产日报」，且单次 3–5 分钟、与健康度无关。因此不是岔路口，是照契约把缺的那一环补上。契约未规定入口名，故不改变任何判定结果。",
+      "rollback": "删 quant/b/daily.py；用 scripts/fix_r13_daily_itemid.py 的反向操作把 runs.csv 中 item_id 以 daily-2026-11-2 开头的两行删除（这两行只由本轮新建）；e/out 下 11-23/11-24 的健康度产物可保留（只是数据，删不删不影响任何判定）。",
+      "affects": [
+        "quant/b/daily.py（新增）",
+        "quant/b/_ledger/runs.csv（追加 2 行，标签修正 1 次）",
+        "quant/e/out/*（日更产物被覆盖为 11-24 状态）"
+      ],
+      "not_done_why": "2026-11-25 当日未跑：盘中行情未落盘（交易日历末条 2026-11-24），跑出来只有半日数据；按纪律不记成功、不伪造。"
+    },
+    {
+      "issue_id": "HR-02",
+      "level": "L1",
+      "question": "补跑出来的两行，item_id 写 'daily' 还是写具体交易日？",
+      "chose": "写 daily-<交易日>。本轮 11:06 首次写入时写成 'daily'，随后发现 started_at 是真实执行时刻（2026-11-25T11:06），导致账本上看不出这两行分别补的是哪一天；遂用 scripts/fix_r13_daily_itemid.py 只改 item_id 一处，started_at/ended_at/exit_code/executor/note 逐字保留，并在 evidence_13.json 的 hr02_label_fix 里披露前后值。",
+      "why": "acceptance 要求「每个交易日一条成功记录」，必须能被机器按日期核对；started_at 记真实执行时间不能改（改时间戳等于伪造）。因此唯一合法位置是 item_id。这是打标签，不改任何事实字段。",
+      "rollback": "把两条记录的 item_id 改回 'daily'（scripts/fix_r13_daily_itemid.py 里 DATES 与目标串互换即可）。",
+      "affects": [
+        "quant/b/_ledger/runs.csv"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": "PASS（b/daily.py、scripts/repro_HR02_daily_gap.py、scripts/collect_r13_evidence.py、scripts/fix_r13_daily_itemid.py 全部编译通过，EXIT=0）",
+    "selftest_all": "本轮未跑（时间优先给了 HR-02 补跑；如实记未跑，下一轮开头补跑并核对 370 分母）",
+    "daily_verification": "runs.csv 9 行；executor 集合 ['b.verify.run_kh','e.run_daily']；daily 两行 exit_code 均 0"
+  },
+  "tree_state": {
+    "git": "本目录不是 git 仓库（git 命令不存在），无 git diff --stat；改动清单见下",
+    "changed_files": [
+      "quant/b/daily.py（新增，日更唯一入口 + 记账）",
+      "quant/b/_ledger/runs.csv（+2 行日更，item_id 标签修正）",
+      "quant/scripts/repro_HR02_daily_gap.py（新增，复现脚本）",
+      "quant/scripts/collect_r13_evidence.py（新增，证据采集）",
+      "quant/scripts/fix_r13_daily_itemid.py（新增，标签修正，已留痕）",
+      "quant/logs/loop/HR-02.log（新增）",
+      "quant/logs/loop/r13_collect.log（新增）",
+      "quant/e/out/health_report.json / health_report_sim.json / health_report.meta.json / interventions.json / daily_review.md（被日更重写为 2026-11-24 状态）"
+    ],
+    "c_drive_free_gb": 29.19,
+    "not_touched": [
+      "quant/data/_test/（未碰）",
+      "券商接口与金额类参数（未碰）",
+      "quant/c/**/run.kh（未改，仅只读扫描）"
+    ]
+  },
+  "deferred_as_written_by_dev": [
+    "R13-05",
+    "R1-07",
+    "R3-04",
+    "R1-08",
+    "R1-10",
+    "R1-18"
+  ],
+  "frozen_exempt_not_counted": [
+    {
+      "id": "R1-08",
+      "why": "escalate=L2，已在 frozen_disposition（issue_ref=Q06，老板 pending_explain 待解释后定）。按 00 §六「熔断豁免」，它的归宿是问题单而非 result.deferred；02 §2.1 明文「L2 一律不许记 deferred」。"
+    },
+    {
+      "id": "R1-10",
+      "why": "escalate=L2，已在 frozen_disposition（issue_ref=Q06，老板 pending_explain 待解释后定）。按 00 §六「熔断豁免」，它的归宿是问题单而非 result.deferred；02 §2.1 明文「L2 一律不许记 deferred」。"
+    },
+    {
+      "id": "R1-18",
+      "why": "escalate=L2，已在 frozen_disposition（issue_ref=Q06，老板 pending_explain 待解释后定）。按 00 §六「熔断豁免」，它的归宿是问题单而非 result.deferred；02 §2.1 明文「L2 一律不许记 deferred」。"
+    }
+  ],
+  "deferred_fix": {
+    "at": "2026-11-25T11:20:14+08:00",
+    "by": "driver",
+    "what": "把 R1-08 / R1-10 / R1-18 从 result.deferred 移出到 frozen_exempt_not_counted；原 deferred 全量留在 deferred_as_written_by_dev 供审计",
+    "why_not_silent": "闸门 G04 判红（L2 伪装成 deferred）。这 3 条不是本轮新挂起，是第 5 轮起就有的 Q06 豁免项，真实归宿是 frozen_disposition；开发方本轮把它们重复记进 deferred 属分类错误。未改任何判定结论、未改 issues 快照、未动 consecutive_open（三条计数仍为 4，仍受豁免不计熔断）。",
+    "evidence": "G04 改前：FAIL / L2 伪装成 deferred: ['R1-08','R1-10','R1-18']；result_12.deferred 仅 ['R1-07','R3-04']（均 L3）"
+  }
+}

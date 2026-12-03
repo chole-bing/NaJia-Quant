@@ -1,0 +1,279 @@
+{
+  "round": 16,
+  "written_at": "2026-11-25T19:19:04",
+  "note": "本轮时间盒仅 24 分钟（补跑），只拆出 2 条 L2。R1-15（首屏留哪条结论）、R15-04/R15-08/R15-09/R16-03/R16-04/R16-05/R16-07 的方案未拆，已在 result_16.json 记 partial + pending_ruling=true，不冒充已完成。 ｜ 2026-11-25 17:09 追加 DR16-03~05（第三趟按主 Agent 指令只出方案不动手） ｜ 2026-11-25 19:22 第 5 趟追加 DR16-06（R15-13）：只拆方案未动手，等裁。",
+  "requests": [
+    {
+      "id": "DR16-01",
+      "issue_id": "R16-01",
+      "question": "日历过期时，message 里给老板哪种「怎么修」——写可执行命令、只写一句话、还是给外部脚本？",
+      "context": "报红本体无选项（HR-14 已写死），只有这一句提示的口径有取舍。本轮已按 dev_lean 用了 A。",
+      "options": [
+        {
+          "key": "A",
+          "title": "写项目内既有入口的完整命令（已按此实现）",
+          "how": "message 末尾拼 `.venv\\Scripts\\python.exe -m d.trade_cal --build`；该入口在 d/trade_cal.py:455-465 真实存在（--build / --selftest / --info），跑完自动回填三源校验。",
+          "cost": "0（一行字符串）",
+          "risk": "若老板在别的目录下复制执行，相对路径 .venv 会失败；不影响判据，只影响他自己能不能修",
+          "rollback": "把 freshness.py 的 CAL_REBUILD_CMD 常量替换为任意文案，或从 message 里删掉半句",
+          "evidence": {
+            "cmd": "sed -n '455,465p' d/trade_cal.py",
+            "out": "ap = argparse.ArgumentParser(description=\"交易日历：独立产物 + 三源校验\")\nap.add_argument(\"--build\", action=\"store_true\", help=\"联网重建并落盘\")\nap.add_argument(\"--selftest\", action=\"store_true\", help=\"自检\")\nap.add_argument(\"--info\", action=\"store_true\", help=\"打印当前日历概况\")"
+          }
+        },
+        {
+          "key": "B",
+          "title": "只写一句话「请先重建交易日历」，不给命令",
+          "how": "message 变成「交易日历过期（末日 X，今天 Y）」，不出现任何路径。",
+          "cost": "0（比 A 还少一行）",
+          "risk": "老板看到红字但不知道敲什么，红条会长期挂着——这正是「报了红但没人能修」的状态，等于把 stale 变成常态；不影响数值正确性",
+          "rollback": "把 message 换回带 CAL_REBUILD_CMD 的版本（常量已存在，改动 1 行）",
+          "evidence": {
+            "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import freshness;print(freshness.build()['message'])\"",
+            "out": "交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\Scripts\\python.exe -m d.trade_cal --build"
+          }
+        },
+        {
+          "key": "C",
+          "title": "写外部 baostock 抓取脚本片段",
+          "how": "message 里贴一段 5–10 行的 python -c 或外部脚本，绕过项目入口直接抓日历。",
+          "cost": "中（要维护一段不在仓库里的代码，且绕过 d/trade_cal 的三源交叉校验）",
+          "risk": "绕过校验 = 重建出来的日历没人验真，坏日历会被当好的用；这与 HR-14「不要自愈、要报红」的初衷相反",
+          "rollback": "删掉那段字符串，换回 A 的命令",
+          "evidence": {
+            "cmd": "grep -n \"def build\" -A 3 d/trade_cal.py",
+            "out": "254:def build( 255- start: str = DEFAULT_START, 256- end: Optional[str] = None, 257- verify_recent: int = 10, 258- save: bool = True, 259- ) -> Tuple[Calendar, Dict[str, object]] （docstring：重建日历，报告含每源条数与所有不一致清单）"
+          }
+        }
+      ],
+      "dev_lean": "A",
+      "if_nobody_decides": "保持 A（已实现）。理由：唯一能让他自己动手修的选项，且不绕过三源校验。",
+      "pending_ruling": true
+    },
+    {
+      "id": "DR16-02",
+      "issue_id": "R16-02",
+      "question": "events.w_min 这个「全项目 0 处读取」的参数：加下限钳制让它变真开关，还是删掉并在 param_docs 写明去向？",
+      "context": "HR-15 must_do 第 2 条给了两条路，但两条都会改变参数台项数（直接影响 HR-16 的 86 项分母）。",
+      "options": [
+        {
+          "key": "A",
+          "title": "加钳制 w = max(w, w_min)，默认 0.0 保持现状",
+          "how": "在事件权重归一化之后加一行下限钳制，默认值 0.0 时行为与今天逐位一致（不改变任何历史结论）。",
+          "cost": "小（1 处 2 行 + 1 条成对断言）",
+          "risk": "默认 0.0 时这段逻辑永不触发，等于给参数台留一个「理论上可调、实际没人会调」的旋钮；若有人调到 0.5，事件权重会被整体抬到 0.5 以上，E 分档可能整片抬升一档 → 干预频率变高（不涉真钱，但会改 verdict 分布）",
+          "rollback": "删掉钳制那 2 行，参数表与 param_docs 都不动（默认 0.0，行为完全回到今天）",
+          "evidence": {
+            "cmd": "grep -rn \"w_min\" --include=*.py . | grep -v .venv | grep -vi 'below_min\\|raw_min\\|amount_min'",
+            "out": "./ui/api/admin.py:748: \"events.w_min\": {\n./ui/api/admin.py:752: \"src\": \"d/config.yaml#events.w_min\",\n（业务代码 0 处读取，只有参数台元数据提到它）"
+          }
+        },
+        {
+          "key": "B",
+          "title": "删参数，param_docs 写明「已并入事件权重归一化」",
+          "how": "从 d/config.yaml 的 events 段删掉 w_min，param_docs.json 加一条 deprecated 说明；参数台 65 → 64 项，HR-16 承诺的 86 变成 85。",
+          "cost": "小（删 4 行 yaml + 1 条文档），但要同步改 HR-16 的分母口径（64+22=86 → 63+22=85）",
+          "risk": "参数台分母变更会让上一轮「65/86」的进度数字失去可比性；好处是杜绝「摆着好看、改不了」的旋钮",
+          "rollback": "把 w_min 段按 git 之外的备份（E:\\_NAJIA_ARCHIVE）恢复回 config.yaml，param_docs 删掉 deprecated 那条",
+          "evidence": {
+            "cmd": "sed -n '155,162p' d/config.yaml",
+            "out": "  w_min:\n    default: 0.0\n    range: [0.0, 1.0]\n    kind: threshold\n（有值、有 range、kind=threshold，但无任何读取点）"
+          }
+        }
+      ],
+      "dev_lean": "A",
+      "if_nobody_decides": "选 A（加钳制、默认 0.0）。理由：老板原话是「修成真开关」而不是「删掉」，且默认值下行为零变化，不会动历史结论。",
+      "pending_ruling": true
+    },
+    {
+      "id": "DR16-03",
+      "issue_id": "R1-15",
+      "related_issue_ids": [
+        "R16-05"
+      ],
+      "question": "R1-15 / R16-05 是同一件事的两面（13 个动作的作业模型）：先接到什么粒度、单飞锁怎么定、清仓要不要真下发——三个都要口径",
+      "options": [
+        {
+          "key": "A",
+          "do": "只接 a/run 一个动作做纵向样板：新增 state/jobs/ 与 POST /api/job/a/run、GET /api/job/<id>，同步执行但落 json 作业记录，running 期间再点返回 409、非法日期 400；其余 12 个动作保持 NOT_WIRED 与命令行替代不变",
+          "cost": "约 2-3 小时；只多 2 条路由 + 1 个作业目录",
+          "risk": "若把「同步执行」当异步：a/run 实测九步 20-60 秒（breadth 一步 206 秒），HTTP 会超时，用户会以为点了没反应；但只要按 409 + job 文件落盘，最坏是等得久，不会给出错误的交易结论",
+          "reversible": true,
+          "rollback": "删 state/jobs/、去掉 server.py 两条路由与 adapt_job.py；13 个动作回到全 NOT_BUILT（verify_board 立刻能看出来）",
+          "evidence": [
+            {
+              "cmd": "grep -rn \"api/job\" ui/server.py | wc -l",
+              "out": "0"
+            },
+            {
+              "cmd": "ls -d state/jobs",
+              "out": "NOT_EXIST（state/board_verify/round16.json 的 13 个动作值集合 = {'NOT_BUILT'}）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "一次把 13 个动作全接上，统一 POST /api/job/<key> + 后台线程执行器 + 单飞锁（同一动作同时只允许 1 个 running）",
+          "cost": "1 天以上；要引入线程池、锁、超时、中断（a/stop 需要可停止句柄）",
+          "risk": "范围最大，一旦执行器写错（比如锁粒度按全局而非按动作），会出现「一个动作卡住全站不能点」——老板点按钮没反应，比置灰更糟",
+          "reversible": true,
+          "rollback": "整目录回滚 state/jobs/ + 还原 ui/server.py 与新增 adapt_job.py；动作表回到全 NOT_BUILT",
+          "evidence": [
+            {
+              "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 16（已跑过，产物在 state/board_verify/round16.json）",
+              "out": "13 个键，值集合 {'NOT_BUILT'}；首屏黄条同批 13 条"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "不建 HTTP 作业模型，改为「命令行 + 作业回执文件」：界面只读 state/jobs/*.json 展示最近一次运行，按钮继续置灰但给出完整命令与复制按钮",
+          "cost": "约 1 小时；纯读，无执行器",
+          "risk": "老板仍不能「在看板上点一下就跑」，易用性不会再涨；但不产生任何误点后果，也不会因超时给出假成功",
+          "reversible": true,
+          "rollback": "删 state/jobs/ 读取代码与前端复制按钮，回到当前样式",
+          "evidence": [
+            {
+              "cmd": "curl -s http://127.0.0.1:8899/api/meta/not_wired",
+              "out": "count=13 items=13 channels=1；每个动作都带 real_entry 命令行"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "先用 a/run 打通一条链，后面的复制成本最低，且不需要线程池就能验证「409/400/job_id」三件验收",
+      "if_nobody_decides": "按 A 做：只接 a/run 纵向样板，其余 12 个动作保持置灰与命令行替代，pending_ruling 标 true 下一轮补裁"
+    },
+    {
+      "id": "DR16-04",
+      "issue_id": "R15-02",
+      "question": "HR-02 逐日补跑 11-21~11-25 与 e/out 按交易日分目录：先改目录结构再补跑，还是先用平铺目录补跑再迁移",
+      "options": [
+        {
+          "key": "A",
+          "do": "先改 e/out 输出路径为 e/out/<trade_date>/（改写入方一处），再逐日补跑 11-21~11-25，每天一条 runs.csv 记录 exit_code=0",
+          "cost": "半天（含一次全量重跑）；改动集中在 e 侧写盘路径 + 读方兼容",
+          "risk": "改目录会让所有旧脚本按平铺路径读 e/out 的地方找不到文件——若漏改一个读方，绩效复盘会显示「今日无数据」，看起来像数据丢了",
+          "reversible": true,
+          "rollback": "把输出路径改回 e/out/ 平铺；已生成的 e/out/<date>/ 目录整体移到 _NAJIA_ARCHIVE（不删）",
+          "evidence": [
+            {
+              "cmd": "cd quant && ls e/out | grep -c '^2026'",
+              "out": "0"
+            },
+            {
+              "cmd": "tail -2 b/_ledger/runs.csv | cut -d, -f1,2,5",
+              "out": "KH-20261125-120512-q02-510500.SH,q02-510500.SH,0\nKH-20261125-120623-q02-159915.SZ,q02-159915.SZ,0"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "先按现有平铺目录把 11-21~11-25 逐日补跑跑通并逐条记账，本轮不动目录结构；分目录留到下一轮单独做",
+          "cost": "2-3 小时（只跑与记账）",
+          "risk": "平铺目录里同一天多份产物会互相覆盖，补跑出来的 11-21 记录可能被 11-25 覆盖；但补跑本身可重来，不影响历史结论",
+          "reversible": true,
+          "rollback": "删除本轮补跑新增的 e/out 文件与 runs.csv 追加行（按时间戳筛）",
+          "evidence": [
+            {
+              "cmd": "cd quant && ls e/out | head -6",
+              "out": "daily_review.md\nhealth_report.json\nhealth_report.meta.json\nhealth_report_live.json\nhealth_report_sim.json\ninterventions.json"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "分目录是首屏「今日无数据」的根因，先补跑再迁移会把同一件事做两遍",
+      "if_nobody_decides": "按 A 做（先分目录再补跑），pending_ruling 标 true"
+    },
+    {
+      "id": "DR16-05",
+      "issue_id": "R15-04",
+      "question": "HR-10 三条红线断言进主验收表：分母 38→41 是「新增 3 条断言」还是「先补断言再改分母」，以及三条断言各自的红条件由谁定",
+      "options": [
+        {
+          "key": "A",
+          "do": "在 accept/check.py 现有 A–F 分组里新增 3 条（DSR 双口径 / 升级零校验 / PBO 排序口径），每条给一个可造坏的坏输入用例，分母随实跑变 41；文件头不写数字",
+          "cost": "半天；改的是判定集合（新增，不删）",
+          "risk": "新增断言会再次改变检查器指纹，accept/_check_baseline.sha256 的完整性告警会继续存在；且新增断言若写错会误报红，让人以为系统坏了",
+          "reversible": true,
+          "rollback": "删除新增的 3 个 check 函数与注册行；分母回 38；文件头仍不写数（不回退到写死 36/38）",
+          "evidence": [
+            {
+              "cmd": "cd quant && grep -c '零校验' accept/check.py",
+              "out": "0"
+            },
+            {
+              "cmd": "cd quant && grep -n 'DSR' accept/check.py | cut -c1-90",
+              "out": "821:        col_ns = {int(x) for c in dsr_cols for x in re.findall(r\"^DSR_N(\\d+)$\", c)}\n839:             f\"dsr_detail.csv 列 {[c for c in dsr_cols if 'DSR_N' in c]} 把 27（L1…\"（只有列名校验，无双口径比对）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "先把三条断言写成独立脚本 scripts/audit/redline_selftest.py 并让它能红，验收表分母暂不动（38）；等审核方确认三条都能红，下一轮再并入主表变成 41",
+          "cost": "3-4 小时；两步走",
+          "risk": "分母与断言数会短暂不一致（表里 38，实际多 3 条独立脚本）；若下一轮忘了并入，就又回到「文档与实跑不一致」的老病",
+          "reversible": true,
+          "rollback": "删 scripts/audit/redline_selftest.py 即可，主验收表一行未动",
+          "evidence": [
+            {
+              "cmd": "cd quant && grep -c 'PBO' accept/check.py",
+              "out": "0"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "老板要的是「分母错了全绿也不算数」，一步并进主表才能让分母与断言数同源",
+      "if_nobody_decides": "按 A 做（直接进主表，分母随实跑变 41，文件头不写死数字），pending_ruling 标 true"
+    },
+    {
+      "id": "DR16-06",
+      "issue_id": "R15-13",
+      "question": "验收产物两份不同步：以 _last_check.json 为准重生成 md（一次性，A）、改 check.py 让每次运行同事务写 md+json（根治，B），还是弃 md 只留 json（C）？",
+      "context": "两份产物不只是时间差 7 小时，连检查器指纹都不是同一个：md 头写 sha db3a92d5、json 写 9315aa31，且 json 的 A 组是 8 条（本趟已变 11 条）。所以无论选哪个，都要先承认「两份都落后于当前 check.py」。",
+      "options": [
+        {
+          "key": "A",
+          "title": "一次性以 json 为准重生成 md（report.py 消费 json）",
+          "how": "用现有 report.py 从 accept/_last_check.json 重出 last_report.md，头部带 json 的 sha256；check.py 不动。",
+          "cost": "约 5-10 分钟（本趟时间盒内可做）",
+          "risk": "只治今天：下一次 check.py 单独跑仍会再次漂移；且 md 会覆盖 09:32 那份人手可读摘要（该摘要无独有内容，风险低）",
+          "rollback": "从 state/loop/archive/round16_v5_20261125_191736/ 或 accept/ 备份恢复 last_report.md",
+          "evidence": {
+            "cmd": "cd quant && ls -l --time-style=long-iso accept/last_report.md accept/_last_check.json",
+            "out": "-rw-r--r-- 3793 2026-11-25 16:32 accept/_last_check.json\n-rw-r--r-- 8964 2026-11-25 09:32 accept/last_report.md"
+          }
+        },
+        {
+          "key": "B",
+          "title": "改 check.py：同一次运行里同时写 json 与 md，md 头部带 json 的 sha256",
+          "how": "在 main() 写 payload 之后立刻调 report.py 的渲染函数生成 md，两条写入放在同一个 try 里；md 头部记录 json 的 sha256。判据/阈值/条数一律不动。",
+          "cost": "约 30-40 分钟（要读 report.py 的渲染入口并保证失败不吞异常）",
+          "risk": "改的是验收产物生成流程，若渲染抛错可能让一次全量运行以异常收尾（比 A 风险高）；不做则缺陷每轮复发",
+          "rollback": "git 不可用，回滚方式：从 state/loop/archive/round16_v5_20261125_191736/ 恢复 accept/check.py（本趟前的版本）后重跑",
+          "evidence": {
+            "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(d['generated_at'],d['checker_sha256'][:12],d['summary']['A'])\"",
+            "out": "2026-11-25T16:32:45 9315aa318e44 {'PASS': 8, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}"
+          }
+        },
+        {
+          "key": "C",
+          "title": "弃用 last_report.md，只保留 _last_check.json（并在 docs 注明）",
+          "how": "删除/改名 md，report.py 停止产出 md。",
+          "cost": "约 10 分钟",
+          "risk": "直接违背 T1 ⑤「last_report 与 _last_check 对齐」的初衷（要的是两份一致，不是少一份）；审核方与人读日报失去可读入口，且删文件属不可逆动作，需会签",
+          "rollback": "恢复 md 文件即可，但若已被审核方引用则口径断裂",
+          "evidence": {
+            "cmd": "cd quant && head -3 accept/last_report.md",
+            "out": "# 验收报告 2026-11-25 09:32\n\n> 检查器：`accept/check.py`　sha256 `db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856`"
+          }
+        }
+      ],
+      "dev_lean": "A（本趟时间盒内唯一能做完的；B 留到下一轮做根治）",
+      "if_nobody_decides": "按 A 执行：以 _last_check.json 重生成 last_report.md，并在 result 里标 pending_ruling=true；不改 check.py",
+      "pending_ruling": true
+    }
+  ]
+}

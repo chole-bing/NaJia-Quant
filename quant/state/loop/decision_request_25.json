@@ -1,0 +1,98 @@
+{
+ "round": 25,
+ "agent": "dev25（第 2 趟）",
+ "generated_at": "2026-11-27T20:42:53+08:00",
+ "requests": [
+  {
+   "id": "DR25-01",
+   "issue_id": "R25-37",
+   "title": "C1（测试集访问闸 11 条 authorized=false）保留哪个号：R18-09 还是 R24-11",
+   "why_this_is_L2": "两个号都已被历史 recheck 引用，保留哪个都会让另一边的引用需要补别名；这不是排版，是『机读主键认谁』，R25-31 之后所有复核按 id 检索，选错会让某一轮证据失联。",
+   "facts": {
+    "by_class_sum_vs_total": "by_class 合计 27，total_after_merge 18（execution_queue.json 自相矛盾）",
+    "id_collided_13": [
+     "R16-02",
+     "R16-03",
+     "R16-04",
+     "R16-07",
+     "R15-05",
+     "R15-09",
+     "R15-12",
+     "R16-13",
+     "R16-14",
+     "R15-13",
+     "R15-06",
+     "R1-07",
+     "R18-07"
+    ],
+    "c1_two_ids": "R18-09（issues_18 / recheck_18 先出现）与 R24-11（issues_24 / recheck_24 后出现），同一现象：C1 测试集访问闸 11 条 authorized=false",
+    "b1_b7": "B1/B7 在 frozen/backlog/issues_23 均无可定位定义，目前只有 R25-37 承载其现象"
+   },
+   "options": [
+    {
+     "key": "A_keep_R18-09",
+     "summary": "保留 R18-09 为唯一主键，R24-11 在 backlog_frozen 里写 alias_of=R18-09",
+     "how": "改 state/loop/backlog_frozen.json 的 R24-11 条目加 alias_of 字段；不动 recheck_24 正文",
+     "cost": "约 2 分钟，改 1 个 json 的 1 个字段",
+     "risk": "低。风险只在 R24 那轮的 recheck 若按 R24-11 精确检索会落空——但 alias 字段可被检索脚本读到；不改任何判定结果",
+     "rollback": "删掉 alias_of 字段即可恢复",
+     "evidence": {
+      "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/execution_queue.json',encoding='utf-8'));c=d['counts'];print('by_class',c['by_class']);print('sum',sum(c['by_class'].values()),'total_after_merge',c['total_after_merge'])\"",
+      "out": "by_class {'blocker_pending': 2, 'verify_first': 7, 'executable': 16, 'needs_boss': 1, 'blocked_external': 1}\nsum 27 total_after_merge 18"
+     }
+    },
+    {
+     "key": "B_keep_R24-11",
+     "summary": "保留 R24-11 为主键，R18-09 标 alias_of",
+     "how": "同上，方向相反；recheck_18 的引用需要补一行别名映射",
+     "cost": "约 4 分钟，要同时改 backlog_frozen 与 recheck_18 的引用说明",
+     "risk": "中。R18-09 是 18 轮首次定义、被 19/20 轮多处引用（grep 命中 issues_18/19/20），改成别名会让前几轮证据检索断链，审核方复看时要多跳一次",
+     "rollback": "把 alias_of 删掉、recheck_18 说明行删掉",
+     "evidence": {
+      "cmd": "grep -rln \"R18-09|R24-11\" state/loop/*.json state/loop/*.md",
+      "out": "backlog_frozen.json / execution_queue.json / issues_18.json / issues_24.json / issues_25.json / loop_state.json / recheck_18.json / recheck_24.json"
+     }
+    }
+   ],
+   "if_nobody_decides": "按 A（保留先出现的 R18-09 + alias_of）执行，并在 result 标 pending_ruling=true"
+  },
+  {
+   "id": "DR25-02",
+   "issue_id": "R25-35",
+   "title": "manifest.stale_days 的分母：相对 source_frontier 还是 calendar_end",
+   "why_this_is_L2": "两个日期现在还都是 2026-11-19 所以算出来恒 0；但一旦行情日历往前推（calendar_end 会先动），两种口径会给出不同的『产物老不老』结论——会改变下游对 partial 的判断，属口径选择。",
+   "facts": {
+    "manifest_2026-11-25": "date=2026-11-25, source_frontier=2026-11-19, calendar_end=2026-11-19, stale_days=0, source_dir=E:\\Deepseek Harness Project\\...\\e\\out\\2026-11-25（绝对路径）",
+    "manifest_2026-11-19": "date=2026-11-19, source_frontier=2026-11-19, calendar_end=2026-11-19, stale_days=0, source_dir=e\\out\\2026-11-19（相对路径）",
+    "gap": "11-25 目标日比 calendar_end 晚 4 个交易日，却写 stale_days=0"
+   },
+   "options": [
+    {
+     "key": "A_calendar_end",
+     "summary": "stale_days = 交易日差(date, calendar_end)，即『目标日比行情日历末日新多少』",
+     "how": "e/ledger.write_slice 里用 trade_cal 算交易日差；source_dir 统一 relpath 到 quant/",
+     "cost": "约 10 分钟（要读日历 + 改 1 个函数 + 重写 5 份 manifest）",
+     "risk": "低。只影响 manifest 展示字段，不改 status 判定（status 由 run_status 用 frontier 判，已独立）",
+     "rollback": "把 stale_days 计算改回 frontier.get('stale_days')，manifest 可从备份 E:/_NAJIA_ARCHIVE 恢复",
+     "evidence": {
+      "cmd": "python -c \"import json;m=json.load(open('d/out/2026-11-25/manifest.json',encoding='utf-8'));print({k:m.get(k) for k in ('date','source_frontier','calendar_end','stale_days')})\"",
+      "out": "{'date': '2026-11-25', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0}"
+     }
+    },
+    {
+     "key": "B_frontier",
+     "summary": "stale_days = 交易日差(date, source_frontier)，沿用 frontier 里的值，只把语义写清",
+     "how": "只改文档/注释，字段含义改为『目标日比行情前沿新多少交易日』",
+     "cost": "约 2 分钟",
+     "risk": "中。calendar_end 与 source_frontier 未来可能不同（日历先更新、行情后到），此时 stale_days 仍显示 0，等于把『行情没到』藏起来——正是 R25-35 说的问题",
+     "rollback": "无改动可回滚（仅注释）",
+     "evidence": {
+      "cmd": "python -c \"import json;m=json.load(open('d/out/2026-11-19/manifest.json',encoding='utf-8'));print(m.get('source_frontier'),m.get('calendar_end'),m.get('stale_days'))\"",
+      "out": "2026-11-19 2026-11-19 0"
+     }
+    }
+   ],
+   "if_nobody_decides": "按 A（交易日差对 calendar_end）执行，并在 result 标 pending_ruling=true"
+  }
+ ]
+}

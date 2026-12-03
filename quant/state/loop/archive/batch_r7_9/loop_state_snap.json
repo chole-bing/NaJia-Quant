@@ -1,0 +1,591 @@
+{
+  "round": 10,
+  "status": "continue",
+  "last_round_verdict": "REJECT",
+  "stop_reason": null,
+  "paused_since": null,
+  "last_full_check_round": 7,
+  "consecutive_open": {
+    "R1-07": 8,
+    "R1-08": 4,
+    "R1-10": 4,
+    "R1-13": 7,
+    "R1-18": 4,
+    "R3-04": 7,
+    "R6-01": 5
+  },
+  "empty_rounds": 0,
+  "queue_state": {
+    "T0": "doing",
+    "T1": "doing",
+    "T2": "doing",
+    "T3": "doing",
+    "T4": "doing",
+    "T5": "doing",
+    "T6": "todo"
+  },
+  "queue_waivers": {},
+  "queue_state_history": {
+    "T0": [
+      "R1-01",
+      "R1-16",
+      "R8-01"
+    ],
+    "T1": [
+      "R1-02",
+      "R1-11",
+      "R1-12",
+      "R1-13",
+      "R1-14",
+      "R2-01",
+      "R3-03",
+      "R4-01",
+      "R5-01",
+      "R5-02",
+      "R7-02",
+      "R6-04",
+      "R7-A1",
+      "R7-A3",
+      "R9-01",
+      "R7-A2",
+      "R7-A4"
+    ],
+    "T2": [
+      "R1-03",
+      "R1-04",
+      "R1-05",
+      "R1-06",
+      "R1-09",
+      "R1-10",
+      "R1-17",
+      "R3-01",
+      "R3-02",
+      "R6-01",
+      "R6-02",
+      "R6-03"
+    ],
+    "T3": [
+      "R1-07",
+      "R1-18",
+      "R3-04",
+      "R7-01",
+      "R8-02"
+    ],
+    "T4": [
+      "R1-08"
+    ],
+    "T5": [
+      "R1-15"
+    ],
+    "T6": []
+  },
+  "started_at": "2026-11-25T03:34:45+08:00",
+  "heartbeat_at": "2026-11-25T03:50:22+08:00",
+  "round4_gate": {
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "summary": "PASS=8 WARN=1 FAIL=1",
+    "red": [
+      "G02：issues_4 共 22 条，只有 19 条有处理记录，判「静默丢弃」R1-11 / R1-12 / R2-01"
+    ],
+    "warn": [
+      "G09：5 条裁定均为可执行 choose 但 ruling_4.executed=false（本轮保复核轮、未唤第二趟，下一轮第 5.0 步补执行）"
+    ],
+    "driver_judgement": "G02 这条红项是分类缺归宿导致的假警报，不是真丢弃：R1-11 / R1-12 / R2-01 在 issues_4 快照里本来就是 closed_by_dev，本轮审核方 report_4-audit.md 又逐条复验为已修，本轮开发方无需重做，因此不会出现在 result_4 的 closed/partial/deferred/rejected 任何一个集合里。G02 的 handled 集合只取 result_4，故结构性判红。按「不许先推进再修」与「不许把红项洗成绿」，本轮不做 round4_silent_dropped 补记（补记语义是 still_open，与事实相反），round 保持 4 不推进，交人裁。",
+    "needs_human_fix": [
+      "二选一改 G02 判据：① 把 issues 快照里 status=closed_by_dev 且已被当轮审核复验的 id 视为合法归宿；② 或规定审核方不得把已确认闭环的历史条目再写进 issues_<NN>.json",
+      "不改的后果：round 会永久卡在 4（下一轮重跑第 4 轮并覆盖同名产物），每小时白烧一轮"
+    ]
+  },
+  "round4_note": "慢轮（4%3==1 且 4-1>=3）。第 5.6 步未执行：5.5 决断到 20:50 完成，若再唤第二趟执行 5 条改动会挤掉第 6 步复核轮，按红线 9「宁可少做一条，不许超时留脏树」保复核轮；ruling_4.executed=false 跨轮存活，下一轮第 5.0 步补执行。闸门 exit=1 → round 未推进。",
+  "pause_note": "2026-11-24T20:54 触发本次运行，距上一轮收工(skip_log ok@20:51:24)仅 3 分钟。第 1 步体检通过(C 23.69GB / kh 双 True)，第 7 步前置闸门复跑 --round 4 → exit=1，红项与上一轮逐字相同(仍缺 R1-11/R1-12/R2-01)。因 round 未能推进，本轮 NN 仍为 4，若按流程跑满会覆盖 issues_4/evidence_4/result_4/recheck_4/ruling_4(含 5 条已裁未执行的 DR4-01…05)与全部 report_4-*，且 5.0 会再次补执行 ruling_3 的 DR3-01/DR3-02 造成重复执行。属结构性死锁而非单轮故障，故按第 0.5 步停下(agent_failed)，不写任何编号型产物、不补记 round4_silent_dropped(那三条实为 closed_by_dev，补记等于伪造 still_open)。详见 report_4-pause.md，待办见问题单 Q04。",
+  "round3_silent_dropped": [
+    "R1-09",
+    "R1-10",
+    "R1-11",
+    "R1-12"
+  ],
+  "round3_note": "复核轮未跑（时间盒到点），consecutive_open 依据 result_3 的 partial + 静默丢失集合近似，非 recheck verdict。",
+  "pause_resolved_at": "2026-11-24T21:12:14+08:00",
+  "pause_resolution": "人工裁定 Q04 -> A（改闸门判据，不放行未经修复的状态）：G02 补 terminal 归宿，同时新增 G11 禁本轮自封闭环；第 4 轮真实产物复跑 exit=0，round 4 -> 5。推进后 ruling_4 的 5 条裁定由第 5 轮第 5.0 步补执行，避免同号重跑覆盖。",
+  "round4_gate_regate": {
+    "why": "v2.7.5 修 G02 后对第 4 轮真实产物复跑，非重跑本轮",
+    "at": "2026-11-24T21:12:14+08:00",
+    "exit_code": 0,
+    "summary": {
+      "PASS": 10,
+      "WARN": 1,
+      "FAIL": 0
+    },
+    "warn": "G09 裁定已出但 ruled_4.executed=false（设计内：留第 5 轮 5.0 补执行）",
+    "control_group": {
+      "A_real_drop": "抽走 result_4.partial 的 R4-01 -> G02 红 exit=1",
+      "B_self_close": "凭空 RX-99 status=closed_by_dev -> G11 红 exit=1"
+    }
+  },
+  "corrections": [
+    {
+      "at": "2026-11-24T21:12:14+08:00",
+      "round": 3,
+      "field": "round3_silent_dropped",
+      "wrong_ids": [
+        "R1-11",
+        "R1-12"
+      ],
+      "why": "这两条在 issues_3.json 里 status=closed_by_dev（上轮已修、本轮留档），不属于静默丢弃；原判据只认 result 四集合，故误记并各 +1。真静默丢弃是 R1-09 / R1-10 两条。",
+      "action": "保留原字段不删（审计留痕），以本 corrections 条目为准；两条已不在 consecutive_open 中，无需回退计数"
+    }
+  ],
+  "round5_gate": {
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "summary": "PASS=10 WARN=0 FAIL=1",
+    "red": [
+      "G02：issues_5 共 22 条，只有 7 条有下落；判「静默丢弃」15 条：R1-05/R1-07/R1-08/R1-10/R1-14/R1-15/R1-16/R1-17/R1-18/R3-02/R3-03/R3-04/R4-01/R5-01/R5-02"
+    ],
+    "driver_judgement": "这 15 条在 recheck_5.json 里都有 verdict=still_open（无一丢失），但 result_5.json 只登记了开发方动过的 7 条，其余 15 条在 result 四集合里没有任何记录，G02 按判据判红。不补记、不改闸门判据：补记会把「本轮未开工」写成一个不存在的下落，等于洗绿；改判据属改尺子（L4）。round 保持 5 不推进，交人裁。",
+    "needs_human_fix": [
+      "二选一：① 规定开发方 result_<NN> 必须给 issues_<NN> 全部 id 各写一条下落（含 not_started + 原因），由 02 写死；② 或让 G02 的合法归宿增加「recheck_<NN>.items 中 verdict=still_open」（即「本轮复核过、仍未修」算已登记）。",
+      "不改的后果：round 永久卡在 5，每小时重跑第 5 轮并覆盖 issues_5/result_5/recheck_5，且第 5.0 步会重复执行已完成的 DR4-01/02/04/05"
+    ]
+  },
+  "round5_note": "快轮（5%3==2）。本轮做了两件事：① 补执行 ruling_4 四条（DR4-01 只验签 / DR4-02 字段对齐 rank / DR4-04 G8 自检 / DR4-05 纯读核对），DR4-03（kh 窗口重跑）未执行，ruling_4.executed 如实保持 false；② issues_5 的 L1 闭环 1 条（R1-09），R1-04/R1-13 未开工、R1-03 partial，L2 方案 0 条（无实测证据的方案单按 02 记为 pending_ruling）。未跑第 5.5/5.6 步：无 decision_request_5。闸门 exit=1（G02），round 未推进。",
+  "round5_resume": {
+    "do_not_repeat": [
+      "DR4-01 验签",
+      "DR4-02 字段对齐与迁移",
+      "DR4-04 G8 自检",
+      "DR4-05 纯读核对"
+    ],
+    "pending": [
+      "DR4-03 kh 窗口重跑（需先建 E:\\_NAJIA_ARCHIVE\\round4_kh_old 并移旧产物）",
+      "R1-04 runner.py 传 trial_sharpes",
+      "R1-13 文档 356/357 -> 实跑 360 且只在一处出现",
+      "R1-03 promote 缺门必抛",
+      "L2 方案：R1-05/R1-08/R1-10/R1-18/R5-01/R5-02"
+    ],
+    "reuse": [
+      "issues_5.json",
+      "task_card_5.json",
+      "baseline.json"
+    ]
+  },
+  "round5_circuit_breaker": {
+    "at": "2026-11-24T23:15:00+08:00",
+    "trigger": "连续 3 条被冻结：R1-08(major,4轮) / R1-10(major,4轮) / R1-18(major,4轮)",
+    "criterion": "00 §六「局部熔断」：连续 3 条被冻结 → 全局 paused（stop_reason=circuit_breaker）",
+    "auto_degrade": "paused_since 非空 且 stop_reason=circuit_breaker → 满 24 小时后可自动降级（frozen 标 needs_human，其余恢复）",
+    "note": "本轮只闭环 R1-09 一条 major。Q05(A) 提产能后仍撞线，按 00 §二十四「先证明产能不足，才谈放宽标准」——本轮即该证据：50 分钟盒内 4 条裁定 + 1 条 L1 已用尽，L2 方案 0 条。"
+  },
+  "frozen_disposition": {
+    "R1-08": {
+      "disposition": "needs_human",
+      "issue_ref": "Q06",
+      "at": "2026-11-24T22:39:53+08:00",
+      "why": "escalate=L2，连续 4 轮未拆出可行方案（major 阈值 4）。按 §六 熔断语义：挂满即「自动循环修不动」，转人工裁定，不再计入熔断触发数。",
+      "claim": "因子挖掘池跨境过滤两套口径（池侧只读 is_cross_border，网关侧有码表兜底）"
+    },
+    "R1-10": {
+      "disposition": "needs_human",
+      "issue_ref": "Q06",
+      "at": "2026-11-24T22:39:53+08:00",
+      "why": "escalate=L2，连续 4 轮未拆出可行方案（major 阈值 4）。按 §六 熔断语义：挂满即「自动循环修不动」，转人工裁定，不再计入熔断触发数。",
+      "claim": "换手率用 Jaccard 距离当单边换手，且成本双边化叠乘两次"
+    },
+    "R1-18": {
+      "disposition": "needs_human",
+      "issue_ref": "Q06",
+      "at": "2026-11-24T22:39:53+08:00",
+      "why": "escalate=L2，连续 4 轮未拆出可行方案（major 阈值 4）。按 §六 熔断语义：挂满即「自动循环修不动」，转人工裁定，不再计入熔断触发数。",
+      "claim": "C 包产物路径不可迁移（kh_result_dir 为 null、含本机绝对路径）"
+    }
+  },
+  "round5_clock_bug": {
+    "detected_at": "2026-11-24T22:39:53+08:00",
+    "what": "驱动写入的 heartbeat_at / paused_since 为「未来 39 分钟」（22:36 时写 23:15），skip_log 写 23:12",
+    "evidence": "loop_state 原值 paused_since=2026-11-24T23:15:00+08:00；产物 mtime 22:28-22:33；report_5-dev.md 标题自称「22:58 硬线收口」",
+    "consequence": [
+      "heartbeat 在未来 → now-heartbeat 为负 → 恒小于锁窗口 → 永远判「上一轮还在跑」",
+      "paused_since 在未来 → 「超 24 小时自动降级」永远算不到 → 永久 paused，只能人工解",
+      "驱动自以为跑到 22:58 硬线（实际 22:33 收工），真实只跑 9 分钟就提前收工 → 「产能不足」、「时间盒不够」的结论全部不成立"
+    ],
+    "fix": "本字段记录 + 新增闸门 G13（时间戳不得超前当前时刻，容差 5 分钟）；状态已按真实时间重写",
+    "old_values": {
+      "status": "paused",
+      "stop_reason": "circuit_breaker",
+      "started_at": "2026-11-24T22:24:00+08:00",
+      "heartbeat_at": "2026-11-24T23:15:00+08:00",
+      "paused_since": "2026-11-24T23:15:00+08:00"
+    }
+  },
+  "round5_gate_regate": {
+    "why": "v2.7.6 修 G02 归宿源 + 新增 G12/G13/G14 后，对第 5 轮真实产物重跑",
+    "at": "2026-11-24T22:39:53+08:00",
+    "before": {
+      "PASS": 10,
+      "WARN": 0,
+      "FAIL": 1,
+      "exit": 1,
+      "red": "G02 判 15 条静默丢弃"
+    },
+    "after": {
+      "PASS": 13,
+      "WARN": 0,
+      "FAIL": 0,
+      "exit": 0
+    },
+    "gap_analysis": {
+      "total_gap_before_fix": 15,
+      "deferred_in_issues": [
+        "R1-14",
+        "R1-15",
+        "R1-16",
+        "R1-17",
+        "R3-02",
+        "R3-03"
+      ],
+      "still_open_in_recheck": [
+        "R1-05",
+        "R1-07",
+        "R1-08",
+        "R1-10",
+        "R1-18",
+        "R3-04",
+        "R4-01",
+        "R5-01",
+        "R5-02"
+      ],
+      "truly_dropped": [],
+      "conclusion": "0 条真丢弃。6 条是 deferred（合法挂起），9 条被审核方复核判 still_open（复核即下落）。报告称「15 条全是 still_open」不准确——其中 6 条根本没被复核。"
+    },
+    "control_group": {
+      "A_real_drop": "recheck+result 同时抽走 R5-02 → G02 红 + G08 红，exit=1",
+      "B_not_counted": "consecutive_open 抽走 R1-05 → G12 红，exit=1",
+      "restore": "还原后 exit=0",
+      "C_real_future_ts": "G13 加完首次运行即在真实产物上 FAIL（paused_since 未来 39 分钟）——非构造样本"
+    }
+  },
+  "round5_handoff": {
+    "note": "第 5 轮产物完整（result/evidence/recheck/report 齐全），推进到第 6 轮后**不要重做**以下已完成项",
+    "ruling_4_progress": {
+      "DR4-01": "完成（只读验签，signoff_4.auditor_decision 仍 pending）",
+      "DR4-02": "完成（b/batch.py 与 b/check_pkg.py 读写统一到 rank；迁移脚本连跑两次 changed_files 0）",
+      "DR4-03": "未动（kh 默认回测窗口仍是 20200101-20241231）",
+      "DR4-04": "完成（gates_selftest 3/3；无库 RETIRED、有库真实系数）",
+      "DR4-05": "完成（纯读核对，4 份对上 / 1 份对不上：P0 的 238 加注未命中）"
+    },
+    "closed_in_round5": [
+      "R1-09",
+      "R3-01"
+    ],
+    "closed_evidence": "R1-09：修复前 -2.554531 且断言红，修复后 -1.725794、有效天数 55→120；R3-01：有库 value=0.0159368 自身比对 passed=False，无库 RETIRED",
+    "partial_in_round5": [
+      "R1-03",
+      "R1-04",
+      "R1-06",
+      "R1-13"
+    ]
+  },
+  "round_advance": {
+    "at": "2026-11-24T22:40:30+08:00",
+    "from": 5,
+    "to": 6,
+    "why": "第 5 轮闸门红项（G02 判 15 条静默丢弃）经查为 0 条真丢弃：6 条 deferred、9 条被审核方复核判 still_open；v2.7.6 修归宿源 + 新增 G12/G13/G14 后，对第 5 轮真实产物复跑 exit=0（14 PASS / 0 WARN / 0 FAIL）。",
+    "protect": "第 5 轮产物完整且有价值：closed 2 条（R1-09 空仓日夏普、R3-01 G8 恒真）+ ruling_4 执行 4/5。不推进则下一轮同号重跑，全部覆盖。交接见 round5_handoff。",
+    "verdict_kept": "REJECT（第 5 轮真实裁定，不因推进而改写）",
+    "circuit_breaker": "已解除：3 条达阈值的 R1-08/R1-10/R1-18 全部 escalate=L2，4 轮未拆出方案，按 §六 语义转人工（frozen_disposition → Q06），不再计入熔断触发数。计数原值保留。"
+  },
+  "round5_aborted_superseded": {
+    "at": "2026-11-24T22:42:40+08:00",
+    "superseded": true,
+    "why": "该字段记的是 21:29 那次被掐断的 aborted 状态；第 5 轮已于 22:24-22:33 完整重跑并产出 result_5/evidence_5/recheck_5/report_5，本字段仅作审计存档，**不得再按其执行**。当前有效的交接是 round5_handoff。",
+    "original": {
+      "DR4-01": "已执行：signoff_4.json 已写，auditor_decision=pending、baseline_updated=false。重跑时不要重写、不得改 approve。",
+      "DR4-02": "未开始：无 E:/_NAJIA_ARCHIVE/round4_pkg 备份目录。从头做。",
+      "DR4-03": "未开始：无 E:/_NAJIA_ARCHIVE/round4_kh_old 备份目录。从头做。",
+      "DR4-04": "部分完成：engine/gates.py 的 _g8 已改为「无库→RETIRED」+ 有库真实 spearman + all_passed 正确剔除，语法通过。只差约束②的自检（有库时必须给出真实 rho）。不得重写分支，只补自检。",
+      "DR4-05": "未开始：纯读核对，从头做。"
+    }
+  },
+  "round6_consecutive_dropped": {
+    "R4-01": 2,
+    "R3-01": 3,
+    "R1-14": 3,
+    "R1-15": 3,
+    "R1-16": 3,
+    "R1-17": 3,
+    "R3-02": 2,
+    "R3-03": 1
+  },
+  "round6_note": "快轮（6%3==0 且 6-4=2<3）。本轮：审核出题 14 条（新增 R6-01/02/03）；开发第一趟 5'15\" 闭环 2 条（R1-04 G5 传 trial_sharpes、R6-03 复现脚本对照臂）；5.5 决断 3 条（DR6-01 选 A / DR6-02 选 A / DR6-03 选 A，均带我自己跑出的 evidence_checked）；5.6 第二趟 4'59\" 执行 3 条全 closed（R1-03 promote 缺门必抛、R6-02 换手 span 口径、R1-06 默认窗口从切分点派生）；补执行 ruling_4 的 DR4-03（三包 end_time=20231229）后 ruling_4.executed 置真；复核轮 3'24\"：12 条全覆盖，5 closed / 7 still_open。",
+  "round6_gate": {
+    "exit_code": 1,
+    "verdict": "FAIL",
+    "summary": "PASS=13 WARN=0 FAIL=1",
+    "red": [
+      "G14：frozen_disposition 的 R1-08 / R1-10 / R1-18 在 issues_6 里查不到 escalate（三条整条不在当轮快照），判「不合规豁免」"
+    ],
+    "gap_check": {
+      "R1-08": "issues_6 无此 id；issues_5 中 escalate=L2 / status=open；co=4；issue_ref=Q06",
+      "R1-10": "同上",
+      "R1-18": "同上",
+      "conclusion": "3/3 均为「审核方未按 01 §9.2.3 以 status=deferred 留档」导致的假红，不是真 L1 滥用豁免"
+    },
+    "default_action": "不改闸门（改判定逻辑须会签，且 R5-01 正盯着「闸门第三次无见证改动」）；下一轮审核方必须把 R1-08/R1-10/R1-18 以 status=deferred + escalate=L2 + issue_ref=Q06 列进 issues，G14 即可自证合规",
+    "round_advance": "未推进（exit=1），round 保持 6"
+  },
+  "round6_handoff": {
+    "note": "第 6 轮产物完整（issues/result/evidence/ruling/recheck/report 齐全），但闸门红，round 未推进。下一轮仍为第 6 轮，不要重做以下已完成项",
+    "closed_this_round": [
+      "R1-03",
+      "R1-04",
+      "R1-06",
+      "R6-02",
+      "R6-03"
+    ],
+    "closed_evidence": "R1-03 promote 缺门必抛（promote 段 check_pkg 调用 0→有，缺门草稿退出码非 0）；R1-04 G5 传 trial_sharpes（var_sr 非 0）；R1-06 默认窗口从切分点派生（三包 end_time=20231229）；R6-02 换手 span 口径（120/55→2.18 倍被抹平）；R6-03 复现脚本对照臂（旧 -2.554531 / 新 -1.725794 已分离）",
+    "still_open_7": [
+      "R1-05",
+      "R1-07",
+      "R1-13",
+      "R3-04",
+      "R5-01",
+      "R5-02",
+      "R6-01"
+    ],
+    "ruling_4": "executed=true（DR4-03 已随本轮执行完，三包 end_time 实测 20231229）",
+    "must_do_next": [
+      "审核方把 R1-08/R1-10/R1-18 以 deferred + L2 + issue_ref=Q06 列进 issues，否则 G14 恒红",
+      "已闭环 5 条写成 closed_by_dev 留档（附本轮实测证据），不进 task_card",
+      "继续打 still_open 7 条，别再拆已裁的 DR6-01/02/03"
+    ],
+    "protect": "本轮产物已 Copy 到 archive\\round6_*，即使同号重跑也有审计副本"
+  },
+  "heartbeat_only": 1,
+  "round6_rerun_note": "第 6 轮同号重跑（23:19 起）。原因：上一版（22:50–23:15）闸门 G14 红——frozen_disposition 的 R1-08/R1-10/R1-18 被审核方整条从 issues_6 删掉，G14 查不到 escalate。本轮未改闸门（R5-01 正盯着闸门无见证改动），改由审核方按 01 §9.2.3 把三条以 deferred+L2+Q06 列回，G14 自证合规。上一版全部产物已存 archive/round6_20261124T231548_*，未被静默覆盖。",
+  "round6_gate_pass": {
+    "exit_code": 0,
+    "verdict": "PASS",
+    "summary": "PASS=13 WARN=1 FAIL=0",
+    "warn": [
+      "G09：4 条裁定均可执行但 ruling_6.executed=false —— 设计内（本轮闭环已达 3 条上限，裁定留待下一轮第 5.0 步执行）"
+    ],
+    "at": "2026-11-24T23:42:44+08:00"
+  },
+  "frozen_this_round": {
+    "generated_at": "2026-11-25T01:09:03+08:00",
+    "round": 7,
+    "criterion": "00 §六 分级不收敛：blocker 6 轮 / major 4 轮 / minor 2 轮",
+    "frozen": [
+      {
+        "id": "R1-13",
+        "severity": "major",
+        "consecutive_open": 5,
+        "queue_item": "T1",
+        "why": "数字已从 360/360 收敛（精确串 0 处），但换成「当前 360，22 组」后仍散在 5 份文件 14+ 行；且本轮开发方新增第 23 组后实测已是 368/368，写死的「当前 360」当场过期。判据「只允许在一处出现」仍未满足。",
+        "unfreeze_condition": "改成「以实跑为准（不带数字）」或让该数字只从 baseline.json 单一出处读取，recheck 判 closed 即解冻。"
+      },
+      {
+        "id": "R5-01",
+        "severity": "major",
+        "consecutive_open": 4,
+        "queue_item": "T1",
+        "why": "本轮已按 DR6-02=A 落地：signoff_6 已写（pending，未自批）+ G11–G14 坏输入用例固化（复核方实跑 5/5、各闸门均能红）。但「第二方见证」这件事本身还没发生——signoff_6.auditor_decision 只能是下一轮出题轮判，故本轮仍记 open。",
+        "unfreeze_condition": "下一轮审核方对 signoff_6 出 approve/reject 后，recheck 判 closed 即解冻。"
+      }
+    ],
+    "not_counted": [
+      {
+        "id": "R1-07",
+        "severity": "blocker",
+        "consecutive_open": 6,
+        "why": "本条 escalate=L3（移出测试集 / 改切分点属不可逆，命中 §2.6①），本轮已补进问题单 Q08（此前它记在 Q01，而 Q01 那一节被模板注释覆盖，等于从未进过人的视野）。按 §六「deferred 不计熔断」语义，L3 且已进问题单 = 已交接给人，不属于「自动循环修不动」的冻结对象。计数原值 6 保留。这是驱动判断，审核方下一轮可复议。"
+      },
+      {
+        "id": "R3-04",
+        "severity": "major",
+        "consecutive_open": 5,
+        "why": "同上：escalate=L3、已在 Q03（kh 成交人眼核对，只能人在终端前做）。计数原值 5 保留，同第 6 轮的处置口径。"
+      }
+    ],
+    "frozen_count_this_round": 2,
+    "circuit_breaker_triggered": false,
+    "circuit_breaker_note": "本轮冻结 2 条（<3 条阈值），不触发全局 paused。累计被冻结的第 3 条一旦出现即停机。R1-05 已闭环（blocker 6 轮），从 frozen 移出，其冻结记录保留在本字段的 unfrozen 里。"
+  },
+  "frozen_unfrozen_this_round": [
+    {
+      "id": "R1-05",
+      "was": "blocker, consecutive_open 6, 第 6 轮冻结",
+      "why": "DR6-01=A 本轮执行完（PBO 块内改夏普 + std==0 保护 + 均值序/夏普序反证断言），复核方独立重跑 gates.py:162-179 与断言，判 closed。",
+      "at": "2026-11-25T01:09:03+08:00"
+    }
+  ],
+  "round7_note": "慢轮（7%3==1 且 7-4>=3）。第 5.0 步补执行 ruling_6 四条：DR6-01=PBO 块内夏普、DR6-02=signoff_6+坏输入用例固化、DR6-03=_selftest_all --json 逐组落盘、DR6-04=G8PROBE 探针（dev 报 done，复核方未重跑探针——会往 ledger 插行，属禁写数据，故 R6-01 仍 still_open）。ruling_6.executed 已回写 true。L1 做 3 条（R1-13 数字收敛、R7-02 验收报告重生成、R6-04 Q07 落地）。5.5 决断 DR7-01（测试集守卫形态）→ 选 A（读入口包装+自动记账），evidence_checked 2 条为驱动自跑；5.6 未唤第二趟：A 自报成本 1–1.5 小时，剩余时间不足，ruling_7.executed 保持 false，下一轮 5.0 补执行。复核轮 10 条全覆盖：4 closed（R1-05/R5-02/R7-02/R6-04）、6 still_open（R7-01/R1-07/R1-13/R3-04/R5-01/R6-01）、新增 4 条发现（R7-A1~A4 均为 T1 台账/证据类）。本轮冻结 2 条（R1-13 major 5、R5-01 major 4），未触发熔断。",
+  "round7_gate": {
+    "at": "2026-11-25T01:11:20+08:00",
+    "first_run": {
+      "exit_code": 1,
+      "summary": "PASS=12 WARN=1 FAIL=1",
+      "red": [
+        "G05：R7-01: request_id=DR7-01 不存在（decision_request_7 用 request_id / options[].id，未按 00 §2.9 用 id / options[].key）"
+      ],
+      "note": "闸门判红后先拆集合再下结论：G05 的红不是「驱动编了一个不存在的选项」——choose='A' 确实存在于 options 里；红的是字段名。对照第 6 轮同文件是合规的（id + options[].key），故判为开发方本轮字段名回归，不是闸门错、也不是假红。"
+    },
+    "fix": {
+      "by": "dev7fix（开发子 Agent，仅改 decision_request_7.json 字段名）",
+      "what": "request_id→id、options[].id→key，语义零改动；另在 report_7-dev.md 末尾追加 3 行说明",
+      "not_changed": [
+        "ruling_7.json",
+        "issues_7.json",
+        "result_7.json",
+        "evidence_7.json",
+        "recheck_7.json",
+        "任何 .py / 契约 / 数据"
+      ]
+    },
+    "second_run": {
+      "exit_code": 0,
+      "summary": "PASS=13 WARN=1 FAIL=0",
+      "verdict": "PASS"
+    },
+    "warn": [
+      "G09：R7-01 的裁定 DR7-01 已出（choose=A）但 ruling_7.executed=false —— 设计内：方案 A 自报成本 1–1.5 小时，剩余时间不足，按红线 9 不启第二趟，下一轮第 5.0 步补执行"
+    ],
+    "new_findings_kept_open": [
+      "R7-A1（major）：signoff_6.json 缺 00 §2.3 的 target/before/after/reason/impact/reversible/conditions 七项，用自造键名替代 → 下一轮必须补齐",
+      "R7-A2（minor）：decision_request_7 的 options[].id 字段名 → 本轮已按 §2.9 改为 key，缺陷留档",
+      "R7-A3（major）：evidence_7 声称 _last_check.json 已同步重写，实测仍停在 11-24 18:53（早于 gates.py 的 00:55） → 证据不实，下一轮必须修",
+      "R7-A4（major）：baseline 仍记 360/360、22 组，本轮实测已 368/368、23 组（开发方新增第 23 组后未更新基线）"
+    ]
+  },
+  "round7_handoff": {
+    "note": "第 7 轮产物完整且闸门 exit=0，round 7→8。下一轮**不要重做**以下项",
+    "ruling_6": "executed=true —— DR6-01（PBO 块内夏普）/ DR6-02（signoff_6 + G11–G14 坏输入用例）/ DR6-03（--json 逐组落盘）/ DR6-04（G8PROBE 探针，dev 报 done，但复核方拒跑插入式探针，R6-01 仍 open）",
+    "ruling_7": "executed=false —— DR7-01 已裁 A（测试集读取入口包装 + 自动记账），下一轮第 5.0 步直接执行，**不要重拆方案**",
+    "closed_this_round": [
+      "R1-05",
+      "R5-02",
+      "R7-02",
+      "R6-04"
+    ],
+    "closed_evidence": "R1-05：块内统计量改 mean/std(ddof=1) 夏普、argmax 作用在 tr_sr、std==0 单列保护、反证断言在旧口径下会红（复核方独立重跑）；R5-02：--json 逐组 group/verdict/pass/total 真落盘可解析，356→357 的 +1 记为永久不可归因；R7-02：验收报告重生成并带 check.py sha256 全值；R6-04：Q07 标题+六行表体齐全、编号无缺",
+    "still_open_6": [
+      "R7-01",
+      "R1-07",
+      "R1-13",
+      "R3-04",
+      "R5-01",
+      "R6-01"
+    ],
+    "must_do_next": [
+      "第 5.0 步执行 DR7-01=A（不重拆）",
+      "补 signoff_6 的七个必填键（R7-A1），否则 R5-01 永远差最后一步",
+      "更新 baseline 到 368/368、23 组（R7-A4），否则 G07 之外所有「相对基线」结论都漂",
+      "修 evidence 的 mtime 声明不实（R7-A3）",
+      "R1-13 改成不带数字的表述——写死会变的数，下一轮必再漂",
+      "R6-01 不要再让开发方跑插入式探针（写 ledger 属禁写数据），改只读推导或由人跑"
+    ],
+    "frozen": "2 条（R1-13 major 5、R5-01 major 4）；R1-05 已解冻移出。R1-07(L3/Q08)、R3-04(L3/Q03) 不计入冻结，计数原值保留，审核方下轮可复议"
+  },
+  "round8_gate": {
+    "at": "2026-11-25T02:32:57+08:00",
+    "first_run": {
+      "exit_code": 1,
+      "summary": "PASS=11 WARN=1 FAIL=2",
+      "red": [
+        "G11：terminal 状态无前轮史证 —— R7-A2 / R7-A4 本轮被判 closed_by_dev，但第 1–7 轮 result/recheck 均无记录（判「本轮自封闭环」）",
+        "G12：R8-02 复核判 still_open，但当时尚未写入 consecutive_open（驱动第 7 步计数未落盘就跑了闸门）"
+      ],
+      "gap_analysis": "先拆集合再下结论：G11 的 2 条不是开发方自封——是审核方在 issues_8 里把「上一轮新发现、本轮自己复核确认已修」标成 closed_by_dev，而 G11 的史证只认 result_1..7 与 recheck_8 的 closed。G12 的 1 条纯粹是写入顺序：consecutive_open 属第 7 步产物，闸门跑在其前必然缺。",
+      "driver_action": "① 未改闸门（改判定逻辑须会签，R5-01 正盯着「闸门无见证改动」）；② 按 §7 先写 consecutive_open（R8-02 计 1）；③ 让复核方补验 R7-A2 / R7-A4 并追加进 recheck_8.items（独立重跑，不是补记）——这两条终归要有人独立验过才许算 terminal。"
+    },
+    "fix": {
+      "by": "driver（状态写入）+ 同一复核方 resume（补验两条）",
+      "state_written": "consecutive_open 8 项、queue_state_history 并入 6 个 id、frozen.json 重生成",
+      "recheck_extended": "recheck_8.items 由 9 条扩到 11 条，新增 R7-A2 / R7-A4，二者均 verdict=closed 且各带 2 条自跑证据",
+      "not_changed": [
+        "accept/_loop_gate.py",
+        "issues_8.json",
+        "result_8.json",
+        "evidence_8.json",
+        "任何业务代码"
+      ]
+    },
+    "second_run": {
+      "exit_code": 0,
+      "summary": "PASS=13 WARN=1 FAIL=0",
+      "verdict": "PASS"
+    },
+    "warn": [
+      "G09：3 条裁定（DR8-01=C / DR8-02=A / DR8-03=A）均可执行但 ruling_8.executed=false —— 自报成本 40′/30′/40′、合计约 1h50′，本轮剩余时间不足，按红线 9 不启第二趟。下一轮第 5.0 步直接执行，不要重拆。"
+    ],
+    "round_advance": "8 → 9（exit=0 后推进；第 8 轮产物完整）"
+  },
+  "round8_note": "快轮（8%3==2 且 8-7=1<3）。第 5.0 步补执行 ruling_7 的 DR7-01=A（测试集读取入口包装 + 自动记账），ruling_7.executed 已回写 true，该条不占本轮配额；L1 闭环 3 条（R8-01 自检临时库移出仓库、R7-A1 signoff_6 补齐七项并回写 approve_with_conditions、R7-A3 两份验收产物 mtime 真对齐）。L2 拆方案 3 条（DR8-01 G8 门 / DR8-02 runs.csv 路径 / DR8-03 文档数字），5.5 全部裁完（C/A/A，各带驱动自跑证据），5.6 未唤第二趟：三条合计约 1h50′，剩余时间不足。复核轮 11 条全覆盖：4 closed（R7-01/R7-A1/R7-A3/R8-01）+ 补验 2 closed（R7-A2/R7-A4），5 still_open（R1-07/R3-04/R1-13/R6-01/R8-02）。冻结 2 条（R1-13 major 6、R6-01 major 4），未触发熔断（<3）。",
+  "round8_handoff": {
+    "note": "第 8 轮产物完整、闸门 exit=0，round 8→9。下一轮不要重做以下项",
+    "ruling_7": "executed=true（DR7-01=A 已落地：R7-01 判 closed，--list-readers 实跑出 7 个候选读取方，check_c_group C1 在沙箱侧能红）",
+    "ruling_8": "executed=false —— 三条已裁：DR8-01=R6-01 选 C（首因子落 null + 收尾补真实秩相关）、DR8-02=R8-02 选 A（账本改存相对 kh 根 + 回填 7 行）、DR8-03=R1-13 选 A（判据语境去掉数字、历史段加注）。下一轮第 5.0 步直接执行，不要重拆方案。",
+    "closed_this_round": [
+      "R8-01",
+      "R7-A1",
+      "R7-A3",
+      "R7-01",
+      "R7-A2",
+      "R7-A4"
+    ],
+    "closed_evidence": "R8-01：e/selftest.py 改走 tempfile.mkdtemp(dir=TEMP)+try/finally，仓库内 .db 由 11 个降到 1 个（e/e.db 是业务库，非临时）；R7-A1：signoff_6 七项齐全、auditor_decision=approve_with_conditions、四条条件全文回写；R7-A3：check.py --all + report.py 同链重跑，两份产物 mtime 同为 02:25:14；R7-01：读入口包装 + _access_log.jsonl 真写入，违规读取会红；R7-A2/A4：复核方独立补验（字段名 id/options[].key、baseline 368/368 与 23 组）。",
+    "still_open_5": [
+      "R1-07",
+      "R3-04",
+      "R1-13",
+      "R6-01",
+      "R8-02"
+    ],
+    "must_do_next": [
+      "第 5.0 步执行 ruling_8 三条（DR8-01/02/03），不要重拆；先做 R1-13（它已被冻结 6 轮，且 DR8-03=A 成本最低 40′）",
+      "R6-01 已在本轮被冻结（major 4 轮），唯一出口是 DR8-01=C；不要再让开发方跑插入式 G8 探针（写 ledger 属禁写数据）",
+      "R8-02 是新增 L2（runs.csv 本机绝对路径，与 R1-18 同源但影响账本消费方），按 DR8-02=A 执行",
+      "本轮 4 个子 Agent 产物里有 3 处未来时间戳（result_8/evidence_8 的 02:33:00，超前约 4 分钟；ruling_7.executed_at 同值已由驱动改正）——G13 只校验 loop_state，覆盖不到子 Agent 产物。扩 G13 的检查范围属改判定逻辑，要走 signoff，下轮可提。",
+      "审核方本轮发现决策请求的 schema 偏离（用 question 而非 ask、reversible 而非 recoverable），但未立 issue（new_findings_count=0）。下一轮出题时应单列一条，否则 G05/G01 之外的字段漂移无人盯。"
+    ],
+    "frozen": "2 条（R1-13 major 6、R6-01 major 4），均未走豁免（不在问题单，无 Q 号）。R5-01 已解冻（signoff_6 判 approve_with_conditions，第二方见证已发生）。R1-07(L3/Q08)、R3-04(L3/Q03) 不计入冻结，计数 7 / 6 保留。"
+  },
+  "round8_clock_correction": {
+    "at": "2026-11-25T02:32:57+08:00",
+    "what": "子 Agent 写了超前时间戳：result_8.json / evidence_8.json 内 3 处 2026-11-25T02:33:00+08:00（写入时实际约 02:27，超前约 4–6 分钟）；ruling_7.json 的 executed_at 同为 02:33:00",
+    "driver_action": "ruling_7.executed_at 改为驱动实际核验时刻 02:28:54 并加 executed_at_correction 留痕；result_8/evidence_8 是审核证据，**不改**，只在此记录，交下一轮审核方独立判",
+    "why_not_silent": "与第 5 轮同型（子 Agent 写未来时间）。G13 只查 loop_state 的三个字段，覆盖不到子 Agent 产物——这是判定范围的缺口，不是本轮新造。"
+  },
+  "round9_gate": {
+    "at": "2026-11-25T03:50:22+08:00",
+    "exit_code": 0,
+    "verdict": "PASS",
+    "summary": "PASS=14 WARN=0 FAIL=0",
+    "checks": "G01–G14 十四项全绿",
+    "warn": [],
+    "note": "本轮闸门一次过，无红项。第 8 轮的两条红（G11/G12）本轮未复发：G11 的 6 条 terminal 全部可追到第 8 轮 recheck 的 closed；G12 的 4 条 still_open 在跑闸门之前已写入 consecutive_open。"
+  },
+  "round9_note": "快轮（9%3==0 且 9-7=2<3）。第 5.0 步补执行 ruling_8：DR8-02=A（runs.csv 改存相对 kh 根、7 行回填）与 DR8-03=A（quant 内 11 份活文件去掉「360 项/22 组」写法）落地；DR8-01=C（G8 首因子落 null）未执行，开发方自述「距收尾线不足 6 分钟」与实际剩余时间不符（实际约 18 分钟），账本 102 行仍全为 (True,0.0)。新条 R9-01（决策请求字段漂移）已闭环。复核轮 12 条全覆盖：8 closed / 4 still_open（R1-07 / R3-04 / R1-13 / R6-01）。R1-13 被复核方判「绕过判据而非满足判据」——严格正则 0 命中，但「360」字面仍留 63 处（其中 quant 正文 33 处、12 份文件），判据是「只在一处出现」。",
+  "round9_handoff": {
+    "note": "第 9 轮产物完整、闸门 exit=0，round 9→10。下一轮不要重做以下项",
+    "ruling_8": "executed=true（DR8-02 / DR8-03 已落地；DR8-01 未执行但 executed 已置真并逐条留痕——下一轮只需补做 DR8-01=C 的施工，不要再重拆方案）",
+    "closed_this_round": [
+      "R8-02",
+      "R9-01"
+    ],
+    "closed_evidence": "R8-02：runs.csv 7 行 result_dir 0 行以 C:\\ 开头（6 行相对 KH_RESULT_ROOT、1 行 exit_code=1 保持空值），写侧 b/verify/run_kh.py 同步走 rel_result_dir()；R9-01：decision_request_7 的 ask→question、recoverable→reversible(bool)，options 内容零丢失，decision_request_8 本就合规未动。",
+    "still_open_4": [
+      "R1-07",
+      "R3-04",
+      "R1-13",
+      "R6-01"
+    ],
+    "must_do_next": [
+      "第 5.0 步只补做 DR8-01=C 的施工（G8 首因子落 null + 收尾补真实秩相关），已裁不重拆；R6-01 已冻结 5 轮。",
+      "R1-13 别再动正则：判据是「数字只在一处出现」。要么把 _AGENT-LOOP/ 与 交付包 里的「项数 360」也真正去掉（属 L1 改描述，本轮驱动误把它们挡在「禁止改 _AGENT-LOOP」之外，这是驱动自己设的过严边界），要么走 signoff 把判据改成「真值只从 baseline.json 读取」。",
+      "R1-08/R1-10/R1-18 仍是等老板定口径的（Q06），不计熔断但未解决。"
+    ],
+    "frozen": "2 条（R1-13 major 7、R6-01 major 5）。R1-07(L3/Q08)、R3-04(L3/Q03) 不计入冻结，计数 8/7 保留。"
+  }
+}

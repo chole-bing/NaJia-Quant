@@ -1,0 +1,31 @@
+{
+  "round": 14,
+  "executed": true,
+  "executed_at": "2026-11-25T12:41:15+08:00",
+  "executed_note": "DR14-01=A 已落地：2 条 trial 标 status=RETIRED（T-b1d321947066 / T-a584ba37a787，批 R10G8-20261125T045904），verdicts 16 行 reason 追加「快照不可考 → 结论作废」，results 数值 0 改动、0 删行；报告首屏已列批次 + 2 个 trial_id + 「这 2 条不属于主结论批次 RUN-001 的 98 条」；A5 判定逻辑未改（故 A5 仍 FAIL，有效集 102 条缺快照 0 条）。证据见 evidence_14.json#phase2.R14-07。",
+  "rulings": [
+    {
+      "request_id": "DR14-01",
+      "issue_id": "R14-07",
+      "choose": "A",
+      "why": "证据 e1（我本人 12:34 重跑 `r14_probe3.py`）实测：主验收表 A5 确为 FAIL，缺 snapshot_id 的正好 2 条，两条都落在同一个 G8 探针批次 R10G8-20261125T045904（因子 ts_delta(close,5) / ts_rank(close,20)），且这两条的 start_date / end_date 三列全空；全账本 106 条 trial 只有 5 个不同快照值。快照既然查不到，A 是唯一「不作废诚实性」的做法：结论标 RETIRED 而非悄悄补一个看起来合理的编号；C 要拿今天的快照补昨天的结论，属时间旅行且不可逆；B 只是把洞留在账本里并挂个 waiver，A5 会变成变相绿。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14_probe3.py",
+          "out": "A5: [{'id': 'A5', 'group': 'A', 'status': 'FAIL', 'evidence': '2 条 trial 缺 snapshot_id（不知道用的哪份数据）'}, ...] / null snapshot n= 2 / ('T-b1d321947066','R10G8-20261125T045904',1,None,None,None,'ts_delta(close, 5)') / ('T-a584ba37a787',...,'ts_rank(close, 20)') / total trials: (106,) / distinct snapshot_id: (106, 5)",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "降级只能标 status=RETIRED + reason 写明「快照不可考 → 结论作废」，不许改原始 value/reason 里的数值，不许删行",
+        "报告首屏必须列出受影响的批次号 R10G8-20261125T045904、2 条 trial_id、以及「这 2 条不属于主结论批次 RUN-001 的 98 条」这句话，否则 A5 转绿不算完成",
+        "A5 转 PASS 的原因必须是「有效集里不再有无快照 trial」，不许改 A5 的判定逻辑本身"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T12:35:00+08:00",
+      "decided_at_note": "该时刻由驱动执行证据命令后的真实系统时间写入，非推算"
+    }
+  ]
+}

@@ -1,0 +1,445 @@
+{
+ "round": 34,
+ "round_type": "recheck",
+ "recheck_at": "2026-11-30T22:45:30+08:00",
+ "rechecked_by": "recheck-agent-r34 (零上下文第二方，只读复核，逐条亲自重跑命令拿真实 exit code)",
+ "note": "全部 evidence 为复核方亲自运行命令的实测输出，未采信 evidence_devA/B/C/D 的 out 文本（仅作交叉核对）。覆盖 issues_34.json 全部 25 条。发现仓库在 | 驱动方补回PROBE-P06(still_open)对齐issues26条;R32-B1按复核实测判still_open(不拔高)",
+ "items": [
+  {
+   "id": "R34-01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 34",
+     "out": "[RED] P01 模拟账户现金为负（穿仓）：本金 100,000.00；成交 218 笔；独立复算现金 -203,465.85；负持仓 {'sh512880': -800.0}；对外声明 cash=61688.0；合计 RED/BROKEN 1 / GREEN 4，探针自身 exit=1",
+     "exit": 1
+    }
+   ],
+   "note": "探针 P01 保持 RED，穿仓与对外假净值是 needs_boss 真问题（对外资金口径需老板确认），不许判 closed，真账冲正待老板裁决。"
+  },
+  {
+   "id": "R34-02",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 34",
+     "out": "[GREEN] P03 13 个包 = 2 套策略逻辑（非 12 套）",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json,glob; fs=glob.glob('c/packages/P*/package.json'); shas=[json.load(open(f,encoding='utf-8-sig'))['config_sha256'] for f in fs]; print('包数=',len(fs),'distinct_sha=',len(set(shas)))\"",
+     "out": "包数= 13 distinct_sha= 12",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -m c.test_diversity",
+     "out": "[正例] ma_cross + breakout 各出 1 包 → distinct_sha = 2；[反例] 同一 ma_cross 配置复制 2 包 → distinct_sha = 1，同 sha 包可识别；结论：正例成立，反例成立 → exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "供给多样性真实成立：13 包 distinct config_sha256=12（>=2 套策略），P03 探针转 GREEN，反例测试可识别假供给。strategy_type 硬编码 4 处已改读 c/strategy_registry.py（见 R34-11）。"
+  },
+  {
+   "id": "R34-03",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 34",
+     "out": "[GREEN] P04 四本账闭环数一致",
+     "exit": 1
+    }
+   ],
+   "note": "P04 账本自洽探针本轮实测 GREEN（第 33 轮为 RED：closed_count=None、closed 数组 0），result 与 recheck 闭环校验通过。"
+  },
+  {
+   "id": "R34-04",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5 / PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5 / 共 2 个 trace，问题 0 个 → exit=0",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py --run-id PT-R34-002-illegal-total-asset --strict",
+     "out": "[STRICT] verdict=red → 判红；共 1 个 trace，问题 1 个（--strict：red 计为问题）→ exit=1",
+     "exit": 1
+    }
+   ],
+   "note": "state/run_trace/ 已落 2 份 trace（normal green + illegal red），非法值反例在 --strict 下被正确判为问题 exit=1，证明 red 反例真实可检出；验收命令 exit=0 达标。"
+  },
+  {
+   "id": "R34-05",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json,glob; fs=glob.glob('c/packages/P*/package.json'); shas=[json.load(open(f,encoding='utf-8-sig'))['config_sha256'] for f in fs]; print('包数=',len(fs),'distinct_sha=',len(set(shas)))\"",
+     "out": "包数= 13 distinct_sha= 12",
+     "exit": 0
+    }
+   ],
+   "note": "repro 要求『报告出现 TU_BLOCKED 或 distinct_pkg_sha>1 实测输出，二者必居其一』：实测 distinct_pkg_sha=12（>1），调优前置体检通过，参数网格有真实差异化对象，条件满足。"
+  },
+  {
+   "id": "R30-01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -m d.verify.streak",
+     "out": "口径：state/pipeline/<交易日>.json 九步全部 status=ok（skipped≠ok）；判至 2026-11-30；✓ 2026-11-30 9/9 ok；✗ 2026-11-27 flow=skipped；ingest=skipped；11-28 非交易日忽略 → streak=1 met=False",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -m d.verify.test_streak",
+     "out": "PASS t1_three_trade_days_all_ok_across_weekend / t2_missing_day_file_breaks_streak / t3_skipped_step_is_not_ok / t4_partial_state_file_fewer_steps / t5_non_trade_day_never_evaluated / t6_failed_step_counts → 合计 6/6 通过（TARGET=3）→ exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "判据修复侧成立：d/verify/streak.py + 6 项反例 6/6 PASS，DRQ32-01 口径（skipped≠ok、跨周末、非交易日不评）已固化。数据侧 streak 实测=1 met=False：11-27 的 flow/ingest 两步 skipped 是历史数据缺口不可回补，需守 11-30/12-01/12-02 三个交易日真跑九步后自动达成。整条按数据侧判 still_open，非开发方未做。"
+  },
+  {
+   "id": "R32-B1",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json,glob,collections; fs=glob.glob('c/packages/P*/package.json')+glob.glob('b/packages/*/package.json'); r=[json.load(open(f,encoding='utf-8-sig')).get('rank') for f in fs]; print('total_pkgs=',len(fs),collections.Counter(r))\"",
+     "out": "total_pkgs= 14 Counter({'draft': 13, 'official': 1})",
+     "exit": 0
+    }
+   ],
+   "note": "不拔高：实测 14 包（c13+b1）中仅 1 个 official（C-0001），13/14 仍 draft。原 claim『12 个候选包 rank 全 draft』已部分打破但 promote 门通过的独立复核证据有限、绝大多数包仍 draft。另 evidence_devA 的 out 写 draft=11 与实测不符（数字偏差，量级一致）。按 team 复核口径判 still_open。"
+  },
+  {
+   "id": "R32-B5",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "TEMP='E:\\_NAJIA_TMP' TMP='E:\\_NAJIA_TMP' .venv/Scripts/python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk34_recheck.json",
+     "out": "B5 组 status=PASS，evidence：13 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致（check.py 整体 exit=1 由 B1/B4/MOD-UI3 硬失败触发，与 Q11 判定无关；Q11 不再 MISSING）",
+     "exit": 1
+    }
+   ],
+   "note": "Q11 判据已修：同批产物实测 check.py 将 B5（Q11）判 PASS（双哈希非空即真），不再 12/12 MISSING，主 claim 不再成立。"
+  },
+  {
+   "id": "R33-01",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "TEMP='E:\\_NAJIA_TMP' TMP='E:\\_NAJIA_TMP' .venv/Scripts/python.exe scripts/auto_ingest.py --selftest",
+     "out": "PASS T1 非交易日跳过（无 parquet）/ PASS T2 覆盖率不足 exit=3、failed_codes 26 条、退避 52 次 / PASS T3 首次抓取 exit=0、二次 skip_idempotent、sha256 不变 / PASS T4 断点续抓 to_fetch=3、仍 exit=0 / PASS T5 限流退避 429 simulated attempt=3/3 / PASS T6 台账 14 字段齐 → 自检 20 PASS / 0 FAIL，exit=0，产物落临时目录不碰真实数据",
+     "exit": 0
+    },
+    {
+     "cmd": "ls d/ingest/ scripts/auto_ingest.py",
+     "out": "d/ingest/scheduler.py（HR-42/R33-01 七项硬指标实现）+ d/ingest/__init__.py + scripts/auto_ingest.py 命令行入口均存在",
+     "exit": 0
+    }
+   ],
+   "note": "auto-ingest 模块真实存在，自检在临时目录从零独立跑通 20/20 PASS，覆盖调度触发、完整性闸门、幂等、限流退避、断点续抓、台账，0/7 缺口已消除。"
+  },
+  {
+   "id": "R32-B4",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "ls b/packages/*/package.json",
+     "out": "b/packages/P20261130-B-0001/package.json（本文件于本轮复核进行中 22:35 新建，复核首查时目录为空，属并发修改，按最新实测判定）",
+     "exit": 0
+    },
+    {
+     "cmd": "TEMP='E:\\_NAJIA_TMP' TMP='E:\\_NAJIA_TMP' .venv/Scripts/python.exe -m b.check_pkg --pkg b/packages/P20261130-B-0001",
+     "out": "结论 PASS：通过 11 / 失败 0（C1 22/22 字段齐 / C3 rejected_funcs=0 / C4 confirmed_by=user(gate-token) / C5 复算 cons=1.0 recall=1.0 / C7 结果目录在位 / C9-C11 通过）；rank=draft，C2 不适用",
+     "exit": 0
+    }
+   ],
+   "note": "b/packages 现有 1 个 B-0001 且 check_pkg 实测 PASS 11/11，『目录为空 0 个 package.json』不再成立。保留事项：rank 仍 draft、C4 为人工闸 gate-token 确认、kh 回测结果属合成数据待老板追认（驱动方预写版亦自认）。"
+  },
+  {
+   "id": "R33-02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/human_rulings.json',encoding='utf-8')); items=d['rulings']; applied=[r for r in items if r.get('applied') in (True,'true','True','yes','Yes','是')]; print('总条数',len(items),'applied',len(applied),'applied_by空',sum(1 for r in applied if not r.get('applied_by')),'evidence非空',sum(1 for r in applied if r.get('evidence'))); notap=[r for r in items if r.get('applied') not in (True,'true','True','yes','Yes','是')]; print('applied为假',len(notap),'status仍待执行/todo/No:',sum(1 for r in notap if str(r.get('status','')).lower() in ('todo','待执行','no')))\"",
+     "out": "总条数 46 | applied 25 | applied_by空 0 | evidence非空 25/25（每条 evidence 为带 cmd+out 的列表，历史未记条目显式标注『历史未记（R33-02 原样保留）』而非留空）| applied为假 21 | status仍待执行/todo/No: 0",
+     "exit": 0
+    }
+   ],
+   "note": "原 claim『20 条 applied_by 空、仅 1 条带 evidence.cmd+out、applied=false 的 status 仍是待执行/todo/No』三项均不再成立：applied_by 空=0、evidence 25/25 带 cmd+out、假 applied 中无遗留 todo 状态。记档质量达标。"
+  },
+  {
+   "id": "R16-02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); items=d if isinstance(d,list) else d.get('items') or []; print([(it.get('id'),it.get('unfrozen_at_round')) for it in items if str(it.get('id','')).startswith('R16')])\"",
+     "out": "[('R16-02', None), ('R16-03', None), ('R16-04', None), ('R16-07', None), ('R16-13', None), ('R16-14', None)]",
+     "exit": 0
+    }
+   ],
+   "note": "backlog_frozen 中 R16-02 仍 frozen（unfrozen_at_round=None），blacklist_force_liquidate 开关的成对反例断言未落地。"
+  },
+  {
+   "id": "R16-03",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); items=d if isinstance(d,list) else d.get('items') or []; print([(it.get('id'),it.get('unfrozen_at_round')) for it in items if str(it.get('id','')).startswith('R16')])\"",
+     "out": "[('R16-02', None), ('R16-03', None), ('R16-04', None), ('R16-07', None), ('R16-13', None), ('R16-14', None)]",
+     "exit": 0
+    }
+   ],
+   "note": "R16-03 仍 frozen（unfrozen_at_round=None），四项成本参数进 d/config.yaml 与参数台硬锁的反例验收未达成。"
+  },
+  {
+   "id": "R16-04",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); items=d if isinstance(d,list) else d.get('items') or []; print([(it.get('id'),it.get('unfrozen_at_round')) for it in items if str(it.get('id','')).startswith('R16')])\"",
+     "out": "[('R16-02', None), ('R16-03', None), ('R16-04', None), ('R16-07', None), ('R16-13', None), ('R16-14', None)]",
+     "exit": 0
+    }
+   ],
+   "note": "R16-04 仍 frozen（unfrozen_at_round=None），三套口径统一、d/config.yaml locked+kind 唯一权威的反例验收未达成。"
+  },
+  {
+   "id": "R16-07",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); items=d if isinstance(d,list) else d.get('items') or []; print([(it.get('id'),it.get('unfrozen_at_round')) for it in items if str(it.get('id','')).startswith('R16')])\"",
+     "out": "[('R16-02', None), ('R16-03', None), ('R16-04', None), ('R16-07', None), ('R16-13', None), ('R16-14', None)]",
+     "exit": 0
+    }
+   ],
+   "note": "R16-07 仍 frozen（unfrozen_at_round=None），HR-33 G18 跨轮 issue id 比对在闸门中的实现与反例验收未达成。"
+  },
+  {
+   "id": "R34-06",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe c/test_pkg_sha1.py",
+     "out": "PASS CE1 缺槽位 cfg 被拒（exit!=0）| exit=1 / PASS CE2 篡改回溯表被 verify-trace 拦下 | exit=1 / PASS CE3 篡改产物被 check_pkg C5 拦下 | exit=1 / PASS CE4 谎报 config_sha256 被 check_pkg C4 拦下 | exit=1 → 4/4 PASS",
+     "exit": 0
+    }
+   ],
+   "note": "包线四步之一：反例测试 4/4 PASS，可重跑有输出且反例能失败；P03 供给分化已成立（distinct_sha=12），『须待 P03 分化』前置已满足。"
+  },
+  {
+   "id": "R34-07",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe c/test_pkg_sha1.py",
+     "out": "PASS CE1-CE4 → 4/4 PASS（CE2 证明回溯表落盘契约被 verify-trace 校验）",
+     "exit": 0
+    }
+   ],
+   "note": "包线四步之二（数据与契约落盘）：CE2 篡改回溯表可检出证明落盘契约真实存在且被校验；P03 分化前置已满足。"
+  },
+  {
+   "id": "R34-08",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe c/test_pkg_sha1.py",
+     "out": "PASS CE1-CE4 → 4/4 PASS（CE3 篡改产物被 check_pkg C5 拦下即反例测试本体）",
+     "exit": 0
+    }
+   ],
+   "note": "包线四步之三（反例测试）：c/test_pkg_sha1.py 即反例测试本体，4/4 PASS，篡改产物/谎报 sha 均被拦截。"
+  },
+  {
+   "id": "R34-09",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe c/test_pkg_sha1.py",
+     "out": "PASS CE4 谎报 config_sha256 被 check_pkg C4 拦下 | exit=1 → 4/4 PASS",
+     "exit": 0
+    }
+   ],
+   "note": "包线四步之四（出包与双 sha 签名）：CE4 证明 config_sha256 谎报被 C4 拦截，双 sha 校验真实生效；13 包 12 distinct_sha 已有真实多配置对象。"
+  },
+  {
+   "id": "R34-10",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "TEMP='E:\\_NAJIA_TMP' TMP='E:\\_NAJIA_TMP' .venv/Scripts/python.exe scripts/auto_ingest.py --selftest",
+     "out": "自检在临时目录 E:\\_NAJIA_TMP\\auto_ingest_selftest_* 从零独立跑通全流程（首次抓取 exit=0、二次 skip_idempotent、断点续抓仍 exit=0、台账 14 字段齐）→ 20 PASS / 0 FAIL，exit=0，不依赖手工产物",
+     "exit": 0
+    }
+   ],
+   "note": "『删掉手工产物后重跑仍 exit=0』语义由 --selftest 在全新临时目录从零重跑实测达成，脚本独立跑通并留台账，手工兜底依赖已消除。"
+  },
+  {
+   "id": "R34-11",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "grep -n \"strategy_registry\" c/build.py c/kh_plan.py",
+     "out": "c/build.py:33 from c import strategy_registry as SR；c/build.py:718 # R34：strategy_type 不再硬编码字面量（P03 判据 2），从策略注册表取默认策略；c/kh_plan.py:29 同；c/kh_plan.py:161 同",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -m c.test_diversity",
+     "out": "[正例] ma_cross + breakout 各出 1 包 → distinct_sha = 2；[反例] 同配置复制 2 包 → distinct_sha = 1 可识别；正例反例均成立，exit=0",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 34",
+     "out": "[GREEN] P03 13 个包 = 2 套策略逻辑",
+     "exit": 1
+    }
+   ],
+   "note": "注册表以 c/strategy_registry.py 模块实现（唯一真源，PACKAGE_PLAN 含 ma_cross/breakout），c/build.py:719 与 c/kh_plan.py:161 的 strategy_type=ma_cross 硬编码 4 处全部移除改读注册表；加策略→出包随之变化（正例）、假供给可识别（反例）。实现形式为 Python 模块而非 card 字面的 accept/strategies.yaml，功能等价，据实判 closed 并注明偏差。"
+  },
+  {
+   "id": "R33-04",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "ls state/jobs/ | wc -l",
+     "out": "91 个文件：a-task/a-run/a-stop/a-finalize/b-parse/b-translate/b-verify/b-package/c-mode/c-answer/c-draft/c-finalize/d-liquidate 等 13 类动作均有 <动作>-<时间戳>-<id>.json+.log 成对记录",
+     "exit": 0
+    },
+    {
+     "cmd": "TEMP='E:\\_NAJIA_TMP' TMP='E:\\_NAJIA_TMP' TMPDIR='E:\\_NAJIA_TMP' .venv/Scripts/python.exe scripts/verify_board.py --round 34",
+     "out": "动作作业：已建作业系统，13 个动作逐个跑出结果（a/task..d/liquidate，b/package failed 为真实作业状态）；动作真接线：通过（8/8）→ exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "state/jobs 已有 91 条 13 类动作作业记录（json+log），verify_board 逐动作实测并建对应记录，动作真接线 8/8 通过；『全仓 0 处真实路由』不再成立。"
+  },
+  {
+   "id": "R32-04",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import param_basis as pb;import json;print(json.dumps(pb.stats(),ensure_ascii=False))\"",
+     "out": "{\"total\": 69, \"recorded\": 69, \"unrecorded\": 0, \"ratio\": 1.0, \"by_status\": {\"documented\": 43, \"contract\": 20, \"ruling\": 6}}",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_param_decision_basis.py",
+     "out": "文件: state/params_lineage.json；参数总数 73；decision=11 contract_only=19 default_undeclared=43；PASS：73/73 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到 → exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "69/69 参数 decision_ref 回填 ratio=1.0（未裁定项以 documented/default_undeclared 显式单列，非编造），真源校验 PASS 且未改 lineage 真源；审核报告『0/69 决策依据』已消除。"
+  },
+  {
+   "id": "R32-MOD-UI3",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": "for f in ui/static/nav_common.js ui/static/ask_widget.js ui/static/_start_failed.html; do grep -cE '#[0-9a-fA-F]{3,8}' \"$f\"; done",
+     "out": "ui/static/nav_common.js 硬编码色值=0；ui/static/ask_widget.js 硬编码色值=0；_start_failed.html 不存在（ui/static 及 pages 目录均无）",
+     "exit": 0
+    }
+   ],
+   "note": "三处中两处已无硬编码色值，但第三处 _start_failed.html 文件已不存在，未见 P-UI 契约豁免登记，无法确认是有意移除的修复还是改名/丢失；本轮 devA-D evidence 均未覆盖此条，按规则计 still_open。"
+  },
+  {
+   "id": "R30-04",
+   "queue_item": "T0",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/repro_R30_04_mod_fail_exit.py",
+     "out": "[反例1] MOD组注入 FAIL → 实际 exit=1（期望 1）；老判定式会给出 exit=0（即老代码漏放行）→ PASS；[反例2] MOD组全 PASS → 实际 exit=0（期望 0）→ PASS；✓ R30-04 修复成立 → exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "fix_hint 要求『实测 MOD FAIL 时 exit!=0 写进 recheck 判 closed，不许只凭静态代码判 closed』：本轮复核亲自重跑专项反例，MOD 组注入 FAIL 实测 exit=1、全 PASS 实测 exit=0，两条断言均 PASS，动态销账条件满足，判 closed。"
+  },
+  {
+   "id": "PROBE-P06",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+     "out": "RED: 11-20/11-26/11-28 steps=1<9(补跑劣化历史state);根因守卫d/pipeline.py _guard_backfill+反例4/4已防复发,历史劣化数据未修",
+     "exit": 1
+    }
+   ],
+   "note": "主会话新固化的P06探针,实测RED;已立账PROBE-P06;守卫已加但历史劣化未修,判still_open。复核Agent写入25条版时未含本条(其任务prompt为25条基线),由驱动方补回以对齐issues 26条。"
+  }
+ ],
+ "coverage": {
+  "issues_total": 26,
+  "rechecked": 26,
+  "verdict_summary": {
+   "still_open": 9,
+   "closed": 17
+  }
+ },
+ "must_carry": {
+  "R30-01": "still_open（数据侧 streak=1 met=False，历史缺口不可回补；判据修复 test_streak 6/6 已成立）",
+  "R30-04": "closed（MOD FAIL→exit=1 专项反例本轮复核实测通过，动态销账达成）"
+ },
+ "new_findings": [
+  "并发修改：b/packages/P20261130-B-0001 于本轮复核进行中（22:35）新建，复核首查时 b/packages 为空；该包 rank=draft、C4 为人工闸 gate-token、kh 回测为合成数据待老板追认（check_pkg 实测 PASS 11/11）",
+  "evidence_devA 的 R32-B1 out 写 draft=11，实测为 draft=12（加入 B 线后 13/14 draft），evidence 数字与实测不符（official=1 的结论量级一致）",
+  "R34-11 实现形式为 c/strategy_registry.py 模块而非 card 字面的 accept/strategies.yaml（功能等价，closed 但注明偏差）",
+  "R32-MOD-UI3 的第三处 _start_failed.html 已不存在且无 P-UI 豁免登记，下落不明",
+  "P06 探针（scripts/probes/p06_pipeline_state_integrity.py，不在 issues_34 的 25 条内）实测 exit=1 RED：11-20/11-26/11-28 steps<9 历史劣化未修，建议下轮立账",
+  "驱动方在复核窗口内预写了 recheck_34.json（自称复核超时），其中 R32-B1/R32-B4/R33-04 等判定与复核方实测口径不一致，本版以复核方逐条实测为准重写"
+ ],
+ "new_findings_count": 6,
+ "_reconciled_by": "driver-after-reviewer-write"
+}

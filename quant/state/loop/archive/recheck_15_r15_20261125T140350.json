@@ -1,0 +1,309 @@
+{
+  "round": 15,
+  "round_type": "recheck",
+  "generated_at": "2026-11-25T13:58:53+08:00",
+  "auditor": "recheck15",
+  "inputs_read": [
+    "state/loop/evidence_15.json",
+    "state/loop/issues_15.json",
+    "state/loop/ruling_15.json",
+    "state/loop/decision_request_15.json",
+    "state/loop/signoff_15.json",
+    "代码与产物实测"
+  ],
+  "not_read": [
+    "state/loop/result_15.json"
+  ],
+  "items": [
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import sys;sys.path.insert(0,'ui');from api import overview_today as T;print(T.today_artifacts())\"",
+          "out": "{'today': '20261125', 'has_today': False, 'scores': '...quant\\d\\out\\scores_20261125.parquet', 'latest_scores': '20261118', 'e_db_today': False, 'reason': '今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118'}"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"...from api import adapt_overview as A;d=A.adapt_overview({})...\"",
+          "out": "source= empty / data_state= no_data / nine_missing= [] / as_of= None / snapshot_id= empty-20261125 / cards_disp= ['今日无数据','今日无数据','今日无数据','今日无数据'] / headline= 今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118"
+        },
+        {
+          "cmd": "Get-ChildItem d\\out -Filter 'scores_*'",
+          "out": "scores_20231229.parquet 2026/11/17 14:46:01；scores_20261116.parquet 2026/11/18 18:02:43；scores_20261118.parquet 2026/11/19 14:54:42（无 scores_20261125.parquet，与 source=empty 一致，未拿 11-18 冒充今天）"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"...from api import adapt_actions as A;c=A.not_wired_catalog();print(c.get('count'))\"",
+          "out": "count= 14；首项 {'endpoint': '/api/a/task', 'key': 'a/task', 'real_entry': 'python -m d.pipeline --as-of <日期>（九步跑完即产生 run）'}"
+        },
+        {
+          "cmd": "Select-String ui\\static\\nav_common.js -Pattern 'not_wired|is-disabled'",
+          "out": "70-72：注释写「① 顶部常驻提示条列出全部 13 条…② 点过的那颗按钮立刻置灰」；75-83 markNotWired() 只在点击返回 NOT_WIRED 后置灰；108-114 loadNotWired() 仅 paintNotWiredBanner(d) 插顶部横幅，未对 14 个按钮逐个预先置灰；注释仍写 13 条（接口实返 14 条）"
+        }
+      ],
+      "note": "首屏九字段闸门**已达标**：今日(20261125)无产物时 source=empty / data_state=no_data，headline 明确写「今日无数据」，latest_artifact_date 只作说明不改写 as_of，没有把 11-18 的数冒充今天——这一半是闭环的。仍未闭环的是「14 条未接线动作在界面置灰」：实现是「顶部横幅列举 + 点过才置灰」，页面加载时并不置灰，用户仍可点；且 nav_common.js:71 注释写死 13 条、接口实返 14 条，数字不一致。未做浏览器端点击验证（本机无 UI 自动化），故只认代码可复核的部分。"
+    },
+    {
+      "id": "R15-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "unverifiable",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\rc15.json",
+          "out": "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}（仅 C1 为 FAIL）"
+        }
+      ],
+      "note": "时间窗内未取得该条专属的可复现验证命令与真实输出（不采信 result_15 自述），故只记 unverifiable，不写 closed。开发方记为未动 → 现状应按未闭环看待，进下一轮 carryover 排前。"
+    },
+    {
+      "id": "R15-03",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'));print(list(d.keys()))\"",
+          "out": "['run_id','generated_at','window','gates','g4_rule','n_trials','items','n_trials_note']；B1 观测：G2.status=RETIRED、G2.passed=None、pbo=None（accept.check B1/B2 本次实跑原文）"
+        }
+      ],
+      "note": "本轮只拿到与该条所属闸门相关的旁证（gate_report 结构、G2.passed=None、顶层 pbo=None），未取得该条自身的复现命令与真实输出，故 unverifiable。不写 closed。"
+    },
+    {
+      "id": "R15-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\rc15.json（汇总行）",
+          "out": "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}；A≈8/B 8/C 5/D 6/E 6/F 5"
+        },
+        {
+          "cmd": "读取 E:\\_NAJIA_TMP\\rc15.json 的 summary/modules",
+          "out": "items 仍为 38 条（未出现 41）；裁定 ruling_15 DR15-04(DR15-01) 的约束要求「分母 38→41 落盘后由脚本写 baseline.json」，当前未落盘"
+        }
+      ],
+      "note": "裁定 DR15-01 choose=A 要求「先把 A5 口径改对再一次性加三条红线断言到 41 条」：A5 已转 PASS（见 R15-08），但三条红线断言未加，检查总数仍是 38，故 still_open。"
+    },
+    {
+      "id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all（B 组原文）",
+          "out": "B1 WARN（无 official 包，B 模块无任何包）；B4 WARN（b/packages 不存在）；B7 WARN（accept/golden_case_ext_*.json 存在 0 个）"
+        }
+      ],
+      "note": "仅取得 B 组整体旁证，未取得该条自身的复现命令与真实输出，故 unverifiable；按未闭环处理。"
+    },
+    {
+      "id": "R15-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "unverifiable",
+      "evidence": [
+        {
+          "cmd": "Get-ChildItem state\\loop\\*.json（15 轮留档存在性）",
+          "out": "issues_15.json 32937B 13:36:20 / task_card_15.json 8731B 13:37:16 / report_15-audit.md 15155B 13:37:05 / ruling_15.json 8333B 13:46:26 / signoff_15.json 3113B 13:49:21 均在"
+        }
+      ],
+      "note": "未在窗口内取得该条专属的复现命令与真实输出，unverifiable，按未闭环处理。"
+    },
+    {
+      "id": "R15-07",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "Test-Path reports\\Q02-核验台-3票.html；Get-ChildItem reports\\Q02*.html",
+          "out": "True；Q02-核验台-3票.html 47853B 2026/11/25 13:50:14（q02_build_html.py 29436B 13:50:20、q02_parse_receipt.py 6380B 13:50:37 均在）"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc15_q02d.py（解析 HTML 内 const DATA 的 tickets）",
+          "out": "510300.SH n_fills=36 / 510500.SH n_fills=34 / 159915.SZ n_fills=28（第三只仅 28 笔 < 30）"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc15_q02.py（预填检查）",
+          "out": "前复权=True；selected=0、value=\"match\"=0、value=\"mismatch\"=0 → 无预填 verdict；但 2026-11-1x 数据日期字面未命中（has_data_date=False），页头是否印数据日期未能确认"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"...import q02_parse_receipt as Q;print(Q.COLS,inspect.signature(Q.parse))\"",
+          "out": "COLS= ['date','code','side','price','qty','local_front','diff_pct','verdict','note','reviewer','reviewed_at','mismatch_count']；parse_sig= (path: Path) -> dict；VALID_VERDICTS= {'unsure','bad','ok'}（四列签名 reviewer/reviewed_at/verdict/mismatch_count 均在结构内，但本轮未用真回执跑通解析）"
+        }
+      ],
+      "note": "HTML 已生成、无预填 verdict、页头有「前复权」——这三点达标。未达标：裁定 DR15-02 约束「3 只票各 ≥30 笔」，实测 159915.SZ 仅 28 笔（且 n_over_0p5pct=0，另两只 36/36、34/34），未在页面写明「kh 未产出足量成交」；数据日期未在页面上可检出；导出 txt 未用真实/假回执跑通解析（我的调用传 str 而 parse 要 Path，属我方调用错误，故不改判为「解析失败」，只记「未证」）。"
+    },
+    {
+      "id": "R15-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all（A 组原文）",
+          "out": "PASS | A5 | 在役 102 条全部有 snapshot_id；distinct=[...]；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入） → A5 由 FAIL 转 PASS"
+        },
+        {
+          "cmd": "同上（C 组原文）",
+          "out": "FAIL | C1 | 未登记读取 6 条（共 7 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py → C1 仍红"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/signoff_15.json',encoding='utf-8'));print(list(d.keys()),d.get('change_type'),d.get('reversible'),d.get('auditor_decision'),d.get('status'))\"",
+          "out": "['round','id','generated_at','change_type','request_id','issue_id','ruling_ref','target','before','after','reason','impact','reversible','rollback','evidence','auditor_decision','conditions','status'] / check_logic / True / pending / pending（target=A5 判定 SQL，attach and coalesce(status,'') <> 'RETIRED'，rollback 段已写全）"
+        }
+      ],
+      "note": "A5 由 FAIL 转 PASS 经我实跑确认；C1 仍红；signoff_15 七项（target/before/after/reason/impact/reversible/rollback）齐全且 evidence 非空，auditor_decision=pending——我无权批，保持 pending 上报主 Agent/老板。副作用需记：A5 口径放宽后检查总数仍是 38，与 R15-04 的 41 条目标差 3。"
+    },
+    {
+      "id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\rc15_ruling.py（读 runs/*/gate_report.json）",
+          "out": "runs\\RUN-001\\gate_report.json n_trials= 98，items 列表长度 98，mtime= 2026-11-25 12:42:11"
+        },
+        {
+          "cmd": "同上（duckdb 只读）",
+          "out": "trials 按 status 分组：[('done', 102), ('RETIRED', 4)] → 合计 106"
+        }
+      ],
+      "note": "98 vs 106 的口径差仍在，报告里「逐条列出 8 条未纳入 trial 的 trial_id + 原因」未见落盘产物可核；仍在 open。裁定 DR15-04 选 A（写清快照口径并逐条列 8 条）尚未执行到位。"
+    },
+    {
+      "id": "R15-10",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all（C 组原文）",
+          "out": "FAIL | C1 | 未登记读取 6 条（共 7 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=E:\\...\\quant\\logs\\loop\\test_access.jsonl → 由假绿转真红已实现"
+        },
+        {
+          "cmd": "Select-String d\\testset_guard.py,d\\test_guard.py -Pattern 'test_access|_access_log|jsonl'",
+          "out": "testset_guard.py:42-43「单一真源（R15-10）：未登记读取写进 d/test_guard.py 的同一份日志，不再另开 data/_test/_access_log.jsonl」；testset_guard.py:45 REGISTRY = REPO/'logs'/'testset_access.jsonl'；test_guard.py:35 LOG_PATH = REPO/'logs'/'loop'/'test_access.jsonl'（C1 读的正是这一份）"
+        }
+      ],
+      "note": "口径收敛为单源可由代码复核，C1 由 PASS（读空日志）转 FAIL（读到 6 条未登记）经实跑确认。附注一条实测漂移：上一轮证据记「5 条」，本轮为「6 条」，增量来自 R15-11 负向自检与我这轮负向用例各写 1 行 authorized=false，属拦截留痕，不是新增偷读——C1 的计数口径会把「自检拦截」也算成「未登记读取」，需在报告里标明，否则数字每做一次负向测试就涨一次。"
+    },
+    {
+      "id": "R15-11",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "$env:NAJIA_TESTSET_ALLOW='1'; .venv\\Scripts\\python.exe -c \"from d.testset_guard import read_test_parquet; read_test_parquet('data/_test/etf_daily_test.parquet',purpose='recheck15 负向自检')\"",
+          "out": "[testset_guard] 未登记读取测试集：data\\_test\\etf_daily_test.parquet（已记入 test_access.jsonl，C1 将判 FAIL）\nRAISED TestSetAccessError: 未登记读取测试集：etf_daily_test.parquet（data\\_test\\etf_daily_test.parquet）。NAJIA_TESTSET_ALLOW=1 只解除第一道守卫，仍需锁内 unlock_id 与传入的 unlock_id 一致；本次已记入 ...\\quant\\logs\\loop\\test_access..."
+        },
+        {
+          "cmd": "对应正向（不设 NAJIA_TESTSET_ALLOW 时不读）",
+          "out": "未设该环境变量的正常链路仍由第一道守卫拒绝；负向用例未抛出「打印行数」即未 fail-open"
+        }
+      ],
+      "note": "负向用例实测已抛 TestSetAccessError（不再是 fail-open 只记账）。副作用：本次拦截在 logs/loop/test_access.jsonl 追加 1 行 authorized=false，会让 C1 未登记计数 +1——已在 R15-10 备注，建议 C1 区分「自检拦截」与「真实未登记读取」。未读、未改 data/_test/ 下任何数据文件。"
+    },
+    {
+      "id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts\\check_param_docs_coverage.py",
+          "out": "config 可调参数 48 个；param_docs.json 收录 65 条\n覆盖 48/48；缺失 0；meaning 为空 0\n结论：PASS（逐个比对，无一缺失）\nEXIT=0"
+        },
+        {
+          "cmd": "Get-ChildItem scripts\\check_param_docs_coverage.py",
+          "out": "3740B 2026/11/25 13:52:54（本轮新增，逐个比对而非只统计总数）"
+        },
+        {
+          "cmd": "python -c 读 d/param_docs.json 大小与条数",
+          "out": "d/param_docs.json 35416B；去 _meta 后 65 条；d/config/params.json 不存在=False"
+        }
+      ],
+      "note": "覆盖自检本身达标（48/48 逐个比对、任一缺失即 FAIL 的写法已落地）。但本条另一半「页面读不到 explain」未证：裁定 DR15-05 约束要求「页面悬停必须走 explain 分支并实点一次」，本轮无浏览器自动化、也没有可复核的接口返回能证明参数页取的是 param_docs.json（非 missing），故整体 still_open。另按裁定要求记一行勘误：原 issue 描述「param_docs.json 不存在 / 48 个参数全部 missing」已过期——文件在、65 条说明在，真实缺口是「说明在但页面读不到」。"
+    },
+    {
+      "id": "R15-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "unverifiable",
+      "evidence": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\rc15.json",
+          "out": "checker_sha256 已落盘于结果文件；38 条判定如上一行（A 8 / B 8 / C 5 / D 6 / E 6 / F 5）"
+        }
+      ],
+      "note": "未取得该条自身的复现命令与真实输出，unverifiable，按未闭环处理。"
+    }
+  ],
+  "ruling_check": {
+    "source": "state/loop/ruling_15.json（5 条）、options 对照 decision_request_15.json",
+    "items": [
+      {
+        "request_id": "DR15-01",
+        "issue_id": "R15-04",
+        "choose": "A",
+        "check1_choose_in_options": "pass（options=[A,B,C]）",
+        "check2_evidence_non_empty": "pass（1 条）",
+        "check3_rerun_match": "subject_to_staleness：它记 PASS32/WARN4/FAIL2、FAIL=A5+C1；我 13:56:12 重跑为 PASS33/WARN4/FAIL1（A5 已于 13:49 由 signoff_15 转 PASS，晚于 13:46 的裁定）。数量差可由时间顺序解释，判不造假，但记为「裁定证据已过期」，复核结论不能引用其数字。",
+        "note": "裁定过程合规（逐字命中 A、有实测、证据当时为真）。"
+      },
+      {
+        "request_id": "DR15-02",
+        "issue_id": "R15-07",
+        "choose": "A",
+        "check1_choose_in_options": "pass（options=[A,B]）",
+        "check2_evidence_non_empty": "pass（1 条）",
+        "check3_rerun_match": "drifted_explainable：它记「0 个匹配 html」；我重跑 Get-ChildItem 命中 reports\\Q02-核验台-3票.html（13:50:14 生成，晚于 13:46 裁定）→ 当时为真、现已过期。",
+        "note": "过程合规。但它把 R15-07 判成「交付物只是没生成」并选 A，实际交付里 159915.SZ 只有 28 笔，未满足它自己写的约束「3 只票各 ≥30 笔」——约束未执行到位，见 R15-07。"
+      },
+      {
+        "request_id": "DR15-03",
+        "issue_id": "R15-08",
+        "choose": "A",
+        "check1_choose_in_options": "pass（options=[A,B]）",
+        "check2_evidence_non_empty": "pass（2 条）",
+        "check3_rerun_match": "pass：duckdb 只读 → [('done',102),('RETIRED',4)] 合计 106，与它记的完全一致；A5/C1 双 FAIL 的当时状态可被 13:46 时点解释。",
+        "note": "过程合规，数值相符。"
+      },
+      {
+        "request_id": "DR15-04",
+        "issue_id": "R15-09",
+        "choose": "A",
+        "check1_choose_in_options": "pass（options=[A,B]）",
+        "check2_evidence_non_empty": "pass（1 条）",
+        "check3_rerun_match": "数值相符、字段名不符：它记 n_gate_items=98 / n_trials=98 / mtime 12:42:11；实测 gate_report.json 无 gate_items 键，实为 items 长度 98、n_trials=98、mtime 2026-11-25 12:42:11。三个数与它记的一致，gate_items 是其探针自造的标签，非伪造。",
+        "note": "过程合规；建议后续证明里写真实键名（items），避免下次复核对不上。"
+      },
+      {
+        "request_id": "DR15-05",
+        "issue_id": "R15-12",
+        "choose": "A",
+        "check1_choose_in_options": "pass（options=[A,B]）",
+        "check2_evidence_non_empty": "pass（1 条）",
+        "check3_rerun_match": "pass：d/param_docs.json 35416B、去 _meta 后 65 条、d/config/params.json 不存在 — 三项逐条相符。",
+        "note": "过程合规。"
+      }
+    ],
+    "summary": "5/5 条裁定①逐字命中 options、②evidence_checked 非空；③重跑 3 条完全相符（DR15-03/04/05）、2 条因裁定后新落盘而「过期但可解释」（DR15-01/02）。无「自创方案 / 未实测 / 输出造假」命中，不判决断过程违规。"
+  },
+  "l7_numbers": {
+    "stub_endpoints": "未完成全量枚举；可点名 1 个：c/answer（ui/api/adapt_c.py:23 自述「仍是 stub（本轮范围外）」，按 stubs.C_QUESTIONS 的 q1…q6 记账）；/api/overview 已非桩（adapt_overview.py:353 \"stub_mode\": False，实测 source=empty 非 stub）",
+    "not_wired_buttons": "14（/api/meta/not_wired → count=14）；界面加载时仅横幅列举，逐按钮置灰发生在点击返回 NOT_WIRED 之后（nav_common.js:75-83）",
+    "param_traceability": "48/48（check_param_docs_coverage.py：覆盖 48/48、缺失 0、meaning 空 0，EXIT=0）"
+  },
+  "notes": [
+    "新发现（复核轮无权写 issues，仅记 note）：① C1 把「负向自检被拦截」也计成「未登记读取」，导致每做一次负向测试计数 +1（5→6），建议区分来源；② nav_common.js:71 注释写 13 条、接口实返 14 条；③ gate_report.json 的真实键是 items（98），不是 gate_items，ruling_15 DR15-04 的证明用词与产物不符；④ A5 放宽后检查总数仍 38，与 R15-04 的 41 条目标差 3。",
+    "本轮未读 result_15.json；所有判定均来自我自己的命令输出。",
+    "未触及 data/_test/ 内任何数据文件（仅读锁与日志），未修改 quant/ 下任何业务文件。"
+  ]
+}

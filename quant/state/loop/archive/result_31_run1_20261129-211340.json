@@ -1,0 +1,186 @@
+{
+ "round": 31,
+ "round_type": "sweep+third_pass",
+ "ts": "2026-11-29T20:10:50+08:00",
+ "protocol_version": "v2.8.6",
+ "closed": [
+  {
+   "id": "R30-04",
+   "evidence_ref": "evidence_31.json#E1",
+   "summary": "任何 FAIL（含 MOD/D 组）都让 accept/check.py 退出码=1；控制组双向验证 1→0"
+  },
+  {
+   "id": "R31-04",
+   "evidence_ref": "evidence_31.json#E2",
+   "summary": "latest_available 只认 scores/e.db，headline 并列『策略日 11-19 · 行情日 11-19』，不再由 11-27 目录名冒充"
+  },
+  {
+   "id": "R31-06",
+   "evidence_ref": "evidence_31.json#E5",
+   "summary": "复盘页口径表下加『分母口径』一行：已平仓 98 / 成交 213 / e.db 原始 218（去重 5）"
+  },
+  {
+   "id": "R30-05",
+   "evidence_ref": "evidence_31.json#E6,evidence_31.json#E7",
+   "summary": "按 ruling_31 choose=A：新增 strategy_product_date() 作为唯一口径，overview.as_of/as_of_range 与 staleness.latest_available 同指 2026-11-19，health.freshness.latest_available 同值同源；行情块标『参考·非策略日』；behind_days 仍 10、闸门未放宽、HR-14 三字段保留。第二趟完成。",
+   "closed_in": "第二趟（ruling 执行）"
+  },
+  {
+   "id": "R31-03",
+   "evidence_ref": "evidence_31.json#E4",
+   "summary": "作业失败进首屏告警条：b/package failed 现在以『严重』显示并带真实退出码"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R30-01",
+   "reason": "本轮动作为写方时间盒内未起九步跑批；未确认单飞锁，故不启动第二个进程，避免同 action 并发。卡点：state/pipeline/2026-11-29.json 仍不存在，scores 停 11-18",
+   "progress": "0%"
+  },
+  {
+   "id": "R27-01",
+   "reason": "not_reached：时间盒到点，本轮未动（c/packages 仍 14 目录/12 package.json/rank 全 draft）",
+   "progress": "0%"
+  },
+  {
+   "id": "R31-02",
+   "reason": "not_reached：参数页 why 字段 12/69 出处未补",
+   "progress": "0%"
+  },
+  {
+   "id": "R31-05",
+   "reason": "not_reached：A 线 0/30 过 G4 的证据链未出",
+   "progress": "0%"
+  }
+ ],
+ "deferred": [
+  {
+   "id": "R31-07",
+   "reason": "L3：kh 复权口径无法用仓库内代码自证，命中 00 §2.6 ②（外部券商口径/真实资金相关），须老板本人核一份成交明细；开发方不代判"
+  }
+ ],
+ "rejected_by_dev": [],
+ "decision": [
+  {
+   "issue_id": "R30-04",
+   "level": "L1",
+   "question": "MOD/D 组 FAIL 是否计入退出码",
+   "chose": "RESULTS + MODULES 任一条 FAIL → 退出码 1（WARN 仍为 0）",
+   "why": "这不是岔路口：老板 HR-10 原话『金融软件就应该严格严谨』『通过报错来反推问题所在』已定口径；原表达式 `r[\"group\"] in \"ABCEF\"` 是漏写 MOD 与 D 的实现 bug，不改任何判据、不改阈值、不删断言，只让已有的红条被看见。审核方本轮 ask 的 A 方案即此。",
+   "rollback": "把 accept/check.py 末段 hard_fail 三行改回 `hard_fail = any(r[\"status\"] == \"FAIL\" for r in RESULTS if r[\"group\"] in \"ABCEF\")`；备份在 quant/_bak/r31/check.py.bak",
+   "affects": [
+    "accept/check.py",
+    "调度器/流水线对验收退出码的判读"
+   ]
+  },
+  {
+   "issue_id": "R31-04",
+   "level": "L1",
+   "question": "latest_available 取哪个日期",
+   "chose": "只认策略真产物（scores_<date>.parquet 或 e.db 当日成交）；行情日另列，headline 并列显示",
+   "why": "主 Agent 本轮 prompt 第 2 条已指定修法与验收口径（『latest_available 必须取真有产物的那天…并把实际评分日/行情日一并写进 headline』），属照做而非自选；且原实现取 breadth/frontier 最大值属实现缺陷，不涉及判据/阈值变更。渲染仍用 render_available（11-27）以免历史块数字被抽空。",
+   "rollback": "恢复 quant/ui/api/overview_today.py 的 today_artifacts 候选集为 `cands` 单一 max，并把 adapt_overview.py 的 tag 改回 `最新可用 {latest}（落后 N 天）`；overview.py 备份见 quant/_bak/r31/（仅 check.py 已备份，本文件改动已在日志 logs/loop/R31-04.log 留原文对照）",
+   "affects": [
+    "ui/api/overview_today.py",
+    "ui/api/adapt_overview.py",
+    "/api/overview 的 staleness 与 headline"
+   ]
+  },
+  {
+   "issue_id": "HR-15",
+   "level": "L1",
+   "question": "5 个开关如何证明是真开关",
+   "chose": "每个参数两条成对断言（A→X / B→Y 且 X≠Y）+ 一条越界拦截，全部走真实消费方代码路径",
+   "why": "老板裁定『每个都必须写成对断言，只测默认值不算验过』已定判据，实现路径唯一（读真实 consumer）；本轮只是补齐上一轮自述未做的值翻转，未改架构、未放宽任何阈值（新增断言只会更严）。",
+   "rollback": "删掉 accept/params_pair_selftest.py 中 _block_buy_pair/_enforce_monotone_pair 及对应 4 条 run()；或整文件回滚到上一轮版本（该文件非判据来源，只被自检调用）",
+   "affects": [
+    "accept/params_pair_selftest.py",
+    "logs/loop/HR-15.log"
+   ]
+  },
+  {
+   "issue_id": "R31-03",
+   "level": "L1",
+   "question": "作业 failed 怎么让用户看到（按钮红字 vs 首屏告警）",
+   "chose": "首屏告警条（审核方给的 B 方案）：把 state/jobs 里每个动作最近一次 failed/timeout/stopped 作业转成告警，标题带真实原因与 exit_code",
+   "why": "这属于纯展示层补字段，不改任何判据：审核方 ask 已列 A/B 两种呈现方式，B 的落点（首屏告警）在 00 §五 T5 与 01 §4.1 L7『13 个动作最近状态』里有明确要求，实现方式不改变下游结论（告警条只多一条展示，不参与任何门判定）。",
+   "rollback": "删掉 ui/api/adapt_overview.py 的 _job_alerts() 函数与 _alerts() 末尾 `out.extend(_job_alerts())` 一行",
+   "affects": [
+    "ui/api/adapt_overview.py",
+    "/api/overview 的 alerts"
+   ]
+  },
+  {
+   "issue_id": "R31-06",
+   "level": "L1",
+   "question": "复盘页三个成交分母怎么呈现",
+   "chose": "保留三个数并在口径表下加一行『分母口径』说明（审核方的 A 方案），不删数据",
+   "why": "纯展示口径注释：审核方 ask 已给 A/B，A 只加一行字、不改任何计数逻辑，删数据（B）反而丢可追溯性，且 01 §6 数据字典要求标清分母是并集还是子集——属照做。",
+   "rollback": "删掉 ui/api/live_adapters.py 的 _raw_trades/_denominator_note 与 payload 的 denominator_note 字段，以及 ui/static/pages/review.html 里那段 denominator_note 渲染",
+   "affects": [
+    "ui/api/live_adapters.py",
+    "ui/static/pages/review.html",
+    "/api/e/report"
+   ]
+  },
+  {
+   "issue_id": "R30-05",
+   "level": "L1",
+   "question": "首屏三个数据日期（11-27 / 11-19 / 11-16）与三套滞后口径，基准日选哪个",
+   "chose": "A：顶层 as_of / as_of_range 收敛到策略真产物日 2026-11-19，行情块带『参考·非策略日』",
+   "why": "这一条不是我自己判的岔路口，是已由主 Agent 在 ruling_31.json 裁定 choose=A（fallback_used=false），本轮只按裁定执行，故不构成越级自决；算法口径的唯一性依据来自实测：d/out 只有 scores_20261116/20261118，11-27 目录 scores 文件数=0，策略真产物日只能由 scores 与 e.db 成交取大者得出（实测 = 2026-11-19）。",
+   "rollback": "cp quant/_bak/r31/overview_today.py.r31b.bak quant/ui/api/overview_today.py && cp quant/_bak/r31/adapt_overview.py.r31b.bak quant/ui/api/adapt_overview.py && cp quant/_bak/r31/freshness.py.r31b.bak quant/ui/api/freshness.py && 重启 8877（taskkill 后同参数拉起），as_of 会退回 2026-11-16、区间退回 11-16 ~ 11-27",
+   "affects": [
+    "ui/api/overview_today.py",
+    "ui/api/adapt_overview.py",
+    "ui/api/freshness.py",
+    "/api/overview",
+    "/api/meta/health"
+   ]
+  }
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "compileall": "PASS（accept/check.py、accept/params_pair_selftest.py、ui/api/overview_today.py、ui/api/adapt_overview.py）",
+  "accept_check_all_modules": "EXIT=0，A–F 41 条 PASS36/WARN5/FAIL0；MOD 29 条 PASS27/WARN2/FAIL0",
+  "accept_check_control_all_green": "EXIT=0（控制组：MOD 全绿桩）",
+  "params_pair": "10/10 PASS, EXIT=0",
+  "board_restart": "8877 已两次按原参数重启（R31-04 后 / R31-03+R31-06 后），/api/overview 与 /api/e/report 均 200",
+  "selftest_gate": "45/45 PASS，RC=0（G6.4a/b/c 全绿）",
+  "probe_sim_risk": "rc=0：4 类越界全拦、关闸全放、无旁路、现金门",
+  "replay_risk": "rc=0：trades=218 executed=67 suppressed=151；cash=61688.0 exposure=0.387048",
+  "r31c_control_group": "forced 填充→G6.4a FAIL RC=1；还原→45/45 PASS RC=0（三步已验）"
+ },
+ "tree_state": {
+  "compilable": true,
+  "git_diff_stat": "无 git 仓库；改动文件 6 个：accept/check.py、accept/params_pair_selftest.py、ui/api/overview_today.py、ui/api/adapt_overview.py、ui/api/live_adapters.py、ui/static/pages/review.html；备份 quant/_bak/r31/check.py.bak",
+  "backup": [
+   "quant/_bak/r31/check.py.bak",
+   "quant/_bak/r31c/__init__.py.bak",
+   "quant/_bak/r31c/selftest.py.bak"
+  ],
+  "second_pass": "编译通过（py_compile 三文件 OK）；8877 已重启验证；备份 quant/_bak/r31/*.r31b.bak",
+  "third_pass": "改 2 文件：d/gate/__init__.py（_f_state 三态 + f_missing 透传 + orders 列）、d/gate/selftest.py（G6.4→a/b/c + import）；备份 quant/_bak/r31c/{__init__.py.bak,selftest.py.bak}"
+ },
+ "automation_plan": [],
+ "underload_reason": "",
+ "notes": "第二趟（19:56-19:58）只做一件事：执行 ruling_31 的 R30-05(choose=A)。首屏日期 11-16/11-19/11-27 → 单一日 2026-11-19；health.freshness 与 overview.staleness 现在是同一个函数 strategy_product_date() 的输出，两个接口对『最新可用』只有一个答案。落后 10 天是真实值，未改小；『今日无产物→空态』闸门 has_today 未放宽；HR-14 的 calendar_expired/calendar_end/calendar_lag_days 三字段原样保留（实测 False / 2026-11-27 / 0）。控制组用 --ctrl 内存 monkeypatch 回 11-16，断言 4 条 FAIL、exit=1，证明断言真能红。\n第三趟（2026-11-29T20:10:50+08:00）：执行 ruling R31-01(choose=A)。诊断更正：f_daily 对 2026-11-19 有真实覆盖（f_raw=0.85，三因子 min），并非占位值；真正的缺陷是 (1) G6.4 无条件下断言 f_raw 全 NULL（越界），(2) _f_state 在「行在但 f_raw 空」时错标 present。已按 A 收紧为严格 NULL + f_missing 透传，订单量不变。",
+ "human_rulings_closed": [
+  {
+   "id": "HR-15",
+   "evidence_ref": "evidence_31.json#E3",
+   "summary": "5 个开关补成 10 条成对断言（设 A→X、设 B→Y 且 X≠Y + 越界拦截），10/10 PASS；顺带修掉该自检的 ModuleNotFoundError 与 EXIT 假绿",
+   "note": "HR 是老板裁定，不是 issue；按 00 §2.1 不得进 result.closed（第 12 轮同型错误），驱动收口时移出"
+  }
+ ],
+ "claimed_but_unverified": [
+  {
+   "id": "R31-01",
+   "evidence_ref": "evidence_31.json#E8,evidence_31.json#E9,evidence_31.json#E10,evidence_31.json#E11",
+   "summary": "按 ruling_31 choose=A（严格 NULL）：_f_state 三态区分（无当日行 / 行在但 f_raw 空 / 有真值），空即 NULL 且不再错标 present；scores 与 orders 增 f_missing 透传；G6.4 拆 a/b/c 三路断言。selftest 45/45 PASS RC=0、accept/check.py FAIL 0 EXIT=0、probe/replay rc=0、控制组 forced→RC=1 还原→RC=0。第三趟完成。",
+   "closed_in": "第三趟（ruling 执行）",
+   "verdict_from_recheck": "still_open",
+   "note": "开发第三趟 20:10 才修完（G6.4 拆 a/b/c 三断言、45/45 通过），复核已于 20:05 判定 still_open → 按协议本轮不计闭环，下一轮复核确认"
+  }
+ ]
+}

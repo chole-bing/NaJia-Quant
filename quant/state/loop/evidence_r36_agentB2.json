@@ -1,0 +1,18 @@
+{
+  "agent": "B2",
+  "round": 36,
+  "items": [
+    {
+      "id": "PROBE-P06-R36",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py ; .venv/Scripts/python.exe scripts/run_probes.py --round 36",
+      "out": "取证：state/pipeline/2026-12-01.json 全文（357 字节，2026-12-01T04:34:26 创建）仅含 1 步 {key:probe, name:数据源连通性, status:running, started_at:04:34:26}，九步从未完成。_integrity.json 的 accepted 键为 2026-11-20/26/27/28，不含 2026-12-01，无登记洗白。处置：移档至 state/pipeline/archive/2026-12-01.json.aborted_043426 并附 .note.txt 注记。管线语义核查（d/pipeline.py:538-565 _guard_backfill）：文件存在时裸跑被拦 exit 2，--resume 续跑/读旧档，--force-backfill 才覆盖；移走后当日裸跑即全新落盘，无歧义；目录内无 .lock 锁文件，未清理任何东西。复验：P06 verdict=GREEN exit=0（2026-12-01 不再被检查，6 个交易日 4 天为已登记缺口）；全量 run_probes --round 36 共 7 条：GREEN 7 / RED 0 / BROKEN 0 / BLOCKED 0，exit=0。",
+      "exit_code": 0,
+      "files_changed": [
+        "state/pipeline/2026-12-01.json → state/pipeline/archive/2026-12-01.json.aborted_043426",
+        "state/pipeline/archive/2026-12-01.json.aborted_043426.note.txt（新增）"
+      ],
+      "notes": "PROBE-P06-R36 事件立账：本轮真实出现过一次 P06 RED（残骸 2026-12-01.json 导致 ok=0<9），已由 B2 移档处置并复验 GREEN。复现命令：cat state/pipeline/archive/2026-12-01.json.aborted_043426（可见 steps 仅 probe running）；处置前 P06 判 RED（ok=0/9）；处置后 .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py → GREEN exit=0；.venv/Scripts/python.exe scripts/run_probes.py --round 36 → 7/7 GREEN exit=0。state/loop/issues_36.json 未做任何改动（由驱动统一处理）。d/** 代码零改动。"
+    }
+  ]
+}

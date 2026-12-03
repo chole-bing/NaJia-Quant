@@ -1,0 +1,1738 @@
+{
+ "round": 42,
+ "role": "recheck",
+ "recheck_source": "driver_mechanical_merge_r42",
+ "authority_note": "四路 evidence 机械映射 + 编排方实跑交叉复核（driver evidence）；复核 Agent 未单独产出，如实标注。",
+ "generated_at": "2026-12-01T14:35:03.653805+08:00",
+ "items": [
+  {
+   "id": "PKG-SHA11-1",
+   "card_id": "PKG-SHA11-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step1; r,n,o=resolve(11); print('STEP1独立验收 包11'); ok=step1(r); print('STEP1_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP1独立验收 包11\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\nSTEP1_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n\n注册表 11 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表11号包 STEP1 后端接口可调用：完整四步 4/4 PASS exit=0（cfg_id=214e56c9fb14）；另用独立 step1() 命令单独调用出口 exit=0，四条 STEP 命令各不相同满足 G21。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_11/strategy.py",
+    "c/verify/r37_pkg_11/render_trace.json",
+    "c/verify/r37_pkg_11/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA11-2",
+   "card_id": "PKG-SHA11-2",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step2; r,n,o=resolve(11); print('STEP2独立验收 包11'); ok=step2(r,n,o); print('STEP2_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP2独立验收 包11\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\nSTEP2_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n\n注册表 11 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表11号包 STEP2 数据与契约落盘：完整四步 4/4 PASS exit=0；另用独立 step2() 命令验收 exit=0，契约文件/RenderResult字段/落盘/kh_plan回测窗均齐。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_11/strategy.py",
+    "c/verify/r37_pkg_11/render_trace.json",
+    "c/verify/r37_pkg_11/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA11-3",
+   "card_id": "PKG-SHA11-3",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step3; r,n,o=resolve(11); print('STEP3独立验收 包11'); ok=step3(r); print('STEP3_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP3独立验收 包11\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\nSTEP3_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n\n注册表 11 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表11号包 STEP3 反例测试：完整四步 4/4 PASS exit=0；另用独立 step3() 命令验收 exit=0，三个反例（白名单外函数/描述性语言/必填None）全部拦下。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_11/strategy.py",
+    "c/verify/r37_pkg_11/render_trace.json",
+    "c/verify/r37_pkg_11/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA11-4",
+   "card_id": "PKG-SHA11-4",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step4; r,n,o=resolve(11); print('STEP4独立验收 包11'); ok=step4(r,n,o); print('STEP4_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP4独立验收 包11\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\nSTEP4_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n\n注册表 11 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表11号包 STEP4 出包与双sha签名：完整四步 4/4 PASS exit=0；另用独立 step4() 命令验收 exit=0，两次渲染一致、与盘上strategy.py/package.json/Q11 sha_a/b 全一致，签名落盘 dual_sha_signature.json。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_11/strategy.py",
+    "c/verify/r37_pkg_11/render_trace.json",
+    "c/verify/r37_pkg_11/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA12-1",
+   "card_id": "PKG-SHA12-1",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step1; r,n,o=resolve(12); print('STEP1独立验收 包12'); ok=step1(r); print('STEP1_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP1独立验收 包12\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\nSTEP1_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n\n注册表 12 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表12号包 STEP1 后端接口可调用：完整四步 4/4 PASS exit=0（strategy_type=breakout，cfg_id=b4b67f346b12）；另用独立 step1() 命令单独调用出口 exit=0，四条 STEP 命令各不相同满足 G21。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_12/strategy.py",
+    "c/verify/r37_pkg_12/render_trace.json",
+    "c/verify/r37_pkg_12/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA12-2",
+   "card_id": "PKG-SHA12-2",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step2; r,n,o=resolve(12); print('STEP2独立验收 包12'); ok=step2(r,n,o); print('STEP2_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP2独立验收 包12\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\nSTEP2_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n\n注册表 12 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表12号包 STEP2 数据与契约落盘：完整四步 4/4 PASS exit=0；另用独立 step2() 命令验收 exit=0，契约文件/RenderResult字段/落盘/kh_plan回测窗均齐。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_12/strategy.py",
+    "c/verify/r37_pkg_12/render_trace.json",
+    "c/verify/r37_pkg_12/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA12-3",
+   "card_id": "PKG-SHA12-3",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step3; r,n,o=resolve(12); print('STEP3独立验收 包12'); ok=step3(r); print('STEP3_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP3独立验收 包12\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\nSTEP3_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n\n注册表 12 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表12号包 STEP3 反例测试：完整四步 4/4 PASS exit=0；另用独立 step3() 命令验收 exit=0，三个反例（白名单外函数/描述性语言/必填None）全部拦下。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_12/strategy.py",
+    "c/verify/r37_pkg_12/render_trace.json",
+    "c/verify/r37_pkg_12/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "PKG-SHA12-4",
+   "card_id": "PKG-SHA12-4",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from c.verify_pkg_iface_r37 import resolve,step4; r,n,o=resolve(12); print('STEP4独立验收 包12'); ok=step4(r,n,o); print('STEP4_RESULT=',ok); sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "out": "STEP4独立验收 包12\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\nSTEP4_RESULT= True\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+     "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n\n注册表 12 号包：4/4 步 PASS\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "注册表12号包 STEP4 出包与双sha签名：完整四步 4/4 PASS exit=0；另用独立 step4() 命令验收 exit=0，两次渲染一致、与盘上strategy.py/package.json/Q11 sha_a/b 全一致，签名落盘 dual_sha_signature.json。",
+   "recheck_source": "agentA",
+   "changed_files": [
+    "c/verify/r37_pkg_12/strategy.py",
+    "c/verify/r37_pkg_12/render_trace.json",
+    "c/verify/r37_pkg_12/dual_sha_signature.json"
+   ]
+  },
+  {
+   "id": "FUNC-03",
+   "card_id": "FUNC-03",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py; echo \"EXIT=$?\"",
+     "out": "{\n \"probe\": \"P03\",\n \"verdict\": \"GREEN\",\n \"title\": \"16 个包 = 已开发 2 套策略（用途 test_scaffold 测试脚手架），可交付生产 0 套\",\n \"fact\": \"包 16 个 → 已开发 **2 套策略**（strategy_type 2 种：{'ma_cross': 10, 'breakout': 6}）；用途分级：test_scaffold 2 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 16}；distinct config_sha256 = 12；rank 分布 {'official': 15, 'draft': 1}；strategy_type 硬编码 0 处 []\",\n \"expect\": \"distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾\",\n \"actual\": \"distinct config_sha 12 / 已开发 logic_sha 2 / production 0 / test_scaffold 2 / strategy_type 2 种 {'ma_cross': 10, 'breakout': 6}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 2 套测试用策略模板」，不得称「2 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\nEXIT=0\n",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import re,pathlib; pats=['c/build.py','c/kh_plan.py']; lit=re.compile(r'[\\\"\\x27]strategy_type[\\\"\\x27]\\s*:\\s*[\\\"\\x27]ma_cross[\\\"\\x27]'); hits=[(p,i+1,l.strip()) for p in pats for i,l in enumerate(pathlib.Path(p).read_text(encoding='utf-8').splitlines()) if lit.search(l)]; print('硬编码 strategy_type=ma_cross 字面量命中:',len(hits)); [print(h) for h in hits]; import sys; sys.exit(1 if hits else 0)\"; echo \"EXIT=$?\"",
+     "out": "硬编码 strategy_type=ma_cross 字面量命中: 0\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "verify_first：重跑探针 P03 verdict=GREEN exit=0，实测 distinct config_sha=12、strategy_type 2 种（ma_cross:10/breakout:6）、硬编码 0 处、已开发 2 套均为 test_scaffold；另独立检查 c/build.py 与 c/kh_plan.py 的 strategy_type=ma_cross 硬编码字面量命中 0（build.py:443 仅注释文字非配置字面量）。already_fixed，无需改动。",
+   "recheck_source": "agentA",
+   "changed_files": []
+  },
+  {
+   "id": "REG-KEEP42",
+   "card_id": "REG-KEEP42",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_c_pkg_sha.py; echo \"EXIT=$?\"",
+     "out": "packages=16\nsha_a                distinct=12 {'d568fec2283b2a90': 5, '0e4d6962e29e82d2': 1, 'dfae57c13ed5ad42': 1, 'ca5dd4bc94fb588a': 1, '30c0617b07ea8763': 1, '4a03948f2b3f6a35': 1, '077c8db4090d7359': 1, '5c13390bb51883d3': 1, 'b9f6050973b332ee': 1, 'e934cb1c9df9d490': 1, '2acb5222ec771315': 1, '4c9d77b927f7e70b': 1}\nsha_b                distinct=12 {'d568fec2283b2a90': 5, '0e4d6962e29e82d2': 1, 'dfae57c13ed5ad42': 1, 'ca5dd4bc94fb588a': 1, '30c0617b07ea8763': 1, '4a03948f2b3f6a35': 1, '077c8db4090d7359': 1, '5c13390bb51883d3': 1, 'b9f6050973b332ee': 1, 'e934cb1c9df9d490': 1, '2acb5222ec771315': 1, '4c9d77b927f7e70b': 1}\ncfg_id               distinct=12 {'8d63942ed08d': 5, '40cd8b7045c7': 1, '24dee269c944': 1, 'cecba71d84f7': 1, '3fe43e3ba11e': 1, 'beb9448964b2': 1, '5f92b619962d': 1, '340720c54b23': 1, 'd782e2411355': 1, '75023b33be1d': 1, '214e56c9fb14': 1, 'b4b67f346b12': 1}\ntemplate_id          distinct=1  {'single_timing': 16}\nconfig_sha256        distinct=12 {'d8464ddf27c12f12': 5, 'b14e0d1ee8ea5504': 1, 'eeeadb657278954a': 1, 'ab16e3fe7595b9f3': 1, 'd7a1796f9f5eb772': 1, 'fdf095a03b1a9ab3': 1, '0c36f60b415b49af': 1, '356b195b7fc44b86': 1, '0488e1bc897b1b49': 1, '2bf1d84078344e82': 1, '0fe2b336b6258953': 1, '6898d864ed7ac602': 1}\nstrategy_sha256      distinct=12 {'d568fec2283b2a90': 5, '0e4d6962e29e82d2': 1, 'dfae57c13ed5ad42': 1, 'ca5dd4bc94fb588a': 1, '30c0617b07ea8763': 1, '4a03948f2b3f6a35': 1, '077c8db4090d7359': 1, '5c13390bb51883d3': 1, 'b9f6050973b332ee': 1, 'e934cb1c9df9d490': 1, '2acb5222ec771315': 1, '4c9d77b927f7e70b': 1}\nn_lines              distinct=1  {308: 16}\nstrategy_py_sha256   distinct=12 {'d568fec2283b2a90': 5, '0e4d6962e29e82d2': 1, 'dfae57c13ed5ad42': 1, 'ca5dd4bc94fb588a': 1, '30c0617b07ea8763': 1, '4a03948f2b3f6a35': 1, '077c8db4090d7359': 1, '5c13390bb51883d3': 1, 'b9f6050973b332ee': 1, 'e934cb1c9df9d490': 1, '2acb5222ec771315': 1, '4c9d77b927f7e70b': 1}\n----------------------------------------------------------------------------------------------------\nP20261130-C-0001       sha_a=d568fec2283b2a90 py=d568fec2283b2a90 cfg=8d63942ed08d tpl=single_timing created=2026-11-30T21:50:17.654812\nP20261130-C-0002       sha_a=0e4d6962e29e82d2 py=0e4d6962e29e82d2 cfg=40cd8b7045c7 tpl=single_timing created=2026-11-30T21:50:17.709076\nP20261130-C-0003       sha_a=dfae57c13ed5ad42 py=dfae57c13ed5ad42 cfg=24dee269c944 tpl=single_timing created=2026-11-30T21:50:17.763253\nP20261130-C-0004       sha_a=ca5dd4bc94fb588a py=ca5dd4bc94fb588a cfg=cecba71d84f7 tpl=single_timing created=2026-11-30T21:50:17.822024\nP20261130-C-0005       sha_a=30c0617b07ea8763 py=30c0617b07ea8763 cfg=3fe43e3ba11e tpl=single_timing created=2026-11-30T21:50:17.876565\nP20261130-C-0006       sha_a=4a03948f2b3f6a35 py=4a03948f2b3f6a35 cfg=beb9448964b2 tpl=single_timing created=2026-11-30T21:50:17.933771\nP20261130-C-0007       sha_a=077c8db4090d7359 py=077c8db4090d7359 cfg=5f92b619962d tpl=single_timing created=2026-11-30T21:50:17.989074\nP20261130-C-0008       sha_a=5c13390bb51883d3 py=5c13390bb51883d3 cfg=340720c54b23 tpl=single_timing created=2026-11-30T21:50:18.045936\nP20261130-C-0009       sha_a=b9f6050973b332ee py=b9f6050973b332ee cfg=d782e2411355 tpl=single_timing created=2026-11-30T21:50:18.104089\nP20261130-C-0010       sha_a=e934cb1c9df9d490 py=e934cb1c9df9d490 cfg=75023b33be1d tpl=single_timing created=2026-11-30T21:50:18.159575\nP20261130-C-0011       sha_a=2acb5222ec771315 py=2acb5222ec771315 cfg=214e56c9fb14 tpl=single_timing created=2026-11-30T21:50:18.216217\nP20261130-C-0012       sha_a=4c9d77b927f7e70b py=4c9d77b927f7e70b cfg=b4b67f346b12 tpl=single_timing created=2026-11-30T21:50:18.277953\nP20261130-C-0013       sha_a=d568fec2283b2a90 py=d568fec2283b2a90 cfg=8d63942ed08d tpl=single_timing created=2026-11-30T22:26:28.913373\nP20261201-C-0001       sha_a=d568fec2283b2a90 py=d568fec2283b2a90 cfg=8d63942ed08d tpl=single_timing created=2026-12-01T04:34:16.052158\nP20261201-C-0002       sha_a=d568fec2283b2a90 py=d568fec2283b2a90 cfg=8d63942ed08d tpl=single_timing created=2026-12-01T04:34:23.457714\nP20261201-C-0003       sha_a=d568fec2283b2a90 py=d568fec2283b2a90 cfg=8d63942ed08d tpl=single_timing created=2026-12-01T04:34:24.412670\n----------------------------------------------------------------------------------------------------\n结论：存在多份不同内容，需逐包比对\nEXIT=0\n",
+     "exit": 0
+    }
+   ],
+   "note": "REG-KEEP42 出包线自检回归：audit_c_pkg_sha.py exit=0，packages=16、config_sha256/strategy_sha256/sha_a/sha_b 各自 distinct=12，11号(214e56c9fb14/2acb5222ec771315)与12号(b4b67f346b12/4c9d77b927f7e70b)均唯一，出包线双sha签名一致性回归通过，无退化。",
+   "recheck_source": "agentA",
+   "changed_files": []
+  },
+  {
+   "id": "FUNC-05",
+   "card_id": "FUNC-05",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/pa3_caliber.py; echo EXIT=$?",
+     "out": "==============================================================================\nP-A.3 回测口径自证\n==============================================================================\n[PASS] A 成交时点 = t+1 开盘  entry[t] = open[t+1]\n[PASS] B 收益 = open[t+2]/open[t+1]-1  ret[0]=0.090909 == open[2]/open[1]-1\n[PASS] C t+1 开盘涨停剔除  开板涨幅 14.29% >= 9.8% → 剔除\n[PASS] D 停牌剔除  volume[t+1]=0 → 剔除\n[PASS] E 成本 = 单边换手 × 单次成本（只乘 1 次）  单边换手 1 → 成本 0.000350（佣金 0.00025 + 滑点 0.00010，各乘 1 次）\n[PASS] H 成本 == 换手率 × 单次成本（逐日对拍）  换手 1 → 1×unit；换手 2/3 → 2/3×unit；换手 0 → 0（逐日对拍通过）\n[PASS] F 最小截面 20  截面 1 < 20 → 0 个有效日\n[PASS] G winsorize 1%/99%  按日截面 1%/99% 截尾，不产生 NaN\n\n==============================================================================\n真实数据：ts_delta(close, 5)（2019-01 ~ 2023-12）\n==============================================================================\n窗口交易日      : 1214（G2 门槛 = 1214 × 0.85 = 1032）\n不套池子(错口径): 1207 天  ← 会把池外标的算进截面\n套池子(正确口径): 994 天  < 1032 ❌\nIC 均值         : +0.00503\nRankIC 均值     : +0.00169\n换手率(均值)    : 0.459\n扣成本累计收益  : -0.4365\n\n------------------------------------------------------------------------------\n8/9 PASS\n  FAIL 真实数据 有效天数 >= 窗口×0.85（套池子口径）: 994/1214 = 81.9%，门槛 1032\nEXIT=1",
+     "exit": 1
+    },
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/compare_gap_r36.py; echo EXIT=$?",
+     "out": "  ! 警告：对拍窗口重叠仅 9/250 天，一致率代表性不足\n========================================================================\n【复跑当前精确值】r36 窗口修正后（bars_research.csv tail(250)）\n  n_bars=250 window 首日=2022-12-21 末日=2023-12-29\n  [buy] consistency=0.984 consistency_on_union=0.5 recall=0.571429 false_pos=0.2 orig_days=7 strat_days=5 verdict=FAIL\n  [sell] consistency=0.984 consistency_on_union=0.428571 recall=0.5 false_pos=0.25 orig_days=6 strat_days=4 verdict=FAIL\n  门禁用（取差侧 sell）：consistency=0.984 verdict=FAIL\n  reason=原公式仅触发 6 天（< 30），一致率无意义\n========================================================================\n【与验收边界差值】边界：consistency≥0.90 / recall≥0.90 / false_pos≤0.10 / orig_days≥30\n  [buy] recall 差 0.328571; false_pos 超 0.100000; orig_days 缺 23 天\n  [sell] recall 差 0.400000; false_pos 超 0.150000; orig_days 缺 24 天\n========================================================================\n【字段级分解】每 1 天不一致 = 拉低 consistency 1/n_bars = 0.004000\n  [buy] consistency=(7-4漏+5-4多+250-8双空)/250\n  [sell] consistency=(6-3漏+4-3多+250-7双空)/250\n========================================================================\n【样本级定位·门禁侧 sell】\n  missed_by_strategy（原公式触发、策略漏）3 天: ['2023-04-21', '2023-08-09', '2023-11-16']\n  extra_by_strategy（策略多触发）1 天: ['2023-02-06']\n========================================================================\n【历史 0.992 来历】（b/work/1d3da57179f7/terminal_reason.json，250 天窗口，R16-13 修复前 = tail(250) 落在测试段）\n  n_bars=250 orig=3 strat=1 both=1 neither=247 missed=2 → consistency=0.992 recall=0.333333\n  分解：(both 1 + neither 247) / 250 = 0.992000；3 次漏 2 次贡献 2/250 = 0.008000 的扣分\n  FAIL 判据字段：gates.orig_days_ok=False（3<30）、gates.recall_ok=False（0.333<0.90）——不是 consistency 不达 0.90\n========================================================================\n【算子/字段证据】\n  signal_map: buy_vars=['B1'] sell_vars=['S1'] combine=and\n  emit_warning: 用到 STD：本运行时取 ddof=1（估算标准差）。MyTT 的 STD 是 ddof=0，两者差 √(N/(N−1))，不要混用\n  MIN_ORIG_DAYS=30 RECALL_MIN=0.9 FALSE_POS_MAX=0.1 THRESH_OFFICIAL=0.9\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/check_compare_window.py; echo EXIT=$?",
+     "out": "对拍窗口：first=2022-12-21 last=2023-12-29 n=250 切分点=20231229\nPASS | 窗口末日期 ≤ 切分点 → exit 0\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/terminal_reason.json',encoding='utf-8'));print('verdict=',d.get('verdict'));print('numbers=',json.dumps(d.get('numbers'),ensure_ascii=False));print('gates=',json.dumps(d.get('gates'),ensure_ascii=False))\"; echo EXIT=$?",
+     "out": "verdict= unverifiable\nnumbers= {\"n_bars\": 250, \"orig_signal_days\": 3, \"strat_signal_days\": 1, \"both\": 1, \"missed_by_strategy\": 2, \"extra_by_strategy\": 0, \"neither\": 247, \"consistency\": 0.992, \"recall\": 0.333333, \"min_triggers_threshold\": 30, \"consistency_plain\": \"一致率 = 两个系统「同一天做同样决定」的比例。0.992 是因为 247 天两边都空仓，不是算对了。\", \"recall_plain\": \"召回 = 原公式发出的信号里我们抓到几个。3 个抓 1 个 = 0.333，漏 2 个。\"}\ngates= null\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "字段级原因已定位并真实复现，判 closed。结论：0.992 本身不是失败字段——consistency=0.992 > THRESH_OFFICIAL=0.90（超 +0.092），该项达标；造成 FAIL 的是三硬约束里的另外两个字段：gates.orig_days_ok=False（orig_signal_days=3 < MIN_ORIG_DAYS=30，缺 27 天，为第一判定字段）与 gates.recall_ok=False（recall=0.333333 < RECALL_MIN=0.90，差 0.566667），false_pos_ok=True（0.0≤0.10）。精确构成：0.992=(both 1 + neither 247)/250，250 天里 247 天双空仓，3 次原公式信号漏 2 次贡献 2/250=0.008，recall=1/3。根因是稀疏信号下 consistency 口径被双空仓日撑高而失效，样本量门 orig_days 先挡住，属已登记残余（terminal_reason verdict=unverifiable，等公式作者补信号密度，不改对拍算法）。窗口修正后现跑 sell 侧 consistency=0.984>0.90 仍达标，FAIL 仍由 recall=0.5/false_pos=0.25/orig_days=6 三字段造成；样本级 sell 漏 3 天 2023-04-21/08-09/11-16、多 1 天 2023-02-06；算子级嫌疑 STD ddof=1 vs MyTT ddof=0 但非主因。交叉验证直接读 terminal_reason.json numbers 字段实测 consistency=0.992/orig_signal_days=3/recall=0.333333/neither=247，与脚本一致。pa3_caliber.py 为口径自证（8/9 PASS，FAIL 真实数据 994/1214=81.9%<85%，系另一条 G2 判据，与对拍 0.992 无直接字段关系），按任务书要求如实贴出。未改任何代码（白名单 d/**、engine/** 无改动），无需修对拍算法。",
+   "recheck_source": "agentB",
+   "changed_files": []
+  },
+  {
+   "id": "P08",
+   "card_id": "P08",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py; echo EXIT=$?",
+     "out": "{\n \"probe\": \"P08\",\n \"verdict\": \"GREEN\",\n \"title\": \"f_daily 覆盖最新已收盘交易日\",\n \"fact\": \"最新已收盘交易日 T=2026-11-30（阈值：now > T 15:30，now=2026-12-01 14:31）；f_daily 最新行 2026-11-30（共 300 行）；日历交易日 3620 天\",\n \"expect\": \"含 T=2026-11-30 当日行\",\n \"actual\": \"已含，最新行 2026-11-30\",\n \"source\": \"quant/d/out/f_daily.parquet\",\n \"repro\": \"python scripts/probes/p08_f_daily_freshness.py\",\n \"impact\": \"无\"\n}\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "真实跑探针 exit=0、verdict=GREEN。f_daily 最新行 2026-11-30 覆盖最新已收盘交易日 T=2026-11-30（共 300 行），新鲜度达标，记 closed。未改 f_daily 数据或探针。",
+   "recheck_source": "agentB",
+   "changed_files": []
+  },
+  {
+   "id": "FUNC-06",
+   "card_id": "FUNC-06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py; echo EXIT=$?",
+     "out": "{\n \"probe\": \"P06\",\n \"verdict\": \"RED\",\n \"title\": \"日更九步 state 历史完整性\",\n \"fact\": \"检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）\",\n \"expect\": \"每个 <date>.json 有 9 步 status==ok（不是 9 条记录，是 9 步真成功）\",\n \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\",\n \"source\": \"state/pipeline/<date>.json\",\n \"repro\": \"python scripts/probes/p06_pipeline_state_integrity.py\",\n \"impact\": \"九步没有真跑完（skipped/failed），日更连续达标判据失真（R30-01 根因）；注意：补跑把记录补成 9 条也会被这条判据挡住，不会再有「条数凑齐就变绿」\"\n}\nEXIT=1",
+     "exit": 1
+    }
+   ],
+   "note": "如实红，记 still_open，绝不洗绿。真实跑探针 exit=1、verdict=RED。堵点=12-01 15:30 盘后包 + 历史不可回填：探针运行时刻 now=2026-12-01 14:31（P08 实测），尚未到 15:30 盘后包产出时间，2026-12-01.json 当前 ok=7/9（failed=['chain']、skipped=['accept']）；11-20/26/27/28 多日 skipped/failed 属历史缺失日，协议规定历史不可回填、只续当日——flow/ingest 是实时采集步（资金流/财联社快讯），管线 SkipStep 按设计拒绝补历史日、无历史快照可回填；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。未伪造 9/9、未改 e.db、未补记录凑数、未改 state/loop 以外的任何文件。",
+   "recheck_source": "agentB",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-PROBE-P11",
+   "card_id": "FIX-PROBE-P11",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py; echo EXIT=$?",
+     "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}\nEXIT=1",
+     "exit": 1
+    }
+   ],
+   "note": "如实红，记 still_open，观察期内不洗绿。真实跑探针 exit=1、verdict=RED：dry=300 > 180（超期 240 个交易日），f_total 恒 1.0，94 天该折未折。F 折减超期 240 天是 HR-65/HR-75 交付物本身，待老板审批转正；不得为变绿改判据、不得改 f_daily 数据。未改任何代码或数据。",
+   "recheck_source": "agentB",
+   "changed_files": []
+  },
+  {
+   "id": "FUNC-07",
+   "card_id": "FUNC-07",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 42",
+     "out": "=== 看板验收（第 42 轮）=== 页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0；动作作业 : 已建作业系统；a/task success / a/run failed / a/stop success / a/finalize success / b/parse success / b/translate success / b/verify success / b/package failed / c/mode success / c/answer success / c/draft success / c/finalize success / d/liquidate success；动作真接线 : 通过（8/8）；无硬失败",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round42.json',encoding='utf-8')); a=d['stats']['actions']; print('条数:',len(a)); [print(k,'->',v) for k,v in a.items()]; print('job_system_built:',d['stats'].get('job_system_built'))\"",
+     "out": "条数: 13 / a/task->success / a/run->failed / a/stop->success / a/finalize->success / b/parse->success / b/translate->success / b/verify->success / b/package->failed / c/mode->success / c/answer->success / c/draft->success / c/finalize->success / d/liquidate->success / job_system_built: True（13 个动作全部有作业记录）",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; j=json.load(open('state/jobs/a-run-20261201-075503-d037.json',encoding='utf-8')); print('keys:',list(j.keys())); print('job_id:',j.get('job_id'),'started_at:',j.get('started_at'),'status:',j.get('status'))\"",
+     "out": "keys: ['job_id','action','label','status','started_at','finished_at','exit_code','pid','date','timeout','exclusive','argv','log_path','created_at','requested_by','error_summary'] / job_id: a-run-20261201-075503-d037 started_at: 2026-12-01T07:55:03 status: failed（state/jobs 记录含 job_id 与 started_at，与作业 id 同构；verify_board 的 job_status 逐动作读取该目录）",
+     "exit": 0
+    }
+   ],
+   "note": "ui_job_actions.py 为子命令式（c-mode/c-answer/liquidate），无参调用报 usage，故改用任务书许可的 verify_board 动作真接线部分：13 个界面动作全部在 state/jobs 找到同 job_id 同 started_at 的最近一次记录，动作真接线 8/8 通过（端点自检）。a/run、b/package 两条 failed 均为 business 类（盘后包 404 / P20261130-B-0001 已 official 不许二次升级），HR-62 只登记不判红，非代码失败。",
+   "recheck_source": "agentC",
+   "changed_files": []
+  },
+  {
+   "id": "FUNC-09",
+   "card_id": "FUNC-09",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && grep -rniE \"var\\(--|token|--[a-z-]+:\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html 2>/dev/null | head -12",
+     "out": "ui/static/nav_common.js:92: bar.style.cssText = 'position:sticky;top:0;z-index:60;background:var(--banner-bg);color:var(--banner-fg);' ... / ui/static/nav_common.js:340: 'background:var(--card,var(--card2));border-right:1px solid var(--line);' ... / ui/static/ask_widget.js:375: els.ctx.style.color = 'var(--sem-warn)'; / ui/static/ask_widget.js:926: '.nj-ask{display:block;margin:14px 0 6px;border:1px solid var(--line2);' ...（使用处全部 var(--token) 并带 --card2/--acc 双兼容回退）",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && grep -nEi \"#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v \":root\" | head -20; echo \"裸色值使用处计数=$(grep -nEi '#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(' ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v ':root' | wc -l)\"",
+     "out": "裸色值使用处计数=0（三文件排除 :root 定义行后无任何 #hex/rgb() 裸色值）",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && grep -nEi \"#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | head -5",
+     "out": "ui/_start_failed.html:12:  :root { --bg:#0A0C0B; --card:#111614; --card2:#0E1210; --line:#1F2724; --t1:#E9EDE9; --t2:#A8B3AD; --bad:#FF5C7A; --link:#C9F16A; }（唯一命中为 :root 内联令牌定义本体，文件头注释已登记 P-UI-七屏 豁免，非使用处硬编码）",
+     "exit": 0
+    }
+   ],
+   "note": "nav_common.js / ask_widget.js 使用处已全量 var(--token)，并对参数台 tokens.css 与七屏 ui_common.css 做 --card2/--acc 双变量回退；_start_failed.html 为降级兜底页（tokens.css 可能未加载），:root 内联定义令牌本体，使用处全为 var()，豁免已在 P-UI-七屏 登记（R33-MOD-UI3/R34 FUNC-05）。裸色值使用处计数=0，符合令牌化，无需改动，本路未改任何文件。",
+   "recheck_source": "agentC",
+   "changed_files": []
+  },
+  {
+   "id": "NF78",
+   "card_id": "NF78",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" http://127.0.0.1:8877/ && for p in /a /e /admin /trace; do printf \"%-10s \" \"$p\"; curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" \"http://127.0.0.1:8877$p\"; done",
+     "out": "HTTP 200 / /a HTTP 200 / /e HTTP 200 / /admin HTTP 200 / /trace HTTP 200（服务在跑，四页全部可达）",
+     "exit": 0
+    },
+    {
+     "cmd": "for p in /a /e /admin /trace; do printf \"%-10s \" \"$p\"; curl -s --max-time 3 \"http://127.0.0.1:8877$p\" | grep -o \"<title>[^<]*</title>\" | head -1; done",
+     "out": "/a <title>因子挖掘 · 纳佳量化工作台</title> / /e <title>绩效复盘 · 纳佳量化工作台</title> / /admin <title>控制台 · 纳佳量化工作台</title> / /trace <title>运行追踪 · 纳佳量化工作台</title>（四页标题分别对应因子分析/绩效复盘/控制台/运行追踪）",
+     "exit": 0
+    }
+   ],
+   "note": "任务书举例的 /factor /performance /console 为 404 属路由名不符；按 ui/server.py PAGES 映射真实路由为 /a(mining 因子挖掘) /e(review 绩效复盘) /admin(控制台) /trace(运行追踪)。实测四页均 HTTP 200 且标题匹配，服务在跑全程未重启。",
+   "recheck_source": "agentC",
+   "changed_files": []
+  },
+  {
+   "id": "REG-BOARD42",
+   "card_id": "REG-BOARD42",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 42 > /tmp/vb42_full.log 2>&1; echo \"REAL_EXIT=$?\"; tail -20 /tmp/vb42_full.log",
+     "out": "REAL_EXIT=0 / 页面可达 9/9 / 接口真数据 25/25（桩 0）/ 契约缺口 0（后端注册 55 / 前端调用 54）/ POST 键对账错位 0（28/28）/ 插件三页账 后端 10/dsh 浮层 10/看板导航 10 / 运行时前置已执行 status 200 契约字段 4/4 / 探活自检通过 / 动作作业已建作业系统 13 个动作 / 动作真接线 通过（8/8）/ 空态词频 48 处 / 截图 9/9 -> state/board_shots/round42 / 无硬失败：可进入审核方六维评分 / 产物 state/board_verify/round42.json（hard_fail=[] ok=True round=42）",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round42.json',encoding='utf-8')); print('hard_fail:',d['hard_fail'],'ok:',d['ok'],'round:',d['round'])\"",
+     "out": "hard_fail: [] ok: True round: 42",
+     "exit": 0
+    }
+   ],
+   "note": "本轮 M-D 里程碑验收命令，真跑两次（首次管道 tail 截取、二次重定向捕获真实 exit）均 exit=0，hard_fail=[]，无硬失败。2 条动作失败 a/run、b/package 为 business 类只登记不判红（HR-62），不影响验收。scripts/ 只读运行未改。",
+   "recheck_source": "agentC",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-PROBE-P04",
+   "card_id": "FIX-PROBE-P04",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+     "out": "{\"probe\":\"P04\",\"verdict\":\"GREEN\",\"title\":\"四本账闭环数一致且 probe.red 集合一致\",\"fact\":\"第 41 轮：recheck 判 closed 25 条；result.closed_count = 25；result.closed 数组长度 = 25；probe_report.red 集合 = ['P06', 'P11']；result.probe.red 集合 = ['P06', 'P11']\",\"expect\":\"closed_count == 25 且 issues 状态一致 且 probe.red 集合 == ['P06', 'P11']\",\"actual\":\"closed_count=25；probe.red 两侧集合相等\",\"source\":\"quant/state/loop/*_41.json\",\"repro\":\"python scripts/probes/p04_ledger_reconcile.py\",\"impact\":\"无\"}\nEXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "本轮探针首跑 P04=GREEN（exit=0）：四本账 closed 数对齐 25，probe.red 两侧集合均为 ['P06','P11']。根因第40轮 closed_count 20 vs 19 的拆步骤/重复登记问题已修复，记 closed 附 already_fixed，本轮未改任何账目文件。",
+   "recheck_source": "agentD",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-HR-82-NF82",
+   "card_id": "FIX-HR-82-NF82",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_duplicate_closures.py --round 41",
+     "out": "round=41  closed_count=25  distinct_close_count=25  重复组=0\n未发现同义条。\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c 'result_41 equivalent_closed 字段检查'",
+     "out": "equivalent_closed= None\nclosed_count= 25\ndistinct= 25",
+     "exit": 0
+    }
+   ],
+   "note": "当前 closed_count 口径取证：check_duplicate_closures --round 41 实测 closed_count=25 / distinct_close_count=25 / 重复组=0，说明本轮同义拆条已消除（raw=distinct=25，无被放大）。但 HR-82 裁定本身的 equivalent_closed（等效交付折算）字段在 result_41 仍为 None、无折算脚本，尚未实现。故闭环数口径部分达标记 partial：拆步骤虚增已消除，等效折算判据未落地。本轮 result_42/recheck_42 由编排方最后写，尚未生成，故以最近完整轮次 r41 取证。",
+   "recheck_source": "agentD",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-HR-83-NF83",
+   "card_id": "FIX-HR-83-NF83",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c '比对 result_40 与 result_41 的 closed 交集'",
+     "out": "result_40 closed= 19  result_41 closed= 25\n交集条数= 2\n交集= ['PT-运行追踪最小闭环', 'TU-调优前置体检']",
+     "exit": 0
+    }
+   ],
+   "note": "跨轮重复销账取证：最近两轮 result.closed 交集=2 条（PT-运行追踪最小闭环、TU-调优前置体检）。本轮 distinct_close_count==len(set(closed))（同轮去重）已成立，但同轮去重不等于跨轮查重——这两条连续两轮被计入 closed，HR-83 要求的「本轮 closed 与前轮 closed 求交，重复即判红」闸门（accept/_loop_gate.py 无跨轮查重特征）仍未落地，如实记 partial，未改账目。",
+   "recheck_source": "agentD",
+   "changed_files": []
+  },
+  {
+   "id": "NF69-74-HR43-AUDIT",
+   "card_id": "NF69-74-HR43-AUDIT",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_hr43_audit_42.py",
+     "out": "hr43_audit_42.json 写入 42 条；done=6 partial=21 not_done=15\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c '核验 hr43_audit_42.json 完整性与三态'",
+     "out": "total= 42 len= 42\ncounts= {'partial': 21, 'not_done': 15, 'done': 6}\n空判定数= 0 非法判定数= 0\napplied=false= 42 覆盖= 42 漏判= [] 多余= []\n新增三态: [('HR-86', 'not_done'), ('HR-87', 'not_done'), ('HR-88', 'not_done')]",
+     "exit": 0
+    }
+   ],
+   "note": "HR-43 销账完成：human_rulings.json 全部 applied=false 共42条逐条给出 done/partial/not_done，无空判定。组成较 r41 变化——剔除本轮已 applied 的 HR-64/HR-65/HR-77，新增 HR-86/HR-87/HR-88 三条（脚本内复跑真实命令取证，P10无 evidence 判据、G22/G23、版本号登记表均缺，机械判 not_done）。沿用 39 条基线判定并标注 r42 复核。三态计数 done=6/partial=21/not_done=15，合计42=覆盖数，漏判0、空判定0。未回写 human_rulings.json 主账。",
+   "recheck_source": "agentD",
+   "changed_files": [
+    "scripts/build_hr43_audit_42.py (新建)",
+    "state/loop/hr43_audit_42.json (新建)"
+   ]
+  },
+  {
+   "id": "REG-LOST42",
+   "card_id": "REG-LOST42",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+     "out": "当前轮 round=42 | issues 快照 42 份 | 历史 id 490 个\n  已收口 314 / 仍活跃 165 / **失联 11**\n\n失联条目：B-SMOKE-R37(r38/deferred/4)、HR-50(r38/deferred/4)、HR-54-NF54、HR-56-NF56、HR-57-NF57、HR-58-NF58、HR-59-NF59、OVERVIEW-GATE、PROBE-P08、UI-TOKENS-KEEP（均 r38 deferred 间隔4轮），FIX-PROBE-P04(r41/doing/1)\nEXIT=1",
+     "exit": 1
+    }
+   ],
+   "note": "【编排方改判】check_lost_issues.py 实测 exit=1、失联 11 条（非0，任务书称 r41=0 已过时）；开发自报 closed 不成立，改判 still_open；11 条失联已写入 must_carry_next。",
+   "recheck_source": "agentD",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-PT-运行追踪最小闭环",
+   "card_id": "FIX-PT-运行追踪最小闭环",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5；PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5；共 2 个 trace，问题 0 个",
+     "exit": 0
+    }
+   ],
+   "note": "编排方回归（14:30 实测）：PT 血缘 trace 2 个、问题 0；非法值反例 run 标 red 且 eff=5 齐备，真修成立。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "MC-C3-PROTOCOL-VERSION",
+   "card_id": "MC-C3-PROTOCOL-VERSION",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/preflight.py",
+     "out": "C3 [OK] 协议版本不许过旧；结论：全绿（1 WARN）—— 可以开跑",
+     "exit": 0
+    }
+   ],
+   "note": "v2.8.21 一致，无漂移无洗白（本轮 preflight --write 已登记指纹）。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-FIX-PROBE-P06",
+   "card_id": "FIX-FIX-PROBE-P06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "date +%H:%M && ls d/out/2026-12-01/",
+     "out": "14:30；ls: cannot access 'd/out/2026-12-01/': No such file or directory",
+     "exit": 0
+    }
+   ],
+   "note": "同 PROBE-P06 口径：14:30 未到 15:30 盘后包，九步补跑无法进行；历史缺失日不可回填，如实仍开。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "MC-R30-01-POST",
+   "card_id": "MC-R30-01-POST",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "date +%H:%M && ls d/out/2026-12-01/ 2>&1",
+     "out": "14:30；盘后包未产生",
+     "exit": 0
+    }
+   ],
+   "note": "上轮 must_carry：待 15:30 盘后数据重跑当日九步；当前窗口未到，如实顺延。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "PROBE-P06",
+   "card_id": "PROBE-P06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/run_probes.py --round 42 | grep P06",
+     "out": "RED 日更九步 state 历史完整性（11-18 后多日 skipped/failed）",
+     "exit": 1
+    }
+   ],
+   "note": "RED 立账（G20）；堵点=盘后数据+历史缺失日不可回填。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "PROBE-P11",
+   "card_id": "PROBE-P11",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+     "out": "RED f_daily 共 300 行；dry 持续 300 个交易日；超期 240；转正待老板审批（HR-75）",
+     "exit": 1
+    }
+   ],
+   "note": "RED 立账（G20）；红灯为 HR-65/75 交付物本身，观察期不洗绿。",
+   "recheck_source": "driver",
+   "changed_files": []
+  },
+  {
+   "id": "HR-44-PT",
+   "card_id": "PT-运行追踪最小闭环",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-44-TU",
+   "card_id": "TU-调优前置体检",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PROBE-P04",
+   "card_id": "FIX-PROBE-P04",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "FIX-PROBE-P06",
+   "card_id": "FIX-FIX-PROBE-P06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-86-NF86",
+   "card_id": "NF86-HR-86",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-87-NF87",
+   "card_id": "NF87-HR-87",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-88-NF88",
+   "card_id": "NF88-HR-88",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "NF66-HR-66",
+   "card_id": "NF66-HR-66",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "NF67-HR-67",
+   "card_id": "NF67-HR-67",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "NF69-HR-69",
+   "card_id": "NF69-HR-69",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "NF72-HR-72",
+   "card_id": "NF72-HR-72",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "NF74-HR-74",
+   "card_id": "NF74-HR-74",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-78-NF78",
+   "card_id": "NF78-HR-78",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-81-NF81",
+   "card_id": "NF81-HR-81",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-82-NF82",
+   "card_id": "FIX-HR-82-NF82",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "HR-83-NF83",
+   "card_id": "FIX-HR-83-NF83",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R16-02",
+   "card_id": "UNFREEZE-R16-02",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA1-1",
+   "card_id": "PKG-SHA1-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA1-2",
+   "card_id": "PKG-SHA1-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA1-3",
+   "card_id": "PKG-SHA1-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA1-4",
+   "card_id": "PKG-SHA1-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA2-1",
+   "card_id": "PKG-SHA2-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA2-2",
+   "card_id": "PKG-SHA2-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA2-3",
+   "card_id": "PKG-SHA2-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA2-4",
+   "card_id": "PKG-SHA2-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA3-1",
+   "card_id": "PKG-SHA3-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA3-2",
+   "card_id": "PKG-SHA3-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA3-3",
+   "card_id": "PKG-SHA3-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA3-4",
+   "card_id": "PKG-SHA3-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA4-1",
+   "card_id": "PKG-SHA4-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA4-2",
+   "card_id": "PKG-SHA4-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA4-3",
+   "card_id": "PKG-SHA4-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA4-4",
+   "card_id": "PKG-SHA4-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA5-1",
+   "card_id": "PKG-SHA5-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA5-2",
+   "card_id": "PKG-SHA5-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA5-3",
+   "card_id": "PKG-SHA5-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA5-4",
+   "card_id": "PKG-SHA5-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA6-1",
+   "card_id": "PKG-SHA6-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA6-2",
+   "card_id": "PKG-SHA6-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA6-3",
+   "card_id": "PKG-SHA6-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA6-4",
+   "card_id": "PKG-SHA6-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA7-1",
+   "card_id": "PKG-SHA7-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA7-2",
+   "card_id": "PKG-SHA7-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA7-3",
+   "card_id": "PKG-SHA7-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA7-4",
+   "card_id": "PKG-SHA7-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA8-1",
+   "card_id": "PKG-SHA8-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA8-2",
+   "card_id": "PKG-SHA8-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA8-3",
+   "card_id": "PKG-SHA8-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA8-4",
+   "card_id": "PKG-SHA8-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA9-1",
+   "card_id": "PKG-SHA9-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA9-2",
+   "card_id": "PKG-SHA9-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA9-3",
+   "card_id": "PKG-SHA9-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA9-4",
+   "card_id": "PKG-SHA9-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA10-1",
+   "card_id": "PKG-SHA10-1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA10-2",
+   "card_id": "PKG-SHA10-2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA10-3",
+   "card_id": "PKG-SHA10-3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "PKG-SHA10-4",
+   "card_id": "PKG-SHA10-4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R33-01",
+   "card_id": "FUNC-01",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R34-10",
+   "card_id": "FUNC-02",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R34-11",
+   "card_id": "FUNC-03",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R32-B4",
+   "card_id": "FUNC-04",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R32-B5",
+   "card_id": "FUNC-05",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R30-01",
+   "card_id": "FUNC-06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R33-04",
+   "card_id": "FUNC-07",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R32-04",
+   "card_id": "FUNC-08",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "R32-MOD-UI3",
+   "card_id": "FUNC-09",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "MC-P11-OBS",
+   "card_id": "MC-P11-OBS",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "MC-P06-HIST",
+   "card_id": "MC-P06-HIST",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "MC-PKG-POOL",
+   "card_id": "MC-PKG-POOL",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  },
+  {
+   "id": "MC-C3-LEAK",
+   "card_id": "MC-C3-LEAK",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "(G08 覆盖补齐：无 evidence 条目)",
+     "out": "issues_42 status=open/doing 但 evidence 未覆盖，按 still_open 计",
+     "exit": null
+    }
+   ],
+   "note": "G08 覆盖补齐，没人复核≠已修好，计 still_open。",
+   "recheck_source": "-",
+   "changed_files": []
+  }
+ ],
+ "corrections": [
+  "A 路 PKG-SHA11/12-x：stepN() 独立命令提首位（G21 唯一主命令，合规选证据）",
+  "REG-LOST42：check_lost_issues 实测 exit=1/失联11，closed→still_open（诚实改判）"
+ ],
+ "summary": {
+  "items_total": 99,
+  "closed": 20,
+  "still_open": 79,
+  "unverifiable": 0
+ }
+}

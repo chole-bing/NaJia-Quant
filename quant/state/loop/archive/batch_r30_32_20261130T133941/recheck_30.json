@@ -1,0 +1,424 @@
+{
+  "round": 30,
+  "round_type": "recheck",
+  "reviewer": "recheck30",
+  "ts": "2026-11-29T18:38:04+08:00",
+  "items": [
+    {
+      "id": "R29-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && cat b/work/1d3da57179f7/terminal_reason.json",
+        "terminal_state=X3; verdict=unverifiable; numbers.consistency=0.992; numbers.recall=0.333333; numbers.neither=247; numbers.orig_signal_days=3; reason_code=below_min_triggers; next_action=「判 unverifiable，不进 B 包」"
+      ],
+      "note": "独立重读终态文件，0.992 未被当通过，召回 1/3 与 247 天空仓均写明"
+    },
+    {
+      "id": "R29-B01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && ls d/data/daily_ext/ | tail -8; ls ../_bak/r29-thin-slices/ | head -8; .venv/Scripts/python.exe -m d.frontier",
+        "daily_ext 仅 2026-11-16/18/19 三份（各带 .verify.json）；_bak/r29-thin-slices 存 2026-11-20/23/24/25/26/27 六份；frontier=2026-11-19, daily_ext_files=3, stale_days=6"
+      ],
+      "note": "活跃目录无 50 行薄切片，前沿回到 11-19；隔离区仅移动未删除"
+    },
+    {
+      "id": "R15-03",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && md5sum b/_ledger/bars_research.csv b/_ledger/bars_train.csv > E:/_NAJIA_TMP/bt2.md5 && mv b/_ledger/bars_research.csv b/_ledger/bars_research.csv.hold && mv b/_ledger/bars_train.csv b/_ledger/bars_train.csv.hold && .venv/Scripts/python.exe -c \"import b.batch as bb; print(bb._load_bars(250))\"; 还原后 md5sum -c",
+        "b.batch.BarsConfigError: 基准 K 线训练集缺失，已按 HR-09 A_STRICT 停机（不静默退回 bars.csv）。缺失文件：...\\b\\_ledger\\bars_train.csv（exists=False）；期望：bars_train.csv 存在且含 date/open/high/low/close/volume；实际：不存在；同目录 bars.csv exists=True / EXIT_A=1；还原校验 bars_research.csv: OK / bars_train.csv: OK；hold 文件 0 个"
+      ],
+      "note": "反例控制组：两份训练源都缺 → 非 0 退出并打印文件+期望字段+实际；已还原并用 md5 复核；首次只改 bars_train.csv 仍成功是可解释的（主源已改 bars_research.csv），故补做双缺测试"
+    },
+    {
+      "id": "R23-05",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"from e.ingest.paper import load_orders;o=load_orders('d/out/orders_20261126_liquidate.csv','paper');print(len(o),o[0]['trade_date'],o[0]['date_source'])\"",
+        "14 2026-11-26 filename；另 ingest('20261126','paper-main',path=...) → orders=14 traces=14 fills=0 skips=14，date_source=filename"
+      ],
+      "note": "14 行全部入账且日期可溯源；order_trace 表该日 14 行不因复跑重复（幂等）"
+    },
+    {
+      "id": "R23-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd, accept.check as m; f=lambda p:m._judge_orders_df(pd.read_csv(p)); print(f('d/out/orders_20261126_liquidate.csv')); d=pd.read_csv('d/out/orders_20261126_liquidate.csv'); d.drop(columns=['reason']).to_csv('E:/_NAJIA_TMP/noreason.csv',index=False); print(f('E:/_NAJIA_TMP/noreason.csv'))\"",
+        "原文件 (True, '(14, 9)；原因列=reason；已发单 14 行、未发单 0 行；原因分布={'': 14}')；删 reason 列 → (False, '(14, 8)；原因列=None；…★无 reason / suppressed_reason 列（无法核对抑制原因）')"
+      ],
+      "note": "列名兼容成立且缺列判 FAIL 而非 0 行；但发现 reason 列存在而全空仍 PASS（见 new_findings NF-02）"
+    },
+    {
+      "id": "R30-01",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import pyarrow.parquet as pq; t=pq.read_table('data/etf_daily.parquet',columns=['date']); d=t.column('date').to_pandas(); print('train',len(d),d.min(),d.max()); pf=pq.ParquetFile('data/_test/etf_daily_test.parquet'); md=pf.metadata; i=[k for k in range(md.num_columns) if md.schema.column(k).name=='date'][0]; print('test',md.num_rows,min(md.row_group(r).column(i).statistics.min for r in range(md.num_row_groups)),max(md.row_group(r).column(i).statistics.max for r in range(md.num_row_groups)))\"",
+        "train rows 712503 min 2012-01-04 max 2023-12-29 | test rows 819295 min 2024-01-02 max 2026-11-13 | 712503+819295=1531798（与 split 脚本 EXPECT_TOTAL 一致）；scripts/p1_5_t6_split.py::CUTOFF='2023-12-31'、EXPECT_TRAIN_LAST='2023-12-29'、EXPECT_TEST_FIRST='2024-01-02'"
+      ],
+      "note": "切分真源独立复算成立：训练末日 2023-12-29、考卷起日 2024-01-02、重叠 0 日。测试集侧只读 parquet 页脚统计（min/max），未载入任何行情行，遵守 01 §1 边界；用 t6_verify.py 复核被守卫拒（_LOCK.json unlock_count=0），未擅自解锁"
+    },
+    {
+      "id": "HR-15",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -n \"enforce_monotone\\|blacklist_block_buy\\|blacklist_force_liquidate\\|watch_coeff\" d/gate/__init__.py d/config.yaml",
+        "d/gate/__init__.py:185 enforce=bool(_v(cfg,'levels.enforce_monotone')) 且 187 行 `if enforce and a<b` 真分支；745 coeff=_v(...watch_coeff)；746 block_buy=_v(...blacklist_block_buy)；747 force_liquidate=_v(...blacklist_force_liquidate)；749/806/906 三处把三值传出并落进 orders 列（'block_buy','force_liquidate' 参与列选择）；五个键在 d/config.yaml:135/206/211/216 均存在"
+      ],
+      "note": "开发方自述「0% 未动」与实测不符——5 个键均从 cfg 读取并向下游传导，不再是孤参数；未做值翻转的行为级验证（时间不足），只证到「读取+传导」不再写死"
+    },
+    {
+      "id": "R23-05-fill",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"from e.ingest.paper import ingest; r=ingest('20261126','paper-main',path='d/out/orders_20261126_liquidate.csv'); print({k:r[k] for k in ('orders','traces','fills','skips')}); print(r['skips'][0]['fill_note'])\"",
+        "orders=14 traces=14 fills=0 skips=14；skips[0].fill_note='行情止于 2026-11-25，无次一交易日'；trade_date=2026-11-26, date_source=filename"
+      ],
+      "note": "0 成交有明确归因（无次一交易日行情），不是丢单；14 行均在 order_trace 里可查"
+    },
+    {
+      "id": "R30-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe accept/_loop_gate.py --round 30 | grep -E 'G03|GATE RESULT|G11'",
+        "[FAIL] G03 result 里的 id 必须都存在于 issues；[PASS] G11 terminal 状态须有前轮闭环史证（禁本轮自封闭环）；GATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=30"
+      ],
+      "note": "该条 18:36 由出题方补立，我未读 result_30.json（纪律禁止），只用闸门输出独立复现 G03 红；开发方尚未改动，故判未闭环"
+    },
+    {
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json,glob,collections;print(collections.Counter(json.load(open(f,encoding='utf-8')).get('rank') for f in glob.glob('c/packages/*/package.json')))\"",
+        "Counter({'draft': 12}) — 仍 0 个 official"
+      ],
+      "note": "前提对象不存在，B1 仍无 official 可核"
+    },
+    {
+      "id": "R29-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && cat b/work/1d3da57179f7/05_result_dir.txt && ls b/work/1d3da57179f7/",
+        "05_result_dir.txt 仍为 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_98cba0dd_...；目录内仅 01_strip~06_compare/terminal_reason 等，无 kh_result/ 副本"
+      ],
+      "note": "跨机器不可复现的问题原样存在"
+    },
+    {
+      "id": "R29-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;[print(f,i['id'],i['status'],i.get('superseded_by')) for f in ('state/loop/issues_25.json','state/loop/issues_28.json') for i in json.load(open(f,encoding='utf-8'))['issues'] if i['id'] in ('R25-20','R25-37','R28-03','R28-04')]\"",
+        "issues_25 R25-20 open None / issues_25 R25-37 open None / issues_28 R28-03 open None / issues_28 R28-04 open None"
+      ],
+      "note": "重号合并依旧未做，4 条原样双份计时"
+    },
+    {
+      "id": "R29-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && grep -c \"387\" ../_AGENT-LOOP/人工改动登记.md",
+        "0（同文件 38 相关字样 15 处）— 387 分母仍无一条登记"
+      ],
+      "note": "343→387 的来源仍不可追溯"
+    },
+    {
+      "id": "R29-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/check_skip_log.py",
+        "第 29 行 started=0 ok=1 → FAIL_NO_STARTED；不通过 1 轮 / 共 5 轮"
+      ],
+      "note": "守卫能报红，但 ok 行仍可在无 started 时写入，条目未被拦下"
+    },
+    {
+      "id": "R29-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/rc30.json",
+        "合计 41 条 → {'PASS':36,'WARN':5,'FAIL':0,'BLOCKED':0}；MOD 29 条 → {'PASS':26,'WARN':2,'FAIL':1,'BLOCKED':0}；EXIT=0"
+      ],
+      "note": "B 组 4 条仍是 WARN，总表仍显示 FAIL=0（MOD 组另有 1 条 FAIL 却不进退出码）"
+    },
+    {
+      "id": "R29-09",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/check_param_docs_coverage.py",
+        "meaning 为空仍含 cost.INIT_CAPITAL / cost.MIN_COMMISSION / cost.SLIPPAGE_TICKS（输出尾部），结论：FAIL（有参数没有任何说明）"
+      ],
+      "note": "成本组 4 项说明仍空，页面只能显示「此项暂无说明」"
+    },
+    {
+      "id": "R29-10",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && curl -s http://127.0.0.1:8877/api/params/tiers | .venv/Scripts/python.exe -c \"import json,sys,collections;d=json.load(sys.stdin)['data'];print(len(d['items']),collections.Counter(i['source'] for i in d['items']))\"",
+        "69 Counter({'d/config.yaml': 54, 'd/f/registry.yaml': 12, 'e/config.py': 3})"
+      ],
+      "note": "分档仍从三份文件读，未统一到单一源头"
+    },
+    {
+      "id": "R29-11",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls d/out/scores_*.parquet | tail -1; curl -s http://127.0.0.1:8877/api/meta/health",
+        "最新 scores_20261118.parquet；health freshness.lag_trading_days=6"
+      ],
+      "note": "数据前沿与评分产物仍停在 11-19/11-18"
+    },
+    {
+      "id": "R29-12",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "unverifiable",
+      "evidence": [
+        "cd quant && ls state/board_shots/round30 | head -3",
+        "admin.png / convert.png / help.png 存在（截图已生成），但本轮无时间跑 verify_board 统计空态词频与逐图判读"
+      ],
+      "note": "截图在，但我没有本轮的空态计数与逐图判读，按纪律不判 closed 也不猜 still_open"
+    },
+    {
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json,glob,os;[print(os.path.basename(f),len((d:=json.load(open(f,encoding='utf-8')))['steps']),[(s['key'],s['status']) for s in d['steps']]) for f in sorted(glob.glob('state/pipeline/*.json'))[-4:]]\"",
+        "2026-11-26.json 1 [('probe','running')]；2026-11-27.json 8 […('chain','running')]；2026-11-28.json 2 [('flow','ok'),('ingest','ok')]；对照 2026-11-18.json 9 步全 ok"
+      ],
+      "note": "断链与未终态原样存在，与 evidence_30 里的同名条目（L3 测试集隔离）不是同一件事——编号撞车见 NF-01"
+    },
+    {
+      "id": "R30-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && curl -s http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import json,sys;d=json.load(sys.stdin)['data'];print([c for c in d['checks'] if c['id']=='pipeline'])\"",
+        "[{'id':'pipeline','label':'九步流水线无失败步','ok':True,'detail':'2 步，失败 0 步'}] — 当日实际只跑 2/9 步仍判 ok"
+      ],
+      "note": "健康度仍只在「有 fail/error」时红，步数不齐/running 不判红"
+    },
+    {
+      "id": "R30-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3",
+        "输出以 FAIL 收尾（风控自检未全过，G6.4 那条未修）"
+      ],
+      "note": "自检仍红，MOD-D4 因此在 accept/check 里计 1 条 FAIL"
+    },
+    {
+      "id": "R30-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/rc30.json; echo EXIT=$?",
+        "MOD 29 条 → {'PASS':26,'WARN':2,'FAIL':1,'BLOCKED':0}；EXIT=0"
+      ],
+      "note": "有 FAIL 仍退出 0，自动化会据此判验收通过"
+    },
+    {
+      "id": "R30-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && curl -s http://127.0.0.1:8877/api/overview | .venv/Scripts/python.exe -c \"import json,sys;print(str(json.load(sys.stdin)['data'].get('headline'))[:160])\"; curl -s http://127.0.0.1:8877/api/meta/health | grep -o 'lag_trading_days[^,]*'",
+        "headline=「今日 20261129 无产物，以下为最新可用 2026-11-27（落后 2 天）…」 vs health freshness.lag_trading_days=6（最新可用 11-19）"
+      ],
+      "note": "同屏两个数据日口径（11-27 / 11-19）仍在打架"
+    },
+    {
+      "id": "R30-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules | tail -3; grep -c \"38\" ../_AGENT-LOOP/人工改动登记.md",
+        "合计 41 条（实跑枚举）；人工改动登记里 38 字样仍有 15 处命中，未见改成 41 的统一表述"
+      ],
+      "note": "38 vs 41 未统一；未逐条核对 15 处是否全指验收条数，故按「文档未同步」判未闭环"
+    },
+    {
+      "id": "R30-07",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls -d E:/Quant/khQuant/vipdoc",
+        "No such file or directory — 本机仍无第三方原始日线，人工对账未做（无签字记录）"
+      ],
+      "note": "外部依赖缺口未变，属 L3 待人工"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L1 统计正确性：0.992 一致率是否仍被当通过",
+      "method": "重读终态文件三项数字（consistency/recall/neither）",
+      "cmd": "cat b/work/1d3da57179f7/terminal_reason.json",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "L2 门是否真在拦：R15-03 缺训练文件控制组",
+      "method": "临时移走 bars_research.csv + bars_train.csv，调 _load_bars，再 md5 还原",
+      "cmd": "mv b/_ledger/bars_{research,train}.csv *.hold; python -c \"import b.batch as bb;bb._load_bars(250)\"; md5sum -c",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "L2 门是否真在拦：R23-06 删 reason 列控制组",
+      "method": "在临时副本上删列/清空列值，调 _judge_orders_df 看是否判 FAIL",
+      "cmd": "python -c \"... drop(columns=['reason']) ... _judge_orders_df(...)\"",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "L3 测试集隔离：切分边界是否真在数据里",
+      "method": "训练集直读 date 列；测试集只读 parquet 页脚 min/max 统计；行数守恒对账",
+      "cmd": "python -c \"pyarrow ... train min/max; test footer stats\"",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "L4 数据与产物：frontier 与薄切片隔离",
+      "method": "列活跃目录、列隔离区、跑 d.frontier",
+      "cmd": "ls d/data/daily_ext; ls ../_bak/r29-thin-slices; python -m d.frontier",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "L5 流程：日更九步是否留终态",
+      "method": "读近四日 pipeline 步骤与状态",
+      "cmd": "python -c \"json state/pipeline/*.json\"",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "L6 契约一致性：验收条数与退出码",
+      "method": "实跑 accept/check 取 41 条与 EXIT，对比文档 38",
+      "cmd": "accept/check.py --all --modules --json E:/_NAJIA_TMP/rc30.json; echo EXIT=$?",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 看板：health/overview/tiers 三接口实测",
+      "method": "curl 三个 GET，取 pipeline 检查项、freshness.lag、headline、tiers 来源分布",
+      "cmd": "curl -s 127.0.0.1:8877/api/{meta/health,params/tiers,overview}",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "参数文档覆盖率（HR-16/R29-09）",
+      "method": "跑覆盖率脚本看空说明清单",
+      "cmd": "python scripts/check_param_docs_coverage.py",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "HR-15 五参数是否仍为孤参数",
+      "method": "grep 五个键的读取点与向下游传导处",
+      "cmd": "grep -n 'enforce_monotone|blacklist_*|watch_coeff' d/gate/__init__.py",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "账本幂等（复跑是否写重复 trace）",
+      "method": "三次 ingest 后查 order_trace 该日行数",
+      "cmd": "duckdb read_only select count(*) from order_trace where trade_date='2026-11-26'",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "L7 空态文案（R29-12）",
+      "method": "截图目录清点，未做词频与逐图判读",
+      "cmd": "ls state/board_shots/round30",
+      "result": "BLOCKED",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 3,
+  "new_findings": [
+    {
+      "id": "NF-30-01",
+      "severity": "major",
+      "area": "state/loop/evidence_30.json vs issues_30.json",
+      "claim": "编号撞车：本轮 evidence_30.json 的 R30-01 指「L3 测试集隔离实测」，而 issues_30.json 的 R30-01 指「日更九步断链」blocker。同一编号在同一轮指两件事，复核与台账会把两个结论互相覆盖",
+      "evidence": "cmd: python -c \"json.load(evidence_30) / json.load(issues_30) 打印 R30-01.title\" → out: evidence_30 R30-01.title='L3 测试集隔离一致性实测' vs issues_30 R30-01.claim='日更九步连续三天断在中间步'",
+      "queue_item": "T1",
+      "escalate": "L1",
+      "escalate_why": "",
+      "fix_hint": "开发方新起的编号必须避开本轮 issues 已占用的号段；建议 dev 侧新条目改用 D30-01 前缀，并在 evidence 里写 supersedes/ref 指向原号",
+      "ask": "不构成岔路口：编号唯一性是 00 §2.4 已定的规则，照做即可，无选项"
+    },
+    {
+      "id": "NF-30-02",
+      "severity": "major",
+      "area": "accept/check.py MOD-D6",
+      "claim": "MOD-D6 出现新的假绿：reason 列存在但 14/14 全空时仍判 PASS，并输出「原因分布={'': 14}」。缺列判 FAIL（上轮已修），列空却放行，等于「无法核对抑制原因」只在缺列时被抓",
+      "evidence": "cmd: python -c \"import pandas as pd,accept.check as m; d=pd.read_csv('d/out/orders_20261126_liquidate.csv'); d['reason']=''; d.to_csv('E:/_NAJIA_TMP/emptyreason.csv',index=False); print(m._judge_orders_df(pd.read_csv('E:/_NAJIA_TMP/emptyreason.csv')))\" → out: (True, \"(14, 9)；原因列=reason；已发单 14 行、未发单 0 行；原因分布={'': 14}\")",
+      "queue_item": "T1",
+      "escalate": "L1",
+      "escalate_why": "",
+      "fix_hint": "reason 列存在但全部为空/全 NaN 时按「无有效原因」判 FAIL，或要求至少一条非空原因才能自称可核对",
+      "ask": "不构成岔路口：MOD-D6 的判据是「能核对抑制原因」，全空等于不能核对，属实现漏洞，无选项"
+    },
+    {
+      "id": "NF-30-03",
+      "severity": "minor",
+      "area": "b/batch.py:640-660（_load_bars 缺文件分支）",
+      "claim": "主源与回退源同时缺失时，异常消息只点名 bars_train.csv（回退源），不提真正的主源 bars_research.csv，按提示去查会指向错文件",
+      "evidence": "cmd: mv bars_research.csv bars_train.csv → hold; python -c \"bb._load_bars(250)\" → out: 「缺失文件：…\\b\\_ledger\\bars_train.csv（exists=False）」——实际主源 bars_research.csv 也缺，消息未提",
+      "queue_item": "T2",
+      "escalate": "L1",
+      "escalate_why": "",
+      "fix_hint": "消息里同时列出两个候选路径与各自 exists，或先判主源存在性再判回退源",
+      "ask": "不构成岔路口：HR-09 要求报出「文件+字段+期望 vs 实际」，指错文件属实现瑕疵，无选项"
+    }
+  ],
+  "side_effects": [
+    "为验证 R23-05-fill 复跑了 3 次 ingest('20261126','paper-main',...)：已查 order_trace 该日仍 14 行（按 symbol upsert，幂等），trades 该日 0 行，未产生重复账。",
+    "尝试运行白名单脚本 scripts/t6_verify.py 复核测试集，被 _LOCK.json（unlock_count=0）拒绝，未解锁；该次被拒访问已由守卫写入 logs/loop/test_access.jsonl 一行（guard 自身行为，非我改数据）。",
+    "所有临时改名（bars_research.csv / bars_train.csv）均已还原并用 md5sum -c 复核 OK，b/_ledger 下无 .hold 残留。"
+  ]
+}

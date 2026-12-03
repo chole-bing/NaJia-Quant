@@ -1,0 +1,717 @@
+{
+  "agent": "A",
+  "items": [
+    {
+      "id": "TU-调优前置体检",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob; s={json.load(open(p,encoding='utf-8-sig'))['config_sha256'] for p in glob.glob('c/packages/P*/package.json')}; print('distinct_pkg_sha=',len(s))\"",
+          "out": "distinct_pkg_sha= 12",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "HR-44 前置体检：实测 distinct_pkg_sha=12>1（非旧文案的现值1），策略注册表已生效，允许建参数网格。按 HR-44 要求只出前置体检结论，不出具体调优结论。"
+    },
+    {
+      "id": "FIX-TU-调优前置体检",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob; s={json.load(open(p,encoding='utf-8-sig'))['config_sha256'] for p in glob.glob('c/packages/P*/package.json')}; print('distinct_pkg_sha=',len(s))\"",
+          "out": "distinct_pkg_sha= 12",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "claim 现象为 TU_BLOCKED（现值1/TU_BLOCKED）。可重跑命令实测=12，现象已消失，故 TU_BLOCKED 不再成立。"
+    },
+    {
+      "id": "METHODS-LOADER-5",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.methods_loader; echo \"EXIT=$?\"",
+          "out": "方法论目录：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\methods\n发现 5 种方法论\nPASS breakout.yaml\nPASS ma_cross.yaml\nPASS pool_rotation.yaml\nPASS trend_structure.yaml\nPASS volume_price.yaml\n\n5/5 校验通过\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.methods_loader --dir \"E:/_NAJIA_TMP/naja_r40_methods_bad\"; echo \"EXIT=$?\"",
+          "out": "方法论目录：E:\\_NAJIA_TMP\\naja_r40_methods_bad\n发现 1 种方法论\nFAIL bad_method.yaml  | 缺字段 必答问题; 缺字段 依据; 生成模板引用了未登记的槽位：['ghost_key']\n\n0/1 校验通过\nEXIT=1",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "team-lead 直接指派（task_card 无对应 id）。正例 5/5 全绿 exit=0；反例坏 yaml 缺字段+幽灵槽位被判 FAIL exit=1。反例夹具在 E:/_NAJIA_TMP/naja_r40_methods_bad/bad_method.yaml（仓库外临时目录，非交付产物）。"
+    },
+    {
+      "id": "PKG-SHA1-1",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 1 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=8d63942ed08d template_id=single_timing sha256=d568fec2283b2a90… n_lines=308\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "c/verify/r37_pkg_1/strategy.py",
+        "c/verify/r37_pkg_1/render_trace.json",
+        "c/verify/r37_pkg_1/dual_sha_signature.json"
+      ],
+      "note": "第1个不同配置=注册表1号包 P20261130-C-0001（config_sha=d8464ddf27c12f12…，ma_cross）。STEP1 后端接口可调用：validate_cfg=0 错误、render 成功。"
+    },
+    {
+      "id": "PKG-SHA1-2",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 c\\verify\\r37_pkg_1 （strategy.py sha=d568fec2283b2a90…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "c/verify/r37_pkg_1/strategy.py",
+        "c/verify/r37_pkg_1/render_trace.json"
+      ],
+      "note": "STEP2 数据与契约落盘：包内 4 契约文件齐、RenderResult 字段齐、渲染产物落盘 c/verify/r37_pkg_1/。"
+    },
+    {
+      "id": "PKG-SHA1-3",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.test_pkg_sha1; echo \"EXIT=$?\"",
+          "out": "PASS CE1 缺槽位 cfg 被拒（exit!=0）  | exit=1\nPASS CE2 篡改回溯表被 verify-trace 拦下（exit!=0）  | exit=1\nPASS CE3 篡改产物被 check_pkg C5 拦下（exit!=0）  | exit=1\nPASS CE4 谎报 config_sha256 被 check_pkg C4 拦下（exit!=0）  | exit=1\n\n4/4 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "c/work/_pkgsha1_bad_cfg.json"
+      ],
+      "note": "STEP3 反例测试：pipeline 内 3 条反例全被拦下；另有专用套件 c/test_pkg_sha1.py 4/4 反例（缺槽位/篡改回溯表/篡改产物/谎报sha）全部 exit!=0 被拦。"
+    },
+    {
+      "id": "PKG-SHA1-4",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=d8464ddf27c12f12… logic_sha=d568fec2283b2a90…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 c\\verify\\r37_pkg_1\\dual_sha_signature.json\n注册表 1 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "c/verify/r37_pkg_1/dual_sha_signature.json"
+      ],
+      "note": "STEP4 出包双 sha 签名：config_sha256 + logic_sha 两次渲染一致、与盘上包/package.json 一致，签名落盘。dual_sha_signature.json 全字段 true。"
+    },
+    {
+      "id": "PKG-SHA2-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 2 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=40cd8b7045c7 template_id=single_timing sha256=0e4d6962e29e82d2… n_lines=308\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_2/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA2-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_2 （strategy.py sha=0e4d6962e29e82d2…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_2/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA2-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_2/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA2-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 2; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=b14e0d1ee8ea5504… logic_sha=0e4d6962e29e82d2…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_2\\dual_sha_signature.json\n注册表 2 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_2/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA3-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 3 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=24dee269c944 template_id=single_timing sha256=dfae57c13ed5ad42… n_lines=308\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_3/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA3-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_3 （strategy.py sha=dfae57c13ed5ad42…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_3/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA3-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_3/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA3-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 3; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=eeeadb657278954a… logic_sha=dfae57c13ed5ad42…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_3\\dual_sha_signature.json\n注册表 3 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_3/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA4-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 4 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=cecba71d84f7 template_id=single_timing sha256=ca5dd4bc94fb588a… n_lines=308\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_4/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA4-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_4 （strategy.py sha=ca5dd4bc94fb588a…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_4/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA4-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_4/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA4-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 4; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=ab16e3fe7595b9f3… logic_sha=ca5dd4bc94fb588a…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_4\\dual_sha_signature.json\n注册表 4 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_4/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA5-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 5 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=3fe43e3ba11e template_id=single_timing sha256=30c0617b07ea8763… n_lines=308\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_5/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA5-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_5 （strategy.py sha=30c0617b07ea8763…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_5/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA5-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_5/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA5-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 5; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=d7a1796f9f5eb772… logic_sha=30c0617b07ea8763…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_5\\dual_sha_signature.json\n注册表 5 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_5/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA6-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 6 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=beb9448964b2 template_id=single_timing sha256=4a03948f2b3f6a35… n_lines=308\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_6/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA6-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_6 （strategy.py sha=4a03948f2b3f6a35…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_6/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA6-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_6/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA6-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=fdf095a03b1a9ab3… logic_sha=4a03948f2b3f6a35…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_6\\dual_sha_signature.json\n注册表 6 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_6/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA7-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 7 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=5f92b619962d template_id=single_timing sha256=077c8db4090d7359… n_lines=308\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_7/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA7-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_7 （strategy.py sha=077c8db4090d7359…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_7/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA7-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_7/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA7-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0c36f60b415b49af… logic_sha=077c8db4090d7359…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_7\\dual_sha_signature.json\n注册表 7 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_7/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA8-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 8 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=340720c54b23 template_id=single_timing sha256=5c13390bb51883d3… n_lines=308\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_8/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA8-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_8 （strategy.py sha=5c13390bb51883d3…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_8/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA8-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_8/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA8-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=356b195b7fc44b86… logic_sha=5c13390bb51883d3…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_8\\dual_sha_signature.json\n注册表 8 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_8/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA9-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 9 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=d782e2411355 template_id=single_timing sha256=b9f6050973b332ee… n_lines=308\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_9/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA9-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_9 （strategy.py sha=b9f6050973b332ee…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_9/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA9-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_9/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA9-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0488e1bc897b1b49… logic_sha=b9f6050973b332ee…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_9\\dual_sha_signature.json\n注册表 9 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_9/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA10-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 10 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=75023b33be1d template_id=single_timing sha256=e934cb1c9df9d490… n_lines=308\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_10/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA10-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_10 （strategy.py sha=e934cb1c9df9d490…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_10/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA10-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_10/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA10-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=2bf1d84078344e82… logic_sha=e934cb1c9df9d490…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_10\\dual_sha_signature.json\n注册表 10 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_10/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA11-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 11 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 template_id=single_timing sha256=2acb5222ec771315… n_lines=308\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_11/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA11-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11 （strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_11/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA11-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_11/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA11-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_11\\dual_sha_signature.json\n注册表 11 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_11/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA12-1",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 12 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 template_id=single_timing sha256=4c9d77b927f7e70b… n_lines=308\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_12/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA12-2",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+          "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12 （strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_12/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA12-3",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+          "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_12/ 已存在）。"
+    },
+    {
+      "id": "PKG-SHA12-4",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12; echo \"EXIT=$?\"",
+          "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_12\\dual_sha_signature.json\n注册表 12 号包：4/4 步 PASS\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "前轮已完成四步闭环，本轮复跑管线确认 4/4 步 PASS（产物 c/verify/r37_pkg_12/ 已存在）。"
+    },
+    {
+      "id": "FUNC-03",
+      "verdict": "already_fixed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; print('LOGIC_CLASS=',s.LOGIC_CLASS); print('default_key=',s.default_key()); print('PACKAGE_PLAN_n=',len(s.PACKAGE_PLAN)); print('registry_strategy_types=',sorted({s.cfg_for_package(i)['strategy_type'] for i in range(1,13)})); print('logic_classes=',sorted({s.logic_class_of(s.cfg_for_package(i)['strategy_type']) for i in range(1,13)}))\"",
+          "out": "LOGIC_CLASS= {'ma_cross': 'test_scaffold', 'breakout': 'test_scaffold'}\ndefault_key= ma_cross\nPACKAGE_PLAN_n= 12\nregistry_strategy_types= ['breakout', 'ma_cross']\nlogic_classes= ['test_scaffold']",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; from c import build; cfg=s.default_cfg(); cfg['strategy_type']='no_such_type'; errs=build.validate_cfg(cfg); print('unregistered_type_errors=',errs); assert errs and any('未在' in e for e in errs), '反例未拦下'; print('NEG_PASS 未注册策略类型被拒')\"",
+          "out": "unregistered_type_errors= [\"策略类型 'no_such_type' 未在 templates/registry.yaml 注册（已注册：['breakout', 'ma_cross', 'pool_rotation']）。新增类型请在 registry 加一行，不许复制骨架文件。\"]\nNEG_PASS 未注册策略类型被拒",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -rn 'ma_cross' c/build.py c/kh_plan.py; echo \"GREP_EXIT=$?\"",
+          "out": "c/build.py:443:    存在理由（不是\"方便\"）：模板会随契约演进（例如 D55 给 ma_cross 加了 filters\nGREP_EXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import c.strategy_registry as s; from c import build; cfg=s.default_cfg(); del cfg['strategy_type']; errs=build.validate_cfg(cfg); print('missing_key_errors=',errs); assert errs and any('缺 strategy_type' in e for e in errs), '反例未拦下'; print('NEG_PASS 指出缺 strategy_type')\"",
+          "out": "missing_key_errors= ['缺 strategy_type']\nNEG_PASS 指出缺 strategy_type",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "R34 已把 build.py/kh_plan.py 的 \"strategy_type\": \"ma_cross\" 硬编码改为 SR.default_cfg()/SR.default_key()，本轮只验证未改源码。LOGIC_CLASS 已登记 ma_cross/breakout=test_scaffold；12 包策略类型由 PACKAGE_PLAN 数据决定（ma_cross+breakout 各半）。grep 仅 1 处命中是 build.py:443 的解释性注释（非硬编码字面量），kh_plan.py 无命中。反例：未注册类型/no_such_type 与缺 strategy_type 均被 validate_cfg 拦下。"
+    }
+  ]
+}

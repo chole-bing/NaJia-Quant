@@ -1,0 +1,14 @@
+verify_board 新检查 · 控制组
+
+  [绿] C1 删掉 client.js 的 /admin → 必须报漏页  —  client_missing=['/admin'] errors=[]
+  [绿] C2 还原后 → 漏页为空（证明 C1 不是常红）  —  backend=10 client=10 nav=10 errors=[]
+  [绿] C3 PAGES 结构改名 → 必须报解析失败（不是绿）  —  errors=['client.js 的 PAGES 数组解析失败（结构变了？）'] client_parsed=0
+  [绿] C4 键写成 admin/params_apply → 必须报错位  —  gaps=[{'path': '/api/admin/params/apply', 'presenter_key': 'admin/params/apply'}]
+  [绿] C5 还原后 → 错位为空（证明 C4 不是常红）  —  错位=0 适配器键=27 POST 路由=27
+  [绿] C6 探活自检返回明确三态（True/False/None）  —  ok=True detail=  [绿] E′ 旧判据在此例失效（返回 true）→ 用例有区分力  —  旧判据=true  合计 8 项：绿 8 / 红 0  全部通过：探活能在「端口被别的程序占着」时给出否定答案，不再把别人的页面当看板。
+  [绿] C7 失败伪造成 code 类（TypeError）→ reason_class=code 且退出码≠0  —  reason_class='code' actions_exit_code=1 detail=TypeError: cannot unpack non-iterable NoneType object
+  [绿] C8 分类改回 business（契约冲突已是 official）→ 只登记不判红退出码=0  —  reason_class='business' actions_exit_code=0 detail=>>> 契约冲突（退出码 3）：P20261130-B-0001 已是 official，不许二次升级
+  [绿] C9 作业 JSON 显式 reason_class=code → 判红退出码≠0（显式字段优先）  —  reg={'reason_class': 'code', 'detail': '随便什么都行', 'job_id': 'b-package-20990101-000003-e000'} exit=1
+
+合计 9 项：绿 9 / 红 0
+全部通过：三项新检查在人为制造错误时都会报红，不是摆设。

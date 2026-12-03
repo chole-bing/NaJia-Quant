@@ -1,0 +1,1092 @@
+{
+ "round": 44,
+ "round_type": "dev_carry",
+ "generated_by": "scripts/build_issues_44.py（编排方机械生成，元规则40账本合法；默认 dry-run）",
+ "probe_zone": {
+  "p00": "本轮探针 13 条：RED 3（P06/P08/P11）/ GREEN 10；RED 已立账",
+  "red": [
+   "PROBE-P06",
+   "PROBE-P08",
+   "PROBE-P11"
+  ],
+  "green": [
+   "P01",
+   "P02",
+   "P03",
+   "P04",
+   "P05",
+   "P07",
+   "P09",
+   "P10",
+   "P12",
+   "P13"
+  ]
+ },
+ "must_carry_back": [
+  "MC-R30-01-POST",
+  "MC-P11-OBS",
+  "MC-P06-HIST",
+  "MC-PKG-POOL",
+  "MC-C3-LEAK"
+ ],
+ "dedup_note": "元规则34：相似度>0.8 沿用老号 7 条",
+ "supersede_report": {
+  "threshold": 0.8,
+  "corpus": "issues_39..43 + backlog_frozen",
+  "superseded": [
+   {
+    "candidate": "HR-66-NF66",
+    "by": "NF66-HR-66",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "HR-67-NF67",
+    "by": "NF67-HR-67",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "HR-69-NF69",
+    "by": "NF69-HR-69",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "HR-72-NF72",
+    "by": "NF72-HR-72",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "HR-74-NF74",
+    "by": "NF74-HR-74",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "HR-42",
+    "by": "FUNC-02",
+    "ratio": 1.0
+   },
+   {
+    "candidate": "M-C",
+    "by": "R34-11",
+    "ratio": 1.0
+   }
+  ]
+ },
+ "evidence_stat": {
+  "evidence_r44_agentA.json": 1,
+  "evidence_r44_agentA2.json": 8,
+  "evidence_r44_agentB.json": 3,
+  "evidence_r44_agentC.json": 4,
+  "evidence_r44_agentD.json": 3
+ },
+ "issues": [
+  {
+   "id": "PROBE-P06",
+   "card_id": "PROBE-P06",
+   "issue_ids": [
+    "P06"
+   ],
+   "severity": "blocker",
+   "source": "P00",
+   "claim": "修探针 P06 报出的问题：日更九步 state 历史完整性｜事实：检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PROBE-P08",
+   "card_id": "PROBE-P08",
+   "issue_ids": [
+    "P08"
+   ],
+   "severity": "blocker",
+   "source": "P00",
+   "claim": "修探针 P08 报出的问题：f_daily 缺最新已收盘交易日（d/f 步静默少行）｜事实：最新已收盘交易日 T=2026-12-01（阈值：now > T 15:30，now=2026-12-01 15:54）；f_daily 最新行 2026-11-30（共 300 行）；日历交易日 3620 天",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PROBE-P11",
+   "card_id": "PROBE-P11",
+   "issue_ids": [
+    "P11"
+   ],
+   "severity": "blocker",
+   "source": "P00",
+   "claim": "修探针 P11 报出的问题：F 折减未生效且已超期｜事实：f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T5",
+   "area": "d",
+   "_note": null
+  },
+  {
+   "id": "HR-44-PT",
+   "card_id": "PT-运行追踪最小闭环",
+   "issue_ids": [
+    "HR-44-PT"
+   ],
+   "severity": "blocker",
+   "source": "HR-44",
+   "claim": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、与 accept/params.yaml 差在哪，无数据显式写「本次运行未记录」；一条反例：把 accept/params.yaml 改非法值 → trace 必须记 override 且该 run 标红，禁止静默回默认值",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-44-TU",
+   "card_id": "TU-调优前置体检",
+   "issue_ids": [
+    "HR-44-TU"
+   ],
+   "severity": "blocker",
+   "source": "HR-44",
+   "claim": "先跑 distinct_pkg_sha；>1 才允许建参数网格；现值 1 必须在报告标 TU_BLOCKED 并写清原因（12 包是同一包复制 12 份）",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-89-NF89",
+   "card_id": "NF89-HR-89",
+   "issue_ids": [
+    "HR-89-NF89"
+   ],
+   "severity": "blocker",
+   "source": "HR-FEED",
+   "claim": "[HR-89] 【编排方 2026-12-01 15:03 实测 r42/r43 后反馈】两轮共报闭环 42 件（20+22），按「按交付主体计、不按步骤计」复算仅 16 件（10+6），缩水 6｜老板结论：（无需老板拍板：本条是编排方按 HR-82/86/87/88 既定口径对 r42/r43 的实测清账，属元规则 40 允许的编排层出题）｜要求：① 回填 equivalent_closed：给 result_42.json 与 result_43.json 各加三个字段——`equivalent_closed`（整数）、`equivalence_basis`（说明扣了哪几类、各几条）、`equivalence_cmd`（可重跑命令）。算法固定为：equivalent_closed = len(closed) − Σ(包线拆件重复) + distinct_pkg_count − len(非交付条目) − len(跨轮重复条目)。本轮复算基线：r42 = 20 − 8 + 2 − 3 − 1 = **10**；r43 = 22 − 8 + 2 − 7 − 3 = **6**。若你的复算结果与这两个数不同，**不许改数迁就**，须在 evidence 里贴出你的计算过程并说明差异原因，由编排方复核。；② 把 10 条非交付条目从 clo",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-87-NF87",
+   "card_id": "NF87-HR-87",
+   "issue_ids": [
+    "HR-87-NF87"
+   ],
+   "severity": "blocker",
+   "source": "HR-FEED",
+   "claim": "[HR-87] result_41.closed 里有一条 `HR-65..77 applied=false 顺延(本轮入卡8+顺延7)`——这不是一件活，是一句顺延说明，却被计入闭环。另外 25｜老板结论：（编排方检查 r41 时实测发现，属闸门判据缺口）｜要求：在 accept/_loop_gate.py 增设 G22：closed 条目名含「顺延」「入卡」「applied=false」「说明」等字样 → FAIL 并列出该条；G22 同时拦 REG-* / MC-* 进 closed（若业务上确需保留，须在白名单里显式登记理由，不许默认放行）；closed_count 改为 len(set(closed)) 计算，与 distinct_close_count 同源，禁手工赋值；反向控制组两组：① 造一条「XX applied=false 顺延(入卡8)」→ 必 RED；② 造一条真交付条目 → 必 GREEN 且计数 +1；r41 实际数据回归：G22 重跑 r41 时须点名那条顺延说明，且把「顺延 8+7」与实际「入卡 12 + 顺延 10」不符一并报出；【2026-12-01 15:05 新增，r42/r43 实测】G22 还得拦第四类：审",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PROBE-P04",
+   "card_id": "FIX-PROBE-P04",
+   "issue_ids": [
+    "PROBE-P04"
+   ],
+   "severity": "blocker",
+   "source": "P3",
+   "claim": "修复 PROBE-P04：修复 PROBE-P04：修复 PROBE-P04：修探针 P04 报出的问题：result 与 recheck 的闭环数不一致｜事实：第 40 轮：recheck 判 closed 19 条；result.closed_count = 2",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-91-NF91",
+   "card_id": "NF91-HR-91",
+   "issue_ids": [
+    "HR-91-NF91"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-91] 「单位工作时间还是上不去」——不是效率低，是**提早收工且无人能抓**。【实测 2026-12-01 15:48】协议 v2.8.20 定的时间盒是 52+8=60 分钟，元规则 ｜老板结论：单位工作时间还是上不去（2026-12-01 15:34）｜要求：`result_<NN>.json` 强制三字段：`underload`(bool) / `underload_proof`{`backlog_unfrozen`:int, `hr_unapplied`:int, `probes_red`:int} / `early_close_reason`(str)；判据写死：`round_elapsed_min < 45` 且三数中**任一非零** → `underload=true`。三个全为 0 才允许提前收口，且必须在 `early_close_reason` 里写「队列真空」并贴三数实测输出；闸门新增 **G25**：`underload=true` → FAIL，note 里列出三个数各自的实际值与阈值（不许只说「未填满」）；G25 反向控制组四个：① 12 分钟 + 三数全 0 → PASS；② 12 分钟 + HR 未 applied=",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-88-NF88",
+   "card_id": "NF88-HR-88",
+   "issue_ids": [
+    "HR-88-NF88"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-88] ① 同一轮的 closed_count 出现三个值：report_41-driver 写 27（称含 2 条镜像口径），report_41-audit 写 25/25，result｜老板结论：（编排方检查 r41 时实测发现，属账账不符与版本号口径污染）｜要求：在 accept/_loop_gate.py 增设 G23：report_<NN>-driver / report_<NN>-audit / result_<NN> 三处的 closed_count 必须相等，不等即 FAIL 并逐处打印「文件 → 值」；G23 同时校验 distinct_close_count == len(set(closed))，不等即 FAIL（这条与 HR-87 的 closed_count 同源改造合并做）；protocol_changelog.md 建「版本号登记表」：版本号 / 变更内容 / 对应 HR 编号 / 生效轮次，一行一个版本，禁一号两用；回填历史：v2.8.16–v2.8.21 各自对应哪条 HR，逐行补进登记表（查不清的标 ⚠ 待确认，不许编）；在协议里加一句硬规矩：升版前必须先查版本号登记表，确认该号未被占用；HR-82 的等效交付判据变更",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "NF66-HR-66",
+   "card_id": "NF66-HR-66",
+   "issue_ids": [
+    "HR-66-NF66"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_status()：beat_at 是带 Z 的 UTC，datetime.fromisoformat 返回 aware，而 datetime.now() 是 naive，相减抛 TypeError，被 except Exception: pass 吞掉 → age=None → alive=False。改为统一用 timezone-aware 比较（datetime.now(timezone.utc)），或解析后按 UTC 归一；那个 except 不许再静默：解析失败必须返回 alive=None + 明确 note（「心跳时间格式无法解析：<原文>」），不许把「算不出来」当成「离线」；反例①：心跳写 now_utc 的 ISO+Z → 必须判在线（这条现在必失败，修好后必过）；反例②：心跳写成 5 分钟前的 UTC+Z → 必须判离线且",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号NF66-HR-66"
+  },
+  {
+   "id": "NF67-HR-67",
+   "card_id": "NF67-HR-67",
+   "issue_ids": [
+    "HR-67-NF67"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好｜老板结论：（模块范围全选）｜要求：tokens.css 扩成 5 组变量（同一批变量名，切换只换 data-theme 属性）；右上角加风格选择器，选完立刻生效并写 localStorage + /api/pref；页面 title 从「总览 · 纳佳量化工作台」改为「总览」；品牌名全页面出现次数 ≤1；每套主题过对比度检查：正文与背景 ≥4.5:1，脚本计算不许眼看",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号NF67-HR-67"
+  },
+  {
+   "id": "NF69-HR-69",
+   "card_id": "NF69-HR-69",
+   "issue_ids": [
+    "HR-69-NF69"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_param_docs.py：从 registry 的 desc/default/range + 代码调用点(文件:行) + 单测现场抽字段生成 params_docs.json；--check 比对真源，不一致 exit=1；六字段固定：name_cn / inputs（来自哪模块哪参数、格式、单位、合法区间）/ runtime（怎么算、在链路第几步）/ outputs（输出什么给谁、标准格式、有无校验与风控）/ chain（先说人话再说术语）/ basis（依据哪份文档或需求，没有写未裁定）；首批 20 个含 F_volume 的 M2 缩量、t_low、W_L0~W_L3、max_symbol_pos、行业上限、单票上限等；basis 找不到出处一律写「未裁定（真源无出处）」，不许编文档号；风控网关四组参数改两列网格+可折叠，标题不再横排；反例：改某参数默",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号NF69-HR-69"
+  },
+  {
+   "id": "NF72-HR-72",
+   "card_id": "NF72-HR-72",
+   "issue_ids": [
+    "HR-72-NF72"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-72] 老板反馈：任务列表随便点一个就报错（JOB_RUNNING/409）；绩效复盘、回测、运行追踪也不好直接用｜老板结论：（模块范围全选）｜要求：新建 scripts/check_actions.py：13 个动作逐个 dry-run，输出表格（动作/路由/HTTP/是否需参数/锁状态/结论），exit=0 仅当 13 个全部可执行或明确标「需参数」；409 区分：pid 存活且 running → 真在跑；pid 已死 → 陈旧锁，自动释放并在响应说明「已释放陈旧锁 <文件>」；任务列表每行给「为什么不能点」：锁被谁占、缺什么参数，不许只弹 JOB_RUNNING；绩效复盘/回测/运行追踪三页各给一条最小可用路径自检命令；反例：造 pid 已死的 running 锁 → 开跑必须成功且提示已释放；造 pid 存活 → 必须 409 且说清谁在跑",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号NF72-HR-72"
+  },
+  {
+   "id": "NF74-HR-74",
+   "card_id": "NF74-HR-74",
+   "issue_ids": [
+    "HR-74-NF74"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-74] 等老板拍板的裁定被开发方标成 applied=true（HR-64 实例），导致老板看不到要决策的事，怎么防？｜老板结论：（编排方发现，属缺陷不是需求）｜要求：新增探针 P10：扫 human_rulings.json，凡 boss_answer 含「待老板」字样却 applied=true → RED，并列出该条 id 与 applied_by；反向控制组：造一条「待老板拍板 + applied=true」的假条目 → P10 必须 RED；把 applied 改 false → 必须 GREEN；回写规范：开发方对每条裁定只能写 done/partial/not_done，写 done 必须带 cmd + 实际 exit code，写 partial 必须写剩余项，写 not_done 必须写阻塞原因；本轮须撤销已有假销账（HR-64 已由编排方回滚为 applied=false，作为本条的实例证据）",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号NF74-HR-74"
+  },
+  {
+   "id": "HR-78-NF78",
+   "card_id": "NF78-HR-78",
+   "issue_ids": [
+    "HR-78-NF78"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-78] 老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。｜老板结论：四项全选（因子分析 / 绩效复盘 / 控制台 / 运行追踪）｜要求：因子分析：给出「选一个因子→设条件→出结果」三步闭环；结果必须能追到哪份 parquet 哪一天，空结果要说清是筛太严还是数据缺；绩效复盘：给出「选区间→出净值/MDD/胜率→与基准对比」闭环；区间切换必须真重算不是改显示；无数据显式写缺哪段；控制台：任务列表每行给「为什么不能点」（沿用 HR-72 的 409 陈新旧锁区分）；启停按钮必须真实生效并有回执；运行追踪：能反查某次运行为什么失败、参数从哪来（接 HR-69 的六字段）；未记录的运行显式写「本次运行未记录」，不许显示绿；四页各出一条反例，写进 scripts/ 自检：把数据源改名/删产物 → 该页必须显式报错并指名缺什么，不许静默空白",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-81-NF81",
+   "card_id": "NF81-HR-81",
+   "issue_ids": [
+    "HR-81-NF81"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-81] 检查脚本打印「结论：FAIL」却退出码 0——任何靠退出码判定的自动化都会把它当通过。这是系统性缺陷，不只一个脚本。｜老板结论：（编排方实测发现，属缺陷不是需求；并入「先把没做完的做完」）｜要求：全量扫描 scripts/check_*.py、scripts/verify_*.py、accept/check.py，逐个确认「结论 FAIL 时 exit 是否非 0」，出表格（脚本名/结论分支/实际退出码/是否一致）；已知实例先修：scripts/check_param_docs_coverage.py 打印「结论：FAIL（有参数没有任何说明）」而 exit=0（2026-12-01 09:18 实测）；每个脚本加一条自测：构造一个必失败输入 → exit 必须等于 1；构造一个必成功输入 → exit 必须等于 0；把「退出码与结论一致」固化成一条探针或闸门检查，防止以后新增脚本再犯",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-82-NF82",
+   "card_id": "NF82-HR-82",
+   "issue_ids": [
+    "HR-82-NF82"
+   ],
+   "severity": "major",
+   "source": "HR-FEED",
+   "claim": "[HR-82] 闭环数被「拆步骤」放大：issues_40.json 共 87 条，其中 PKG-SHA1..PKG-SHA12 各 4 条（后端接口可调用 / 数据与契约落盘 / 反例测试 / ｜老板结论：老板 2026-12-01T11:54:35 回执：「等效交付口径 = 取代，门槛只看等效交付数」。即 raw_closed 只作参考，round 能否推进只看 equivalent_closed。｜要求：在 result_<NN>.json 增加 equivalent_closed 字段：按交付主体去重后，每主体按 steps_done/steps_total 折算；报告首段必须同框输出 raw_closed 与 equivalent_closed，禁只报大的那个；推进门槛（round 前进条件）改为按 equivalent_closed 判定，raw 数只作参考；自测：构造一个「12 主体 × 各完成 1/4 步」的输入 → equivalent 必须 ≈3，而不是 12；回填 r35/r36/r37/r38/r39/r40 六轮的 equivalent_closed 作为基线，写清折算过程（r39 预期 ≈20、r40 预期 ≈7.5）；⚠ 门槛换算窗口期规则：旧门槛（v2.8.20：closed_count≥18 且 distinct≥15）是 raw 口径。新门槛必须由最近六轮等效",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "HR-84-NF84",
+   "card_id": "FIX-HR-84-NF84",
+   "issue_ids": [
+    "HR-84-NF84"
+   ],
+   "severity": "major",
+   "source": "P3",
+   "claim": "修复 HR-84-NF84：[HR-84] 老板提出「设计两个自动化 agent 接替工作，两个 agent 并行加快速度」。实测前提：当前只有 1 个 automation（DSH量化工作台优化，ACTIVE，FREQ=H｜老板结论：老板 2026-12-01T11",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA1",
+   "card_id": "PKG-SHA1",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 1 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA2",
+   "card_id": "PKG-SHA2",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 2 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA3",
+   "card_id": "PKG-SHA3",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 3 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA4",
+   "card_id": "PKG-SHA4",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 4 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA5",
+   "card_id": "PKG-SHA5",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 5 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA6",
+   "card_id": "PKG-SHA6",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 6 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA7",
+   "card_id": "PKG-SHA7",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 7 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA8",
+   "card_id": "PKG-SHA8",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 8 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA9",
+   "card_id": "PKG-SHA9",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 9 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA10",
+   "card_id": "PKG-SHA10",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 10 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA11",
+   "card_id": "PKG-SHA11",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 11 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "PKG-SHA12",
+   "card_id": "PKG-SHA12",
+   "issue_ids": [
+    "PKG"
+   ],
+   "severity": "major",
+   "source": "P2",
+   "claim": "包线交付（第 12 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R33-01",
+   "card_id": "FUNC-01",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "auto-ingest 交易日历触发：新建 e/auto_ingest.py：交易日 15:00 后触发，按日期幂等，节假日跳过",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "FUNC-02",
+   "card_id": "FUNC-02",
+   "issue_ids": [
+    "HR-42"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "auto-ingest 手工兜底拒绝：禁止「手工抓一次就结案」：脚本必须能独立跑通并留台账",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号FUNC-02"
+  },
+  {
+   "id": "R34-11",
+   "card_id": "FUNC-03",
+   "issue_ids": [
+    "M-C"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "策略注册表：把 c/build.py:719 与 c/kh_plan.py:161 的 \"strategy_type\": \"ma_cross\" 硬编码改成读 accept/strategies.yaml",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "元规则34：相似度1.00>0.8，沿用老号R34-11"
+  },
+  {
+   "id": "R32-B4",
+   "card_id": "FUNC-04",
+   "issue_ids": [
+    "R32-B4"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "b 线建包：修 b/package 作业使 b/packages 下产出 package.json（现为空目录）",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R32-B5",
+   "card_id": "FUNC-05",
+   "issue_ids": [
+    "R32-B5"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "b 线对拍门槛：对拍 0.992 未达 X9 边界的原因定位到字段（不是「跑完了但没达标」）",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R30-01",
+   "card_id": "FUNC-06",
+   "issue_ids": [
+    "R30-01"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "补 11-30 数据缺口：补齐 11-27 的 2 个 skipped 与 11-28 缺的 8 步",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R33-04",
+   "card_id": "FUNC-07",
+   "issue_ids": [
+    "R33-04"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "看板 13 动作入口：界面每条作业能在 state/jobs 找到同 id 同 started_at 的记录（现全仓 0 处真实路由）",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R32-04",
+   "card_id": "FUNC-08",
+   "issue_ids": [
+    "R32-04"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "参数决策出处：为 69 个参数回填 decision_ref，无裁定的显式标「未裁定·默认值」",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "R32-MOD-UI3",
+   "card_id": "FUNC-09",
+   "issue_ids": [
+    "R32-MOD-UI3"
+   ],
+   "severity": "major",
+   "source": "P4",
+   "claim": "看板 UI 令牌化：nav_common.js / ask_widget.js / _start_failed.html 改用 tokens",
+   "status": "doing",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": null
+  },
+  {
+   "id": "MC-R30-01-POST",
+   "card_id": null,
+   "issue_ids": [
+    "MC-R30-01-POST"
+   ],
+   "severity": "major",
+   "source": "must_carry",
+   "claim": "MC-R30-01-POST",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "must_carry 原样带回（上轮掉队，不得再掉）"
+  },
+  {
+   "id": "MC-P11-OBS",
+   "card_id": null,
+   "issue_ids": [
+    "MC-P11-OBS"
+   ],
+   "severity": "major",
+   "source": "must_carry",
+   "claim": "MC-P11-OBS",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "must_carry 原样带回（上轮掉队，不得再掉）"
+  },
+  {
+   "id": "MC-P06-HIST",
+   "card_id": null,
+   "issue_ids": [
+    "MC-P06-HIST"
+   ],
+   "severity": "major",
+   "source": "must_carry",
+   "claim": "MC-P06-HIST",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "must_carry 原样带回（上轮掉队，不得再掉）"
+  },
+  {
+   "id": "MC-PKG-POOL",
+   "card_id": null,
+   "issue_ids": [
+    "MC-PKG-POOL"
+   ],
+   "severity": "major",
+   "source": "must_carry",
+   "claim": "MC-PKG-POOL",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "must_carry 原样带回（上轮掉队，不得再掉）"
+  },
+  {
+   "id": "MC-C3-LEAK",
+   "card_id": null,
+   "issue_ids": [
+    "MC-C3-LEAK"
+   ],
+   "severity": "major",
+   "source": "must_carry",
+   "claim": "MC-C3-LEAK",
+   "status": "open",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": null,
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "must_carry 原样带回（上轮掉队，不得再掉）"
+  },
+  {
+   "id": "FUNC-07",
+   "card_id": null,
+   "issue_ids": [
+    "FUNC-07"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：FUNC-07（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "FUNC-08",
+   "card_id": null,
+   "issue_ids": [
+    "FUNC-08"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：FUNC-08（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "PT-运行追踪最小闭环",
+   "card_id": null,
+   "issue_ids": [
+    "PT-运行追踪最小闭环"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：PT-运行追踪最小闭环（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "收尾验收 verify_board --round 44",
+   "card_id": null,
+   "issue_ids": [
+    "收尾验收 verify_board --round 44"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：收尾验收 verify_board --round 44（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "HR-43",
+   "card_id": null,
+   "issue_ids": [
+    "HR-43"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：HR-43（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "Q3-RECHECK",
+   "card_id": null,
+   "issue_ids": [
+    "Q3-RECHECK"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：Q3-RECHECK（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "LOST-CHECK",
+   "card_id": null,
+   "issue_ids": [
+    "LOST-CHECK"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：LOST-CHECK（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "Q2-最假数字",
+   "card_id": null,
+   "issue_ids": [
+    "Q2-最假数字"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：Q2-最假数字（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "Q3-已修真重跑",
+   "card_id": null,
+   "issue_ids": [
+    "Q3-已修真重跑"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：Q3-已修真重跑（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "M-A-账本自洽",
+   "card_id": null,
+   "issue_ids": [
+    "M-A-账本自洽"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：M-A-账本自洽（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  },
+  {
+   "id": "M-B-参数血缘PT",
+   "card_id": null,
+   "issue_ids": [
+    "M-B-参数血缘PT"
+   ],
+   "severity": "major",
+   "source": "mirror",
+   "claim": "镜像条目：M-B-参数血缘PT（result_44.closed 收录，源=四路/driver evidence，账目补齐 G03）",
+   "status": "closed_by_dev",
+   "defer_note": null,
+   "issue_ref": null,
+   "escalate": "L2",
+   "close_evidence": "result_44.closed + evidence_r44_*",
+   "queue_item": "T3",
+   "area": "loop",
+   "_note": "G03 幽灵 id 补镜像（result 收录但 issues 缺，非改判据）"
+  }
+ ],
+ "sync_note": "机械生成；P00 三条 PROBE-* 排最前；正常生成由编排方证据齐后加 --write 执行"
+}

@@ -1,0 +1,20 @@
+=== R30-04 ===
+[反例1] MOD组注入 FAIL → 实际 exit=1（期望 1）；老判定式会给出 exit=0（即老代码漏放行）→ PASS
+[反例2] MOD组全 PASS → 实际 exit=0（期望 0）→ PASS
+✓ R30-04 修复成立：MOD 组 FAIL → exit=1（老逻辑为 0）；无 FAIL → exit=0
+exit=0
+=== PT ===
+
+共 2 个 trace，问题 0 个
+=== param_basis ===
+{"total": 69, "recorded": 69, "unrecorded": 0, "ratio": 1.0, "by_status": {"documented": 43, "contract": 20, "ruling": 6}, "lineage_path": "state\\params_lineage.json", "yaml_path": "accept\\params.yaml"}
+=== streak test ===
+合计 6/6 通过（TARGET=3）
+=== guard test ===
+合计 4/4 通过
+=== pkg sha1 test ===
+
+4/4 PASS
+=== p06 ===
+ "verdict": "RED",
+ "actual": "劣化 2026-11-20.json: steps=1<9；2026-11-26.json: steps=1<9；2026-11-28.json: steps=1<9",

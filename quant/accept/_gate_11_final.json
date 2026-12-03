@@ -1,0 +1,97 @@
+{
+  "round": 11,
+  "state_dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\loop",
+  "generated_at": "2026-11-25T06:32:44.307191+08:00",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "id": "G01",
+      "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
+      "verdict": "PASS",
+      "detail": "17 个 id 全部单条"
+    },
+    {
+      "id": "G02",
+      "name": "issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）",
+      "verdict": "PASS",
+      "detail": "13 条全覆盖（result 5 / terminal 3 / deferred 5 / recheck 5）"
+    },
+    {
+      "id": "G11",
+      "name": "terminal 状态须有前轮闭环史证（禁本轮自封闭环）",
+      "verdict": "PASS",
+      "detail": "3 条 terminal 全部可追溯（史证 3 条）"
+    },
+    {
+      "id": "G12",
+      "name": "recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）",
+      "verdict": "PASS",
+      "detail": "4 条 still_open 全部已计入熔断计数"
+    },
+    {
+      "id": "G13",
+      "name": "时间戳不得超前当前时刻（超前的 heartbeat / paused_since 会让锁窗口与 24h 降级永久失效）",
+      "verdict": "PASS",
+      "detail": "时间戳均不晚于当前时刻"
+    },
+    {
+      "id": "G14",
+      "name": "熔断豁免只给「已达阈值的 L2」且必须指向问题单编号",
+      "verdict": "PASS",
+      "detail": "3 条豁免全部合规"
+    },
+    {
+      "id": "G03",
+      "name": "result 里的 id 必须都存在于 issues",
+      "verdict": "PASS",
+      "detail": "无幽灵 id"
+    },
+    {
+      "id": "G04",
+      "name": "deferred 只装 L3，L2 不许挂起",
+      "verdict": "PASS",
+      "detail": "deferred 0 条，均非 L2"
+    },
+    {
+      "id": "G05",
+      "name": "ruling.choose 必须逐字属于 options[].key",
+      "verdict": "PASS",
+      "detail": "4 条裁定全部合法"
+    },
+    {
+      "id": "G06",
+      "name": "ask 里不许写「由开发方定」",
+      "verdict": "PASS",
+      "detail": "无"
+    },
+    {
+      "id": "G07",
+      "name": "baseline 自洽 pass+len(failed)==total",
+      "verdict": "PASS",
+      "detail": "368+0=368 vs total=368"
+    },
+    {
+      "id": "G08",
+      "name": "recheck 覆盖 issues 的 open/doing",
+      "verdict": "PASS",
+      "detail": "5 条全覆盖"
+    },
+    {
+      "id": "G09",
+      "name": "裁定已出 → executed 必须为 true",
+      "verdict": "WARN",
+      "detail": "有可执行裁定但 executed=false（可能断在 5.5→5.6 之间，或留给下一轮补执行）"
+    },
+    {
+      "id": "G10",
+      "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
+      "verdict": "PASS",
+      "detail": "13 条齐全"
+    }
+  ],
+  "summary": {
+    "PASS": 13,
+    "WARN": 1,
+    "FAIL": 0
+  }
+}

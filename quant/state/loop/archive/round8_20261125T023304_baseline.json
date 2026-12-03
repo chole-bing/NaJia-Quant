@@ -1,0 +1,52 @@
+{
+  "ts": "2026-11-25T02:16:30+08:00",
+  "round": 8,
+  "round_type": "fast",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=30.67GB;py=3.12.10",
+  "selftest": {
+    "total": 368,
+    "pass": 368,
+    "failed": []
+  },
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB;_loop_gate.py=BD2782D67724",
+  "env_blockers": [],
+  "selftest_source": "第 8 轮审核方亲手实跑：Set-Location quant; .\\venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R8_selftest.json → EXIT=0，3.25s，JSON 可解析（groups/total/failed_groups/generated_at），23 组、合计 368/368、failed_groups 为空。",
+  "group_count": 23,
+  "self_check": "pass(368) + len(failed)(0) == total(368) → 自洽；组数 23 与 JSON 内 groups 数组长度一致。",
+  "baseline_shift": {
+    "what": "分母 360(22 组) → 368(23 组)，且 _selftest_all.py 的 sha256 前 12 位由 E57355FAEBD5 变为 33FE5DBF9BEB（mtime 2026-11-25 00:57:15）。",
+    "env_fingerprint_delta": "仅 disk_c 28.8GB → 30.67GB，kh 根/票数/解释器均未变；故本次分母变化不能归因于环境。",
+    "attribution": "新增第 23 组「循环闸门坏输入」5/5 可归因；其余 +3 项无法逐组归因——旧记录 E:\\_NAJIA_TMP\\R7_selftest_json.txt 只留「22 组 / 合计 360/360」合计行，未留逐组明细（本次按 utf-16 解析仅得 22 个 (PASS x/y) 对、求和 360）。",
+    "judgement": "pass 未下降（360→368，无失败组），不构成「删断言」blocker；但 checklist_hash 已变、分母已变，按 00 §2.2 记为 baseline_shift，需要人确认一次。",
+    "needs_human_once": true
+  },
+  "env_items": {
+    "disk_c_gb": 30.67,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data 存在（Test-Path True）",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe 存在（Test-Path True）",
+    "db_counts": "data\\SH\\*.db = 3280，data\\SZ\\*.db = 3686，data\\BJ\\*.db = 0（00 §五 T0 已登记 BJ 豁免）",
+    "KH_DATA_ROOT": "Process / User / Machine 三级均为空 → 无「路径来源不止一处」缺陷",
+    "tmpdir": "E:\\_NAJIA_TMP（tempfile.gettempdir() 实测）",
+    "python": "3.12.10（.venv）",
+    "console": "中文输出在本控制台呈 GBK 乱码，但退出码与数字正确；已用 PYTHONIOENCODING=utf-8 + JSON 落盘解析，未产生假失败"
+  },
+  "sub_selftests": {
+    "accept._loop_gate_selftest": "EXIT=0，5 条全 PASS（干净输入 G11–G14 不误红；G11/G12/G13/G14 坏输入分别 FAIL）",
+    "b.check_pkg --selftest": "EXIT=0，16/16 PASS",
+    "c.build --selftest": "EXIT=0，26/26 PASS"
+  },
+  "extra_measurements": {
+    "accept_check_all": "R7_accept3.json 逐条枚举 = 38 条（A1–A8 / B1–B8 / C1–C5 / D1–D6 / E1–E6 / F1–F5），PASS 34 / WARN 4 / FAIL 0；checker_sha256 = db3a92d530fe…cf92856 与 accept/check.py 现哈希一致",
+    "artifacts_mtime": "accept/last_report.md 2026-11-25 01:01:08（2358 字节，含 check.py 全值 sha256）；accept/_last_check.json 仍为 2026-11-24 18:53:16（12671 字节）；engine/gates.py 2026-11-25 00:55:53",
+    "bars_split": "b/_ledger/bars.csv 1225 行、日期 2021-10-27~2026-11-13，晚于切分点 2023-12-29 的 693 行",
+    "reports_dir": "quant/reports/ 存在，文件数 0",
+    "ledger_g8": "ledger.duckdb verdicts 表：8 个 gate_id 各 102 行；G8 全部 passed=True、value=0.0、reason「无已有因子可比对（首个因子）」"
+  },
+  "notable_non_env": [
+    "signoff_6.json 缺 00 §2.3 的 target/before/after/reason/impact/reversible/conditions 七项（实测键名为 request_id/change_scope/requested_action/dev_argument/risk_if_rejected），auditor_decision 仍 pending → 本轮由审核方判 approve_with_conditions（条件见 issues_8.json 的 signoff_audit）。",
+    "accept/check.py 的 C1 判据是「无访问日志文件 = 从未被读取」，而全仓（排除 .venv）没有任何读取方会写该日志 → 该条结构上不可能变红，本轮 accept 里 C1 仍为 PASS。",
+    "b/_ledger/runs.csv 7 条 result_dir 全为 C:\\Users\\14997\\AppData\\Local\\khQuant\\… 本机绝对路径，换机即失效。",
+    "e/_selftest_tmp/ 下残留 11 个 .db（86–160KB，mtime 11-25 01:00），临时库写在仓库内而非 E:\\_NAJIA_TMP，违反 00 §七「临时文件只写 E:\\_NAJIA_TMP」。"
+  ]
+}

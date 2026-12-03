@@ -1,0 +1,83 @@
+{
+  "round": 30,
+  "agent": "dev30",
+  "protocol": "v2.8.6",
+  "mode": "sweep",
+  "generated_at": "2026-11-29T18:26:17+08:00",
+  "closed": [
+    {
+      "id": "R30-01",
+      "evidence": 1
+    },
+    {
+      "id": "R15-03",
+      "evidence": 2
+    },
+    {
+      "id": "R23-05",
+      "evidence": 4
+    }
+  ],
+  "already_fixed": [
+    {
+      "id": "R23-06",
+      "at": "2026-11-26 之前（R24-12 落地轮）",
+      "evidence": 3,
+      "why_not_counted": "verify_first 复跑已绿，按 02 §2.1-1b 不计入 12 条"
+    }
+  ],
+  "partial": [],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R15-03",
+      "level": "L1",
+      "question": "坏数据停机还是打 warning 继续",
+      "chose": "raise BarsConfigError + main() 返回 1",
+      "why": "HR-09 老板原话「静默使用默认值继续跑=逃避责任」已定唯一口径，02 铁律 7 也禁止把材料缺失算通过，无第二个选项",
+      "rollback": "copy _bak/batch.py.bak-r30-<HHMM> 回 b/batch.py；rm scripts/repro_R15_03.py",
+      "affects": [
+        "b/batch.py",
+        "scripts/repro_R15_03.py"
+      ]
+    },
+    {
+      "issue_id": "R23-05",
+      "level": "L1",
+      "question": "D 补列 还是 E 推断",
+      "chose": "E 侧从文件名推断 + 明确打印 + date_source 落 trace",
+      "why": "d/out/orders_*_liquidate.csv 是已发出的指令原件（审计证据），回写列等于改历史证据；且 R24-08 已确定文件名是唯一携带日期的载体，E 侧改动不影响任何下游结论",
+      "rollback": "copy _bak/paper.py.bak-r30-<HHMM> 回 e/ingest/paper.py",
+      "affects": [
+        "e/ingest/paper.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": "b/batch.py, e/ingest/paper.py OK"
+  },
+  "tree_state": "compilable",
+  "underload_reason": "时间盒 22 分钟到点：闭环 3 条 + 1 条已修复核，HR-15（5 个开关）未开始。原因是本轮前 4 条平均 4.5 分钟/条（含写复现脚本），剩余不足 2 分钟无法安全开新改动线（铁律：宁可不做也不留半成品）。",
+  "disk_c": {
+    "note": "本轮未测量 C 盘（时间盒到点），全部临时文件写 E:/_NAJIA_TMP"
+  },
+  "human_rulings_status": {
+    "HR-15": {
+      "applied": false,
+      "status": "still_open",
+      "why_reclassified": "G03 幽灵 id：HR-15 是老板裁定编号，不是 issue 编号，不该出现在 result 四集合里，故移出并按裁定维度单独记账。移出≠已闭环：复核实测 5 个键已从 d/config.yaml 读取并向下游传导（d/gate/__init__.py:185/745-747/749/806/906），但 HR-15 的验收标准是「设 A→X、设 B→Y 且 X≠Y」的成对断言，复核自述「未做值翻转的行为级验证」→ 未达验收标准，human_rulings.json 保持 applied=false。",
+      "next_action": "第 31 轮补 5 个键的成对断言（翻转取值各跑一次，证明 X≠Y）"
+    }
+  },
+  "sub_items": {
+    "R23-05-fill": {
+      "status": "closed",
+      "parent": "R23-05",
+      "note": "14 条清仓指令已进 order_trace、0 成交归因为「行情止于 2026-11-25 无次一交易日」，复核判 closed；它是 R23-05 的子项，不是独立 issue 编号。"
+    }
+  },
+  "reclassified_at": "2026-11-29T18:39:02+08:00",
+  "reclassified_note": "驱动在 G03 判红后按「分类纠正」处理：只把非 issue 编号移出四集合，不改变任何 verdict、不删证据。原文件备份 _bak/result_30.json.bak-r30-driver。"
+}

@@ -1,0 +1,7 @@
+切分点 cutover_date = 2023-12-29（比对用 8 位 20231229）
+Q1 审计原文 bars.csv：晚于切分点 693 行，最晚 2026-11-13（HR-01 规定原样保留，不算缺陷）
+Q2 bars_research.csv：晚于切分点 0 行，最晚 2023-12-29 → PASS
+Q2 bars_train.csv：晚于切分点 0 行，最晚 2023-12-29 → PASS
+Q3 控制组（含 693 行越界的副本）→ 抛 BarsConfigError → PASS（隔离门真在拦）
+   训练集越界：bars_research.csv 有 693 行 date > 切分点 20231229（首行 2024-01-02）；期望只读 bars_research.csv（<= 20231229），修复：.venv/Scripts/python.exe scripts/make_bars_train.py
+结论：PASS（不满足项 0）

@@ -1,0 +1,44 @@
+{
+  "round": 7,
+  "executed": true,
+  "executed_at": "2026-11-25T02:28:54+08:00",
+  "pending_items": [],
+  "executed_items": [
+    "DR7-01"
+  ],
+  "not_executed_reason": "（已执行）第 8 轮第 5.0 步按 choose=A 补执行：新增 d/testset_guard.py（唯一读入口 + 自动记账 + fail-open），接线 t6_verify.py / t6_restore_archive.py / p1_5_t6_split.py 三处真读 data/_test 的调用；读取方清单与沙箱两态对照见 quant/logs/loop/R7-01.log。constraints 第 4 条（日志多一行且 C1 仍 PASS）与第 2 条（不许改 C1）互斥，按第 2 条执行、冲突如实披露于 evidence_8.items[3].conflicts_disclosed。",
+  "rulings": [
+    {
+      "request_id": "DR7-01",
+      "issue_id": "R7-01",
+      "choose": "A",
+      "why": "我自己重跑了证据 1（check_c_group.py --quant .），实测输出 C1 写的是「无访问日志文件 = 从未被读取（锁机制已建立）」并判 PASS，C4 也 PASS——即这条守卫当前是绿的，而它绿的理由是「没人写日志」，恰好证明 B 方案要建立的「读就红」在本轮根本没有前提（现在连写入方都不存在，先 deny 只会把绿变红却不产生任何可见性）；配合我重跑的 grep（全仓只有 testset_lock.py / check_c_group.py / ui/api/adapt_runs.py 提到 _access_log.jsonl，数据读取方一个都没有），A 是唯一能把「谁读了」变成可观测的动作，B 则依赖「没有任何生产链路合法读测试段」这个尚未被证实的假设（其自陈证据 C5 显示开锁额度用过 1 次，说明合法读场景确实存在）。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+          "out": "PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）\nPASS | C2 | 上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 50 个文件；越界 end_date 0 处\nPASS | C4 | 测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）\nPASS | C5 | 开锁 0/1；history 1 条\n=== 汇总 ===\nPASS 4 / WARN 0 / FAIL 0",
+          "supports": "A"
+        },
+        {
+          "cmd": "全文检索 quant/**/*.py 中 `_access_log|access_log\\.jsonl`",
+          "out": "accept/endpoints_selftest.py:130（仅注释）; scripts/audit/check_c_group.py:114（读日志）; scripts/testset_lock.py:11,35（锁工具）; ui/api/adapt_runs.py:15,26,54（看板读）——无任何数据读取入口写日志",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "执行前先产出一份「读取方清单」（grep 全仓 pd.read_parquet / read_csv / read_parquet 的落点），清单必须落进 evidence；清单外漏改即视为未完成，不许以「已接 3 个」结案",
+        "A 方案不得顺手改 C1/C4 的判定阈值或判据文字（那是 signoff 事项）；本轮只加读取入口包装与日志写入",
+        "日志写入必须 fail-open（写日志失败不许中断读取），但要在日志里留一行写入失败标记，否则守卫会变成新的静默失败点",
+        "执行完必须给出一条「真读一次 data/_test 下文件 → _access_log.jsonl 多一行 → C1 仍 PASS 且 detail 显示条数非 0」的实测证据"
+      ],
+      "fallback_used": false,
+      "decided_at": "2026-11-25T01:03:44+08:00"
+    }
+  ],
+  "executed_at_correction": {
+    "at": "2026-11-25T02:28:54+08:00",
+    "by": "driver",
+    "what": "原值 2026-11-25T02:33:00+08:00 是未来时间戳（写入时实际约 02:27，超前约 6 分钟），按 00 §10.4 时间戳硬规则改为驱动实际核验时刻",
+    "why_not_silent": "同第 5 轮同型缺陷（子 Agent 写未来时间），G13 只校验 loop_state，覆盖不到子 Agent 产物，故在此留痕"
+  }
+}

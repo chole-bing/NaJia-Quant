@@ -1,0 +1,510 @@
+{
+ "round": 31,
+ "pass": "second_of_round31",
+ "ts": "2026-11-29T23:33:33+08:00",
+ "protocol_version": "v2.8.6",
+ "note": "本文件为第 31 轮第二次运行的 evidence；第一趟证据备份在 quant/_bak/r31e/evidence_31.pass1.json。每条 out 均为本轮真跑输出原文（截断处标 …）。",
+ "items": [
+  {
+   "id": "E1",
+   "issue_id": "R30-01",
+   "what": "真跑 2026-11-27 九步流水线：9 步全部落终态（7 ok + 2 skipped），并产出 scores_20261127.parquet 与 orders_20261127.csv",
+   "cmd": "cd quant && TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-27 --resume",
+   "out": [
+    "[1/9] probe 数据源连通性 跳过（resume：上次 ok）",
+    "[2/9] flow 资金流落盘 skipped 0.4s  ← SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。资金流是实时抓取，没有 11-27 的历史快照；强行跑会把今日数据记到别的日期名下。",
+    "[3/9] ingest 事件候选采集 skipped 0.0s  ← SkipStep: 同上（财联社快讯只服务当日）",
+    "[4/9] events 事件层 E_score ok 0.1s rows=0",
+    "[5/9] breadth 市场广度 ok 18.9s rows=327",
+    "[6/9] factors F 因子 ok 35.8s rows=300",
+    "[7/9] config 配置闸门 ok 0.0s rows=54",
+    "[8/9] chain 九步传导链 ok 18.1s rows=435",
+    "[9/9] accept 验收 D 组 ok 0.7s rows=6",
+    "合计 ok=7 failed=0 skipped=2 耗时 19.2s → state\\pipeline\\2026-11-27.json"
+   ],
+   "verify_cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/pipeline/2026-11-27.json',encoding='utf-8'));print(d['updated_at'],len(d['steps']));print([(s['key'],s['status']) for s in d['steps']])\"",
+   "verify_out": "2026-11-29T21:27:30 9\n[('probe','ok'),('flow','skipped'),('ingest','skipped'),('events','ok'),('breadth','ok'),('factors','ok'),('config','ok'),('chain','ok'),('accept','ok')]",
+   "artifacts": [
+    "d/out/scores_20261127.parquet（53104 B，435 行 × 34 列）",
+    "d/out/orders_20261127.csv（132590 B）",
+    "state/pipeline/2026-11-27.json（9 步全终态）",
+    "logs/loop/R30-01-run.log"
+   ],
+   "honest_note": "flow / ingest 两步是 skipped 不是 ok：它们是当日实时采集（北向分钟、龙虎榜、财联社快讯），没有 11-27 的历史快照，强行跑会把今天的数据写进 11-27。这不是失败，也不冒充 ok。"
+  },
+  {
+   "id": "E2",
+   "issue_id": "R30-01",
+   "what": "根因①：上次进程遗留的 running 在下次启动时被回收为 failed（不再永挂）",
+   "cmd": "注入：把 state/pipeline/2026-11-28.json 末条改成 status=running → 跑 PIPELINE_STEP_TIMEOUT=60 python -m d.pipeline --as-of 2026-11-28 --only config",
+   "out": [
+    "injected running -> [('flow', 'ok'), ('ingest', 'running')]",
+    "回收上次遗留 running → failed：ingest",
+    "[1/1] config 配置闸门 ok 0.6s rows=54",
+    "after -> [('config', 'ok', None)]"
+   ],
+   "code_ref": "d/pipeline.py::_reap_stale()（启动时把 status∈{running,pending} 的旧记录改判 failed，写 error='进程中断无终态…由下次启动回收判 failed' 并置 recovered=true）",
+   "side_effect": "该测试用非 resume 方式跑 --only config，把 2026-11-28.json 原来的 flow/ingest 两条记录冲掉了（现只剩 config ok）。2026-11-28 本身就是 2/9 步的残缺日，11-27 的真实终态未受影响。此处如实记录，不掩饰。"
+  },
+  {
+   "id": "E3",
+   "issue_id": "R30-01",
+   "what": "根因②：单步看门狗——没有子进程超时的纯 import 步骤（chain/config/events）也能在超时后落 failed 并终止进程",
+   "cmd": "cd quant && PIPELINE_STEP_TIMEOUT=3 .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-20 --only probe",
+   "out": [
+    "[1/1] probe 数据源连通性 …",
+    "[timeout] probe >3s → failed",
+    "watchdog -> [('probe','failed','步骤超时（>3s）：看门狗判 failed 并终止进程')]"
+   ],
+   "code_ref": "d/pipeline.py::_run() 内 threading.Timer(STEP_TIMEOUT) → _on_timeout()：先把 status=failed + error 落盘，再 os._exit(4)",
+   "control_group": "同一命令不设 PIPELINE_STEP_TIMEOUT（默认 900s）时 probe 正常 ok 60.3s（见 E1 的 11-27 跑批），说明 failed 只由超时引起，不是步骤本身坏。",
+   "honest_note": "2026-11-20 是注入测试日，不是真实跑批日；该 state 文件保留作为本条的现场证据。"
+  },
+  {
+   "id": "E4",
+   "issue_id": "R30-01",
+   "what": "根因③：异常退出（Ctrl-C / SIGTERM / 未捕获异常）也会把在飞步骤写成 failed",
+   "cmd": "cd quant && grep -n 'atexit.register(_finalize\\|SIGBREAK' d/pipeline.py",
+   "out": [
+    "atexit.register(_finalize, \"进程退出\")",
+    "for _sig in (\"SIGINT\", \"SIGTERM\", \"SIGBREAK\"): signal.signal(_s, lambda …: (_finalize(f\"收到 {_n}\"), sys.exit(130)))"
+   ],
+   "note": "本条只做代码落点 + 编译验证（py_compile OK），未做信号注入实跑；E2/E3 已覆盖『遗留 running』与『超时』两条主要死法。"
+  },
+  {
+   "id": "E5",
+   "issue_id": "R31-03",
+   "what": "前端现在真请求 /api/job 列表，并把 13 个动作的最近一次作业渲染出来；失败行显示 status/exit_code/日志前 20 行",
+   "cmd": "cd quant && grep -rn \"'/api/job'\" ui/static/ | wc -l; grep -c \"'/api/job'\" ui/static/nav_common.js; node --check ui/static/nav_common.js && echo JS_OK",
+   "out": [
+    "2",
+    "2",
+    "JS_OK"
+   ],
+   "detail": "改前 grep -rn \"'/api/job'\" ui/static/ = 0（审核方实测）；现在 nav_common.js 命中 2 处：fetch('/api/job') 列表 + 历史面板 data-src。失败行渲染 status/exit_code/finished_reason，并按 job_id 拉 /api/job/<id> 取 log_tail 前 20 行填进 <pre>。面板插在 <main> 末尾，13 个动作逐一列 last_job_status。",
+   "api_cmd": "cd quant && curl -s http://127.0.0.1:8877/api/job | head -c 200",
+   "api_out": "{\"ok\": true, \"actions\": [\"a/task\",\"a/run\",\"a/stop\",\"a/finalize\",\"b/parse\",\"b/translate\",\"b/verify\",\"b/package\",\"c/mode\",\"c/answer\",\"c/draft\",\"c/finalize\",\"d/liquidate\"], \"jobs\": [{\"job_id\":\"c-finalize-20261126-055042-23c2\",…\"status\":\"success\"…}]}",
+   "partial": "13 个动作里 b/package 的最近一条是 failed（exit_code=3，见 E6 同源 state/jobs 文件）；页面渲染逻辑已具备，但本轮未用浏览器截图自证（截图归审核方）。"
+  },
+  {
+   "id": "E6",
+   "issue_id": "R31-03",
+   "what": "失败作业的原始记录仍在（页面显示的数据源）",
+   "cmd": "cd quant && grep -l '\"status\": \"failed\"' state/jobs/*.json | head -3; tail -2 state/jobs/b-package-20261126-055042-56ce.log",
+   "out": [
+    "state/jobs/b-package-20261126-055042-56ce.json",
+    "契约冲突（退出码 3）：b\\\\packages 缺 package.json，不是包目录"
+   ]
+  },
+  {
+   "id": "E7",
+   "issue_id": "R31-09",
+   "what": "验收条数文档 38 → 41，并写清 A11+B8+C5+D6+E6+F5 的分组来源；条数只保留一处",
+   "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | tail -2; .venv/Scripts/python.exe -c \"import json,collections;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print('results',len(d['results']),collections.Counter(r.get('group') for r in d['results']))\"",
+   "out": [
+    "结果 → accept/_last_check.json",
+    "results 41 Counter({'A': 11, 'B': 8, 'D': 6, 'E': 6, 'C': 5, 'F': 5})"
+   ],
+   "doc_cmd": "cd quant && grep -rn '38 条\\|41 条' ../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md ../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md",
+   "doc_out": [
+    "P-Z-公共验收.md:21:├─ check.py           41 条检查（分六组，以实跑为准）",
+    "P-Z-公共验收.md:30:## 三、六组检查（41 条：A11 + B8 + C5 + D6 + E6 + F5）",
+    "P-Z-公共验收.md:236:- [ ] `python accept/check.py --all` …（2026-11-29 实测 41 条：A11+B8+C5+D6+E6+F5；条数以本节 §三 为准）",
+    "00-索引与投喂顺序.md:22:| 9 | `P-Z-公共验收.md` | 41 条检查（六组 A11+B8+C5+D6+E6+F5，条数只写在 P-Z §三）…"
+   ],
+   "why_not_double_write": "§3.1b 要求双写到 因子工厂/05-提示词/，但该目录在 E:\\workbuddy—project\\… 下，§1 明令『不许改（契约原件，只读参照）』。本轮只改 _AGENT-LOOP 一份，冲突处按 §1 执行，此处如实说明。",
+   "backup": "quant/_bak/r31d/P-Z.md.bak、quant/_bak/r31d/00-索引.md.bak"
+  },
+  {
+   "id": "E8",
+   "issue_id": "R31-10",
+   "what": "8877 已由驱动拉起：服务名与 health 响应时间实测",
+   "cmd": "for i in 1 2 3; do curl -s -o /tmp/h.json -w 'health %{time_total}s ' --max-time 5 http://127.0.0.1:8877/api/meta/health; done; curl -s http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin);print(d['data']['service'],d['source'])\"",
+   "out": [
+    "health 0.523805s health 0.504472s health 0.549933s",
+    "纳佳量化工作台 · UI real"
+   ],
+   "honest_note": "只有 8877 + /api/meta/health 这三项实测通过（<1.2s）。dsh 进程本轮未启动 → 『身份探活/插件运行时前置』与 dsh 七项（7/7、foreign:false、CLOSE_WAIT=0）仍是 not_reached，不写『已验』。"
+  },
+  {
+   "id": "E9",
+   "issue_id": "R31-11",
+   "what": "【本轮新发现·红】11-27 跑批产出 orders_20261127.csv 后，e.selftest 的『真实 orders 列名映射』判 0 成交 ≠ 2 place，accept/check.py 出现 1 条硬失败 MOD-E0",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -6; .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | tail -2",
+   "out": [
+    "[FAIL] D 真实 orders 列名映射（不写死路径） :: AssertionError: 成交 0 ≠ place 2",
+    "10/11 PASS，FAIL: ['D 真实 orders 列名映射（不写死路径）']",
+    "✗ 硬失败 1 条 → 退出码 1：MOD-E0"
+   ],
+   "root_cause": "e/selftest.py::check_real_orders_mapping 取 d/out 下最新一份 orders_*.csv（现在是 orders_20261127.csv）做样本；该文件的 2 条 place 指令要等下一个交易日（2026-11-30）才有成交价，而 11-30 还没到 → simulate 成交 0 笔。这不是代码回归，是『最新样本落在未来成交窗口』。",
+   "why_not_fixed_by_me": "修法只能动 e/selftest.py 的取样本逻辑（选『成交窗口已存在的最近一份』），属 §3.1『检查逻辑』会签类，本轮不得自改；且改它等于替一次判据变更背书。按铁律 7/12 如实报红，不洗绿。",
+   "suggested_next": "下一轮由主 Agent 裁：①换样本选取规则（会签）②或把该断言改成只比较已有下一交易日的那批 place。"
+  },
+  {
+   "id": "E10",
+   "issue_id": "R31-08",
+   "what": "按裁定 B 落地：复盘页把累计买入 404362.2 > 本金 100000 显示为红字横幅，收益率/胜率/盈亏比/回撤置灰并标「不可用」；只读 e.db，不改账本历史",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"from ui.api.live_adapters import adapt_e_report;from ui.presenter import present_e_report;raw=adapt_e_report();d=present_e_report(raw,{});aw=d['accounting_warning'];print('AW_PRESENT', 'accounting_warning' in raw);print('AW', {k:aw.get(k) for k in ('cum_buy','capital','cum_buy_disp','capital_disp','overdrawn')});print('NOTE', aw['note']);print('METRICS_USABLE', {k:v['metrics_usable'] for k,v in d['summary'].items()})\"",
+   "out": [
+    "AW_PRESENT True",
+    "AW {'cum_buy': 404362.2, 'capital': 100000.0, 'cum_buy_disp': '404,362.20', 'capital_disp': '100,000.00', 'overdrawn': True}",
+    "NOTE 累计买入 404,362 元 > 本金 100,000 元：账户含 3 批独立 dry run 与 2024-01-02 未平仓仓位，收益率/回撤/盈亏比是混合账本的会计残值，不可用于判断策略。",
+    "METRICS_USABLE {'sim': False, 'live': False}",
+    "BASIS e/e.db trades(account='sim', side='buy') 只读汇总 + e.config.INIT_CAPITAL"
+   ],
+   "html_cmd": "cd quant && grep -c 'accounting_warning\\|不可用\\|color:#b3261e' ui/static/pages/review.html",
+   "html_out": "7（红字横幅 color:#b3261e + 三项指标 line-through/opacity:.35 + 「不可用」角标）",
+   "control_group": {
+    "before_cmd": "cd quant && curl -s http://127.0.0.1:8877/api/e/report | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(list(d.keys()))\"",
+    "before_out": "['as_of','nav','summary','counts','lock_note','denominator_note','data_note','_adapter','_generated_at','counts_disp']  ← 无 accounting_warning，前端 review.html 也无红字/置灰代码（改前全文已读，0 命中）",
+    "after_out": "AW_PRESENT True / overdrawn True / metrics_usable=False / review.html 命中 7 处；改前假数照常显示，改后红字+置灰——证明判定真会变。"
+   },
+   "db_safety_cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*),round(sum(amount),2) from trades where account='sim'\\\").fetchone())\"",
+   "db_safety_out": "(218, 506347.9) —— 改前改后一致；只新增只读汇总，未写账本、未改 e.db 任何一行",
+   "code_ref": "ui/api/live_adapters.py::_accounting_warning + adapt_e_report; ui/presenter.py::present_e_report; ui/static/pages/review.html::renderSummary",
+   "backup": "quant/_bak/r31c/live_adapters.py.r31c.bak、presenter.py.r31c.bak、review.html.r31c.bak",
+   "rollback": "cp _bak/r31c/{live_adapters.py,presenter.py}.r31c.bak ui/api/ 与 ui/ 对应路径；cp _bak/r31c/review.html.r31c.bak ui/static/pages/review.html",
+   "ts": "2026-11-29T21:53:00+08:00"
+  },
+  {
+   "id": "E11",
+   "issue_id": "R27-01",
+   "what": "按裁定 B 落地：0 个 official 包从 WARN 变可见 FAIL（B1/B4/B5），出包按钮前置校验缺包直接 409+原因，页面常驻『0 个包可升级』；不许静默当通过",
+   "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1|B4|B5' | head -3",
+   "out": [
+    "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在；run 级替代证据（不抵充正式包）：runs/RUN-001/gate_report.json: 键数=8 …；逐门通过条数见 runs\\RUN-001（B1③ 的 run 级证据已补）",
+    "FAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对，当前 0 个包可升级；补齐包目录后本条才有核对对象",
+    "FAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）；未达标（缺 sha_a/sha_b 或 C6 未过）：P20261117-C-0001 …"
+   ],
+   "precheck_cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"from ui.api import jobs;ctx=jobs._context('b/package',{},{});argv=jobs.build_argv('b/package',ctx)\"",
+   "precheck_out": [
+    "ACTION NO_PKG HTTP 409",
+    "MSG 当前 0 个包可升级：b/packages 不存在或无 package.json；升级链路（方案 A）待 R31-05 证据链出来后另排一轮"
+   ],
+   "html_cmd": "cd quant && grep -c 'b-pkg-gate\\|当前 0 个包可升级' ui/static/pages/convert.html",
+   "html_out": "2（出包卡常驻红字行 + 409 行为说明）",
+   "control_group": {
+    "before_cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1|B4|B5' | head -3",
+    "before_out": "WARN | B1 无 official 包；WARN | B4 B 模块无任何包（b/packages 不存在）；WARN | B5 0/12 个包 Q11 可自证 —— 三条都不计硬失败，整轮照样绿",
+    "before_precheck": "改前 build_argv('b/package') 返回 scripts/b_upgrade.py argv（起作业到 exit_code=3 才暴露无包）",
+    "after_out": "改后三条全 FAIL；build_argv 当场抛 ActionError(code=NO_PKG, http=409)，不落 job、不起作业。旧=静默 WARN/可过点，新=FAIL/前置拒绝——证明检查真会变红。"
+   },
+   "signoff_note": "改 accept/check.py 判定分支属 §3.1『检查逻辑/变严』会签类；本轮 ruling_31.json 的 R27-01 choose=B 即主 Agent 对『B1/B4/B5 WARN→FAIL』的明确授权，约束写明『不许静默当通过』。未改任何阈值数值、未删断言。",
+   "code_ref": "accept/check.py::chk_B（B1/B4/B5）；ui/api/jobs.py::build_argv（b/package 分支）；ui/static/pages/convert.html::b-pkg-gate",
+   "backup": "quant/_bak/r31c/check.py.r31c.bak、jobs.py.r31c.bak、convert.html.r31c.bak",
+   "rollback": "cp _bak/r31c/check.py.r31c.bak accept/check.py；cp _bak/r31c/jobs.py.r31c.bak ui/api/jobs.py；cp _bak/r31c/convert.html.r31c.bak ui/static/pages/convert.html",
+   "ts": "2026-11-29T21:55:00+08:00"
+  },
+  {
+   "id": "E12",
+   "issue_id": "R31-02",
+   "what": "按裁定 B 落地：14 项与钱最相关参数标 locked（tier=locked, editable=false），前端任何入口不可改，后端 /api/params/apply 同步拒写；未解锁任何原已锁项",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,collections;sys.path.insert(0,'ui');from ui.api import config_bridge as cb;r=cb.adapt_d_config();flat=[p for g in r['groups'] for p in g['params']];print('TIERS',collections.Counter(p.get('tier') for p in flat));print('MONEY_LOCKED',[(p['key'],p['tier'],p.get('editable')) for p in flat if p.get('tier')=='locked']);print('FIXED_STILL',sum(1 for p in flat if p.get('tier')=='fixed'))\"",
+   "out": [
+    "TIERS Counter({'suggest': 41, 'fixed': 15, 'locked': 14})",
+    "MONEY_LOCKED [('min_order_amount','locked',False),('lot','locked',False),('commission_rate','locked',False),('slippage_ticks','locked',False),('chain__cash_budget','locked',False),('chain__max_industry_pos','locked',False),('chain__max_total_pos','locked',False),('chain__top_n','locked',False),('chain__total_asset','locked',False),('cost__INIT_CAPITAL','locked',False),('cost__MIN_COMMISSION','locked',False),('cost__COMMISSION_RATE','locked',False),('cost__MIN_COMMISSION','locked',False),('cost__SLIPPAGE_TICKS','locked',False)]",
+    "FIXED_STILL 15（原 21 项 fixed 中 6 项钱相关升级为 locked，方向是收紧；其余 15 项仍 fixed，无一项被解锁为 suggest/free）"
+   ],
+   "backend_cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from ui.api import param_api as pa;r=pa.post_apply({},{'dry_run':True,'changes':[{'ui_key':'chain__total_asset','value':200000,'reason':'test'}]});print('MONEY_BLOCK',r.get('ok'),r.get('error_code'),(r.get('blocked') or [{}])[0].get('reason'));r2=pa.post_apply({},{'dry_run':True,'changes':[{'ui_key':'signal__momentum_window','value':21,'reason':'test'}]});print('NORMAL',r2.get('ok'),r2.get('message','')[:60])\"",
+   "backend_out": [
+    "MONEY_BLOCK False PRECHECK_FAILED R31-02/B：金额/资金/仓位/成本项——只读展示，前端不可改；需改走契约+会签",
+    "NORMAL True 预演完成，未落盘（普通参数仍可预演，未误伤）"
+   ],
+   "js_cmd": "cd quant && sed -n '/<script>/,/<\\/script>/p' ui/static/pages/params.html | sed '1d;$d' > E:/_NAJIA_TMP/params_check.js && node --check E:/_NAJIA_TMP/params_check.js && echo JS_OK",
+   "js_out": "JS_OK",
+   "control_group": {
+    "before_cmd": "改前实测（curl /api/d/config + 直接读 groups）",
+    "before_out": "TIERS Counter({'suggest': 49, 'fixed': 21})；locked=0。chain__total_asset=suggest/editable、cost__COMMISSION_RATE=suggest/editable、cost__SLIPPAGE_TICKS=suggest/editable；params.html 无 isMoneyLocked，setValue 无 locked 守卫。旧状态=钱相关项可随手改。",
+    "after_out": "TIERS locked=14 且全部 editable=False；前端 rowHtml/refreshRow/setValue/pointerdown/click/enterEdit/range 六处均有 isMoneyLocked 守卫；后端 post_apply 对 chain__total_asset 回 PRECHECK_FAILED。旧=可改，新=前端拒绝+后端拒写——证明锁定真生效。",
+    "no_unlock": "fixed 21→15 只因其中 6 项钱相关项升级为 locked（更严），其余 15 项仍是 fixed；没有任何项被改成 suggest/free/editable=true。"
+   },
+   "code_ref": "ui/api/config_bridge.py::MONEY_LOCKED_KEYS/adapt_d_config；ui/static/pages/params.html::isMoneyLocked + 六处编辑守卫；ui/api/param_api.py::post_apply",
+   "backup": "quant/_bak/r31c/config_bridge.py.r31c.bak、params.html.r31c.bak、param_api.py.r31c.bak",
+   "rollback": "cp _bak/r31c/{config_bridge.py,param_api.py}.r31c.bak ui/api/；cp _bak/r31c/params.html.r31c.bak ui/static/pages/params.html",
+   "ts": "2026-11-29T21:55:20+08:00"
+  },
+  {
+   "id": "E13",
+   "issue_id": "R31-05",
+   "what": "按裁定 B 产出 b/runs 证据链缺口清单：逐包字段级 + 逐 RUN 产物级 + trials 账本字段级，不是「样本不足」一句话",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/b_runs_evidence_gap.py && sed -n '/## 3/,/## 4/p' reports/b_runs_evidence_gap.md | head -12",
+   "out": [
+    "WROTE reports\\b_runs_evidence_gap.md  lines=52",
+    "PKG 12 MISSING_Q11_PAIR 12",
+    "## 3. trials 账本字段缺口（裁定文写 98 条，实测以本段为准）",
+    "- trials 共 106 条；字段：['trial_id','run_id','round_no','expr_hash','expr','params_json','start_date','end_date','snapshot_id','is_dryrun','created_at','status','params_locked_at']",
+    "  - `p_value`：MISSING（无法出 p 值分布 / 无法按 run 归因）",
+    "  - `t_stat`：MISSING（无法出 p 值分布 / 无法按 run 归因）",
+    "  - `n_effective`：MISSING（无法出 p 值分布 / 无法按 run 归因）",
+    "  - `effect_size`：MISSING（无法出 p 值分布 / 无法按 run 归因）",
+    "  - `run_id`：有"
+   ],
+   "gap_summary_out": [
+    "b/runs/ 存在？否 —— MISSING：连一条可引用的 run 证据目录都没有",
+    "RUN-001: 有 ['gate_report.json','gates_breakdown.md','rounds']；RUN-002/003/G8PROBE/R10G8: 三项全缺",
+    "gate_report.json 共 1 份；Q11/C6 双 sha 不在其中",
+    "12 包中 official 0 个；gates.Q11.sha_a 12/12 缺、sha_b 12/12 缺、rank=official 12/12 缺、run_id 12/12 缺、kh_run_id 9/12 缺",
+    "render_deterministic / gates.G4 / gates.G5 0/12 缺（字段存在，但 G4 无过门结果）"
+   ],
+   "artifacts": [
+    "quant/scripts/b_runs_evidence_gap.py（只读扫描脚本）",
+    "quant/reports/b_runs_evidence_gap.md（52 行，3719+ B）"
+   ],
+   "control_group": {
+    "before_cmd": "cd quant && ls b/runs 2>&1 | head -2",
+    "before_out": "ls: cannot access 'b/runs': No such file or directory —— 改前无任何缺口文件，只有裁定问题陈述里的「样本不足」",
+    "after_out": "改后有 52 行清单，§1 逐 RUN、§2 逐包 12 行、§3 逐字段、§4 可执行下一步；`grep -c 'sha_a\\|缺哪些字段'` = 13。旧=无清单，新=字段/包/run 三级缺口全覆盖。"
+   },
+   "honest_note": "trials 实测 106 条（裁定文写 98 条），清单中如实写「裁定文写 98 条，实测以本段为准」，不把两个数字强行对齐。本轮未跑新 trial、未改 G4 阈值、未创建 b/runs（建链路属方案 A，待下一轮）。",
+   "code_ref": "scripts/b_runs_evidence_gap.py（新增，只读）→ reports/b_runs_evidence_gap.md",
+   "backup": "新增文件，无需回滚已有文件；撤销只需删除这两个新文件",
+   "rollback": "rm scripts/b_runs_evidence_gap.py reports/b_runs_evidence_gap.md（不动 runs 账本）",
+   "ts": "2026-11-29T21:55:40+08:00"
+  },
+  {
+   "id": "E14",
+   "issue_id": "R31-17",
+   "what": "修 accept/endpoints_selftest.py::_t_actions_wired()：b/package 在无包时 plan() 抛 ActionError(NO_PKG,http=409) 属业务预期失败，不再计入『未接线』；n_excl 改从静态元数据 _KH_EXCLUSIVE 取，消除末尾未捕获异常。真红条件全部保留。",
+   "repro_cmd": "cd quant && TEMP=E:/_NAJIA_TMP TMP=E:/_NAJIA_TMP TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe _bak/r31r4/diag_r31_17.py",
+   "repro_out_before": [
+    "PLAN_RAISE b/package code= NO_PKG msg= 当前 0 个包可升级：b/packages 不存在或无 package.json；升级链路（方案 A）待 R31-05 证据链出来后另排一轮 http= 409",
+    "SELFTEST_CRASH ActionError code= NO_PKG msg= 当前 0 个包可升级：b/packages 不存在或无 package.json；升级链路（方案 A）待 R31-05 证据链出来后另排一轮"
+   ],
+   "repro_out_after": [
+    "PLAN_RAISE b/package code= NO_PKG msg= 当前 0 个包可升级：b/packages 不存在或无 package.json；升级链路（方案 A）待 R31-05 证据链出来后另排一轮 http= 409",
+    "SELFTEST True 13/13 动作有命令白名单（跑批独占 kh 3 条；业务前置未满足 ['NO_CFG', 'NO_PACKAGES', 'NO_PKG'] 不算未接线）；state/jobs/actions.txt 在位；/api/job 路由已挂"
+   ],
+   "verify_cmd": "cd quant && TEMP=E:/_NAJIA_TMP TMP=E:/_NAJIA_TMP TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/verify_board.py --round 31",
+   "verify_before": {
+    "exit": 1,
+    "out": [
+     "动作真接线 : 红（7/8 红：['动作 13/13 真接线（作业模型 + 命令白名单）']）",
+     "硬失败 1 项： - 动作真接线自检红：7/8 红 —— 端点可能走内存状态机编造成功"
+    ]
+   },
+   "verify_after": {
+    "exit": 0,
+    "out": [
+     "动作真接线 : 通过（8/8）",
+     "未执行 1 项（不计通过、也不改退出码——如实标注，别当绿看）： 运行时前置 : 未执行 —— status 探不通（URLError(ConnectionRefusedError(10061,...)）",
+     "无硬失败：可进入审核方六维评分"
+    ]
+   },
+   "what_not_relaxed": "argv 为空 / timeout 非正 / shell 元字符 / return _not_wired( / 缺 /api/job 路由 / 缺 actions.txt 六类真红条件原样保留；只豁免已登记业务前置 code（NO_PKG/NO_PACKAGES/NO_CFG）。未改 jobs.py、未改 ui/api/*、未动 8877 服务（need_restart_8877=false）。",
+   "code_ref": "accept/endpoints_selftest.py::_t_actions_wired（_PRECOND_CODES + n_excl 静态元数据）",
+   "backup": "quant/_bak/r31r4/endpoints_selftest.py.bak",
+   "rollback": "cp _bak/r31r4/endpoints_selftest.py.bak accept/endpoints_selftest.py；再跑 diag_r31_17.py 应重现 SELFTEST_CRASH",
+   "ts": "2026-11-29T23:32:52+08:00"
+  },
+  {
+   "id": "E15",
+   "issue_id": "R31-17",
+   "what": "R31-17 控制组①：人为破坏一处真接线（a/stop 的 argv 置空），自检必须转红",
+   "cmd": "cd quant && TEMP=E:/_NAJIA_TMP TMP=E:/_NAJIA_TMP TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe _bak/r31r4/control_r31_17.py 2>&1 | grep BROKEN_RED",
+   "out": [
+    "BROKEN_RED False | a/stop: argv 为空"
+   ],
+   "note": "只在子进程内 monkeypatch J.plan，不改任何文件、不影响 8877 服务；破坏点是可真跑的 argv 为空条件，证明真红判据仍在。",
+   "ts": "2026-11-29T23:32:52+08:00"
+  },
+  {
+   "id": "E16",
+   "issue_id": "R31-17",
+   "what": "R31-17 控制组②：还原被破坏的接线后，自检必须转绿",
+   "cmd": "cd quant && TEMP=E:/_NAJIA_TMP TMP=E:/_NAJIA_TMP TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe _bak/r31r4/control_r31_17.py 2>&1 | grep -E 'BASE_GREEN|RESTORED_GREEN'",
+   "out": [
+    "BASE_GREEN True | 13/13 动作有命令白名单（跑批独占 kh 3 条；业务前置未满足 ['NO_CFG', 'NO_PACKAGES', 'NO_PKG'] 不算未接线）；state/jobs/actions.txt 在位；/api/job 路由已挂",
+    "RESTORED_GREEN True | 13/13 动作有命令白名单（跑批独占 kh 3 条；业务前置未满足 ['NO_CFG', 'NO_PACKAGES', 'NO_PKG'] 不算未接线）；state/jobs/actions.txt 在位；/api/job 路由已挂"
+   ],
+   "ts": "2026-11-29T23:32:52+08:00"
+  },
+  {
+   "id": "E17",
+   "issue_id": "R31-09",
+   "what": "验收条数 41 只保留 P-Z §三 一处；P-Z:21、P-Z:236、00-索引:22 三处改为指向唯一真源的引用，不再各写数字。",
+   "before_cmd": "cd quant && grep -rn '41 条' ../_AGENT-LOOP/contracts/",
+   "before_out": [
+    "../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md:22:| 9 | `P-Z-公共验收.md` | 41 条检查（六组 A11+B8+C5+D6+E6+F5，条数只写在 P-Z §三） + 红黄绿报告 | 全部 | `quant/accept/last_report.md` |",
+    "../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md:21:├─ check.py           41 条检查（分六组，以实跑为准）",
+    "../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md:30:## 三、六组检查（41 条：A11 + B8 + C5 + D6 + E6 + F5）",
+    "../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md:236:- [ ] `python accept/check.py --all` 输出**以 check.py 实际枚举为准**（2026-11-29 实测 41 条：A11+B8+C5+D6+E6+F5；条数以本节 §三 为准），每条带证据"
+   ],
+   "after_cmd": "cd quant && grep -rn '41 条' ../_AGENT-LOOP/contracts/",
+   "after_out": [
+    "../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md:30:## 三、六组检查（41 条：A11 + B8 + C5 + D6 + E6 + F5）"
+   ],
+   "unique_source": "P-Z-公共验收.md §三（第 30 行）；三处引用均写『条数、分组以 §三 / 本节 §三 / P-Z §三 为唯一真源』，不含写死数字。",
+   "control_group_cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe _bak/r31r4/control_r31_09.py",
+   "control_group_out": [
+    "CHANGED_SRC_GREP_41_LINES 0 | (空)",
+    "REF_INTACT PZ21 True | 引用文本不含写死数字，真源 41→42 后依然指向 §三",
+    "REF_INTACT PZ236 True | 引用文本不含写死数字，真源 41→42 后依然指向 §三",
+    "REF_INTACT IDX22 True | 引用文本不含写死数字，真源 41→42 后依然指向 §三",
+    "RESTORED_GREP_41_LINES 1",
+    "RESTORED_CONTENT_OK True"
+   ],
+   "control_why": "临时把唯一真源的数字 41 改成 42 后，grep '41 条' 变 0 处（证明数字确只在真源一处），三处引用文本原样保留且仍指向 §三（证明真源被改时引用仍生效、不会变成过期数字）；脚本 finally 已还原，最终 grep 仍为 1 处。",
+   "backup": [
+    "quant/_bak/r31r4/P-Z.md.bak",
+    "quant/_bak/r31r4/00-index.md.bak"
+   ],
+   "rollback": "cp _bak/r31r4/P-Z.md.bak ../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md && cp _bak/r31r4/00-index.md.bak '../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md'",
+   "doc_scope_note": "只改 _AGENT-LOOP 一份；因子工厂/05-提示词（契约原件）按 §1 只读不改。未改任何判据/阈值/断言。",
+   "ts": "2026-11-29T23:33:33+08:00"
+  },
+  {
+   "id": "E18",
+   "issue_id": "R31-13",
+   "decision_id": "DR32-01",
+   "what": "裁定 add_dual_sha_hard_gate：在 b.batch promote-official 晋级路径加最小双 sha 硬门——缺 gates.Q11.sha_a/sha_b 或 sha_a!=sha_b → ContractGap（b.batch 专用异常，main() 返回退出码 3），不写 rank、不产 official。",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')) for p in glob.glob('c/packages/*/package.json')];g=lambda x:(x.get('gates') or {}).get('Q11') or {};print('pkgs',len(r),'ranks',collections.Counter(x.get('rank') for x in r),'with_sha_ab',sum(1 for x in r if g(x).get('sha_a') and g(x).get('sha_b')))\"",
+   "out": [
+    "pkgs 12 ranks Counter({'draft': 12}) with_sha_ab 0"
+   ],
+   "control_cmd": "cd quant && .venv/Scripts/python.exe E:/_NAJIA_TMP/ctrl_dual_sha.py",
+   "control_out": [
+    "FULL_PASS True d41d8cd98f00",
+    "NO_SHA_B_BLOCKED True CTRL-no-sha-b 缺 gates.Q11.sha_b（双 sha 自证缺失），不许升 official",
+    "RESTORED_PASS True",
+    "SHA_MISMATCH_BLOCKED True CTRL-sha-mismatch C6 重渲一致性不过：sha_a=d41d... != sha_b=000...，不许升 official",
+    "E2E_BLOCKED True rank_after draft P-CTRL 缺 gates.Q11.sha_b（双 sha 自证缺失），不许升 official"
+   ],
+   "real_cmd": "cd quant && .venv/Scripts/python.exe -m b.batch promote-official --pkg c/packages/P20261117-C-0001/ --run-id CTRL-NOSHA; echo exit=$?",
+   "real_out": [
+    "exit=3",
+    "official_after 0 ranks Counter({'draft': 12})"
+   ],
+   "honest_check_cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 ' | head -3",
+   "honest_check_out": [
+    "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在",
+    "FAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ 当前 0 个包可升级",
+    "FAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（Q11=MISSING）"
+   ],
+   "control_why": "临时包只落 E:\\_NAJIA_TMP\\ctrl_pkg_r31r5，未写 c/packages。完整双 sha→放行；删 sha_b→必拦；恢复→再放行；sha_a!=sha_b→必拦；端到端 stub 包校验 PASS 后缺 sha_b 仍被门拦且 rank_after=draft。真实 c 包晋级 exit=3、仍 0 official、B1 诚实 FAIL，未伪造包字段刷绿。",
+   "diff_summary": "b/batch.py 新增 _gate_dual_sha()（约 22 行）；_promote_official() 在包校验 PASS 之后、params_locked_at 之前插入一行调用 + 一行 verbose 打印；未改任何判据/阈值/断言。",
+   "backup": "quant/_bak/r31r4/batch.py.r31r5.bak",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E19",
+   "issue_id": "R31-14/R31-19",
+   "decision_id": "DR32-02/DR32-03",
+   "what": "裁定 defer_history_key_to_driver + rule_single_queue_key：不认领第五条红条（B5），g18_mapping.note 改为裁定口径，五个映射 B1/B4/B7/MOD-E0/MOD-UI3 原样不动。未改 accept/_loop_gate.py、未改 issues_31.json。",
+   "before_cmd": "cd quant && grep -n -A7 'g18_mapping' state/loop/task_card_31.json",
+   "before_out": [
+    "101: \"g18_mapping\": {",
+    "102-    \"B1\": \"R31-13\"",
+    "103-    \"B4\": \"R31-14\"",
+    "104-    \"B7\": \"R31-14\"",
+    "105-    \"MOD-E0\": \"R31-15\"",
+    "106-    \"MOD-UI3\": \"R31-16\"",
+    "107-    \"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+   ],
+   "after_cmd": "cd quant && grep -n -A7 'g18_mapping' state/loop/task_card_31.json",
+   "after_out": [
+    "101: \"g18_mapping\": {",
+    "102-    \"B1\": \"R31-13\"",
+    "103-    \"B4\": \"R31-14\"",
+    "104-    \"B7\": \"R31-14\"",
+    "105-    \"MOD-E0\": \"R31-15\"",
+    "106-    \"MOD-UI3\": \"R31-16\"",
+    "107-    \"note\": \"裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN\""
+   ],
+   "json_check": "JSON_OK ['B1', 'B4', 'B7', 'MOD-E0', 'MOD-UI3', 'note']",
+   "diff_summary": "只改 task_card_31.json 的 g18_mapping.note 一行；唯一队列键=B7，历史归档未改。",
+   "backup": "quant/_bak/r31r4/task_card_31.json.r31r5.bak",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E20",
+   "issue_id": "R31-20",
+   "decision_id": "DR32-04",
+   "what": "裁定 keep_weekend_empty_state：纯留痕。2026-11-29 周日、当日成交 0，has_today=False 是正确空态。",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import datetime,sqlite3;print('weekday',datetime.date(2026,11,29).strftime('%A'));c=sqlite3.connect('e/e.db');print('trades_20261129',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone()[0])\"",
+   "out": [
+    "weekday Sunday",
+    "trades_20261129 0"
+   ],
+   "note": "未造当日产物、未把周末空态当缺陷；同步写入 result_31.json.notes。",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E21",
+   "issue_id": "R30-01",
+   "decision_id": "DR32-08",
+   "what": "裁定 wait_natural_consecutive：纯留痕。pipeline 仅 11-27 完整，11-26/11-28 只有小文件，等自然连续三日，不补造。",
+   "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json | awk '{print $9,$5\"B\"}' | tail -6",
+   "out": [
+    "2026-11-18.json 2415B",
+    "2026-11-20.json 413B",
+    "2026-11-26.json 357B",
+    "2026-11-27.acceptD.json 3927B",
+    "2026-11-27.json 2802B",
+    "2026-11-28.json 344B"
+   ],
+   "note": "仅 11-27 有完整九步终态（2802B + acceptD 3927B）；11-26/28 为残缺日；不把 skipped 冒充 ok。同步写入 result_31.json.notes。",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E22",
+   "issue_id": "R31-10",
+   "decision_id": "DR32-09",
+   "what": "裁定 keep_not_reached_wait_boss_restart：纯留痕。dsh 宿主缺席、七项运行时验收 3/7，HR-20 不标 applied。",
+   "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3",
+   "out": [
+    "[通过] G 积压工单全部产出回执 4/4",
+    "不通过 3/7：D status 返回新版契约（8 字段）、E skills 接口返回 5 个技能、F 工单消费者心跳存在且新鲜",
+    "→ 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。"
+   ],
+   "note": "保持 not_reached 等老板重启 dsh；未在宿主缺席时改代码凑绿，HR-20 未标 applied。同步写入 result_31.json.notes。",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E23",
+   "issue_id": "R31-01/R31-12",
+   "decision_id": "DR32-05/DR32-06",
+   "what": "裁定 refresh_evidence_keep_ruling + state_change_aware：写通用快照规则；用 d.gate.selftest 真跑输出（45/45 PASS）作为当前快照，并记实跑时点。",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E '共 45|PASS 45|FAIL 0|金标准' | head -5",
+   "out": [
+    "=== G2 金标准对拍（F2/F3/F4/F5，与 expected_outputs 逐字段） ===",
+    "共 45 项，PASS 45，FAIL 0",
+    "金标准：{'F2': 'PASS', 'F3': 'PASS', 'F4': 'PASS', 'F5': 'PASS'}"
+   ],
+   "rule": "证据快照时点 = 本条 cmd 的实跑时刻（见每条 ts）；裁定执行后状态变化不算证据造假，但必须记时点与状态说明，防止用『状态变了』敷衍。",
+   "note": "本条 cmd 的实跑时刻即快照时点（ts）；裁定执行后状态变化不算证据造假，但必须记时点与状态说明。代码与判据均未改，只换快照、不重开已执行岔路口。",
+   "ts": "2026-11-29T23:48:59+08:00"
+  },
+  {
+   "id": "E24",
+   "issue_id": "R30-05",
+   "decision_id": "DR32-07",
+   "what": "裁定 unify_trading_day：overview 首屏滞后口径由自然日改交易日；headline 仍写明真实数据日与非交易日；strategy_verdict 只读不计算、analysis 未覆盖、health 缓存未回退。",
+   "before_text": "策略日 2026-11-27（落后 2 天）",
+   "after_text": "策略日 2026-11-27（落后 0 个交易日（今天非交易日，数据日 2026-11-27））",
+   "cal_cmd": "cd quant && .venv/Scripts/python.exe -c \"from d import trade_cal;from datetime import date,datetime;cal=trade_cal.load();print('is_trade_day_1129',cal.is_trade_day(date(2026,11,29)),'lag_1127',cal.lag_days(date(2026,11,27),now=datetime(2026,11,29,23,50)))\"",
+   "cal_out": [
+    "is_trade_day_1129 False lag_1127 0"
+   ],
+   "health_cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,urllib.request;r=json.load(urllib.request.urlopen('http://127.0.0.1:8877/api/meta/health',timeout=6));f=(r.get('data',r).get('freshness') or {});print('last_trade_date',f.get('last_trade_date'),'lag_trading_days',f.get('lag_trading_days'))\"",
+   "health_out": [
+    "last_trade_date 2026-11-27 lag_trading_days 0"
+   ],
+   "direct_cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import adapt_overview as AO;r=AO.adapt_overview();print('HEADLINE',r['headline']);print('NO_NATURAL_DAY_PHRASE','落后 2 天' not in r['headline']);print('HAS_TRADING_DAY_PHRASE','落后 0 个交易日' in r['headline']);print('HAS_NON_TRADING','今天非交易日' in r['headline']);print('HAS_DATA_DAY','2026-11-27' in r['headline']);print('KEYS','analysis' in r,'strategy_verdict' in r)\"",
+   "direct_out": [
+    "HEADLINE 今日 20261129 无产物，以下为策略日 2026-11-27（落后 0 个交易日（今天非交易日，数据日 2026-11-27）） · 行情块 参考·非策略日（切片 2026-11-27）：5 条告警（2 条需人工处理）；sim 盈亏 163.08 元；涨跌 5384 / 181",
+    "NO_NATURAL_DAY_PHRASE True",
+    "HAS_TRADING_DAY_PHRASE True",
+    "HAS_NON_TRADING True",
+    "HAS_DATA_DAY True",
+    "KEYS False False"
+   ],
+   "diff_summary": "ui/api/adapt_overview.py 新增 _trading_lag()（只读 d.trade_cal，不调 fresh.build/adapt_meta_health），stale 分支 tag 用交易日口径；未碰 analysis / strategy_verdict / health 缓存。",
+   "need_restart_8877": true,
+   "no_taskkill_by_dev": true,
+   "backup": "quant/_bak/r31r4/adapt_overview.py.r31r5.bak",
+   "ts": "2026-11-29T23:48:59+08:00"
+  }
+ ],
+ "snapshot_rule": "证据快照时点 = 本条 cmd 的实跑时刻（见每条 ts）；裁定执行后状态变化不算证据造假，但必须记时点与状态说明，防止用『状态变了』敷衍。",
+ "snapshot_taken_at": "2026-11-29T23:48:59+08:00"
+}

@@ -1,0 +1,17 @@
+⚠ load_orders: orders_20261126_liquidate.csv 无 trade_date 列，依据文件名取交易日 = 2026-11-26（date_source=filename）
+E 自检 · TMP=E:\_NAJIA_TMP\najia_e_selftest_n4506d89
+------------------------------------------------------------------------------
+[PASS] P-E §九-1 三通道入账 + 去重笔数 :: paper=11 csv=3 ocr=3 → kept=13 shadowed=4 （paper 11 / csv 1 / ocr 1），OCR 未覆盖任何驱动记录
+[PASS] P-E §九-2 OCR 来源 enqueue 抛 PermissionError :: ocr_screenshot→PermissionError(E_OCR_CANNOT_TRIGGER: …)；manual_external→PermissionError(E_OCR_CANNOT_TRIGGER: …)；ocr.to_intervention→PermissionError；缺 channel/空理由/force_liquidate 均拒绝，队列 0 条残留
+[PASS] P-E §九-3 sim/live 各 10 笔，指标隔离 :: sim 10 胜(胜率100%,权益100,400) / live 10 负(胜率0%,权益99,600)；混算守卫 E_ACCOUNT_MIX_FORBIDDEN: 指…；SQL 守卫生效
+[PASS] P-E §九-4 health_report 四档 verdict 各 1 例 :: 4 档各 1 例（权重 {'healthy': 1.0, 'watch': 0.7, 'degraded': 0.4, 'broken': 0.0}）+ 冷启动 N=5 强制 warmup + broken 锁 + 无原因降权被拒；health_report.json 字段严格 §3.1
+[PASS] P-E §九-5 队列 pending→applied→verified + 回滚 :: pending→cooling→verifying→approved→applying→applied→verified→rolled_back；快照 20261116T130200Z_sim_50c4d31c86716252.json；回滚后权重 1.0
+[PASS] P-E §九-6 全局锁：信号照常 / 调参停止 :: 锁 on/off 两次 run 的 health_report 完全一致（6 策略）；锁下新增指令 0 条、建议全部记 suppressed；apply 抛 LockActiveError，解锁后可继续
+[PASS] P-E §九-7 daily_review 五节齐全 :: 五节齐全（3940 字符），第 2 节含 S₀→S_final 推导 + 不买原因
+[PASS] P-E §五 T-17 每周对账 → 差异超阈暂停干预 :: 一致时 rate=0% 通过；900/1000 时 rate=11.11% 超阈 → reconcile_lock 生效、pending=0 且被拦；人工解除后 pending=3
+[PASS] D 真实 orders 列名映射（不写死路径） :: 最新 orders_20261130.csv 无 T+1 行情（5 笔均显式 skip_no_next_day），改用 orders_20261118.csv 做 1:1 对账 → 436 行 / place 5 / skip 433；成交 5 笔（价落在当日高低区间内），side/strategy 缺失均显式标记；清算表：orders_20261126_liquidate.csv → 14 行，trade_date=2026-11-26，date_source=filename 已进 trace；无列无文件名日期 → ValueError(orders CSV 既没有 trade_date 列，文件名里也取不到 YYY…)
+[PASS] 护栏：冷却/额度/快照/未验证不许 verified :: 冷却拦下 2 条同类；额度 2/3 后拦下；apply 留快照 20261116T130200Z_sim_0838576daf803bec.json；空 effect 不许 verified（E_ILLEGAL_TRANSITION…）
+[PASS] P0 §4.3-22 真实输入语义级自证 :: 真实行情 sh510300 2023-12-28 发单 → 2023-12-29 成交 3.489（TDX 开盘 3.488+1tick，与 parquet 差 0.0000%）；第 3 节引用真实 f_total=1.0/涨1136
+------------------------------------------------------------------------------
+11/11 PASS
+临时目录已清理：E:\_NAJIA_TMP\najia_e_selftest_n4506d89

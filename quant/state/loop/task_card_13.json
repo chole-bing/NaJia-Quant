@@ -1,0 +1,84 @@
+{
+  "round": 13,
+  "round_type": "slow",
+  "generated_at": "2026-11-25T11:03:36+08:00",
+  "source": "issues_13.json",
+  "principle": "老板 2026-11-25 裁定的 3 条硬任务前置（HR-02 最前，其次 HR-06 / HR-03），其余按 00 §五 T0→T6 顺序。只装 status=open 的条目；deferred（R1-07/R3-04/R1-08/R1-10/R1-18）不进本单、不计熔断，但必须在问题单有对应条目（Q08/Q03/Q06）。",
+  "order": [
+    "T0",
+    "T3",
+    "T5",
+    "T2",
+    "T1"
+  ],
+  "tasks": [
+    {
+      "queue_item": "T0",
+      "priority": 1,
+      "issue_ids": [
+        "HR-02"
+      ],
+      "title": "把断掉的 3 个交易日补跑回来，并先说清日更到底由谁执行",
+      "why_now": "runs.csv 最后一条成功记录停在 2026-11-20，11-23/24/25 三个交易日没跑。更要紧的是这份账本 7 行全是 b.verify.run_kh（验证回测），根本没有「日更」这一类记录——不先确认日更入口，补跑出来的行落在哪里、以后怎么查都说不清。日更断一天，健康度与降权链条就断一天，看板上看到的仍是旧状态。",
+      "done_when": "runs.csv 中 2026-11-23/11-24/11-25 各有一条成功记录，executor 字段写明真实日更入口；文件里对 11-21/11-22 非交易日有显式说明；补跑后连续区间无空洞、exit_code 全 0。",
+      "ask": "日更入口复用 b.verify.run_kh 还是另建 daily 任务？前者省事但账本会继续混用两类记录（验证回测与日更），后者干净但要新建执行体并改日志路径。",
+      "escalate": "L1",
+      "budget_min": 25
+    },
+    {
+      "queue_item": "T3",
+      "priority": 2,
+      "issue_ids": [
+        "HR-06",
+        "R13-05"
+      ],
+      "title": "把包里写死的机器地址清掉，并给 kh 口径的不可验证性留一道人工闸",
+      "why_now": "3 个 C 包的 run.kh 里 userdata_path / strategy_file 仍是 E:\\ 开头；12 个 w4 包更糟，指向的 E:\\量化\\khQuant\\数据 在 2026-11-24 已被整体删除，这些包现在一跑必失败。kh_fills_manifest.json 的 source_file 还存着 C:\\Users\\…\\trades.csv。换台机器就全废，而这批包正是要交给别人复跑的东西。",
+      "done_when": "① 3 个 C 包 + 12 个 w4 包的 run.kh 内 0 处盘符绝对路径；② 迁移验证脚本对 3 个包逐个跑并留 3/3 输出；③ kh_fills_manifest.json 的 source_file 改为相对标识；④ 探测失败时抛 KhHomeNotFound 而非静默兜底。",
+      "ask": "见 issues_13 HR-06 的 A/B/C（相对标识 + 运行时注入 / 出包时校验拒绝非本机根 / 包内附 kmigrate.json 迁移时重写）。",
+      "escalate": "L2",
+      "budget_min": 30
+    },
+    {
+      "queue_item": "T5",
+      "priority": 3,
+      "issue_ids": [
+        "HR-03"
+      ],
+      "title": "把参数血缘的依据指到真的那一条",
+      "why_now": "69 条血缘里凡指向 P0 §2 决策表的 6 条全部错位：T_MIN 写「决策5」、PBO_MAX 写「决策3」，正好是把代码里的变量顺序当成契约表行号数出来的结果。血缘存在的意义是回答「这个值凭什么」，指错条款等于没有血缘——看板上点开一个参数，看到的是一句假出处。",
+      "done_when": "6 条 basis 的决策编号与 P0 §2 决策表行号逐一对应（T_MIN 与 G4_N_MIN→2、DSR_MIN→3、PBO_MAX→4、CORR_MAX→5、SEGMENT→6）；生成脚本加断言，编号找不到同名门即 exit 2。",
+      "ask": "见 issues_13 HR-03 的 A/B/C（按契约表行号重生成 / 改存契约锚点原文 / 给契约表加显式 ID）。",
+      "escalate": "L2",
+      "budget_min": 20
+    },
+    {
+      "queue_item": "T2",
+      "priority": 4,
+      "issue_ids": [
+        "R11-02",
+        "R13-02"
+      ],
+      "title": "让八道门对每个 trial 都真的走一遍，且分母不再一 trial 一个数",
+      "why_now": "G8 已补到 106/106，但 G1–G7 各只有 104，缺的正是同一对 trial——补算只补了一层皮。更硬的是同一批里 G5 的试验次数一个写 2 一个写 1、G6 的 PBO 两条都是 0.8930、G8 的秩相关到小数点后 16 位都一样：这三道门算的是同一份东西，不随 trial 变，等于没过门也能拿到一样的分数。",
+      "done_when": "① 106×8 门矩阵无缺行，或缺行有显式豁免原因；② 同批 G5 的 N_trials 为同一整数；③ 两条不同 trial 的 G6 PBO / G8 rho 不再逐位相同，且 G8 的 compared_factor_id 非空可追溯。",
+      "ask": "见 issues_13 R11-02 与 R13-02 的 A/B/C（全矩阵补齐 / 显式豁免 / 按 id 分组重算；N_trials 用批级定值还是累计值还是双列）。",
+      "escalate": "L2",
+      "budget_min": 35
+    },
+    {
+      "queue_item": "T1",
+      "priority": 5,
+      "issue_ids": [
+        "R13-01",
+        "R13-03"
+      ],
+      "title": "基线文件不许自己说三个数；核对样本不许只抽一只票",
+      "why_now": "baseline.json 里 total=370、selftest_source 写 368、baseline_shift 说没漂移，实跑是 370——基线是后面所有轮次的比较基准，基准自己都不自洽，任何「pass 掉了」都说不清是环境变了还是代码变了。另一头，36 行人工核对样本全是 510300.SH 一只票，核对完只能证明这一只票对得上。",
+      "done_when": "① baseline.json 内 total 仅一处，且由实跑脚本写入，写入时断言 pass+len(failed)==total、与上版不同则必置 happened=true；② kh_fills_check.csv 抽样覆盖策略持仓的多只标的并含买入与卖出两侧，manifest 记录抽样规则。",
+      "ask": "见 issues_13 R13-01 与 R13-03 的 A/B/C（脚本生成基线 / 写入前自校验 / 建历史文件；等权抽样 / 限定结论范围 / 全量导出）。",
+      "escalate": "L2",
+      "budget_min": 20
+    }
+  ]
+}

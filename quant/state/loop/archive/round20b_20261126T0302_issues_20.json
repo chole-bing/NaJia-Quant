@@ -1,0 +1,455 @@
+{
+ "round": 20,
+ "round_type": "slow",
+ "mode": "backbone",
+ "milestone": "M2",
+ "verdict": "REJECT",
+ "issues": [
+  {
+   "id": "R1-15",
+   "severity": "blocker",
+   "area": "ui/server.py + ui/static/nav_common.js + state/jobs",
+   "claim": "看板 13 个动作第 20 轮复测仍全部 NOT_BUILT：无 POST /api/job/*、state/jobs 目录不存在、13/13 last_job_status=NOT_BUILT",
+   "evidence": "cmd: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 20 → EXIT=0；state/board_verify/round20.json stats.actions = {a/task,a/run,a/stop,a/finalize,b/parse,b/translate,b/verify,b/package,c/mode,c/answer,c/draft,c/finalize,d/liquidate} 共 13 项全为 NOT_BUILT；job_system_built=false；cmd: ls -d state/jobs → No such file or directory；cmd: grep -rn 'api/job' ui/ | wc -l → 0；截图 9/9（state/board_shots/round20）",
+   "criterion": "00 §五 T5 + HR-18 + HR-23 + 主干攻坚清单 M4",
+   "repro": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 20 ; ls -d state/jobs ; grep -rn 'api/job' ui/ | wc -l",
+   "expected": "13 个动作各有 last_job_status∈{queued,running,done,failed}，state/jobs 下有条目",
+   "observed": "13/13 仍 NOT_BUILT；POST/GET 端点 0 个；state/jobs 不存在；首屏黄条未撤。HR-23 选 B（RQ/Celery）本机无 redis，仍按 Q11 阻塞",
+   "fix_hint": "M4 统一作业模型：POST /api/job/<action> + GET /api/job/<id>，落盘 state/jobs；服务端 ui/server.py",
+   "ask": "不构成岔路口：HR-18 已定作业模型与单飞锁，HR-23 已选定 B（真队列），照做即可",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T5",
+   "status": "open",
+   "issue_ref": "HR-18/HR-23",
+   "blocked_reason": "属 M4，本轮 backbone 只做 M2；仅复测记录，不要求本轮修",
+   "title": "看板 13 动作 13/13 仍 NOT_BUILT（第 20 轮复测）"
+  },
+  {
+   "id": "R18-01",
+   "severity": "blocker",
+   "area": "d/gate + e/e.db trades + e/metrics/perf.py",
+   "claim": "M2 主目标：组合限额两道门未实现（各 0 命中）、撮合前无现金检查、卖出无持仓校验；sim 账户现金 -203,465.85（本金 10 万）、敞口 2.99~3.06 倍、负持仓 sh512880 -800",
+   "evidence": "cmd: grep -rn 'max_total_pos' d/gate/ | wc -l → 0；grep -rn 'max_industry_pos' d/gate/ | wc -l → 0；全仓（排除 state/loop）同两词 0 命中。cmd: 只读重放 e/e.db account=sim → 218 笔成交；cash = 100000 - Σ(buy amount+fee) + Σ(sell amount-fee) = -203465.85；按最后一笔成交价计市值 = 305786.10；市值/本金 = 305.79%；市值/总资产(102320.25) = 298.85%；负持仓 {'sh512880': -800.0}。cmd: e/out/health_report.json account_level → {'mdd': -0.004786, 'exposure': 2.9514}（FIFO 批次口径，与上两个数都不同）",
+   "criterion": "主干攻坚清单 M2 做什么 1~5 + 验收命令 3 条；06-契约-D网关-v3 §9.4；39-参数主表 #9",
+   "repro": "cd quant && grep -rn max_total_pos d/gate/ ; grep -rn max_industry_pos d/gate/ ; .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);rows=c.execute(\\\"select trade_date,symbol,side,qty,price,amount,fee from trades where account='sim' order by trade_date,trade_id\\\").fetchall();cash=100000.0;p={};last={}\\nfor d,s,side,q,px,a,f in rows:\\n cash += (-a-f) if side=='buy' else (a-f); p[s]=p.get(s,0)+ (q if side=='buy' else -q); last[s]=px\\nmv=sum(v*last[s] for s,v in p.items() if v>0);print(round(cash,2),round(mv,2),round(mv/100000*100,2),[(k,v) for k,v in p.items() if v<0])\"",
+   "expected": "两道门在 d/gate/ 各 ≥1 处调用；replay_risk.py 重放后 cash>=0、exposure<=1.0、negative_positions=[]",
+   "observed": "两道门 0 命中；无 replay_risk.py；cash=-203465.85；市值/本金 305.79%、市值/总资产 298.85%、健康报告 2.9514，三套口径并存；负持仓 1 只（sh512880 -800）",
+   "fix_hint": "按清单 M2 五步施工：两道门读 accept/params.yaml、撮合前 cash_after 校验、卖出前持仓校验、拒单写 suppressed 原因、写 scripts/replay_risk.py 重放 218 笔",
+   "ask": "资金/持仓校验落点二选一：(A) D 出单前按 max_total_pos + 可用现金硬拦，越界写 suppressed；(B) E 入账时拒绝并挂 reconcile。A 能防下发但会改变已发单的追认，B 只事后发现、账本照样脏。两者都会改变台账口径，需裁定",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "issue_ref": "M2/R18-01",
+   "blocked_reason": "本轮 M2 主目标，开发方尚未施工；本条为总账，细则拆到 R20-01~R20-04",
+   "title": "M2 组合限额与持仓风控整体缺失（总账）"
+  },
+  {
+   "id": "R20-01",
+   "severity": "blocker",
+   "area": "d/gate/ + d/config.yaml + accept/params.yaml",
+   "claim": "两道组合限额门完全不存在：max_total_pos / max_industry_pos 在整个 quant 仓 0 命中；params.yaml 只有 chain.industry_cap=1.0（等于不启用），且缺 max_total_pos 项",
+   "evidence": "cmd: grep -rn 'max_total_pos' d/gate/ | wc -l → 0；grep -rn 'max_industry_pos' d/gate/ | wc -l → 0；grep -rn 'max_total_pos|max_industry_pos' . --include=*.py --include=*.yaml --include=*.json | grep -v state/loop | wc -l → 0。cmd: grep -n 'total_pos' accept/params.yaml d/config.yaml d/f/registry.yaml e/config.py → 0 命中；accept/params.yaml 共 63 条，仅有 chain.industry_cap（value=1.0）。cmd: sed -n '74,78p' d/config.yaml → industry_cap.default: 1.0, range [0.1,1.0], desc「取 1.0 = 不启用；启用需先有权威行业分类源」；现有单票门为 chain.max_symbol_pos.default=0.20（d/config.yaml:45）",
+   "criterion": "主干攻坚清单 M2 做什么 1 + 验收命令 ①（各 ≥1）+ 06 §9.4（max_total_pos 默认 100%、max_industry_pos 默认 40%）",
+   "repro": "cd quant && grep -rn 'max_total_pos' d/gate/ | wc -l ; grep -rn 'max_industry_pos' d/gate/ | wc -l ; grep -n 'industry_cap' -A3 d/config.yaml",
+   "expected": "d/gate/ 内各 ≥1 处调用；两参数从 accept/params.yaml 读数，默认 1.00 / 0.40",
+   "observed": "两词 0 命中；params.yaml 无 max_total_pos、无 max_industry_pos；industry_cap=1.0 使行业约束恒不生效；无行业分类字段（etf_list 仅 category=股票/债券/商品）",
+   "fix_hint": "在 d/gate/ 第 7 步 cands 中加 max_total_pos（对组合总权重求和后比较）与 max_industry_pos（按行业分组求和）；两参数先进 accept/params.yaml 再被读取，禁写死",
+   "ask": "行业上限的数据源三选一：(A) 以 etf_list.category（股票/债券/商品）作行业代理，40% 作用于这三类；(B) 先接权威行业分类源（中证/申万）再启用，M2 本轮只上 max_total_pos；(C) 两道门都先上线，行业缺失的标的写 suppressed_reason=industry_unknown 并单独计数。三者都会改变能拦住的单量，需裁定",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "inserted_during_backbone": true,
+   "in_scope": "M2 做什么 1（清单内交付项，非清扫新增）",
+   "title": "max_total_pos / max_industry_pos 两道门 0 命中"
+  },
+  {
+   "id": "R20-02",
+   "severity": "blocker",
+   "area": "d/gate/__init__.py + d/gate/orders.py + e/ingest/paper.py",
+   "claim": "撮合/发单前没有现金校验：全仓无 cash_after 计算，order_layer 签名里没有现金参数；218 笔流水中 57 笔买入在成交后现金为负，合计 249,530.81 元",
+   "evidence": "cmd: grep -rn 'cash_after' d/gate/ e/ → 0 命中；grep -rn 'cash_after\\|position\\[' d/gate/ e/ → 0 命中。cmd: d/gate/__init__.py:810 只在计划层算 cash_left = asset*cash_budget（预算分配），不校验成交后余额；d/gate/orders.py 的 order_layer(w_capped,total_asset,price,lot,min_order_amount) 无 cash 入参。cmd: 只读重放 sim 流水 → 57 笔买入后 cash<0，首笔 2026-09-14 sh510050 1000 份（cash 变 -309.14），57 笔合计金额 249530.81；期末 cash=-203465.85",
+   "criterion": "主干攻坚清单 M2 做什么 2（cash_after = cash - qty*price - fee，<0 直接拒单）+ 验收命令 ②",
+   "repro": "cd quant && grep -rn 'cash_after' d/gate/ e/ | wc -l ; .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);rows=c.execute(\\\"select trade_date,symbol,side,amount,fee from trades where account='sim' order by trade_date,trade_id\\\").fetchall();cash=100000.0;n=0;tot=0\\nfor d,s,side,a,f in rows:\\n cash += (-a-f) if side=='buy' else (a-f)\\n if side=='buy' and cash<0: n+=1; tot+=a+f\\nprint(n,round(tot,2),round(cash,2))\"",
+   "expected": "每笔买入落库前算 cash_after，<0 即拒单并写 suppressed 原因（门名/期望/实际）",
+   "observed": "cash_after 0 命中；计划层只在调仓时分配预算，成交后余额无人校验；57 笔透支买入入账",
+   "fix_hint": "在发单/入账的同一处加 cash_after 校验，拒单原因写 suppressed_reason=\"cash_negative: expected>=0 actual=...\"；与 R18-01 的落点裁定保持一致",
+   "ask": "不构成岔路口：清单 M2 第 2 条已写死公式与拒单口径，按裁定落点执行即可",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "inserted_during_backbone": true,
+   "in_scope": "M2 做什么 2（清单内交付项，非清扫新增）",
+   "title": "撮合前无现金检查，57 笔买入把现金打到负值"
+  },
+  {
+   "id": "R20-03",
+   "severity": "blocker",
+   "area": "d/gate/ + e/e.db trades + e/ingest/paper.py",
+   "claim": "卖出无持仓校验：2026-11-11 sh512880 卖出 800 份时该账户持仓为 0（该票全库只有卖出记录），形成负持仓 -800；e/e.db 无 positions 表可对账",
+   "evidence": "cmd: .venv/Scripts/python.exe 只读查询 → select * from trades where symbol='sh512880' 仅 2 行：2026-11-11 live sell 800 @0.979、2026-11-11 sim sell 800 @0.979，无任何买入。cmd: 按时序重放 sim → 该笔卖出前 position=0，qty_sell=800 > 0，超卖 1 笔；期末负持仓 {'sh512880': -800.0}。cmd: e/e.db 表清单 → trades/interventions/cooldowns/e_state/strategy_state/snapshot_index/order_trace/audit_log，无 positions/cash 表；grep -rn 'qty_sell\\|position\\[' d/gate/ e/ → 0",
+   "criterion": "主干攻坚清单 M2 做什么 3（qty_sell <= position[symbol]，否则拒单）+ 验收命令 ②（negative_positions=[]）",
+   "repro": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select trade_date,account,side,qty,price from trades where symbol='sh512880'\\\").fetchall())\"",
+   "expected": "卖出前校验可用持仓；不足即拒单并写 suppressed；重放后 negative_positions=[]",
+   "observed": "超卖 1 笔（sh512880 800 份）；无 positions 表、无 qty_sell 校验、无负持仓拦截",
+   "fix_hint": "加持仓快照（positions 表或按流水实时累计）+ 卖出前校验；历史 1 笔负持仓需回填说明（补对冲成交或标 reconcile），不许静默留在账上",
+   "ask": "持仓口径三选一：(A) 以 e/e.db 流水累计净持仓（buy-sell）为准；(B) 以券商/账户可用持仓快照为准（需新建 positions 表并扣在途/冻结）；(C) 两者都查取较小值。选择会改变可卖数量与拒单率，需裁定",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "inserted_during_backbone": true,
+   "in_scope": "M2 做什么 3（清单内交付项，非清扫新增）",
+   "title": "卖出无持仓校验，sh512880 裸卖 800 份形成负持仓"
+  },
+  {
+   "id": "R20-04",
+   "severity": "major",
+   "area": "scripts/replay_risk.py",
+   "claim": "M2 的验收载体 scripts/replay_risk.py 不存在，三条验收命令里的两条（重放与注入越界）目前无法执行",
+   "evidence": "cmd: ls -l scripts/replay_risk.py → No such file or directory；cmd: ls scripts/ | grep -i replay → 0 行；cmd: .venv/Scripts/python.exe scripts/replay_risk.py --account sim → can't open file（不存在）",
+   "criterion": "主干攻坚清单 M2 做什么 5 + 验收命令 ② ③（--account sim / --inject-overrun）",
+   "repro": "cd quant && ls -l scripts/replay_risk.py ; ls scripts/ | grep -ci replay",
+   "expected": "脚本存在；--account sim 输出 cash>=0 / exposure<=1.0 / negative_positions=[]；--inject-overrun 三类越界全部 suppressed 且原因非空",
+   "observed": "脚本不存在，M2 无法自验",
+   "fix_hint": "新建 scripts/replay_risk.py：只读 e/e.db 重放，输出 JSON（cash/exposure/negative_positions/suppressed 明细）；--inject-overrun 构造超仓/超行业/超卖三笔并断言被拦",
+   "ask": "不构成岔路口：清单已写死脚本路径、两个参数与三条期望输出，照做",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "inserted_during_backbone": false,
+   "in_scope": "M2 验收载体（清单内交付项）",
+   "title": "scripts/replay_risk.py 缺失"
+  },
+  {
+   "id": "R16-04",
+   "severity": "major",
+   "area": "d/param_docs.json + c/packages/*/kh_plan.json",
+   "claim": "M1 遗留：param_docs 已去幽灵并带 source_sha256，但 3 份 c/packages/*/kh_plan.json 全部没有 source_sha256，读包侧无法校验副本来源",
+   "evidence": "cmd: python 读 d/param_docs.json → 键 64（63 实体 + _meta）、幽灵 false、_meta.source_sha256 存在。cmd: glob c/packages/*/kh_plan.json → 3 份，带 source_sha256 的 0 份",
+   "criterion": "M1 做什么 2（生成时写 source_sha256、禁止手改产物）+ HR-39 A",
+   "repro": "cd quant && .venv/Scripts/python.exe -c \"import json,glob;fs=glob.glob('c/packages/*/kh_plan.json');print(len(fs),sum('source_sha256' in json.load(open(f,encoding='utf-8')) for f in fs))\"",
+   "expected": "每份包内 kh_plan.json 带 source_sha256 且等于 params.yaml 的 sha",
+   "observed": "3 份包内文件 0 份带 sha",
+   "fix_hint": "出包侧注入 source_sha256，读包侧校验不一致即拒；历史包按已定口径只读留档则需在验收里写明排除规则",
+   "ask": "不构成岔路口：HR-39 A 已定生成注入 + 读包校验四步，照做",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T5",
+   "status": "open",
+   "blocked_reason": "M1 遗留，非 M2 范围；本轮只复测留档，不排入 task_card",
+   "title": "包内 kh_plan 3 份均无 source_sha256（M1 遗留）"
+  }
+ ],
+ "coverage": [
+  {
+   "item": "L1 统计正确性",
+   "method": "本轮未触达",
+   "cmd": "-",
+   "verdict": "not_reached",
+   "result": "backbone 期不做全量清扫，按 §〇 换挡规则；M2 只审组合限额与持仓风控面",
+   "kind": "routine"
+  },
+  {
+   "item": "L2 门是否真在拦",
+   "method": "本轮未按七层口径触达（门缺口以 issues 记录）",
+   "cmd": "-",
+   "verdict": "not_reached",
+   "result": "backbone 期不做全量清扫，按 §〇 换挡规则；两道门存在性实测写在 R20-01",
+   "kind": "routine"
+  },
+  {
+   "item": "L3 测试集隔离",
+   "method": "本轮未触达",
+   "cmd": "-",
+   "verdict": "not_reached",
+   "result": "backbone 期不做全量清扫，按 §〇 换挡规则",
+   "kind": "routine"
+  },
+  {
+   "item": "L4 数据与产物（e/e.db 成交流水独立重算）",
+   "method": "只读 duckdb 重放 sim 218 笔，自建现金/持仓/市值，不 import 被测模块",
+   "cmd": ".venv/Scripts/python.exe -c \"duckdb.connect('e/e.db',read_only=True) … 逐笔累计 cash/pos\"",
+   "verdict": "fail",
+   "result": "sim 218 笔；cash=-203465.85；市值=305786.10；市值/本金=305.79%、市值/总资产=298.85%；负持仓 sh512880 -800；无 positions/cash 表可对账；e/out/health_report.json 自报 exposure=2.9514（第三套口径）",
+   "kind": "deepen"
+  },
+  {
+   "item": "L5 流程（撮合/入账的现金与持仓校验）",
+   "method": "读 d/gate 第 7 步与 order_layer 签名、e/ingest/paper.py 落库路径 + 时序重放定位越界事件",
+   "cmd": "grep -rn 'cash_after|position\\[' d/gate/ e/ ; 逐笔重放统计越界",
+   "verdict": "fail",
+   "result": "cash_after 0 命中；order_layer 无现金入参；paper.py 直接构造记录落库；57 笔买入致 cash<0（合计 249530.81，首笔 2026-09-14）；1 笔超卖（2026-11-11 sh512880 800 份，当时持仓 0）",
+   "kind": "first"
+  },
+  {
+   "item": "L6 契约一致性",
+   "method": "本轮未触达",
+   "cmd": "-",
+   "verdict": "not_reached",
+   "result": "backbone 期不做全量清扫，按 §〇 换挡规则",
+   "kind": "routine"
+  },
+  {
+   "item": "L7 看板",
+   "method": "引用驱动实跑产物 state/board_verify/round20.json，只作事实记录，不打分",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 20（exit=0）",
+   "verdict": "fail",
+   "result": "9/9 页可达；GET 真数据 24/25、桩 0；契约缺口 0（49/47）；POST 键错位 0（26/26）；插件三页 9/9/9；探活自检 8/8；截图 9/9；13/13 动作 NOT_BUILT（job_system_built=false）；空态词频 44",
+   "kind": "routine"
+  }
+ ],
+ "new_findings_count": 4,
+ "carryover": [
+  "R1-15",
+  "R18-01",
+  "R20-01",
+  "R20-02",
+  "R20-03",
+  "R20-04",
+  "R16-04"
+ ],
+ "backbone_note": "mode=backbone：本轮只审 M2（d/gate 两道门、撮合/现金/持仓校验、replay_risk.py、e/e.db 流水、params.yaml/config 限额项）+ must_carry 复测。R20-01~R20-04 为清单 M2 交付项的拆分，不是清扫新增；新增 major/minor 0 条，backlog_frozen 仍 21 条未动。inserted_during_backbone=true 的仅 3 条资金错误 blocker（R20-01/02/03）。R16-04 为 M1 遗留复测留档，不排入 task_card。",
+ "human_rulings_progress": {
+  "checked_at": "2026-11-26T02:18:45+08:00",
+  "unapplied_count": 25,
+  "note": "必读 A 要求逐条交代：25 条 unapplied，本轮实际推进 1 条（HR-19），其余 24 条按主干期换挡规则挂起并写明原因。",
+  "items": [
+   {
+    "id": "HR-02",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R1-16"
+    ],
+    "blocked_reason": "属 T1 账本断口，非 M2 范围；主干期暂停清扫，挂 backlog",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-04",
+    "status": "needs_human",
+    "issue_ref": [
+     "Q02",
+     "R2-02"
+    ],
+    "blocked_reason": "Q02 成交明细核对必须老板本人做，系统侧只保证《Q02-核验台-3票.html》与回执解析可用",
+    "progress": "waiting"
+   },
+   {
+    "id": "HR-10",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R1-14"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R1-14']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-12",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R3-03"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R3-03']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-13",
+    "status": "blocked_by_dependency",
+    "issue_ref": [
+     "R1-15"
+    ],
+    "blocked_reason": "协议侧已 v2.8.1 改完；HR-36 要求拆成 13a/13b 尚未执行，等主干期后处理",
+    "progress": "20%"
+   },
+   {
+    "id": "HR-15",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "D-ORPHAN"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['D-ORPHAN']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "90%"
+   },
+   {
+    "id": "HR-16",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "D-COVER"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['D-COVER']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-17",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "D-TIER"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['D-TIER']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-18",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R1-15",
+     "D-ACTION"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R1-15', 'D-ACTION']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-19",
+    "status": "advanced_this_round",
+    "issue_ref": [
+     "R1-13",
+     "D-VERIFY"
+    ],
+    "blocked_reason": "本轮看板验收已由审核 Agent 独立跑 verify_board.py --round 20（exit=0，9/9 页、24/25 真数据）；六维按 backbone 规则不打分，等 M6 整体打一次",
+    "progress": "验收侧基础设施 100% 就绪；元验收 0%（必须审核 Agent 在真实一轮里做）"
+   },
+   {
+    "id": "HR-23",
+    "status": "blocked_by_dependency",
+    "issue_ref": [
+     "R1-15",
+     "R16-05"
+    ],
+    "blocked_reason": "M4 才做（看板 13 动作作业系统）；本机无 redis，RQ/Celery 方案仍阻塞，已进 Q11",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-24",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-02"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-02']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-25",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-07"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-07']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-26",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-10"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-10']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-27",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-05"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-05']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-28",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-09"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-09']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-29",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-12",
+     "R16-03",
+     "R16-04"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-12', 'R16-03', 'R16-04']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "30%（生成器已写并跑通；写回 param_docs 与 G19 未做）"
+   },
+   {
+    "id": "HR-30",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-02"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-02']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-31",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-03"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-03']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-33",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-07"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-07']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-34",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-13"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-13']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-35",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-14"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R16-14']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-36",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-06"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-06']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-37",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R15-13"
+    ],
+    "blocked_reason": "非 M2 范围（对应 ['R15-13']）；mode=backbone 期暂停清扫，不占本轮轮次",
+    "progress": "0%"
+   },
+   {
+    "id": "HR-39",
+    "status": "blocked_by_backbone",
+    "issue_ref": [
+     "R16-04"
+    ],
+    "blocked_reason": "c/ 出包链手抄副本收敛，属 M1 收尾遗留（R16-04/R17-01），非 M2 范围",
+    "progress": "0%"
+   }
+  ]
+ }
+}

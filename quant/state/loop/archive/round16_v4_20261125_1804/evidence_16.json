@@ -1,0 +1,39 @@
+{
+  "round": 16,
+  "pass": 4,
+  "generated_at": "2026-11-25T17:45:06+08:00",
+  "pass_note": "本轮为同一轮第 4 趟，result/evidence 按约定同名覆盖（前 3 趟内容已由驱动备份）。本文件只装本趟的 closed 证据；前 3 趟的 R16-01/R16-11/R16-12/R16-15 见 recheck_16.json 与备份件。",
+  "env": {
+    "interp": "quant/.venv/Scripts/python.exe",
+    "temp": "E:\\_NAJIA_TMP",
+    "disk": {"C_free_GB": 44.95, "E_free_GB": 179.37}
+  },
+  "items": [
+    {
+      "num": 1,
+      "id": "R16-17",
+      "what": "无产物态四张指标卡各说各的：每卡写清 source 文件名 + 缺失日期 + 一条 next_cmd；不再共用 gate['reason']",
+      "files": [
+        "quant/ui/api/adapt_overview.py（新增 _empty_card_subs(today)；_no_data_payload 的 cards[].sub 改为 subs[key]）",
+        "quant/logs/loop/R16-17.log（878 B / 13 行，mtime 2026-11-25T17:43:46）"
+      ],
+      "repro_before": "sed -n '188,214p' ui/api/adapt_overview.py → 改前 msg = gate.get('reason') or '今日无数据'，四张卡 sub 全等于 msg",
+      "cmd": "cd E:/Deepseek Harness Project/纳佳量化工作台/quant && ./.venv/Scripts/python.exe E:/_NAJIA_TMP/verify_r16_17.py",
+      "out": "source = empty | data_state = no_data | today = None\n[pnl     ] 缺 e/e.db 中 2026-11-25 的成交记录（d/out/scores_20261125.parquet 也不存在）｜下一步：python b/daily.py\n[breadth ] 缺 d/out/breadth_daily.parquet 的 20261125 这一行｜下一步：python d/f/backfill_tdx.py\n[factors ] 缺 d/out/f_daily.parquet 的 20261125 这一行｜下一步：python -m d.f.compute\n[alerts  ] 缺 state/pipeline/2026-11-25.json（九步没跑过，无告警可算）｜下一步：python d/pipeline.py\ndistinct_subs = 4 / 4\neach_has_source_file = True | each_has_missing_date = True | each_has_next_cmd = True | cards_still_equal_gate_reason = []\nVERDICT_R16_17 = PASS\nexit=0",
+      "compile": {
+        "cmd": "cd quant && ./.venv/Scripts/python.exe -m compileall -q ui/api/adapt_overview.py",
+        "out": "COMPILE_OK（exit=0）"
+      },
+      "source_of_truth": "四句的 source 与 _fill_pnl（e/e.db trades）、_fill_market（d/out/breadth_daily.parquet + f_daily.parquet）、_pipeline（state/pipeline/*.json）一致，不是编的",
+      "assertion_check": "grep 'cards|sub' accept/endpoints_selftest.py → 只校验 cards 张数与 disp 非空，无 sub 文案断言；未删/未改任何断言",
+      "scope": "仅 source=empty 分支；有产物态 build_real 未触碰；cards[].sub 类型与字段名不变",
+      "sha256_16": "8f9668205f30bd3f"
+    }
+  ],
+  "written_at": "2026-11-25T17:45:06+08:00",
+  "after_cited_mtime": {
+    "quant/ui/api/adapt_overview.py": "2026-11-25T17:42:36",
+    "quant/logs/loop/R16-17.log": "2026-11-25T17:43:46",
+    "ok": true
+  }
+}

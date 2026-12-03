@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>因子挖掘 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<script src="/static/nav_common.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">A 屏 · 七步：列表 → 新建 → 提交(锁) → 跑 → 每轮 → 中止 → 出包</div>
+      <h1>因子挖掘</h1>
+      <p>每轮 20 假设 / 30 实回测；参数提交即锁，出包看五闸门。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="pill-note" id="a-budget">预算 暂无</span>
+      <span class="pill-note" id="a-src"></span>
+    </div>
+  </header>
+
+  <div class="grid grid--main">
+    <aside class="card">
+      <div class="card__head">
+        <h2>任务列表</h2>
+        <div class="card__head-right"><button class="btn btn--sm" data-act="new">新建任务</button></div>
+      </div>
+      <div class="card__body card__body--tight">
+        <div id="a-list" class="list"></div>
+      </div>
+    </aside>
+
+    <section class="stack">
+      <div id="a-banner"></div>
+
+      <article class="card">
+        <div class="card__head"><h2 id="a-work-title">当前任务</h2>
+          <div class="card__head-right" id="a-work-right"></div></div>
+        <div class="card__body" id="a-work"></div>
+      </article>
+
+      <article class="card" id="a-formcard" hidden>
+        <div class="card__head"><h2>新建任务 · 四组参数</h2>
+          <div class="card__head-right" id="a-form-hint"></div></div>
+        <div class="card__body" id="a-form"></div>
+        <div class="card__foot">
+          <button class="btn btn--primary" data-act="submit">提交并锁定参数</button>
+          <button class="btn" data-act="cancel">取消</button>
+          <span class="lock-note">提交后不可就地修改</span>
+        </div>
+      </article>
+
+      <article class="card" id="a-runbar" hidden>
+        <div class="card__head"><h2>运行进度</h2>
+          <div class="card__head-right" id="a-run-state"></div></div>
+        <div class="card__body">
+          <div class="progress">
+            <div class="progress__track"><div class="progress__fill" id="a-bar" style="width:0%"></div></div>
+            <div class="progress__meta">
+              <span id="a-bar-text">第 0 / 50 轮</span>
+              <span id="a-bar-budget">已用 0 次回测</span>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn btn--primary" data-act="run">开始 / 继续跑一轮</button>
+            <button class="btn" data-act="stop">中止（当前轮跑完停）</button>
+            <button class="btn btn--ghost" data-act="round">看本轮 run card</button>
+            <button class="btn" data-act="finalize">出包</button>
+          </div>
+          <div id="a-run-note" class="small"></div>
+        </div>
+      </article>
+
+      <article class="card" id="a-roundcard" hidden>
+        <div class="card__head"><h2>Run card</h2>
+          <div class="card__head-right" id="a-round-right"></div></div>
+        <div class="card__body" id="a-round"></div>
+      </article>
+
+      <article class="card" id="a-finalcard" hidden>
+        <div class="card__head"><h2>出包结果 · 五闸门</h2>
+          <div class="card__head-right" id="a-final-right"></div></div>
+        <div class="card__body" id="a-final"></div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = { tasks: [], current: null, form: null, locked: false };
+
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).hidden = !on; }
+
+  /* ---------------- 步骤 1：任务列表 ---------------- */
+  function loadTasks() {
+    $('a-list').innerHTML = UI.loadingHtml('加载任务');
+    UI.api('/api/a/tasks').then(function (d) {
+      state.tasks = d.tasks || [];
+      $('a-budget').textContent = '预算余量 ' + (d.budget_disp || '暂无') + ' 次';
+      renderTasks();
+      if (!state.tasks.length) {
+        show('a-formcard', false); show('a-runbar', false);
+        $('a-work').innerHTML = UI.emptyHtml({
+          title: '还没有挖掘任务',
+          hint: '下一步：点右上「新建任务」，填完四组参数后提交（提交即锁定）。',
+          action: '<button class="btn btn--primary btn--sm" data-act="new">新建任务</button>'
+        });
+      } else {
+        var want = UI.hash.get('task');
+        var cur = state.tasks[0];
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (want && state.tasks[i].id === want) cur = state.tasks[i];
+        }
+        selectTask(cur);
+      }
+    }).catch(function (e) {
+      UI.renderError($('a-list'), e, loadTasks, { title: '任务列表加载失败' });
+      $('a-work').innerHTML = '<div class="empty"><div class="empty__title">暂无</div>' +
+        '<div class="small">任务列表没读出来，点左侧红框里的「重试」。</div></div>';
+    });
+  }
+
+  function renderTasks() {
+    $('a-list').innerHTML = state.tasks.map(function (t) {
+      var on = state.current && state.current.id === t.id;
+      return '<button class="list__item" data-act="select" data-id="' + UI.esc(t.id) + '"' +
+        (on ? ' aria-selected="true"' : '') + '>' +
+        '<span class="list__title">' + UI.esc(t.name) + '</span>' +
+        '<span class="list__meta"><span>' + UI.esc(t.id) + '</span>' +
+        '<span>' + (t.status_badge ? UI.badge(t.status, t.status_label) : UI.esc(t.status)) + '</span></span>' +
+        '<span class="list__meta"><span>第 ' + UI.esc(t.round_disp) + '/' + UI.esc(t.total_disp) + ' 轮</span>' +
+        '<span>回测 ' + UI.esc(t.used_backtests_disp) + '</span></span>' +
+        '</button>';
+    }).join('') || UI.emptyHtml({ title: '暂无任务', hint: '点右上「新建任务」开始。' });
+  }
+
+  function selectTask(t) {
+    state.current = t;
+    state.locked = true;
+    UI.hash.set('task', t.id);
+    renderTasks();
+    $('a-work-title').textContent = t.name;
+    $('a-work-right').innerHTML = t.status_badge ? UI.badge(t.status, t.status_label) : '';
+    $('a-work').innerHTML = '' +
+      '<dl class="kv">' +
+      '<dt>任务</dt><dd class="mono">' + UI.esc(t.id) + '</dd>' +
+      '<dt>策略类型</dt><dd>' + UI.dash(t.strategy_type_label) + '</dd>' +
+      '<dt>锁定时间</dt><dd class="mono">' + UI.dash(t.locked_at) + '</dd>' +
+      '<dt>创建时间</dt><dd class="mono">' + UI.dash(t.created_at) + '</dd>' +
+      '<dt>进度</dt><dd>第 ' + UI.esc(t.round_disp) + ' / ' + UI.esc(t.total_disp) + ' 轮 · 已用回测 ' +
+      UI.esc(t.used_backtests_disp) + ' / ' + UI.esc(t.budget_disp) + '</dd>' +
+      '<dt>说明</dt><dd>' + UI.dash(t.note) + '</dd>' +
+      '</dl>' +
+      '<div class="banner banner--warn" style="margin-top:14px"><div class="banner__body">' +
+      '<div class="banner__title">参数已锁定，不可就地修改</div>' +
+      '锁定时间 ' + UI.dash(t.locked_at) + '。要改任何一个影响信号的参数，只能新建任务。</div></div>';
+    show('a-runbar', false);
+    show('a-roundcard', false);
+    show('a-finalcard', false);
+    show('a-formcard', false);
+    // 有锁定任务时，运行条属于它
+    $('a-bar-text').textContent = '第 ' + t.round_disp + ' / ' + t.total_disp + ' 轮';
+    $('a-bar-budget').textContent = '已用 ' + t.used_backtests_disp + ' 次回测';
+    $('a-bar').style.width = (t.bar === null || t.bar === undefined ? 0 : t.bar) + '%';
+    show('a-runbar', true);
+    $('a-run-state').innerHTML = '';
+  }
+
+  /* ---------------- 步骤 1 的失败态 ---------------- */
+
+  /* ---------------- 步骤 2：新建表单 ---------------- */
+  function openForm() {
+    show('a-formcard', true);
+    $('a-form').innerHTML = UI.loadingHtml('加载表单');
+    $('a-form-hint').textContent = '';
+    UI.api('/api/a/form').then(function (d) {
+      state.form = d;
+      $('a-form-hint').textContent = '参数已锁定？' + (d.locked ? '是（表单置灰）' : '否');
+      if (d.locked) {
+        $('a-form').innerHTML = '<div class="banner banner--warn"><div class="banner__body">' +
+          '<div class="banner__title">表单已锁定</div>' + UI.dash(d.lock_notice) + '</div></div>';
+        return;
+      }
+      var html = '<div class="field" data-field="name" style="margin-bottom:16px">' +
+        '<label for="a-name">任务名 <span class="req">*</span></label>' +
+        '<input id="a-name" type="text" data-field-input="name" maxlength="60" placeholder="例如：宽基轮动 v3">' +
+        '<span class="field-msg"></span></div>';
+      html += '<div class="banner banner--warn" style="margin-bottom:16px"><div class="banner__body">' +
+        '<div class="banner__title">第 3 步不可逆</div>' +
+        UI.dash(d.lock_notice) + '</div></div>';
+      (d.groups || []).forEach(function (g) {
+        html += '<fieldset><legend>' + UI.esc(g.title) + '</legend><div class="form-grid">';
+        (g.fields || []).forEach(function (f) {
+          html += renderField(f);
+        });
+        html += '</div></fieldset>';
+      });
+      $('a-form').innerHTML = html;
+      // 下拉一律从 /api/meta/enums 下发
+      (d.groups || []).forEach(function (g) {
+        (g.fields || []).forEach(function (f) {
+          if (f.type === 'select' && f.enum) {
+            var sel = document.querySelector('[data-field-input="' + f.key + '"]');
+            if (sel) UI.fillSelect(sel, f.enum, f.value);
+          }
+        });
+      });
+    }).catch(function (e) {
+      $('a-form').innerHTML = '';
+      UI.renderError($('a-form'), e, openForm, {
+        title: '表单加载失败',
+        hint: '表单拿不到默认值时不允许新建任务（避免用错默认值跑 50 轮）。'
+      });
+      $('a-form-hint').textContent = '表单置灰';
+    });
+  }
+
+  function renderField(f) {
+    var id = 'af-' + f.key;
+    var input;
+    if (f.type === 'checkbox') {
+      input = '<input id="' + id + '" type="checkbox" data-field-input="' + f.key + '"' + (f.value ? ' checked' : '') + '>';
+    } else if (f.type === 'select') {
+      input = '<select id="' + id + '" data-field-input="' + f.key + '"></select>';
+    } else if (f.type === 'number') {
+      input = '<input id="' + id + '" type="number" data-field-input="' + f.key + '" value="' +
+        UI.esc(f.value) + '"' + (f.min !== undefined && f.min !== null ? ' min="' + f.min + '"' : '') +
+        (f.max !== undefined && f.max !== null ? ' max="' + f.max + '"' : '') +
+        (f.step ? ' step="' + f.step + '"' : '') + '>';
+    } else {
+      input = '<input id="' + id + '" type="text" data-field-input="' + f.key + '" value="' + UI.esc(f.value) + '">';
+    }
+    return '<div class="field" data-field="' + f.key + '">' +
+      '<label for="' + id + '">' + UI.esc(f.label) + '</label>' + input +
+      (f.help ? '<span class="hint">' + UI.esc(f.help) + '</span>' : '') +
+      '<span class="field-msg"></span></div>';
+  }
+
+  /* ---------------- 步骤 3：提交（锁） ---------------- */
+  function collectForm() {
+    var out = {};
+    var nodes = document.querySelectorAll('[data-field-input]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var k = n.getAttribute('data-field-input');
+      if (n.type === 'checkbox') out[k] = n.checked;
+      else if (n.type === 'number') out[k] = n.value === '' ? null : Number(n.value);
+      else out[k] = n.value;
+    }
+    return out;
+  }
+
+  function submitForm() {
+    var payload = collectForm();
+    payload.name = (payload.name || '').trim();
+    payload.strategy_type = 'rotation';
+    // 清掉旧的字段错误
+    var bad = document.querySelectorAll('.field.is-invalid');
+    for (var i = 0; i < bad.length; i++) bad[i].classList.remove('is-invalid');
+
+    $('a-banner').innerHTML = UI.loadingHtml('提交中');
+    UI.api('/api/a/task', { method: 'POST', body: payload }).then(function (d) {
+      if (d && d.ok === false) {
+        ($('a-banner')).innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">校验未通过（未锁定）</div>' +
+          (d.errors || []).map(function (x) { return UI.esc(x.field) + '：' + UI.esc(x.message); }).join('<br>') +
+          '</div></div>';
+        (d.errors || []).forEach(function (x) {
+          var f = document.querySelector('[data-field="' + x.field + '"]');
+          if (f) {
+            f.classList.add('is-invalid');
+            var m = f.querySelector('.field-msg');
+            if (m) m.textContent = x.message;
+          }
+        });
+        return;
+      }
+      $('a-banner').innerHTML = '<div class="banner banner--ok"><div class="banner__body">' +
+        '<div class="banner__title">参数已锁定于 ' + UI.esc(d.locked_at) + '</div>' +
+        UI.esc(d.warning || '') + '</div></div>';
+      // 表单转只读
+      var nodes = document.querySelectorAll('#a-form [data-field-input]');
+      for (var i = 0; i < nodes.length; i++) nodes[i].disabled = true;
+      state.locked = true;
+      selectTask(d.task);
+      show('a-formcard', false);
+      loadTasks();
+      UI.toast('任务已创建并锁定：' + d.task.id, 'ok');
+    }).catch(function (e) {
+      UI.renderError($('a-banner'), e, submitForm, { title: '提交失败' });
+    });
+  }
+
+  /* ---------------- 步骤 4：开始跑 ---------------- */
+  function startRun() {
+    $('a-run-note').innerHTML = '<span class="muted">正在请求运行…</span>';
+    UI.api('/api/a/run', { method: 'POST', body: { task_id: state.current ? state.current.id : null } })
+      .then(function (d) {
+        if (d && d.ok === false) {
+          $('a-run-note').innerHTML = '<div class="banner banner--danger" style="margin-top:12px">' +
+            '<div class="banner__body"><div class="banner__title">' + UI.esc(d.error_code || '不能开跑') + '</div>' +
+            UI.esc(d.message) + '</div></div>';
+          return;
+        }
+        $('a-run-note').innerHTML = '<span class="muted">' + UI.esc(d.message || '已开始') + '</span>';
+        $('a-bar-text').textContent = '第 ' + d.round_disp + ' / ' + d.total_disp + ' 轮';
+        $('a-bar-budget').textContent = '已用 ' + d.used_backtests_disp + ' / ' + d.budget_total_disp + ' 次回测';
+        $('a-bar').style.width = (d.bar === null || d.bar === undefined ? 0 : d.bar) + '%';
+        $('a-run-state').innerHTML = d.status_badge ? UI.badge(d.state, d.status_label) : '';
+        loadRound(d.round);
+        loadTasks();
+      }).catch(function (e) {
+        UI.renderError($('a-run-note'), e, startRun, { title: '开跑失败' });
+      });
+  }
+
+  function stopRun() {
+    UI.api('/api/a/stop', { method: 'POST', body: {} }).then(function (d) {
+      $('a-run-state').innerHTML = d.status_badge ? UI.badge(d.state, d.status_label) : '';
+      $('a-run-note').innerHTML = '<div class="banner banner--warn" style="margin-top:12px"><div class="banner__body">' +
+        '<div class="banner__title">' + UI.esc(d.status_label || '已中止') + '</div>' + UI.esc(d.message) + '</div></div>';
+      UI.toast('已请求中止（当前轮跑完停）', 'warn');
+      loadTasks();
+    }).catch(function (e) {
+      UI.renderError($('a-run-note'), e, stopRun, { title: '中止失败' });
+    });
+  }
+
+  /* ---------------- 步骤 5：run card ---------------- */
+  function loadRound(n) {
+    show('a-roundcard', true);
+    $('a-round').innerHTML = UI.loadingHtml('加载 run card');
+    $('a-round-right').textContent = '';
+    var url = '/api/a/round' + (n ? '?n=' + encodeURIComponent(n) : '');
+    UI.api(url).then(function (d) {
+      $('a-round-right').textContent = '第 ' + d.round_disp + ' / 50 轮';
+      var rows = (d.top5 || []).map(function (r) {
+        var invalid = (r.verdict === 'invalid');
+        return '<tr' + (invalid ? ' class="muted"' : '') + '>' +
+          '<td class="num">' + UI.esc(r.rank) + '</td>' +
+          '<td><b>' + UI.esc(r.factor) + '</b><div class="pill-note">' + UI.esc(r.name) + ' · ' + UI.esc(r.symbol) + '</div></td>' +
+          '<td class="num mono-num">' + (invalid ? '暂无' : UI.esc(r.ic_disp)) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(r.fitness_disp) + '</td>' +
+          '<td>' + '<span class="tag tag--line">' + UI.esc(r.verdict_label || '暂无') + '</span>' +
+          (invalid ? ' <span class="tag tag--line">invalid</span>' : '') + '</td>' +
+          '</tr>';
+      }).join('');
+      var audit = (d.audit || []).map(function (a) {
+        return '<li><span class="tag tag--line">' + UI.esc(a.level_label || '提示') + '</span> ' + UI.esc(a.text) + '</li>';
+      }).join('');
+      $('a-round').innerHTML = '' +
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th class="num">#</th><th>因子 / 标的</th><th class="num">IC</th>' +
+        '<th class="num">fitness</th><th>verdict</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<dl class="kv" style="margin-top:14px">' +
+        '<dt>谱系</dt><dd class="mono">' + UI.dash(d.lineage) + '</dd>' +
+        '<dt>预算</dt><dd>已用 ' + UI.esc(d.budget.used_disp) + ' / ' + UI.esc(d.budget.total_disp) +
+        ' 次回测</dd>' +
+        '<dt>完成时间</dt><dd class="mono">' + UI.dash(d.finished_at) + '</dd></dl>' +
+        '<div class="banner" style="margin-top:14px"><div class="banner__body">' +
+        '<div class="banner__title">审计告警</div><ul class="small">' + (audit || '<li>无</li>') + '</ul></div></div>';
+    }).catch(function (e) {
+      UI.renderError($('a-round'), e, function () { loadRound(n); }, { title: 'run card 加载失败' });
+    });
+  }
+
+  /* ---------------- 步骤 7：出包 ---------------- */
+  function finalize() {
+    show('a-finalcard', true);
+    $('a-final').innerHTML = UI.loadingHtml('出包中');
+    UI.api('/api/a/finalize', { method: 'POST', body: {} }).then(function (d) {
+      $('a-final-right').innerHTML = d.rank_badge ? UI.badge(d.rank, d.rank_label) : '';
+      var rows = (d.gates || []).map(function (g) {
+        return '<tr><td class="mono">' + UI.esc(g.key) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(g.value_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(g.threshold_disp) + '</td>' +
+          '<td>' + (g.passed ? '通过' : '未过') + '</td>' +
+          '<td class="small muted">' + UI.dash(g.detail) + '</td></tr>';
+      }).join('');
+      var blockers = (d.blockers || []).map(function (b) {
+        return '<li><b>' + UI.esc(b.gate) + '</b>：' + UI.esc(b.reason) + '</li>';
+      }).join('');
+      $('a-final').innerHTML = '' +
+        '<div class="row"><span class="pill-note">包号</span><span class="mono">' + UI.dash(d.package_id) + '</span>' +
+        '<span class="spacer"></span>' + (d.rank_badge ? UI.badge(d.rank, d.rank_label) : '') + '</div>' +
+        '<div class="table-wrap" style="margin-top:12px"><table class="table table--tight">' +
+        '<thead><tr><th>闸门</th><th class="num">实测</th><th class="num">阈值</th><th>结果</th><th>说明</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>' +
+        (blockers ? '<div class="banner banner--danger" style="margin-top:14px"><div class="banner__body">' +
+          '<div class="banner__title">未过的闸门（只能出 draft）</div><ul class="small">' + blockers + '</ul></div></div>'
+          : '<div class="banner banner--ok" style="margin-top:14px"><div class="banner__body">' +
+            '<div class="banner__title">五闸门全过 → official</div>可以进入风控预览。</div></div>') +
+        '<div class="row" style="margin-top:14px"><a class="btn btn--sm" href="/d">去风控预览</a>' +
+        '<span class="pill-note">' + UI.dash(d.note) + '</span></div>';
+      UI.toast('出包完成：' + d.package_id + '（' + (d.rank_label || d.rank) + '）', d.rank === 'official' ? 'ok' : 'warn');
+    }).catch(function (e) {
+      UI.renderError($('a-final'), e, finalize, { title: '出包失败' });
+    });
+  }
+
+  /* ---------------- 事件委托 ---------------- */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'new') { ev.preventDefault(); openForm(); }
+    else if (act === 'select') {
+      ev.preventDefault();
+      var id = el.getAttribute('data-id');
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === id) selectTask(state.tasks[i]);
+      }
+    }
+    else if (act === 'submit') { ev.preventDefault(); submitForm(); }
+    else if (act === 'cancel') { ev.preventDefault(); show('a-formcard', false); }
+    else if (act === 'run') { ev.preventDefault(); startRun(); }
+    else if (act === 'stop') { ev.preventDefault(); stopRun(); }
+    else if (act === 'round') {
+      ev.preventDefault();
+      var cur = state.current && state.current.progress ? state.current.progress.round : 1;
+      loadRound(cur || 1);
+    }
+    else if (act === 'finalize') { ev.preventDefault(); finalize(); }
+  });
+
+  document.addEventListener('DOMContentLoaded', loadTasks);
+})();
+</script>
+</body>
+</html>

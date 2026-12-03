@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-11-25T20:26:17+00:00",
+  "table": "order_trace",
+  "why_order_trace": "清单原文写 orders，实测 e/e.db 无 orders 表；真表为 order_trace（1342 行）",
+  "total": 1342,
+  "filled": 28,
+  "backfill_unavailable": 1314,
+  "audit_null": 0,
+  "manual_orders": 15,
+  "derived_fields_filled": 1342,
+  "still_empty": 0,
+  "unique_order_id_gap": 0,
+  "params_hash": "e1123ce9f804cda9220b198d0c7d835a6fe93ede46a50e27d25d625435a63081",
+  "five_numbers": {
+    "total_rows": 1342,
+    "backfillable_structured": 28,
+    "unavailable": 1314,
+    "newly_derivable_fields": 1342,
+    "still_empty": 0
+  },
+  "trades_level": {
+    "kept": 227,
+    "linked": 37,
+    "no_source": 190,
+    "linked_rate_pct": 16.3,
+    "as_of": "2026-11-26T04:29:06+08:00",
+    "measured_by": "select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'",
+    "rule": "kept = linked + no_source",
+    "policy": "A（DR21-01 裁定）：只如实计数，不补建合成行；190 笔标注为不可归因，等原始委托流水"
+  }
+}

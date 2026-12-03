@@ -1,0 +1,22 @@
+# R32-B4 · DRQ32-12 fix_message_only · 2026-11-30T17:43:38+08:00
+# 目的：两种空态分开提示 + 0 个包时不许把空集当通过（FAIL / BLOCKED，禁止静默 PASS）
+
+## 态 1：目录存在但为空（当前真实态）
+$ cd quant && .venv/Scripts/python.exe accept/check.py --groups B --json logs/loop/R32-B4.check.json 2>&1 | grep -B1 -A1 B4
+PASS  | B3   | gate_report 中未过闸门 98 条，全部仍在 trials（账本共 106 条，含淘汰者）
+FAIL  | B4   | BLOCKED：b/packages 目录存在但为空（b/packages，0 个 package.json）→ 上游没出包，Q9 一致率缺分母；0 个包不是通过（空集不能算 Q9≥90%），先跑 translate（S3→S7）出包
+PASS  | B5   | 12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致
+耗时 12.9s
+✗ 硬失败 2 条 → 退出码 1：B1, B4
+EXIT=1
+
+## 态 2：目录不存在（临时改名校验，随后立即还原）
+$ mv b/packages b/packages.__r32tmp && .venv/Scripts/python.exe accept/check.py --groups B --json E:/_NAJIA_TMP/R32-B4.absent.json 2>&1 | grep B4 ; mv b/packages.__r32tmp b/packages
+FAIL  | B4   | FAIL：b/packages 目录不存在（b/packages）→ B 模块一个包都没有，Q9 一致率缺分母；0 个包不是通过，补齐包目录后本条才有核对对象
+$ ls -d b/packages
+b/packages        ← 已还原，无脏树
+
+## 代码改动（accept/check.py · chk_B 的 B4 段）
+- 新增 b_root = Q/"b"/"packages"、b_pkg_jsons = b_root.glob("*/package.json")（仅当目录存在）
+- 三分支全部走 fail()：目录不存在→FAIL；目录存在但 0 个 package.json→BLOCKED；有 package.json 但全解析失败→FAIL
+- PASS 分支仍要求 b_pkgs 非空且每包 Q9≥0.90，未放宽任何阈值

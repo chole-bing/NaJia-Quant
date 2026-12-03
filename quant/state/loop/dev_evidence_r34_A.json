@@ -1,0 +1,29 @@
+{
+  "route": "A",
+  "start": "2026-11-30T23:45:00+08:00",
+  "end": "2026-11-30T23:58:30+08:00",
+  "items": [
+    {
+      "id": "FIX-bpackage",
+      "claim": "已修 closed：b/package 动作作业失败根因是 B 线 emit_kh 出包路径漏写 gate_extra.Q11（双 sha 重渲一致性证据，C 线 c/build.py:396 有写、B 线没有）→ DR32-01 硬门在 promote 时以『缺 Q11.sha_a/sha_b』拦下合法包（实测 exit 4）；叠加第二层缺陷：mark_params_locked 要求 run_id 在 engine.trials，而 B 线 trial 记在 b/_ledger/runs.csv，ui-<date> 类 run_id 永远不在 trials 表 → 按钮必败。修复：b/batch.py 新增 _ensure_q11（promote 前用包内 src.txt/01_strip.json 按同参真重渲两次，三方字节一致才回填 Q11，不一致不放水）+ promote 锁参对 B 线如实降级为包内 params_locked_at 并留 params_lock_ledger 痕迹（不静默、不污染别的 run 的 A6 审计）。修复前 scripts/b_upgrade.py 退出码 3（11-29 原始 job）/4（Q11 缺失）；修复后端到端退出码 0，包 P20261130-B-0001 已升 official。",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/b_upgrade.py --date 2026-11-30 --run-id ui-2026-11-30",
+      "out": "修复后：R34-A Q11 回填：sha_a==sha_b==5fda441a7c95…（双渲+随包文件三方一致）；P20261130-B-0001 → official；params_locked_at=2026-11-30T23:54:30；DR32-01 双 sha 硬门已过；rc=0。修复前：'缺 Q11.sha_a/sha_b（…三处均无），不许升 official' 退出码 4；原始 failed job（b-package-20261129-220109-f70e）退出码 3。",
+      "exit_code": 0,
+      "files_changed": ["b/batch.py"]
+    },
+    {
+      "id": "TU-sweep",
+      "claim": "已做 closed：c/sweep_params.py 对 2 个不同 package 配置（C-0001 ma_cross 510300.SH / C-0003 breakout 510500.SH）各扫 3 组参数共 6 组，全部经 c/w4/run_kh_c.py 现有 kh 回测路径真跑（窗口 20200101–20231229，各组 exit_code=0，result_dir 均为 khQuant backtest_results 真实目录），结果落盘 quant/c/out/sweep_r34.json。调优结论：最优参数组为 ma_cross fast=10 / slow=30（CROSS(MA(CLOSE,10),MA(CLOSE,30)) + 跌破 MA30 卖），cagr=-0.0196、mdd=0.1641、trades=26，显著优于原装 5/20（cagr=-0.0634、mdd=0.3632）；规律是慢线越长回撤与亏损越小（5/20→10/20→10/30 的 mdd 0.363→0.299→0.164 单调下降）。breakout 族最优 hhv30_ma10（cagr=-0.0435、mdd=0.2905）但整体不如 ma_cross 10/30。注意：该窗口该标的所有 6 组均为负收益，这是相对调优结论、不是盈利承诺。",
+      "cmd": "cd quant && .venv/Scripts/python.exe c/sweep_params.py",
+      "out": "SWEEP_EXIT=0，6/6 组真实回测；最优：P20261130-C-0001 ma_cross fast10_slow30 cagr=-0.0196 mdd=0.1641 trades=26；次优 hhv30_ma10 cagr=-0.0435 mdd=0.2905；最差 hhv20_ma10 cagr=-0.0908 mdd=0.3993。",
+      "exit_code": 0,
+      "files_changed": ["c/sweep_params.py", "c/out/sweep_r34.json"]
+    }
+  ],
+  "notes": [
+    "备份：被改文件 b/batch.py 已存 quant/c/_bak/r34_agentA/b/batch.py。",
+    "无需改 scripts/ 或 api/：b_upgrade.py 与 api/job 均未动，修复全部落在 b/batch.py（A 文件域内）。",
+    "sweep 的 4 组首跑因槽位校验（参数数字不在原话中须标 assumed:true，c/slots/schema.py V16）被拒，按 schema 规则给 entry/exit 槽标 assumed=true 后复跑通过——调参本就是假设参数，标注如实。",
+    "6 组回测的 kh 运行台账写在 c/w4/_ledger/runs.csv（label 前缀 sweep_），可逐条追溯。"
+  ]
+}

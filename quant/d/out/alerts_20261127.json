@@ -1,0 +1,275 @@
+{
+  "as_of": "2026-11-27",
+  "generated_at": "2026-11-30T23:55:35",
+  "note": "三层突变：single(|z|≥阈值) / cusum(累积≥阈值) / drift(N 日累积≥阈值)。tracking 天数取该源 registry.yaml 的档位；同 theme 快慢共存取最长。",
+  "thresholds": {
+    "z_window": 60,
+    "z_threshold": 3.0,
+    "cusum_k": 0.5,
+    "cusum_h": 4.0,
+    "drift_n": 20,
+    "drift_threshold": 3.0
+  },
+  "series": [
+    {
+      "name": "etf_amount_sum",
+      "desc": "全市场成交额（ETF 池汇总占位）",
+      "points": 3608,
+      "first_date": "2012-01-04",
+      "last_date": "2026-11-13",
+      "last_value": 469930009503.568,
+      "last_z": 0.3637,
+      "last_cusum": 19.213,
+      "last_drift": -0.1805,
+      "hits": [
+        {
+          "date": "2026-07-17",
+          "value": 586481583833.97,
+          "type": "single",
+          "z": 3.1799
+        },
+        {
+          "date": "2026-10-20",
+          "value": 480042779825.516,
+          "type": "cusum",
+          "cusum": 4.4071
+        },
+        {
+          "date": "2026-10-22",
+          "value": 529937573747.857,
+          "type": "cusum",
+          "cusum": 5.3786
+        },
+        {
+          "date": "2026-10-23",
+          "value": 616864792840.874,
+          "type": "single",
+          "z": 3.3111
+        }
+      ],
+      "warns": [],
+      "hit_types": [
+        "cusum",
+        "single"
+      ],
+      "warn_types": [],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2026-10-23",
+        "end_date": "2026-10-27",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 120,
+        "tier_days": 3
+      },
+      "status": "alert",
+      "source_sid": "tencent"
+    },
+    {
+      "name": "etf_up_down_ratio",
+      "desc": "涨跌家数比",
+      "points": 3579,
+      "first_date": "2012-01-04",
+      "last_date": "2026-11-13",
+      "last_value": 0.22003034901365706,
+      "last_z": -0.5213,
+      "last_cusum": 0.0,
+      "last_drift": -0.0067,
+      "hits": [
+        {
+          "date": "2026-07-27",
+          "value": 37.69230769230769,
+          "type": "single",
+          "z": 6.945
+        },
+        {
+          "date": "2026-07-27",
+          "value": 37.69230769230769,
+          "type": "cusum",
+          "cusum": 6.445
+        },
+        {
+          "date": "2026-09-18",
+          "value": 20.34246575342466,
+          "type": "single",
+          "z": 3.1967
+        }
+      ],
+      "warns": [],
+      "hit_types": [
+        "cusum",
+        "single"
+      ],
+      "warn_types": [],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2026-09-18",
+        "end_date": "2026-09-22",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 87,
+        "tier_days": 3
+      },
+      "status": "alert",
+      "source_sid": "tencent"
+    },
+    {
+      "name": "etf_median_pct",
+      "desc": "ETF 池中位涨跌幅",
+      "points": 3608,
+      "first_date": "2012-01-04",
+      "last_date": "2026-11-13",
+      "last_value": -1.3682,
+      "last_z": -1.0247,
+      "last_cusum": 0.0,
+      "last_drift": null,
+      "hits": [
+        {
+          "date": "2026-07-17",
+          "value": -3.789,
+          "type": "single",
+          "z": -3.0099
+        }
+      ],
+      "warns": [],
+      "hit_types": [
+        "single"
+      ],
+      "warn_types": [],
+      "tracking": {
+        "active": false,
+        "trigger_date": "2026-07-17",
+        "end_date": "2026-07-23",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 67,
+        "tier_days": 5
+      },
+      "status": "alert",
+      "source_sid": "tdx"
+    }
+  ],
+  "alerts": [
+    {
+      "date": "2026-07-17",
+      "value": 586481583833.97,
+      "type": "single",
+      "z": 3.1799,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-10-20",
+      "value": 480042779825.516,
+      "type": "cusum",
+      "cusum": 4.4071,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-10-22",
+      "value": 529937573747.857,
+      "type": "cusum",
+      "cusum": 5.3786,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-10-23",
+      "value": 616864792840.874,
+      "type": "single",
+      "z": 3.3111,
+      "series": "etf_amount_sum",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-07-27",
+      "value": 37.69230769230769,
+      "type": "single",
+      "z": 6.945,
+      "series": "etf_up_down_ratio",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-07-27",
+      "value": 37.69230769230769,
+      "type": "cusum",
+      "cusum": 6.445,
+      "series": "etf_up_down_ratio",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-09-18",
+      "value": 20.34246575342466,
+      "type": "single",
+      "z": 3.1967,
+      "series": "etf_up_down_ratio",
+      "source_sid": "tencent",
+      "tier_days": 3
+    },
+    {
+      "date": "2026-07-17",
+      "value": -3.789,
+      "type": "single",
+      "z": -3.0099,
+      "series": "etf_median_pct",
+      "source_sid": "tdx",
+      "tier_days": 5
+    }
+  ],
+  "tracking": {
+    "active_days_max": 0,
+    "per_series": {
+      "etf_amount_sum": {
+        "active": false,
+        "trigger_date": "2026-10-23",
+        "end_date": "2026-10-27",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 120,
+        "tier_days": 3
+      },
+      "etf_up_down_ratio": {
+        "active": false,
+        "trigger_date": "2026-09-18",
+        "end_date": "2026-09-22",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 87,
+        "tier_days": 3
+      },
+      "etf_median_pct": {
+        "active": false,
+        "trigger_date": "2026-07-17",
+        "end_date": "2026-07-23",
+        "active_days": 0,
+        "remaining_days": 0,
+        "n_triggers": 67,
+        "tier_days": 5
+      }
+    }
+  },
+  "suspect": [],
+  "coverage_note": "as_of 当日 breadth_daily / f_daily 无覆盖时，只用 etf_daily 的派生序列（真实数据，不编造）",
+  "cross_section": {
+    "data_source": "archive+tdx_today",
+    "pool_size": 435,
+    "suspended_removed": 0,
+    "suspended_note": "停牌剔除：amount<=0 的当日无成交标的，不参与横截面排名",
+    "cross_check_status": "ok",
+    "cross_check_route": "qt_snapshot",
+    "cross_check_checked": 435,
+    "cross_check_fields": [
+      "close",
+      "amount"
+    ],
+    "cross_check_note": "qt 快照 2026-11-27 收盘后取数，close+amount 全池对拍",
+    "cross_check_dropped_rows": 0
+  }
+}

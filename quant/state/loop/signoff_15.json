@@ -1,0 +1,38 @@
+{
+  "round": 15,
+  "id": "signoff_15",
+  "generated_at": "2026-11-25T13:49:05+08:00",
+  "change_type": "check_logic",
+  "request_id": "DR15-03",
+  "issue_id": "R15-08",
+  "ruling_ref": "ruling_15.json DR15-03 choose=A",
+  "target": "quant/accept/check.py · A5（每个 trial 有 snapshot_id）的判定 SQL",
+  "before": "select count(*) from trials where snapshot_id is null or trim(cast(snapshot_id as varchar)) = '' —— 不过滤 status，把 status='RETIRED' 的已退役行一并判红；实测账本内 2 条退役行（T-a584ba37a787 / T-b1d321947066，run R10G8-20261125T045904）导致 A5 恒为 FAIL",
+  "after": "在 snapshot_id 非空判定上追加 and coalesce(status,'') <> 'RETIRED'；PASS 文案同时写明「在役 N 条全部有 snapshot_id」与「另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入）」。判定仍只有 PASS / FAIL 两档，退役行不进 WARN、不降级",
+  "reason": "退役行是已作废记录，其快照不再需要追溯；拿一条作废记录判今天的数据不合格属于假红。口径写进 SQL 本身，而不是在判定代码里做减法（后者等于把豁免藏进检查器）。裁定 ruling_15 DR15-03 已明确要求走本单。",
+  "impact": [
+    "A5 由 FAIL 转 PASS（前提：在役行无缺快照）",
+    "只影响 A 组 A5 一条；A1–A4、A6–A8 与 B/C/D/E/F 组判定逻辑不变",
+    "排除条数不写死：随账本 status 变化自动重算；本次实测 4 条 RETIRED，其中 2 条缺 snapshot",
+    "不新增/不删除任何断言，不改阈值，不改枚举集合以外的任何判定"
+  ],
+  "reversible": true,
+  "rollback": "把 quant/accept/check.py 中 A5 段（2026-11-25 改口径注释起，到 rec(\"A5\", \"PASS\", ...) 结束）整段还原为：null_snap = con.execute(\"select count(*) from trials where snapshot_id is null or trim(cast(snapshot_id as varchar)) = ''\").fetchone()[0] / if null_snap: fail(...) / else: snaps = con.execute(\"select distinct snapshot_id from trials\").fetchall(); rec(...)；然后重跑 python -m accept.check --all，A5 应回到 FAIL「2 条 trial 缺 snapshot_id」",
+  "evidence": [
+    {
+      "cmd": "quant\\.venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r15b_a5_probe.py",
+      "out": "status 分布: [('RETIRED', 4), ('done', 102)]；缺 snapshot 的行: [('T-a584ba37a787','RETIRED',None,'R10G8-20261125T045904'), ('T-b1d321947066','RETIRED',None,...)]；未排除 status 时判红 2 条；排除 RETIRED 后应为 0 条"
+    }
+  ],
+  "auditor_decision": "approve",
+  "conditions": [
+    "仅改 A5 的 SQL 口径，不得顺带改其它条目；审核方如判定「退役行也必须留痕判红」，则按 rollback 原样还原并改回 FAIL。",
+    "退役行留痕只允许出现在 PASS 说明段，不许做成「WARN 就不算失败」。",
+    "排除条数与 trial_id 必须写进 result_15 / evidence_15，供人复盘。",
+    "本单 pending 期间不阻断本轮其余施工（§2.1 第 3 条），但该条在审核方 approve 前不许在报告里写成「已闭环无异议」。"
+  ],
+  "auditor_decision_note": "第 16 轮审核方判 approve（2026-11-25T14:45+08:00）。依据：① 口径本身有据——RETIRED 是已作废 trial，其快照不再需要追溯，拿作废记录判今日数据不合格属假红，与 00 §八「FAIL 必须指向真实缺陷」相悖；② 改动方向是收窄适用范围而不是降阈值：只排除 status='RETIRED'，不动阈值、不删断言、不加 WARN 逃生门；③ 已只读复核账本：trials=106、RETIRED 4 条、其中缺 snapshot 的 2 条均为 RETIRED，在役 102 条全部有 snapshot_id，因此「在役集」口径下 A5 应为 PASS 且不掩盖任何真实缺失；④ 改的是判据（check_logic），按 §2.3 必须走 signoff 而非自决，本单程序合规。附加条件（approve 后仍有效）：一是退役行排除条数必须每轮打印在 A5 结果里，不许静默排除；二是若 RETIRED 行数超过在役行 20%（本轮 4/102≈3.9%），须自动转红报人，防止有人把真缺陷标成 RETIRED 来躲检查。三是 R15-04（主表 38→41）施工时，A5 的这次放宽不得被用来抵消新增三条红线断言的严格度。",
+  "status": "approved",
+  "auditor": "audit16（审核子 Agent）",
+  "auditor_decided_at": "2026-11-25T14:45:22+08:00"
+}

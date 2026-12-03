@@ -1,0 +1,152 @@
+{
+ "round": 44,
+ "probe": {
+  "red": [
+   "P06",
+   "P08",
+   "P11"
+  ],
+  "blocked": [],
+  "green": [
+   "P01",
+   "P02",
+   "P03",
+   "P04",
+   "P05",
+   "P07",
+   "P09",
+   "P10",
+   "P12",
+   "P13"
+  ],
+  "total": 13,
+  "src": "probe_report_44.json（机械取 verdict==RED/GREEN/BLOCKED 的 probe 编号，HR-59/NF59）"
+ },
+ "closed": [
+  "PKG-SHA1",
+  "PKG-SHA2",
+  "PKG-SHA3",
+  "PKG-SHA4",
+  "PKG-SHA5",
+  "PKG-SHA6",
+  "PKG-SHA7",
+  "PKG-SHA8",
+  "PKG-SHA9",
+  "FUNC-07",
+  "FUNC-08",
+  "PT-运行追踪最小闭环",
+  "收尾验收 verify_board --round 44",
+  "HR-43",
+  "Q3-RECHECK",
+  "LOST-CHECK",
+  "Q2-最假数字",
+  "Q3-已修真重跑",
+  "M-A-账本自洽",
+  "M-B-参数血缘PT"
+ ],
+ "closed_count": 20,
+ "still_open": [
+  "FUNC-06",
+  "PROBE-P11",
+  "Q1-客户视角",
+  "探针复核",
+  "PROBE-P06",
+  "HR-44-PT",
+  "HR-44-TU",
+  "HR-89-NF89",
+  "HR-87-NF87",
+  "PROBE-P04",
+  "HR-91-NF91",
+  "HR-88-NF88",
+  "NF66-HR-66",
+  "NF67-HR-67",
+  "NF69-HR-69",
+  "NF72-HR-72",
+  "NF74-HR-74",
+  "HR-78-NF78",
+  "HR-81-NF81",
+  "HR-82-NF82",
+  "HR-84-NF84",
+  "PKG-SHA10",
+  "PKG-SHA11",
+  "PKG-SHA12",
+  "R33-01",
+  "FUNC-02",
+  "R34-11",
+  "R32-B4",
+  "R32-B5",
+  "R30-01",
+  "R33-04",
+  "R32-04",
+  "R32-MOD-UI3",
+  "MC-R30-01-POST",
+  "MC-P11-OBS",
+  "MC-P06-HIST",
+  "MC-PKG-POOL",
+  "MC-C3-LEAK"
+ ],
+ "still_open_count": 38,
+ "unverifiable": [
+  "PROBE-P08"
+ ],
+ "round_elapsed_min": 12.5,
+ "round_elapsed_src": "task_card_draft_44.json mtime 15:54 → recheck_44.json mtime 16:05（15:53 触发起至收轮，4路+补派A2并行先落盘初稿，无sleep空耗）",
+ "active_minutes": 0.3,
+ "active_minutes_legacy": 0.3,
+ "min_per_close_legacy": 0.01,
+ "min_per_close": 0.62,
+ "min_per_close_basis": "v2.8.16 = round_elapsed_min / distinct_close_count（目标<=2.7；<1.5 判刷碎活）",
+ "efficiency_basis": {
+  "protocol": "v2.8.16",
+  "numerator": {
+   "name": "round_elapsed_min",
+   "value": 12.5,
+   "src": "task_card_draft_44.json mtime 15:54 → recheck_44.json mtime 16:05（15:53 触发起至收轮，4路+补派A2并行先落盘初稿，无sleep空耗）"
+  },
+  "denominator": {
+   "name": "distinct_close_count",
+   "value": 20,
+   "from": "check_duplicate_closures.analyze()",
+   "ok": true
+  },
+  "authorized_by": "HR-48 (D4=A) + HR-49 (D5=A)，2026-11-30T23:35 老板裁定"
+ },
+ "distinct_close_count": 20,
+ "duplicate_closure_groups": [],
+ "active_minutes_note": "active_minutes 不可复现（同轮三次重算 11.9/10.3/8.3），v2.8.16 起只作 time_farmed 反作弊用，不作效率分母、不作推进门槛",
+ "product_mtime_count": 7,
+ "round_elapsed_span_min": 1061.4,
+ "aggregation": "MECHANICAL from recheck_<NN>.items[].verdict + product mtime gaps<=180s",
+ "time_farmed": false,
+ "updated_at": "2026-12-01T16:08:48.720164+08:00",
+ "must_carry_next": [
+  "PROBE-P06",
+  "PROBE-P08",
+  "PROBE-P11",
+  "MC-P11-OBS",
+  "PKG-SHA10",
+  "PKG-SHA11",
+  "PKG-SHA12"
+ ],
+ "must_carry_next_fix": {
+  "at": "2026-12-01T16:45:32+0800",
+  "by": "主Agent-修复(HR-93)",
+  "before": [
+   "PROBE-P06（九步历史完整性，历史交易日不可回填，待新数据窗口）",
+   "PROBE-P08（f_daily 缺 12-01，数据未发布，baostock/parquet 三重确认，待盘后数据落盘）",
+   "PROBE-P11（F 折减超期 240 交易日，待 HR-65/HR-75 老板裁定）",
+   "MC-P11-OBS（观察期，HR-65 待老板）",
+   "PKG-SHA10/11/12（P2 池剩余 3 包未走四步）"
+  ],
+  "after": [
+   "PROBE-P06",
+   "PROBE-P08",
+   "PROBE-P11",
+   "MC-P11-OBS",
+   "PKG-SHA10",
+   "PKG-SHA11",
+   "PKG-SHA12"
+  ],
+  "why": "与 loop_state.must_carry 同一份事实的两个副本；此处仍是「id+括号说明」+斜杠合写，P12 逐字匹配找不到 → 判 RED。两处必须同形。"
+ }
+}

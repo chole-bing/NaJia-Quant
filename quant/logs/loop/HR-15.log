@@ -1,0 +1,12 @@
+PASS w_min 行为成对（0.0 vs 0.5 改变层内强度与 E_score）  [w_min=0.0 → 层内有效强度 0.2、E_score 0.920000；w_min=0.5 → 0.5（w_min_clamped=True）、E_score 0.808000]
+PASS w_min 越界拦截（default=1.5 ∉ [0,1] 必须 ConfigError）  [events.w_min=1.5 → ConfigError: 参数 events.w_min 的 default=1.5 不在 range [0.0, 1.0] 内]
+PASS sources_registry 生效值成对（34 源 vs cfg 指 1 源）  [默认 registry → 34 源；cfg 指向 1 源临时表 → 1 源 (['only_one'])]
+PASS sources_registry 越界拦截（指向不在允许集合的表必须 ConfigError）  [anomaly.sources_registry='d/sources/__not_a_registry__.yaml' → ConfigError: 参数 anomaly.sources_registry 的 default='d/sources/__not_a_registry__.yaml' 不在允许集合]
+PASS blacklist_force_liquidate 行为成对（false→False / true→True）  [default=false → force_liquidate=False；true → True（block_buy 两侧均为 True）]
+PASS blacklist_force_liquidate 越界拦截（default='yes' ∉ [true,false] 必须 ConfigError）  [watchlist.blacklist_force_liquidate='yes' → ConfigError: 参数 watchlist.blacklist_force_liquidate 的 default='yes' 不在允许集合 [True, False] 内]
+PASS blacklist_block_buy 行为成对（true→block_buy=True / false→False）  [blacklist_block_buy=true → block_buy=True；false → False]
+PASS blacklist_block_buy 越界拦截（default='yes' 必须 ConfigError）  [watchlist.blacklist_block_buy='yes' → ConfigError: 参数 watchlist.blacklist_block_buy 的 default='yes' 不在允许集合 [True, False] 内]
+PASS enforce_monotone 行为成对（倒挂：True→ConfigError / False→放行）  [倒挂 W_L0=0.1<W_L1=0.9：enforce=True → ConfigError: W_Lx 倒挂：L0=0.1 < L1=0.9，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动；enforce=False → 放行]
+PASS enforce_monotone 越界拦截（default='maybe' 必须 ConfigError）  [levels.enforce_monotone='maybe' → ConfigError: 参数 levels.enforce_monotone 的 default='maybe' 不在允许集合 [True, False] 内]
+
+10/10 PASS

@@ -1,0 +1,63 @@
+# R11-04 证据（等裁定，不施工）
+# 时刻 2026-11-25 06:20:29 +08:00
+
+$ (Get-ChildItem 'E:\workbuddy—project\2026-11-15-07-57-29\因子工厂\05-提示词' -Recurse -Include *.md ^
+   | Select-String -Pattern '360\s*项|368\s*项|22\s*组|23\s*组' | Measure-Object).Count
+5
+
+$ (Get-ChildItem '..\_AGENT-LOOP\contracts\05-提示词' -Recurse -Include *.md ^
+   | Select-String -Pattern 同正则 | Measure-Object).Count
+0
+
+$ python 读 交付包/_工具-重建脚本.py 第 3/9-12 行
+3 src  = r"E:\workbuddy—project\2026-11-15-07-57-29\因子工厂\05-提示词"
+9 BASES = [
+10     r"E:\Deepseek Harness Project\纳佳量化工作台\交付包",
+11     r"E:\workbuddy—project\2026-11-15-07-57-29\因子工厂\交付包",
+12 ]
+
+$ 引用统计（排除 .venv/__pycache__/_bak/archive）
+state/loop/report_11-audit.md:28
+state/loop/report_4-dev.md:67
+state/loop/report_6-dev.md:19
+state/loop/report_7-dev.md:68
+（共 9 处，全部是报告里的文字提及，无自动化调用）
+
+# 判读：src 在仓外、5 行旧数字；跑一次脚本即把仓内 0 命中写回 5 行 → 回退面成立
+# 本轮不动脚本，方案见 decision_request_11.json DR11-01
+
+
+===== round 12 / 2026-11-25T07:50:53+08:00 追加（上一轮同名日志保留在上方）=====
+# DR11-01=A：重建脚本 src 收紧到仓内单一源 + 末尾自检
+
+## 1) 备份（先备份后改）
+  W8-00-开场白.txt.before   448   2026/11/25 5:01:10
+  _工具-重建脚本.py.before  7117  2026/11/17 11:51:53
+  位置：E:\_NAJIA_ARCHIVE\round11_rebuild\
+
+## 2) 改动
+  src:  仓外 因子工厂\05-提示词  ->  仓内 _AGENT-LOOP\contracts\05-提示词
+  BASES: 删掉仓外第二项，只留仓内 交付包
+  末尾新增自检：正则 360\s*项|368\s*项|22\s*组|23\s*组 命中即 exit 2
+  顺带 W8 开场白「36 条」->「38 条」（与 check.py 实跑一致）
+
+## 3) 自检先红后绿（两次真跑）
+第一次（注释里写着旧数字，被自己抓到）：
+  [自检] 重建后仓内旧数字命中 = 1
+     - _工具-重建脚本.py:4 ... 「360 项 / 22 组」...
+  [自检] FAIL：重建把旧数字写回来了，见上（exit 2）
+  EXIT=2
+改掉注释措辞后：
+  [自检] 重建后仓内旧数字命中 = 0
+  [自检] PASS：仓内 0 命中
+  EXIT=0
+
+## 4) 重建副作用（35 个文件前后 sha 对比）
+  改：交付包\W6-复盘\02-P-E-绩效复盘.md  B23738C8C3F7 -> 3838A90378A8
+  改：交付包\W8-验收\00-开场白.txt         62915C6F4B6C -> 238611D37A38
+  P-E 差异 = 仓内源比仓外源新，补回了 R6-02 的「3.2 换手率口径」10 行
+  W8 差异 = 36 条 -> 38 条
+  其余 33 个文件哈希不变
+
+## 5) 铁律 §1
+仓外 因子工厂 目录只读取计数，未写任何文件（旧数字仍 5 行，第 11 轮已登记）。

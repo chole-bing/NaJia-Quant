@@ -1,0 +1,39 @@
+﻿== HR-01 acceptance ① 伪造读取 ==
+TEST_DIR = E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\data\_test
+LOG      = E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\logs\loop\test_access.jsonl
+BLOCKED: 绂佹璇诲彇娴嬭瘯闆嗭細etf_daily_test.parquet锛堝畬鏁磋矾寰?E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\data\_test\etf_daily_test.parquet锛夈€傚闇€浜哄伐澶嶆牳锛屾樉寮忚缃?NAJIA_TESTSET_ALLOW=1 骞朵紶 purpose锛涙湰娆¤闂凡璁板叆 E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\logs\loop\test_access.jsonl
+exit=2
+== 真实读取点 scripts/t6_verify.py ==
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\d\testset_guard.py", line 110, in read_test_parquet
+    guard_path(p, op="read_parquet", script=script, purpose=purpose)
+  File "E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\d\test_guard.py", line 102, in guard_path
+    raise TestSetAccessError(
+d.test_guard.TestSetAccessError: 绂佹璇诲彇娴嬭瘯闆嗭細etf_daily_test.parquet锛堝畬鏁磋矾寰?E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant
+\data\_test\etf_daily_test.parquet锛夈€傚闇€浜哄伐澶嶆牳锛屾樉寮忚缃?NAJIA_TESTSET_ALLOW=1 骞朵紶 purpose锛涙湰娆¤闂凡璁板叆 E:\Deepseek Harnes
+s Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\logs\loop\test_access.jsonl
+exit=1
+== 验收② 清单改一个 sha 做反证 ==
+{
+  "ok": false,
+  "manifest": "E:\\_NAJIA_TMP\\hr01_tamper_manifest.json",
+  "generated_at": "2026-11-25T09:22:56+08:00",
+  "files": 2,
+  "changed_sha256": [
+    "etf_daily_test.parquet"
+  ],
+  "changed_mtime_only": [],
+  "missing": [],
+  "added": []
+}
+RESULT: RED 娴嬭瘯闆嗘寚绾逛笉涓€鑷?
+exit=1
+== 读取方清单 ==
+accept/check.py	6	read calls
+d/data_root.py	1	read calls
+d/testset_guard.py	4	read calls
+scripts/audit/check_w5_contract.py	2	read calls
+scripts/p1_5_t6_split.py	4	read calls
+scripts/t6_restore_archive.py	1	read calls
+scripts/t6_verify.py	2	read calls
+# 鍏?7 涓€欓€夎鍙栨柟

@@ -1,0 +1,58 @@
+== D2 注入自检 · as_of=2026-11-19 ==
+证据目录 E:\Deepseek Harness Project\纳佳量化工作台\quant\runs\RUN-001\audit\d2_injection_20261119T164815
+
+-- 会话基线（None = 会话开始时不存在）--
+  ext            None                   d\data\daily_ext\2026-11-19.parquet
+  verify_cache   None                   d\data\daily_ext\2026-11-19.verify.json
+  scores         None                   d\out\scores_20261119.parquet
+  orders         None                   d\out\orders_20261119.csv
+  alerts         None                   d\out\alerts_20261119.json
+当日 daily_ext 不存在 → 由 tdx 盘后包补一次（与 gate.trading_dates 同路径）
+  已落盘 d\data\daily_ext\2026-11-19.parquet：52710 行 sha256=696e65a952a6fad8…（干净原始包，非注入内容）
+池 437 只；当日补行命中池内 437 行；t_last=2026-11-19
+
+-- 预检：未改动的当日补行做一次真对拍（证明基线干净）--
+  route=qt_snapshot checked=437 fields=['close', 'amount'] suspects=0
+  qt 全池路由：437/437 只对拍 → 注入任意池内标的都会被看到
+
+-- 注入 --
+  sh510010（510010）：close 1.743 → 2.6145（×1.5）
+  容差 max(1e-4×2.6145, 0.001)=0.001000 元；实际偏离 0.8715 元（871× 容差）
+  当日无 verify 缓存（本日首次跑）
+
+-- gate.run_day（真实链路：build_pool → 双源校验 → 丢行 → scores/orders/alerts）--
+  完成 12.6s
+  alerts.suspect=1 条，涉及 ['510010']
+  cross_section: status=partial route=qt_snapshot fields=['close', 'amount'] checked=437 dropped_rows=1 pool_size=436
+  scores 436 行；目标 510010 是否泄漏进 scores：False
+
+-- 复原 --
+  ext            基线=不存在 → 现在=不存在  True
+  verify_cache   基线=不存在 → 现在=不存在  True
+  scores         基线=不存在 → 现在=不存在  True
+  orders         基线=不存在 → 现在=不存在  True
+  alerts         基线=不存在 → 现在=不存在  True
+  目录 d/out                变化 0 个 []
+  目录 d/data/daily_ext     变化 0 个 []
+
+-- 复原后复核（write=False，不落 d/out）--
+  suspect=0 route=qt_snapshot dropped=0 pool=437 目标回池=True
+  清掉复核期间重新生成的 d\data\daily_ext\2026-11-19.parquet
+  清掉复核期间重新生成的 d\data\daily_ext\2026-11-19.verify.json
+  最终目录 d/out                变化 0 个 []
+  最终目录 d/data/daily_ext     变化 0 个 []
+
+OK 证据 → E:\Deepseek Harness Project\纳佳量化工作台\quant\runs\RUN-001\audit\d2_injection_20261119T164815\evidence.json
+{
+  "suspect_non_empty": true,
+  "suspect_contains_injected_code": true,
+  "suspect_codes": [
+    "510010"
+  ],
+  "injected_code_absent_from_scores": true,
+  "scores_rows_triggered": 436,
+  "dropped_rows": 1,
+  "clean_rerun_suspect": 0,
+  "clean_rerun_pool": 437,
+  "clean_rerun_code_back": true
+}

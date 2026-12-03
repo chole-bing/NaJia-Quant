@@ -1,0 +1,78 @@
+{
+  "round": 20,
+  "mode": "backbone",
+  "milestone": "M2",
+  "status": "partial",
+  "closed": [
+    {"id": "R20-02", "evidence": "evidence_20.json#2（replay sim）+ #6 回归"},
+    {"id": "R20-03", "evidence": "evidence_20.json#3（inject-overrun 三类全拦）"},
+    {"id": "R20-04", "evidence": "evidence_20.json#4（脚本存在 7831B + compileall=0）"}
+  ],
+  "partial": [
+    {
+      "id": "R18-01",
+      "reason": "两道门、现金检查、持仓检查、重放器均已落地，三条验收命令全绿；行业分类口径（R20-01 的 ask）属 L2，已按 dev_lean 先执行，等裁定确认",
+      "progress": "95%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R20-01",
+      "reason": "max_total_pos / max_industry_pos 已进三真源与 params.yaml 并被 d/gate/ 调用；行业口径按 dev_lean=etf_list.category 代理 + unknown 拒单执行，待 decision_request_20 裁定",
+      "progress": "90%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R20-02",
+      "level": "L1",
+      "question": "现金检查落在哪一层",
+      "chose": "d/gate/limits.py:check_intent 统一判定，run_day 第 7 步落点调用；重放器复用同一函数",
+      "why": "主干清单 M2 做什么 2 已写死 cash_after = cash - qty*price - fee、<0 拒单；06-契约-D网关-v3 规定在指令进撮合前拦，落点无第二选项",
+      "rollback": "删 d/gate/limits.py 的 cash_negative 分支，并删 d/gate/__init__.py 中 cash_left-fee_for 判断 3 行；重跑 selftest 应回到 43 项 PASS",
+      "affects": ["d/gate/limits.py", "d/gate/__init__.py", "scripts/replay_risk.py"]
+    },
+    {
+      "issue_id": "R20-03",
+      "level": "L1",
+      "question": "持仓口径用流水累计还是 positions 表",
+      "chose": "流水累计（buy-sell 净持仓）",
+      "why": "实测 e/e.db 表清单只有 trades/interventions/cooldowns/e_state/strategy_state/snapshot_index/order_trace/audit_log，没有 positions/cash 表；B（券商快照）无数据源，C（两者取小）依赖 B，当前不可实现，只剩 A 一种口径",
+      "rollback": "replay_risk.py 里 positions 改为读 positions 表并回退为流水累计（需先建表）",
+      "affects": ["scripts/replay_risk.py", "d/gate/limits.py"]
+    },
+    {
+      "issue_id": "R20-04",
+      "level": "L1",
+      "question": "重放器脚本路径与参数",
+      "chose": "scripts/replay_risk.py，--account / --inject-overrun / --dry-run",
+      "why": "主干清单 M2 验收命令已写死路径与两个参数，照做；--dry-run 为附加的落盘开关",
+      "rollback": "删除 scripts/replay_risk.py 与 state/risk_replay/ 目录",
+      "affects": ["scripts/replay_risk.py", "state/risk_replay/"]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "d/gate/selftest.py": "43/43 PASS，exit=0",
+    "scripts/audit_consistency.py": "exit=0（65 条，config 50 + registry 12 + e/config 3）",
+    "scripts/gen_params_doc.py --check": "exit=0（覆盖 65/65）",
+    "compileall": "exit=0（d/gate + scripts/replay_risk.py）"
+  },
+  "tree_state": "可编译",
+  "automation_plan": [],
+  "files_changed": [
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\config.yaml",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\gate\\limits.py",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\gate\\__init__.py",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\scripts\\replay_risk.py",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\scripts\\gen_params_doc.py",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\params_six_fields.json",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\params_six_fields.md",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\params.yaml",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\param_docs.json",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\gate_report.json",
+    "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\risk_replay\\sim.json"
+  ]
+}

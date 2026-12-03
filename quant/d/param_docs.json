@@ -1,0 +1,1601 @@
+{
+  "_meta": {
+    "version": "2.0",
+    "generated_by": "scripts/gen_params_doc.py",
+    "generated_from": "accept/params.yaml",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6",
+    "purpose": "参数悬停说明。值与单位来自 accept/params.yaml，说明文字来自人工维护段落。",
+    "count": 69,
+    "ghost_dropped": [],
+    "coverage": {
+      "resolved": 69,
+      "ghost_dropped": 0,
+      "expected_total": 69,
+      "covered": 69,
+      "note": "69 条真参数 + 0 条三真源均不存在的幽灵 = 69 条账面覆盖；幽灵不产出条目。"
+    },
+    "hand_edit_forbidden": "本文件由脚本生成，手改会被 gen_params_doc.py --check 判红"
+  },
+  "chain.t_low": {
+    "value": 0.26,
+    "unit": "次",
+    "range": [
+      0.2,
+      0.35
+    ],
+    "default": 0.26,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "chain.t_low.default",
+    "impact": "global",
+    "meaning": "准入门槛：第 6 步用 S_final 与它比，低于这个分数直接判不建仓（w_target=0）。0–1 存储，界面显示 26 就是 0.26。只判一次——乘上健康度系数 H 之后不再复判第二次。",
+    "pairs_with": [
+      "chain.max_symbol_pos",
+      "chain.min_order_amount",
+      "chain.cash_budget"
+    ],
+    "final_effect": "调高 → 候选池迅速收窄，指令表条数变少、可能空表；调低 → 池子变大，但会把分数本来就低的标的也放进来，单只权重被摊薄。实测当前 0.26 下池内 437 只、发单 5 只。",
+    "chain": "①改它会让 scores 里 t_low_pass 列整体翻转，直接影响发单条数；②它属于「结构参数·锁定」，改 value 按原规则需重走 P0；③与 W_Lx 层级折减串联——W_Lx 变小会先压低 S_final，再让更多标的跌破 t_low，两个参数的效果会叠加。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.max_symbol_pos": {
+    "value": 0.5,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.05,
+      1.0
+    ],
+    "default": 0.5,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.max_symbol_pos.default",
+    "impact": "local",
+    "meaning": "单只标的的权重硬顶（兜底值）。运行时由「满仓基准 × 档位系数 λ ÷ 持仓只数 N」派生覆盖：N=2 满仓→50%，N=4 满仓→25%，八成→再乘 0.8。此处 default 只在档位关闭时生效。",
+    "pairs_with": [
+      "chain.cash_budget",
+      "chain.industry_cap",
+      "chain.min_order_amount"
+    ],
+    "final_effect": "调高不会让单票超配（运行时被派生值覆盖）；真正决定单票集中度的是控制台的 holdings_n 与档位 λ。",
+    "chain": "①它与总敞口门、账户剩余三者取 min；②派生公式见 d/gate/exposure.py::derived_symbol_cap；③改 N 会同时改单票上限，n 越小越集中。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.min_order_amount": {
+    "value": 2000,
+    "unit": "元",
+    "range": [
+      1000,
+      5000
+    ],
+    "default": 2000,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "chain.min_order_amount.default",
+    "impact": "global",
+    "meaning": "碎单过滤门槛（元）。成交金额低于它就不发单。注意它只过滤碎单，不是仓位地板——小仓位该发还是发。",
+    "pairs_with": [
+      "chain.max_symbol_pos",
+      "chain.lot",
+      "chain.total_asset"
+    ],
+    "final_effect": "调高 → 小额指令被大量过滤，指令表变短，资金利用率下降；调低 → 碎单变多，人工执行成本上升（每笔都要点）。",
+    "chain": "①在 10 万本金、437 只池子的情况下，每只均摊仅约 228 元，本参数是决定「能不能发得出单」的关键闸门；②suppressed_reason 会区分 below_min_order_amount（真碎单）与 cash_exhausted（账户剩余不足），调它只影响前者。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.lot": {
+    "value": 100,
+    "unit": "份",
+    "range": [
+      1,
+      1000
+    ],
+    "default": 100,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.lot.default",
+    "impact": "local",
+    "meaning": "最小交易单位（份）。下单数量按它向下取整。ETF 场内 1 份起，但按整手对齐可读性更好。",
+    "pairs_with": [
+      "chain.min_order_amount",
+      "chain.total_asset"
+    ],
+    "final_effect": "调大（如 100→1000）→ 小额指令无法满足一手，被 qty_below_lot 拦下；调小到 1 → 可以买零碎份数，但金额精度下降。",
+    "chain": "①lot 与 lot×价格 的乘积决定最低成单金额，二者与 min_order_amount 存在隐式耦合；②qty 列的变化会连带变化 amount 列。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.total_asset": {
+    "value": 100000,
+    "unit": "元",
+    "range": [
+      10000,
+      100000000
+    ],
+    "default": 100000,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.total_asset.default",
+    "impact": "local",
+    "meaning": "账户总资产（元），所有权重换算成金额的分母。",
+    "pairs_with": [
+      "chain.cash_budget",
+      "chain.max_symbol_pos",
+      "chain.min_order_amount"
+    ],
+    "final_effect": "调大 → 各条指令金额等比放大，更容易越过碎单门槛；调小 → 更容易全部变成碎单。",
+    "chain": "①它是纯分母，不改任何权重比例；②但它与 min_order_amount 的比值决定了「能发几只」——本金越少，能发出的单越少；③改它不改历史产物口径，因为产物记录的是绝对金额。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.cash_budget": {
+    "value": 1.0,
+    "unit": "比例（0–1）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.cash_budget.default",
+    "impact": "local",
+    "meaning": "「账户剩余」预算上限占总资产的比例。1.0 = 允许满仓。",
+    "pairs_with": [
+      "chain.max_symbol_pos",
+      "chain.industry_cap"
+    ],
+    "final_effect": "调低到 0.6 → 只有 60% 资产可分配，后面的标的会因 cash_remaining 卡住；1.0 → 满仓分配。",
+    "chain": "①它是第 7 步三个 min 之一，可能与 max_symbol_pos 互为约束；②分配完后 cash_left 会作为余额落盘，可对照验收。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.industry_cap": {
+    "value": 1.0,
+    "unit": "只",
+    "range": [
+      0.1,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.industry_cap.default",
+    "impact": "local",
+    "meaning": "行业上限（第 7 步取 min 的第 3 项）。⚠ 一期 ETF 无行业分类字段（etf_list 只有 category=股票/债券/商品），实际取 1.0 等于不生效。",
+    "pairs_with": [
+      "chain.max_symbol_pos",
+      "chain.cash_budget"
+    ],
+    "final_effect": "调到 0.3 在现状下也不会真正限制任何标的——因为没有行业字段可归组。",
+    "chain": "①要让它真生效，得先在数据层补行业/主题标签，否则改了没有任何可观测变化；②别误以为它已经在起作用。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.max_total_pos": {
+    "value": 1.0,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.2,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.max_total_pos.default",
+    "impact": "local",
+    "meaning": "总仓位上限（持仓市值 / 账户权益）。默认 1.0 = 满仓、不许加杠杆。",
+    "pairs_with": "chain.max_industry_pos（行业集中度）、chain.max_symbol_pos（单票集中度）",
+    "final_effect": "超过上限的买单被拒；设 1.0 时账户永不会出现负现金加杠杆。",
+    "chain": "第 9 步下单前过风控闸（d/gate/limits.py:5）；与行业/单票上限是三条并列的拒单规则。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.max_industry_pos": {
+    "value": 0.4,
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      0.1,
+      1.0
+    ],
+    "default": 0.4,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.max_industry_pos.default",
+    "impact": "local",
+    "meaning": "单行业最大持仓占比 40%。注意口径：2026-11-26 起是「全部持仓不分桶合计」≤40%，不再是每个行业各限 40%。",
+    "pairs_with": "chain.max_total_pos（总仓位上限）、chain.max_symbol_pos（单票上限）",
+    "final_effect": "超过 40% 的买单直接被拒（suppressed_reason=max_industry_pos），表现为「想买但买不进」。",
+    "chain": "第 9 步下单前过风控闸（d/gate/limits.py:6,12）逐单检查；拒单会写进 suppressed_detail 而不是静默丢弃。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.top_n": {
+    "value": 5,
+    "unit": "条",
+    "range": [
+      1,
+      20
+    ],
+    "default": 5,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.top_n.default",
+    "impact": "local",
+    "meaning": "指令表最多 N 条。第 9 步按 w_capped 降序截断，被截掉的记 suppressed_reason=out_of_top_n（权重已算出但本轮不发）。",
+    "pairs_with": [
+      "chain.t_low",
+      "chain.min_order_amount"
+    ],
+    "final_effect": "调大 → 发单更多、更分散、每笔金额更小，容易撞碎单门槛；调小 → 更集中，但可能漏掉分数接近的机会。",
+    "chain": "①它只截断，不重算权重，被截断的资金不会分给别人（cash_left 按新资产重算）；②改它不影响 scores 里任何分数列，只影响 orders 的条数与 emitted 标志。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "dry.f_dry_run": {
+    "value": false,
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      true,
+      false
+    ],
+    "default": false,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "dry.f_dry_run.default",
+    "impact": "global",
+    "meaning": "F 因子 dry 期开关。true 时 f_total 被强制为 1.0（不折减），但 f_raw 保留真实值照常落盘。这是上线前的强制保护，不是可随意关的开关。",
+    "pairs_with": [
+      "f_factors.total_rule",
+      "f.__enabled__"
+    ],
+    "final_effect": "保持 true → 风险因子算出来但不影响决策，你能观察 f_raw 与 f_total 的差距；改 false → f_total 真实参与 S_final，全池分数会明显下降。",
+    "chain": "①改 false 会让 scores 的 s_final 与 s_final_if_live 收敛为同一个值；②验收 D3 会检查 dry 期间 f_total 是否全为 1.0，改它有明确断言拦着；③实测 dry 已持续 300 个交易日（2025-08-19~2026-11-16），远超原定 3 个月校准期。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "dry.f_apply_mode": {
+    "value": "post_cap",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "score",
+      "post_cap"
+    ],
+    "default": "post_cap",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "dry.f_apply_mode.default",
+    "impact": "local",
+    "meaning": "决定 F 折减系数乘在哪一层。score=乘进 S_final（旧口径，会连带改变 t_low 准入门槛）；post_cap=分数只含 alpha，系数在单票/总敞口截断之后乘到实际仓位上。",
+    "pairs_with": "dry.f_dry_run（总开关）、chain.max_symbol_pos（单票上限，正是它把 score 口径的乘数吃掉）、chain.max_industry_pos（总敞口门）",
+    "final_effect": "score 口径下 F 从 1.0 打到 0.70，发单金额一分不变（实测 7 个交易日）；post_cap 口径下 F=0.90 → 占用资金 −9.8%、F=0.70 → −30%，连续可调。默认 score = 行为零变化。",
+    "chain": "第 5–9 步：score 走 S_final；post_cap 走第 7 步截断之后、第 8 步整手换算之前。切换需人工审批（改的是风险传导路径，不是普通工程参数）。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "levels.W_L0": {
+    "value": 0.8,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.8,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "levels.W_L0.default",
+    "impact": "global",
+    "meaning": "L0 层级事件的折减上限（0.8 表示该层事件最多把分数压到 80%）。W_Lx 是折减上限，不是加成系数。",
+    "pairs_with": [
+      "levels.W_L1",
+      "levels.W_L2",
+      "levels.W_L3",
+      "levels.enforce_monotone"
+    ],
+    "final_effect": "调低 → 该层事件杀伤力更大，分数降得更狠；调到 1.0 → 该层事件完全不折减，等于关掉。",
+    "chain": "①与 W_L1/W_L2/W_L3 必须保持 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3 的单调性，否则加载时直接报错拒绝启动；②改它会同时改变 S_final 分布，导致 t_low 通过率变化；③历史 E_score 不可与新值对比。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "levels.W_L1": {
+    "value": 0.4,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.4,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "levels.W_L1.default",
+    "impact": "global",
+    "meaning": "L1 层级事件的折减上限。",
+    "pairs_with": [
+      "levels.W_L0",
+      "levels.W_L2",
+      "levels.enforce_monotone"
+    ],
+    "final_effect": "调低 → L1 事件（如行业级利空）对分数压制更强。",
+    "chain": "①受单调性约束：必须 ≤ W_L0 且 ≥ W_L2；②与 events.cap_ratio 联动——单主题折减封顶 = W_Lx × cap_ratio。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "levels.W_L2": {
+    "value": 0.2,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.2,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "levels.W_L2.default",
+    "impact": "global",
+    "meaning": "L2 层级事件的折减上限。",
+    "pairs_with": [
+      "levels.W_L1",
+      "levels.W_L3",
+      "levels.enforce_monotone"
+    ],
+    "final_effect": "调低 → 市场级事件折减更重。",
+    "chain": "①必须落在 W_L1 与 W_L3 之间；②同样受 cap_ratio 的封顶约束。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "levels.W_L3": {
+    "value": 0.1,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.1,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "levels.W_L3.default",
+    "impact": "global",
+    "meaning": "L3 层级事件的折减上限（通常最轻，0.1 表示最多压 10%）。",
+    "pairs_with": [
+      "levels.W_L2",
+      "levels.enforce_monotone"
+    ],
+    "final_effect": "调高（如 0.1→0.5）→ 个股级事件杀伤力骤增，可能大面积击穿 t_low。",
+    "chain": "①必须 ≤ W_L2；②它是四层里最小的一档，改动最敏感，建议最后调。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "levels.enforce_monotone": {
+    "value": true,
+    "unit": "条",
+    "range": [
+      true,
+      false
+    ],
+    "default": true,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "levels.enforce_monotone.default",
+    "impact": "local",
+    "meaning": "是否强制 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3。开着时，倒挂会直接让配置加载报错、拒绝启动。",
+    "pairs_with": [
+      "levels.W_L0",
+      "levels.W_L1",
+      "levels.W_L2",
+      "levels.W_L3"
+    ],
+    "final_effect": "关掉 → 允许倒挂，不会报错，但事件层折减顺序失去意义，S_final 可能反直觉。",
+    "chain": "①关它等于拆掉一道安全护栏，只应在调试时短暂关闭；②它不改变任何数值，只改变「是否允许矛盾配置通过」。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "events.decay_unit": {
+    "value": "natural_day",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "natural_day",
+      "trading_day"
+    ],
+    "default": "natural_day",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "events.decay_unit.default",
+    "impact": "local",
+    "meaning": "事件衰减的天数口径。natural_day = 自然日（含周末长假），trading_day = 交易日。",
+    "pairs_with": [
+      "events.daily_base",
+      "events.recur_base",
+      "events.cap_ratio"
+    ],
+    "final_effect": "自然日口径下，国庆长假后首日衰减 0.9^7≈0.478，影响直接腰斩；换成交易日口径则只衰减 0.9^5≈0.59（按 5 个工作日）。长假前后差别明显。",
+    "chain": "①它和 daily_base 是乘法关系，两个一起改等于平方级影响；②口径变更后历史 E_score 全部不可比，必须重算。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "events.cap_ratio": {
+    "value": 1.2,
+    "unit": "项",
+    "range": [
+      1.0,
+      2.0
+    ],
+    "default": 1.2,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "events.cap_ratio.default",
+    "impact": "global",
+    "meaning": "公式常数：单主题折减封顶 = W_Lx × 此值。防止单一主题无限叠加把分数压死。",
+    "pairs_with": [
+      "levels.W_L0",
+      "levels.W_L1",
+      "levels.W_L2",
+      "levels.W_L3"
+    ],
+    "final_effect": "调大 → 同一主题多事件可叠加更深折减；调小 → 单主题杀伤力被封住，多事件堆叠效果递减。",
+    "chain": "①改了等于换公式，历史 E_score 全部不可比，属锁定项；②它与四层 W_Lx 联动，是「折减上限的上限」。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "events.recur_base": {
+    "value": 0.8,
+    "unit": "次",
+    "range": [
+      0.5,
+      1.0
+    ],
+    "default": 0.8,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "events.recur_base.default",
+    "impact": "global",
+    "meaning": "公式常数：同一 theme 反复出现时的衰减底数 0.8^(n−1)。第 1 次 1.0、第 2 次 0.8、第 3 次 0.64。",
+    "pairs_with": [
+      "events.daily_base",
+      "events.cap_ratio"
+    ],
+    "final_effect": "调高到 0.95 → 反复出现的主题几乎不衰减，同一消息能持续压分；调低 → 第二次出现就基本无效。",
+    "chain": "①改它等于换公式；②与 daily_base 一起决定「旧闻还剩多少分」，两者共同构成事件层时间衰减。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "events.daily_base": {
+    "value": 0.9,
+    "unit": "次",
+    "range": [
+      0.5,
+      1.0
+    ],
+    "default": 0.9,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "events.daily_base.default",
+    "impact": "global",
+    "meaning": "公式常数：距最后一次出现的日衰减底数 0.9^days，从最后一次出现当天起算。",
+    "pairs_with": [
+      "events.recur_base",
+      "events.decay_unit"
+    ],
+    "final_effect": "调高到 0.98 → 事件影响持续很久，市场可能早已消化但系统还在压分；调低到 0.7 → 两三天后就归零，反应过度灵敏。",
+    "chain": "①与 decay_unit 是乘法关系，两个一起改影响是平方级；②改它等于换公式，历史 E_score 不可比。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "events.w_min": {
+    "value": 0.0,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.0,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "events.w_min.default",
+    "impact": "local",
+    "meaning": "层内单个事件的权重下限。当前 0.0 表示未设置（unset）——事件层里没有额外裁剪 w_base。",
+    "pairs_with": [
+      "levels.W_L0",
+      "events.cap_ratio"
+    ],
+    "final_effect": "设成 0.1 → 微弱事件（如低分新闻）被抬到至少 0.1 的权重，等于「小事件也算数」；保持 0.0 → 小事件权重接近 0，等同忽略。",
+    "chain": "①它是下限，不是权重本身，改它只会抬高弱事件；②事件层权威值尚未给出，属于待定项。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "signal.source": {
+    "value": "proxy_momentum_rank",
+    "unit": "分位（0–1）",
+    "range": [
+      "upstream",
+      "proxy_momentum_rank"
+    ],
+    "default": "proxy_momentum_rank",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "signal.source.default",
+    "impact": "local",
+    "meaning": "S₀（初始信号分）的来源。upstream = 读 A/B/C 三线的信号表；proxy_momentum_rank = 用动量横截面分位占位。",
+    "pairs_with": [
+      "signal.momentum_window",
+      "signal.min_history",
+      "signal.pool_category"
+    ],
+    "final_effect": "现用 proxy → S₀ 完全由动量决定，与实际策略信号无关；切 upstream → S₀ 来自真实信号表，但要求上游有产物，否则全空。",
+    "chain": "①切换后 proxy 相关的 momentum_window / min_history 立即失效；②当前全链路所有分数都建立在「动量占位」之上，这是一个必须知道的前提。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "signal.momentum_window": {
+    "value": 20,
+    "unit": "交易日",
+    "range": [
+      5,
+      120
+    ],
+    "default": 20,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "signal.momentum_window.default",
+    "impact": "local",
+    "meaning": "占位 S₀ 的动量窗口（交易日）：adj_close_t / adj_close_(t−N) − 1 的横截面百分位。",
+    "pairs_with": [
+      "signal.source",
+      "signal.min_history"
+    ],
+    "final_effect": "调小（20→5）→ 反应最近几天涨跌，S₀ 排名剧烈换手；调大（20→120）→ 变成中期趋势，排名稳定但迟钝。",
+    "chain": "①窗口越大，所需历史越长，可能触发 min_history 不足把标的剔出池；②只在 signal.source=proxy 时有效。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "signal.pool_category": {
+    "value": "股票",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "股票",
+      "全部"
+    ],
+    "default": "股票",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "signal.pool_category.default",
+    "impact": "local",
+    "meaning": "ETF 池的类别过滤。当前「股票」，即只留股票型 ETF，排除债券与商品。",
+    "pairs_with": [
+      "signal.exclude_cross_border",
+      "signal.exclude_qdii_name"
+    ],
+    "final_effect": "改成不限 → 池子从 437 只扩到 1640 只，大部分是债券 ETF，价格波动极小，动量和排名基本失效。",
+    "chain": "①池子变大后 min_order_amount 与 max_symbol_pos 会同时吃紧，实际发单数不一定增加；②品类混合会让横截面排名失去可比性。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "signal.min_history": {
+    "value": 21,
+    "unit": "条",
+    "range": [
+      5,
+      260
+    ],
+    "default": 21,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "signal.min_history.default",
+    "impact": "local",
+    "meaning": "计算占位 S₀ 所需的最小历史条数。不足则 S₀=NULL 并从池中剔除——不编造。",
+    "pairs_with": [
+      "signal.momentum_window"
+    ],
+    "final_effect": "调大 → 次新 ETF 被剔出池，池子变小但数据更干净；调小 → 新上市标的进池，但动量计算基于极短样本，噪声大。",
+    "chain": "①必须 ≥ momentum_window+1，否则全部标的都算不出 S₀；②它直接改变池内标的数，进而影响所有横截面排名。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "watchlist.source": {
+    "value": "none",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "none",
+      "d/out/watchlist.csv"
+    ],
+    "default": "none",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "watchlist.source.default",
+    "impact": "local",
+    "meaning": "观察名单来源。none = 无名单，watch 系数恒为 1.0、block_buy=false。",
+    "pairs_with": [
+      "watchlist.watch_coeff",
+      "watchlist.blacklist_block_buy"
+    ],
+    "final_effect": "保持 none → 第 3 步完全不折减；接上真实名单后，名单内标的分数被打折。",
+    "chain": "①⚠ 当前仅支持 none，填其它值会抛 NotImplementedError（一期无观察名单产物）；②名单功能接通前，watchlist.watch_coeff 改了也没用。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "watchlist.watch_coeff": {
+    "value": 0.5,
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 0.5,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "watchlist.watch_coeff.default",
+    "impact": "local",
+    "meaning": "观察名单的折减系数（第 3 步乘入 S_final）。1.0 不折减，0.5 打五折。",
+    "pairs_with": [
+      "watchlist.source"
+    ],
+    "final_effect": "在 source=none 时改它没有任何效果；名单接通后，0.5 会让名单内标的几乎必然跌破 t_low。",
+    "chain": "①当前是「参数在、通道没通」的状态，别误以为改它就生效；②它只折减，不阻止买入（阻止买入是 blacklist_block_buy 的事）。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "watchlist.blacklist_block_buy": {
+    "value": true,
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      true,
+      false
+    ],
+    "default": true,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "watchlist.blacklist_block_buy.default",
+    "impact": "local",
+    "meaning": "黑名单是否禁止买入。用 block_buy 表达，不能用分数表达（P-D §七 禁止项 7）。只禁买，不清仓。",
+    "pairs_with": [
+      "watchlist.blacklist_force_liquidate"
+    ],
+    "final_effect": "True → 黑名单标的即使分数很高也不发买入指令；False → 黑名单形同虚设。",
+    "chain": "①与 force_liquidate 是两个独立动作：一个禁买、一个强清；②当前 source=none，无名单可拦，改它暂无可观测效果。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "watchlist.blacklist_force_liquidate": {
+    "value": false,
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      true,
+      false
+    ],
+    "default": false,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "watchlist.blacklist_force_liquidate.default",
+    "impact": "local",
+    "meaning": "黑名单是否强制清仓。默认 False = 永不清仓；置 True 属极端操作，必须单独留痕。",
+    "pairs_with": [
+      "watchlist.blacklist_block_buy",
+      "watchlist.source"
+    ],
+    "final_effect": "True → 名单内持仓会被生成清仓指令，直接产生卖出动作。",
+    "chain": "①这是全系统唯一会主动清仓的开关，误开代价最大；②它依赖真实名单（source≠none），当前改它无效果。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "health.h_strategy": {
+    "value": 1.0,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "health.h_strategy.default",
+    "impact": "local",
+    "meaning": "策略健康度 H_strategy，第 6b 步乘入，但不进 S_final。当前 1.0 = 中性不折减。",
+    "pairs_with": [
+      "health.h_regime",
+      "chain.t_low"
+    ],
+    "final_effect": "调到 0.8 → 所有标的分数统一打八折，可能大面积击穿 t_low。",
+    "chain": "①它是全局系数，不是逐标的判断，改它等于对所有标的无差别折减；②⚠ W6 策略健康度模块未接，当前只能手工填常数；③因为不进 S_final，对候选池大小无影响，只影响后续权重。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "health.h_regime": {
+    "value": 1.0,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "health.h_regime.default",
+    "impact": "local",
+    "meaning": "择时健康度 H_regime，第 6b 步乘入。当前 1.0 = 中性占位。",
+    "pairs_with": [
+      "health.h_strategy"
+    ],
+    "final_effect": "调到 0.5 → 相当于认定市场环境恶劣，所有仓位减半。",
+    "chain": "①与 h_strategy 同为全局乘数，两个都调低是叠乘（0.8×0.5=0.4）；②⚠ W6 未接，当前是手工常数。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f_factors.total_rule": {
+    "value": "min",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "min"
+    ],
+    "default": "min",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "f_factors.total_rule.default",
+    "impact": "local",
+    "meaning": "F_total 的合成规则。硬锁为 min——所有启用的 F_i 取最小值。禁止连乘、禁止按顺序截断、禁止设下限。",
+    "pairs_with": [
+      "dry.f_dry_run",
+      "f.__enabled__"
+    ],
+    "final_effect": "改成连乘 → 多因子同时轻微恶化会叠加成极端折减，风险被过度放大。",
+    "chain": "①这是产品硬约束（P-D §八 第 2 条），不该改；②改它会改变 f_daily 的 f_total 列，历史不可比。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f_factors.f_daily_path": {
+    "value": "d/out/f_daily.parquet",
+    "unit": "无（布尔/枚举/路径类）",
+    "range": [
+      "d/out/f_daily.parquet"
+    ],
+    "default": "d/out/f_daily.parquet",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "f_factors.f_daily_path.default",
+    "impact": "local",
+    "meaning": "F 因子每日结果的读取路径。scores 从这里取当日 f_total / f_raw。",
+    "pairs_with": [
+      "f_factors.daily_days"
+    ],
+    "final_effect": "指向错误或空文件 → f_source 变成 dry_forced_no_f_daily，f_total 恒为 1.0。",
+    "chain": "①路径不存在时不会报错，而是静默退到「无 F 数据」状态，容易误判成「因子没影响」；②改它要保证 compute 侧写的是同一路径。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f_factors.daily_days": {
+    "value": 300,
+    "unit": "交易日",
+    "range": [
+      60,
+      3000
+    ],
+    "default": 300,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "f_factors.daily_days.default",
+    "impact": "local",
+    "meaning": "f_daily 输出多少交易日。当前 300 是临时值（够 250 日分位 + 50 缓冲）。",
+    "pairs_with": [
+      "f_factors.f_daily_path"
+    ],
+    "final_effect": "调小到 60 → 250 日分位算不出来，F_volume 会缺值；调大到全历史 → 计算时间显著上升。",
+    "chain": "①必须 ≥ 分位窗口（250）+ 缓冲；②它是重算范围，不改变任何阈值。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.z_window": {
+    "value": 60,
+    "unit": "天",
+    "range": [
+      20,
+      250
+    ],
+    "default": 60,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "anomaly.z_window.default",
+    "impact": "global",
+    "meaning": "公式常数：单日 z 分的 μ/σ 统计窗口（天）。z = (x − μ60) / σ60。",
+    "pairs_with": [
+      "anomaly.z_threshold",
+      "anomaly.cusum_k"
+    ],
+    "final_effect": "调小到 20 → 基准随近期波动，敏感但易误报；调大到 120 → 基准稳定，但反应迟钝。",
+    "chain": "①改它等于换公式，所有 z 值与告警历史不可比；②它与 z_threshold 是「尺子与刻度」的关系，必须一起看。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.z_threshold": {
+    "value": 3.0,
+    "unit": null,
+    "range": [
+      1.5,
+      10.0
+    ],
+    "default": 3.0,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.z_threshold.default",
+    "impact": "local",
+    "meaning": "单日突变触发阈值：|z| ≥ 此值 → 触发 single 告警。",
+    "pairs_with": [
+      "anomaly.z_window",
+      "anomaly.cusum_h",
+      "anomaly.drift_threshold"
+    ],
+    "final_effect": "调低到 2 → 告警明显变多（实测 sensitive 预设就是 2.0）；调高到 4 → 只报极端异常，日常几乎无告警。",
+    "chain": "①三条告警通道（single/cusum/drift）用的是同一批序列，任一阈值调低都会让 alerts 总量上升；②告警是「数据突变提示」，不是交易信号，改它不影响 scores。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.cusum_k": {
+    "value": 0.5,
+    "unit": null,
+    "range": [
+      0.0,
+      3.0
+    ],
+    "default": 0.5,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "anomaly.cusum_k.default",
+    "impact": "global",
+    "meaning": "公式常数：CUSUM 的参考值 k，用来滤掉小幅波动。CUSUM_t = max(0, CUSUM_(t−1) + z_t − k)。",
+    "pairs_with": [
+      "anomaly.cusum_h",
+      "anomaly.z_window"
+    ],
+    "final_effect": "调大 k → 只有持续偏离才累积，灵敏度下降；调小 → 轻微漂移也会累积触发。",
+    "chain": "①它与 cusum_h 共同决定「多偏、多久才报」；②改它等于换公式。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.cusum_h": {
+    "value": 4.0,
+    "unit": null,
+    "range": [
+      1.0,
+      20.0
+    ],
+    "default": 4.0,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.cusum_h.default",
+    "impact": "local",
+    "meaning": "CUSUM 触发阈值：累积值 ≥ 此值 → 触发 cusum 告警（持续漂移）。",
+    "pairs_with": [
+      "anomaly.cusum_k",
+      "anomaly.z_threshold"
+    ],
+    "final_effect": "调低到 3 → 持续几天的温和漂移就会报；调高到 6 → 只报长期显著漂移。",
+    "chain": "①与 single 告警互补：single 抓单日尖峰，cusum 抓连续小偏；②只影响 alerts，不影响评分。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.drift_n": {
+    "value": 20,
+    "unit": "只",
+    "range": [
+      5,
+      120
+    ],
+    "default": 20,
+    "tier": "hard",
+    "kind": "formula_constant",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "anomaly.drift_n.default",
+    "impact": "global",
+    "meaning": "公式常数：N 日累积的窗口 N。判据是 (x_t/x_(t−N) − 1)/(σ_daily·√N)。",
+    "pairs_with": [
+      "anomaly.drift_threshold"
+    ],
+    "final_effect": "调小到 5 → 抓短期急变；调大到 60 → 抓季度级趋势。",
+    "chain": "①改它等于换公式，drift 告警历史不可比；②σ_daily·√N 是标准化的关键，N 变化会同时改变分子与分母。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.drift_threshold": {
+    "value": 3.0,
+    "unit": null,
+    "range": [
+      1.5,
+      10.0
+    ],
+    "default": 3.0,
+    "tier": "free",
+    "kind": "threshold",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.drift_threshold.default",
+    "impact": "local",
+    "meaning": "N 日累积的触发阈值：标准化后的累积偏离 ≥ 此值 → 触发 drift 告警。",
+    "pairs_with": [
+      "anomaly.drift_n",
+      "anomaly.z_threshold"
+    ],
+    "final_effect": "调低到 2 → 轻微的 N 日趋势也会报；调高到 4 → 只报强趋势。",
+    "chain": "①与 drift_n 是「窗口与刻度」的关系；②只影响 alerts。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.tracking_fast": {
+    "value": 3,
+    "unit": "家（计数）",
+    "range": [
+      1,
+      60
+    ],
+    "default": 3,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.tracking_fast.default",
+    "impact": "local",
+    "meaning": "快档 tracking 天数（3 天）。用于原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额这类日频高频序列。",
+    "pairs_with": [
+      "anomaly.tracking_mid",
+      "anomaly.tracking_slow",
+      "anomaly.tracking_very_slow"
+    ],
+    "final_effect": "调大到 10 → 快档序列的突变判定变迟钝，热点情绪等当天变化可能漏报。",
+    "chain": "①同 theme 存在快慢共存时取最长的档位；②它是「多久算突变」的容忍天数，改它不改变任何阈值。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.tracking_mid": {
+    "value": 5,
+    "unit": "份",
+    "range": [
+      1,
+      60
+    ],
+    "default": 5,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.tracking_mid.default",
+    "impact": "local",
+    "meaning": "中档 tracking 天数（5 天）。用于 VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额。",
+    "pairs_with": [
+      "anomaly.tracking_fast",
+      "anomaly.tracking_slow"
+    ],
+    "final_effect": "调大 → 这些中等频率序列的判定更稳但更慢。",
+    "chain": "①与 fast/slow 是同一套档位体系，改一档会让相邻档位失去梯度。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.tracking_slow": {
+    "value": 10,
+    "unit": "天",
+    "range": [
+      1,
+      60
+    ],
+    "default": 10,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.tracking_slow.default",
+    "impact": "local",
+    "meaning": "慢档 tracking 天数（10 天）。用于汇率、10Y 国债、DR007、信用利差、指数估值。",
+    "pairs_with": [
+      "anomaly.tracking_mid",
+      "anomaly.tracking_very_slow"
+    ],
+    "final_effect": "调小到 5 → 宏观慢变量的正常波动也当突变报，误报上升。",
+    "chain": "①宏观序列本身噪声大，档位过短是误报主要来源。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.tracking_very_slow": {
+    "value": 20,
+    "unit": "天",
+    "range": [
+      1,
+      60
+    ],
+    "default": 20,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.tracking_very_slow.default",
+    "impact": "local",
+    "meaning": "极慢档 tracking 天数（20 天）。用于社融、PMI、LPR、季报这类低频数据。",
+    "pairs_with": [
+      "anomaly.tracking_slow"
+    ],
+    "final_effect": "调小到 5 → 月频数据会被当成每天都在突变，几乎必然误报。",
+    "chain": "①月频数据本身上报间隔就长，档位必须覆盖数据周期。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "anomaly.sources_registry": {
+    "value": "d/sources/registry.yaml",
+    "unit": "只",
+    "range": [
+      "d/sources/registry.yaml"
+    ],
+    "default": "d/sources/registry.yaml",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "anomaly.sources_registry.default",
+    "impact": "local",
+    "meaning": "34 源登记表路径。每个源的 tracking_days 写在这个文件里，anomaly 只读不改。",
+    "pairs_with": [
+      "anomaly.tracking_fast",
+      "anomaly.tracking_mid",
+      "anomaly.tracking_slow",
+      "anomaly.tracking_very_slow"
+    ],
+    "final_effect": "指向不存在的文件 → 读不到源分档，全部退到默认档位。",
+    "chain": "①registry 里的 per-source tracking_days 优先级高于这里的默认档位；②改路径不改变数据，只改变「从哪里读分档」。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "data.etf_daily_path": {
+    "value": "data/etf_daily.parquet",
+    "unit": null,
+    "range": [
+      "data/etf_daily.parquet",
+      "data/etf_daily_full_archive.parquet"
+    ],
+    "default": "data/etf_daily.parquet",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "data.etf_daily_path.default",
+    "impact": "local",
+    "meaning": "ETF 日线数据源路径。当前指向正式集（到 2023-12-29）。⚠ 2026-11-18 起代码默认已切到 full_archive，此配置仅作覆盖用。",
+    "pairs_with": [
+      "signal.min_history",
+      "f_factors.daily_days"
+    ],
+    "final_effect": "指回正式集 → 查 2023 年之后的日子会被静默切到 archive，出现「查不同年份读不同基座」的双口径问题。",
+    "chain": "①2026-11-18 已把默认读口改为 full_archive，并把正式集降级为校验基准；②改它会让 data_source 字段在 archive / etf_daily 之间切换，可用来复现旧结果。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "io.out_dir": {
+    "value": "d/out",
+    "unit": "条",
+    "range": [
+      "d/out"
+    ],
+    "default": "d/out",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "io.out_dir.default",
+    "impact": "local",
+    "meaning": "产物目录（相对 quant/）。所有产物必须写在工作根内。",
+    "pairs_with": [
+      "io.scores_prefix",
+      "io.orders_prefix",
+      "io.alerts_prefix"
+    ],
+    "final_effect": "改到别处 → 验收脚本与看板适配器都找不到产物，全屏变「无数据」。",
+    "chain": "①accept 与 ui 适配器都硬编码读 d/out，改这里等于同时断开多条读取链路；②不建议改。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "io.scores_prefix": {
+    "value": "scores_",
+    "unit": null,
+    "range": [
+      "scores_"
+    ],
+    "default": "scores_",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "io.scores_prefix.default",
+    "impact": "local",
+    "meaning": "分值文件前缀，产出 scores_YYYYMMDD.parquet。",
+    "pairs_with": [
+      "io.out_dir",
+      "io.orders_prefix"
+    ],
+    "final_effect": "改名 → 看板与验收按旧前缀找不到 scores，显示为空。",
+    "chain": "①前后端、验收脚本都按前缀 glob，改它需要同步改三处；②不建议改。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "io.orders_prefix": {
+    "value": "orders_",
+    "unit": null,
+    "range": [
+      "orders_"
+    ],
+    "default": "orders_",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "io.orders_prefix.default",
+    "impact": "local",
+    "meaning": "指令表前缀，产出 orders_YYYYMMDD.csv。",
+    "pairs_with": [
+      "io.out_dir",
+      "io.scores_prefix"
+    ],
+    "final_effect": "改名 → 指令表读取失败，绩效复盘拿不到成交意图。",
+    "chain": "①同上，多处硬编码依赖。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "io.alerts_prefix": {
+    "value": "alerts_",
+    "unit": null,
+    "range": [
+      "alerts_"
+    ],
+    "default": "alerts_",
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "io.alerts_prefix.default",
+    "impact": "local",
+    "meaning": "告警文件前缀，产出 alerts_YYYYMMDD.json。",
+    "pairs_with": [
+      "io.out_dir",
+      "io.scores_prefix"
+    ],
+    "final_effect": "改名 → 验收 D2 扫不到 alerts，双源校验的 suspect 结论无法核对。",
+    "chain": "①accept/check.py 的 D2 与 D3 按 alerts_*.json 扫描，改它会让那两条验收失效。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_volume.vol_pct": {
+    "value": 0.2,
+    "unit": "分位（0–1）",
+    "range": [
+      0.05,
+      0.4
+    ],
+    "default": 0.2,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_volume].params.vol_pct.value",
+    "impact": "local",
+    "meaning": "两市成交额 250 日分位低于此值 → 触发 M1「地量」判定。",
+    "pairs_with": [
+      "f.F_volume.vol_drop",
+      "f.F_volume.vol_diverge",
+      "f.F_volume.vol_panic_pct"
+    ],
+    "final_effect": "调高到 0.4 → 更容易判地量，折减频繁；调低到 0.05 → 只有极端缩量才算。",
+    "chain": "①依赖全市场指数成交额（sh000001 + sz399106），误用成分指数会低估 75%；②它属 F 因子阈值，真源在 d/f/registry.yaml——2026-11-19 起参数台与 dsh 已可写该项（软锁：可写、但会记入改动账本），改完必须重跑因子落盘 f_daily，否则打分仍用旧阈值。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_volume.vol_drop": {
+    "value": -0.3,
+    "unit": null,
+    "range": [
+      -0.6,
+      -0.1
+    ],
+    "default": -0.3,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_volume].params.vol_drop.value",
+    "impact": "local",
+    "meaning": "5 日均成交量 ÷ 20 日均 − 1 低于此值 → 触发 M2「缩量」。",
+    "pairs_with": [
+      "f.F_volume.vol_pct"
+    ],
+    "final_effect": "调高到 −0.1 → 轻微缩量就报；调低到 −0.5 → 只有腰斩级缩量才报。",
+    "chain": "①M1/M2 是不同判据，可能同时触发，取最严的折减；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_volume.vol_diverge": {
+    "value": 0.2,
+    "unit": "%",
+    "range": [
+      0.1,
+      0.5
+    ],
+    "default": 0.2,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_volume].params.vol_diverge.value",
+    "impact": "local",
+    "meaning": "成交额增加 ≥20% 且指数 20 日收益 < 0 → 触发 M3「量增价跌背离」。",
+    "pairs_with": [
+      "f.F_volume.vol_pct",
+      "f.F_volume.vol_drop"
+    ],
+    "final_effect": "调低到 0.1 → 更容易判背离，可能把正常放量当成风险。",
+    "chain": "①依赖指数 20 日收益，与 index_for_regime 所选指数有关；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_volume.vol_panic_pct": {
+    "value": 0.97,
+    "unit": "%",
+    "range": [
+      0.9,
+      0.99
+    ],
+    "default": 0.97,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_volume].params.vol_panic_pct.value",
+    "impact": "local",
+    "meaning": "成交额分位高于此值且指数 5 日跌幅超阈值 → 触发 M4「极端恐慌放量」。",
+    "pairs_with": [
+      "f.F_volume.vol_panic_drop"
+    ],
+    "final_effect": "调低到 0.9 → 更容易判极端，误报上升。",
+    "chain": "①必须与 vol_panic_drop 同时满足才触发，单改一个通常无效；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_volume.vol_panic_drop": {
+    "value": -0.03,
+    "unit": null,
+    "range": [
+      -0.08,
+      -0.01
+    ],
+    "default": -0.03,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_volume].params.vol_panic_drop.value",
+    "impact": "local",
+    "meaning": "M4 的指数 5 日跌幅阈值（−3%）。",
+    "pairs_with": [
+      "f.F_volume.vol_panic_pct"
+    ],
+    "final_effect": "调高到 −0.05 → 需要跌 5% 才触发，更严格。",
+    "chain": "①与 vol_panic_pct 是 AND 关系；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_breadth.breadth_ratio": {
+    "value": 0.5,
+    "unit": "家（计数）",
+    "range": [
+      0.2,
+      0.8
+    ],
+    "default": 0.5,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_breadth].params.breadth_ratio.value",
+    "impact": "local",
+    "meaning": "5 日涨跌家数比（上涨家数÷下跌家数）均值低于此值 → 广度恶化。",
+    "pairs_with": [
+      "f.F_limit.limit_up_cnt",
+      "f.F_limit.zhaban_rate"
+    ],
+    "final_effect": "调高到 0.8 → 大部分时间都判恶化；调低到 0.3 → 只有普跌才判。",
+    "chain": "①依赖全市场涨跌家数（breadth_daily），数据缺失时该因子为 NULL 不是 0；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_limit.limit_up_cnt": {
+    "value": 20,
+    "unit": "家（计数）",
+    "range": [
+      5.0,
+      60.0
+    ],
+    "default": 20,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_limit].params.limit_up_cnt.value",
+    "impact": "local",
+    "meaning": "全市场涨停家数低于此值 → 情绪转弱。",
+    "pairs_with": [
+      "f.F_limit.zhaban_rate",
+      "f.F_breadth.breadth_ratio"
+    ],
+    "final_effect": "调高到 50 → 只有强市才达标，弱市长期触发折减。",
+    "chain": "①依赖涨停家数统计，与 breadth_daily 同源；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_limit.zhaban_rate": {
+    "value": 0.4,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.2,
+      0.7
+    ],
+    "default": 0.4,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_limit].params.zhaban_rate.value",
+    "impact": "local",
+    "meaning": "炸板率高于此值 → 情绪不稳。炸板率 = 打开涨停家数 ÷ 曾涨停家数。",
+    "pairs_with": [
+      "f.F_limit.limit_up_cnt"
+    ],
+    "final_effect": "调低到 0.2 → 轻微炸板就报，可能过于敏感。",
+    "chain": "①与涨停家数互补：一个看赚钱效应，一个看赚钱效应的稳定性；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_liquid.L1_pct": {
+    "value": 0.1,
+    "unit": "分位（0–1）",
+    "range": [
+      0.05,
+      0.2
+    ],
+    "default": 0.1,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_liquid].params.L1_pct.value",
+    "impact": "local",
+    "meaning": "流动性分档 L1：自身成交额分位低于此值 → 该因子取 0.70（折减 30%）。",
+    "pairs_with": [
+      "f.F_liquid.L2_ratio",
+      "f.F_liquid.L3_vs_median"
+    ],
+    "final_effect": "调高到 0.3 → 更多标的被判流动性差，折减面扩大。",
+    "chain": "①L1/L2/L3 是三个并列判据，命中任一即按对应档折减；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_liquid.L2_ratio": {
+    "value": 0.5,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.3,
+      0.7
+    ],
+    "default": 0.5,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_liquid].params.L2_ratio.value",
+    "impact": "local",
+    "meaning": "流动性分档 L2：当日成交额 ÷ 20 日均 < 此值 → 因子取 0.50。",
+    "pairs_with": [
+      "f.F_liquid.L1_pct",
+      "f.F_liquid.L3_vs_median"
+    ],
+    "final_effect": "调高到 0.8 → 大部分标的都算缩量，折减面扩大。",
+    "chain": "①与 L1 是不同维度（历史分位 vs 近期均值比）；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.F_liquid.L3_vs_median": {
+    "value": 0.3,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.1,
+      0.5
+    ],
+    "default": 0.3,
+    "tier": "free",
+    "kind": "factor_param",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[F_liquid].params.L3_vs_median.value",
+    "impact": "local",
+    "meaning": "流动性分档 L3：当日成交额 ÷ 池内中位数 < 此值 → 因子取 0.60。",
+    "pairs_with": [
+      "f.F_liquid.L1_pct",
+      "f.F_liquid.L2_ratio"
+    ],
+    "final_effect": "调高到 0.8 → 只要低于池内中位 20% 就折减，影响面大。",
+    "chain": "①它是横截面相对判据，池子构成变化会直接影响命中率；②真源在 d/f/registry.yaml。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "f.__enabled__": {
+    "value": "F_volume,F_breadth,F_limit",
+    "unit": null,
+    "range": [
+      "F_basis",
+      "F_breadth",
+      "F_commodity",
+      "F_credit",
+      "F_fx",
+      "F_limit",
+      "F_liquid",
+      "F_margin",
+      "F_news",
+      "F_north",
+      "F_oil",
+      "F_rate",
+      "F_share",
+      "F_valuation",
+      "F_vix",
+      "F_volume"
+    ],
+    "default": "F_breadth,F_limit,F_volume",
+    "tier": "free",
+    "kind": "aggregate",
+    "locked": false,
+    "source": "d/f/registry.yaml",
+    "locator": "factors[].enabled==true",
+    "impact": "local",
+    "meaning": "当前启用的 F 因子清单（F_breadth, F_limit, F_volume）。未启用的因子在 f_daily 里写 NULL，不写 0。",
+    "pairs_with": [
+      "f_factors.total_rule",
+      "dry.f_dry_run"
+    ],
+    "final_effect": "加启用项 → F_total 取更多因子的 min，折减更狠；去掉 → 只剩少数因子，风险识别面变窄。",
+    "chain": "①必须写 NULL 不能写 0——写 0 会让 250 日分位把「没开」当成「值=0」，直接污染统计；②启用项越多，F_total 越容易被压到最低的那个拖住。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "cost.COMMISSION_RATE": {
+    "value": 0.0003,
+    "unit": "比例（0–1，由 range 推得）",
+    "range": [
+      0.0,
+      0.01
+    ],
+    "default": 0.0003,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "cost.COMMISSION_RATE.default",
+    "impact": "global",
+    "meaning": "买卖都要付的佣金费率：成交额 × 0.0003（万分之三）。系统实收不是直接乘积，而是 max(成交额×费率, 最低佣金 5 元)，见 e/ingest/paper.py:458 的 fee 计算。",
+    "pairs_with": "cost.MIN_COMMISSION（小单时由它兜底）、cost.SLIPPAGE_TICKS（另一项成交成本）",
+    "final_effect": "抬高每一笔的现金支出：买 10 万元约付 30 元佣金；调大会让所有回测净收益变差，所以 locked。",
+    "chain": "第 9 步落账（e/ingest/paper.py）算成交费用时用到；不参与选股打分——它不决定买哪只，只决定买完账上还剩多少。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "cost.SLIPPAGE_TICKS": {
+    "value": 1,
+    "unit": "tick",
+    "range": [
+      0,
+      10
+    ],
+    "default": 1,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "cost.SLIPPAGE_TICKS.default",
+    "impact": "global",
+    "meaning": "滑点，单位 tick（1 tick = 0.001 元）。买入按成交价上滑、卖出下滑，模拟真实成交拿不到理想价。",
+    "pairs_with": "cost.COMMISSION_RATE（同为成交成本，一个按比例一个按价格档位）",
+    "final_effect": "每笔成交价偏移 0.001 元；对 1 元左右的 ETF 约万分之十，比佣金本身还贵，是短线策略的主要摩擦。",
+    "chain": "第 9 步落账（e/ingest/paper.py:345 取 slippage_ticks）算成交价时使用；不参与选股。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "cost.MIN_COMMISSION": {
+    "value": 5.0,
+    "unit": "元",
+    "range": [
+      0.0,
+      50.0
+    ],
+    "default": 5.0,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "cost.MIN_COMMISSION.default",
+    "impact": "global",
+    "meaning": "券商最低佣金，元/笔。佣金算出来不足 5 元时按 5 元收，所以小单的真实费率远高于 0.0003。",
+    "pairs_with": "cost.COMMISSION_RATE（两者取大：max(成交额×费率, 本值)）",
+    "final_effect": "决定小单的成本下限：买 1 万元，理论佣金 3 元但实收 5 元，相当于费率万分之五。",
+    "chain": "第 9 步落账（e/ingest/paper.py:458）与佣金费率一起取 max；不参与选股。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "cost.INIT_CAPITAL": {
+    "value": 100000.0,
+    "unit": "元",
+    "range": [
+      10000.0,
+      100000000.0
+    ],
+    "default": 100000.0,
+    "tier": "hard",
+    "kind": "structural",
+    "locked": true,
+    "source": "d/config.yaml",
+    "locator": "cost.INIT_CAPITAL.default",
+    "impact": "global",
+    "meaning": "纸面记账的初始本金（元）。它是所有收益率的分母，也是仓位上限的计算基数。",
+    "pairs_with": "chain.total_asset（同值，账户权益起点）",
+    "final_effect": "改它等于改所有收益率的分母：10 万变 100 万，同样的盈亏会显示成十分之一的收益率。",
+    "chain": "第 1 步建账（e/config.py:31）时确定起始现金；后续每步读账户权益做仓位判断。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.holdings_n": {
+    "value": 4,
+    "unit": "%",
+    "range": [
+      1,
+      20
+    ],
+    "default": 4,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.holdings_n.default",
+    "impact": "local",
+    "meaning": "持仓只数 N。单票上限 = 满仓基准 × 档位系数 λ ÷ N；老板举例：2 只满仓单票≤50%，4 只满仓单票≤25%",
+    "pairs_with": [
+      "chain.max_symbol_pos",
+      "chain.full_exposure_base",
+      "chain.max_industry_pos"
+    ],
+    "final_effect": "N 调大 → 更分散、单票上限下降、碎单概率上升；N 调小 → 更集中、单票风险上升。",
+    "chain": "改它会立刻改变所有标的的单票上限；不会改变档位 λ 与总敞口硬顶。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  },
+  "chain.full_exposure_base": {
+    "value": 1.0,
+    "unit": "%",
+    "range": [
+      0.1,
+      1.0
+    ],
+    "default": 1.0,
+    "tier": "free",
+    "kind": "structural",
+    "locked": false,
+    "source": "d/config.yaml",
+    "locator": "chain.full_exposure_base.default",
+    "impact": "local",
+    "meaning": "满仓基准：账户最多可动用多少比例的资金（老板裁定 A1 = 100%）。档位 λ 是相对它的系数。",
+    "pairs_with": [
+      "chain.holdings_n",
+      "chain.max_industry_pos"
+    ],
+    "final_effect": "调低 → 所有档位的目标敞口等比缩小；但它不会突破总敞口硬顶 max_industry_pos。",
+    "chain": "实际生效敞口 = min(硬顶, 基准 × λ)。硬顶更低时本参数被截断。",
+    "source_sha256": "b7fb9a92dc1bf069bf04ceaf47029215de01f59b66f7a57b277209d661aa20f6"
+  }
+}

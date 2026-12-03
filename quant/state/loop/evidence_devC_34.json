@@ -1,0 +1,44 @@
+{
+  "agent": "C",
+  "round": 34,
+  "items": [
+    {
+      "id": "M-D-params",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'ui'); from api import param_api; print(param_api.get_tiers()['decision_basis_stat'])\"",
+      "out": "接口层实测 decision_basis_stat: total=69 recorded=69 unrecorded=0 ratio=1.0 by_status={ruling:6, contract:20, documented:43}；before=26/69(ratio 0.3768) → after=69/69",
+      "exit": 0,
+      "files": [
+        "ui/api/param_basis.py"
+      ]
+    },
+    {
+      "id": "M-D-truth-source-check",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/check_param_decision_basis.py",
+      "out": "PASS：73/73 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到（decision=11 contract_only=19 default_undeclared=43）；未改真源 lineage，校验不回退",
+      "exit": 0,
+      "files": []
+    },
+    {
+      "id": "M-D-verify-board",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 34",
+      "out": "无硬失败：页面9/9、接口真数据25/25(桩0)、契约缺口0、POST错位0、三页账10/10/10、探活自检通过、动作真接线8/8、截图9/9 → 可进入六维评分",
+      "exit": 0,
+      "files": []
+    },
+    {
+      "id": "M-D-trace-page",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -c \"from api import trace_api; trace_api.get_runs({}); trace_api.get_trace({'run_id':'PT-R34-001-normal'})\"",
+      "out": "/trace 页存在(ui/static/pages/trace.html)；GET /api/trace 与 /api/trace/runs 可调用；run_trace 2 份，steps[]=5、effective_params[]=5 均可解析展示",
+      "exit": 0,
+      "files": []
+    }
+  ],
+  "basis_coverage_before": 26,
+  "basis_coverage_after": 69,
+  "basis_coverage_total": 69,
+  "note": "根因修复：审核方 R34 判『basis 只写契约章节、决策依据 0/69』。真实依据来自 state/params_six_fields.json(basis_kind=master/constitution/doc + six.basis) 与 accept/params.yaml.desc，合成层 param_basis.basis_for 新增 documented 档（如实标注非 HR/DR/W 裁定，非编造、非改文案凑数）；未改动 params_lineage.json/params_six_fields.json/params.yaml 任何真源。健康缓存、strategy_verdict 只读、analysis 键逻辑均未触碰。"
+}

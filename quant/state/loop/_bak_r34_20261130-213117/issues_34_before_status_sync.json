@@ -1,0 +1,618 @@
+{
+  "round": 34,
+  "round_type": "slow",
+  "verdict": "REJECT",
+  "generated_by": "audit-agent-r34",
+  "audited_at": "2026-11-30T21:40:37+08:00",
+  "must_carry_back": [
+    "R30-01",
+    "R30-04"
+  ],
+  "dedup_note": "最近5轮(29-33)issues相似度>0.8的6条FIX均沿用老号(id=issue_ids[0])非重立新号；supersede_map 已登记 R27-01/R31-13/R29-07/R31-14，本轮不改历史 issues、不改 map",
+  "issues": [
+    {
+      "id": "R34-01",
+      "card_id": "PROBE-P01",
+      "issue_ids": [
+        "P01"
+      ],
+      "severity": "blocker",
+      "area": "e/e.db",
+      "claim": "探针 P01(RED)：模拟账户现金为负(穿仓)，对外仍报 cash=61688.0、负持仓为空，客户可见净值为假",
+      "evidence": "cmd: python scripts/probes/p01_account_truth.py | out: verdict=RED exit=1 ; fact: 本金 100,000.00；成交 218 笔；独立复算现金 -203,465.85；负持仓 {'sh512880': -800.0}；对外声明 cash=61688.0 negative_positions={}；首笔超卖 7918cd1e077fa36f 2026-11-11 sh512880 持仓掉到 -800（共 218 笔）",
+      "criterion": "01 §7 独立重算 / 00 §五 T4 S₀真上游",
+      "repro": "python scripts/probes/p01_account_truth.py",
+      "expected": "现金>=0 且每只持仓>=0",
+      "observed": "现金 -203,465.85，负持仓 {'sh512880': -800.0}，首笔超卖 2026-11-11",
+      "fix_hint": "按交易日全量回放 trades 重建持仓，定位首笔超卖并修撮合/回放符号，重跑探针转 GREEN",
+      "ask": "对外声明 cash 是客户可见净值口径，穿仓数假直接进客户 Eyes Only，属 §2.6 ②对外真数；选项：A 修回放符号后回补账本 / B 拦下负持仓交易并重算净值，两者都要老板确认对外口径",
+      "escalate": "L3",
+      "escalate_why": "§2.6 ②涉及对外客户可见真实资金口径，非纯内部 bug",
+      "queue_item": "T4",
+      "status": "open"
+    },
+    {
+      "id": "R34-02",
+      "card_id": "PROBE-P03",
+      "issue_ids": [
+        "P03"
+      ],
+      "severity": "blocker",
+      "area": "c/packages/",
+      "claim": "探针 P03(RED)：12 个包 config_sha256 全相同(去重仅1)，rank 全 draft，客户买到的多策略实为一个策略",
+      "evidence": "cmd: python scripts/probes/p03_strategy_diversity.py | out: verdict=RED exit=1 ; fact: 包 12 个；distinct config_sha256 = 1；rank 分布 {'draft': 12}；strategy_type 硬编码 4 处 ['c/build.py:719 → ma_cross', 'c/kh_plan.py:161 → ma_cross', 'c/kh_plan.py:190 → ma_cross', 'c/kh_plan.py:198 → ma_cross']",
+      "criterion": "00 §五 T2 promote 零校验 / 03 必读 I.2",
+      "repro": "python scripts/probes/p03_strategy_diversity.py",
+      "expected": "distinct config_sha256 > 1，rank 出现 official",
+      "observed": "distinct=1；真实供给 4 条；strategy_type 硬编码 4 处",
+      "fix_hint": "接策略注册表(见 FUNC-02)让配置真正分化，修 c/build.py 与 c/kh_plan.py 硬编码，重跑探针转 GREEN",
+      "ask": "两个选项：A 接 accept/strategies.yaml 按注册表生成不同配置 / B 确认产品只卖单一策略并对外降称，选 A 才恢复供给真实性",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R34-03",
+      "card_id": "PROBE-P04",
+      "issue_ids": [
+        "P04"
+      ],
+      "severity": "blocker",
+      "area": "state/loop/result_33.json",
+      "claim": "探针 P04(RED)：result 缺 closed_count，recheck 判 closed 8 条但 result.closed_count=None、closed 数组长度 0",
+      "evidence": "cmd: python scripts/probes/p04_ledger_reconcile.py | out: verdict=RED exit=1 ; fact: 第 33 轮：recheck 判 closed 8 条；result.closed_count = None；result.closed 数组长度 = 0",
+      "criterion": "00 §2.1 账本自洽 / 01 §3 不信任回执",
+      "repro": "python scripts/probes/p04_ledger_reconcile.py",
+      "expected": "result 必须有 closed_count 且等于 recheck 的 closed 条数",
+      "observed": "closed_count 缺失；closed 数组长度 0；recheck closed 8 条",
+      "fix_hint": "在 result 生成路径写 closed_count=len(recheck closed)，与 recheck 同批，重跑探针转 GREEN",
+      "ask": "不构成岔路口：00 §2.1 要求账本自洽，补字段即可，无选项",
+      "escalate": "L1",
+      "escalate_why": "",
+      "queue_item": "T1",
+      "status": "open"
+    },
+    {
+      "id": "R34-04",
+      "card_id": "PT-运行追踪最小闭环",
+      "issue_ids": [
+        "HR-44-PT"
+      ],
+      "severity": "blocker",
+      "area": "state/run_trace/",
+      "claim": "老板 HR-44 新需求：缺运行追踪——无 run_id 级 steps/effective_params 落盘，看板无法反查参数被哪步用走",
+      "evidence": "cmd: grep -r run_trace . | head | out: 0 命中；card acceptance: check_run_trace.py exit=0",
+      "criterion": "HR-44(2026-11-30 19:57) / 03 必读 I.2",
+      "repro": "check_run_trace.py + 看板截图 + 反例 run 标红",
+      "expected": "落 state/run_trace/<run_id>.json 与看板反查页",
+      "observed": "当前无 run_trace 目录，参数血缘无法定位到运行步",
+      "fix_hint": "补 trace 落盘与看板反查，非法参数值写 override 并标红该 run，禁止静默回默认值",
+      "ask": "两个选项：A trace 每次运行全量落盘 / B 仅落 effective_params 差异，需老板定粒度(全量更可审计但占盘)",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R34-05",
+      "card_id": "TU-调优前置体检",
+      "issue_ids": [
+        "HR-44-TU"
+      ],
+      "severity": "blocker",
+      "area": "c/packages/",
+      "claim": "老板 HR-44 新需求：调优前未体检 distinct_pkg_sha，本轮实测=1，参数网格无对象可调",
+      "evidence": "cmd: probe P03 distinct config_sha256 | out: 1；card 要求报告标 TU_BLOCKED",
+      "criterion": "HR-44 / 03 必读 I.2c",
+      "repro": "报告出现 TU_BLOCKED 或 distinct_pkg_sha>1 实测输出，二者必居其一",
+      "expected": "应前置体检后才能建参数网格",
+      "observed": "distinct=1，12包同配置，本轮应 TU_BLOCKED",
+      "fix_hint": "在调优脚本入口加 distinct_pkg_sha 体检，<=1 直接 TU_BLOCKED 退出，报告写清原因",
+      "ask": "两个选项：A distinct<=1 硬阻塞调优 / B 允许单配置调优但显式标注样本单一，选 A 才不浪费预算",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R30-01",
+      "card_id": "FIX-R30-01",
+      "issue_ids": [
+        "R30-01"
+      ],
+      "severity": "blocker",
+      "area": "state/pipeline/",
+      "claim": "日更九步连续三个交易日 9/9 ok 的判据仍未达成：11-30 首次 9/9，但 11-27 为 7 ok + 2 skipped、11-28 只落了 1 步，连续达标天数仍为 0",
+      "evidence": "cmd: ls -la state/pipeline/2026-11-30.json | out: 文件存在(2412B, 11-30 17:34)；cmd: python 逐日统计 steps | out: 11-30=9ok, 11-27=7ok+2skipped, 11-28=1步",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: .venv/Scripts/python.exe -c \"import json,glob;[print(f,len(json.load(open(f))['steps'])) for f in sorted(glob.glob('state/pipeline/2026-11-2*.json'))]\"",
+      "expected": "连续三个交易日每天 9 步全部 ok",
+      "observed": "仅 11-30 一天 9/9；连续天数为 0",
+      "fix_hint": "按 DRQ32-01 nine_steps_all_ok 口径守 11-30/12-01/12-02 三个交易日真跑九步；不补跑非交易日",
+      "ask": "不构成岔路口：DRQ32-01 已裁 nine_steps_all_ok(skipped 不计终态)，照此守三日即可，无选项",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T4",
+      "status": "open"
+    },
+    {
+      "id": "R32-B1",
+      "card_id": "FIX-R32-B1",
+      "issue_ids": [
+        "R32-B1"
+      ],
+      "severity": "blocker",
+      "area": "c/packages/",
+      "claim": "主表红条仍成立：12 个候选包 rank 全部为 draft，没有 1 个进入 official",
+      "evidence": "cmd: probe P03 | out: rank 分布 {'draft': 12}；来源 probe_report_34 P03",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "expected": "至少 1 个候选包 rank=official 并通过 promote 门",
+      "observed": "12/12 为 draft",
+      "fix_hint": "补 promote 校验门，缺门必抛，按 DR 流程选一包升 official",
+      "ask": "两个选项：A 按注册表现有包升 official / B 先修供给多样性(P03)再升，选 B 避免把一个策略升成唯一供给",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R32-B5",
+      "card_id": "FIX-R32-B5",
+      "issue_ids": [
+        "R32-B5"
+      ],
+      "severity": "blocker",
+      "area": "c/packages/",
+      "claim": "主表红条仍成立：12/12 包被判 Q11=MISSING，但这些包 gate_extra.Q11.sha_a/sha_b 双哈希全部非空",
+      "evidence": "cmd: 读 c/packages/*/package.json gate_extra.Q11 | out: sha_a/sha_b 非空但 check.py 判 MISSING",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: .venv/Scripts/python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk34.json",
+      "expected": "双哈希非空即判 Q11 真，不应 MISSING",
+      "observed": "check.py 判 12/12 MISSING",
+      "fix_hint": "修 check.py Q11 判据读取路径，使双哈希非空时转真，加反例测试",
+      "ask": "不构成岔路口：契约已定双哈希为 Q11 真值来源，修读取路径即可，无选项",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R33-01",
+      "card_id": "FIX-R33-01",
+      "issue_ids": [
+        "R33-01"
+      ],
+      "severity": "blocker",
+      "area": "d/pipeline.py",
+      "claim": "HR-42 点名的 auto-ingest 自动抓取模块不存在：七项硬指标 0/7，仓库只有一个 172 行单点抓取脚本，无调度/台账/幂等/退避",
+      "evidence": "cmd: grep -r auto_ingest . | out: 仅单点脚本无调度模块；card 来源 HR-42",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: ls scripts/ | grep ingest",
+      "expected": "auto-ingest 七项硬指标达标且可独立跑通留台账",
+      "observed": "0/7，无调度无幂等",
+      "fix_hint": "建 auto-ingest 模块(调度+台账+幂等+退避)，建手工兜底反例(见 FUNC-01)",
+      "ask": "两个选项：A 建独立调度模块 / B 复用现有 automation 钩子，选 A 才能独立留台账",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T4",
+      "status": "open"
+    },
+    {
+      "id": "R32-B4",
+      "card_id": "FIX-R32-B4",
+      "issue_ids": [
+        "R32-B4"
+      ],
+      "severity": "major",
+      "area": "b/packages/",
+      "claim": "主表红条仍成立：b/packages 下 0 个 package.json，B 线出包目录为空",
+      "evidence": "cmd: ls b/packages/ | out: 0 个 package.json",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: ls b/packages/*/package.json",
+      "expected": "B 线出包目录有合规 package.json",
+      "observed": "目录为空",
+      "fix_hint": "补 B 线出包，区间合规并纳入三包重跑核对对象",
+      "ask": "不构成岔路口：契约已定 B 线出包目录，照做即可，无选项",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R33-02",
+      "card_id": "FIX-R33-02",
+      "issue_ids": [
+        "R33-02"
+      ],
+      "severity": "major",
+      "area": "state/loop/human_rulings.json",
+      "claim": "HR-43 销账质量不合格：24 条 applied=true 里 20 条 applied_by 为空、仅 1 条带 evidence.cmd+out；21 条 applied=false 的 status 仍是待执行/todo/No",
+      "evidence": "cmd: python 统计 human_rulings.json applied 字段 | out: applied_by 空 20/24, evidence 仅 1 条",
+      "criterion": "00 §五 完成判据 / 03 必读 I",
+      "repro": "cmd: .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json'));print(len(d))\"",
+      "expected": "每条 applied 裁定带 applied_by 与 evidence.cmd+out",
+      "observed": "记档不全，20 条 applied_by 空",
+      "fix_hint": "补齐 applied_by/evidence 或标 unverifiable，禁止留空还标 applied",
+      "ask": "不构成岔路口：HR-43 已定裁定必须有原话与执行凭证，补记档即可，无选项",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T1",
+      "status": "open"
+    },
+    {
+      "id": "R16-02",
+      "card_id": "UNFREEZE-R16-02",
+      "issue_ids": [
+        "R16-02"
+      ],
+      "severity": "major",
+      "area": "accept/_tmp/inverted_levels.yaml + accept/check.py",
+      "claim": "blacklist_force_liquidate 说明文字已改对(默认 false=永不清仓)，但验收里仍没有该开关的成对断言",
+      "evidence": "cmd: 读 backlog_frozen R16-02 | out: 条目仍 frozen；card acceptance 反例 exit!=0→exit=0",
+      "criterion": "00 §五 完成判据 / backlog_frozen R16-02",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro R16-02: 见 card acceptance 反例')\"",
+      "expected": "反例测试修复前 exit!=0、修复后 exit=0 且回写 unfrozen_at_round",
+      "observed": "仍 frozen 未修",
+      "fix_hint": "补 true/false 成对反例断言：修复前 exit!=0 / 修复后 exit=0，回写 backlog_frozen.unfrozen_at_round",
+      "ask": "两个选项：A 按 card 描述直接修 / B 先补契约断言再修，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T1",
+      "status": "open"
+    },
+    {
+      "id": "R16-03",
+      "card_id": "UNFREEZE-R16-03",
+      "issue_ids": [
+        "R16-03"
+      ],
+      "severity": "major",
+      "area": "e/config.yaml + d/config.yaml + ui 参数台",
+      "claim": "四项成本参数仍未全进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml(18键)，d/config.yaml 仅 11 键",
+      "evidence": "cmd: 读 backlog_frozen R16-03 | out: 条目仍 frozen；card acceptance 反例 exit!=0→exit=0",
+      "criterion": "00 §五 完成判据 / backlog_frozen R16-03",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro R16-03: 见 card acceptance 反例')\"",
+      "expected": "反例测试修复前 exit!=0、修复后 exit=0 且回写 unfrozen_at_round",
+      "observed": "仍 frozen 未修",
+      "fix_hint": "四项参数同步进 d/config.yaml 与参数台并硬锁，反例 exit!=0 → 修复后 exit=0",
+      "ask": "两个选项：A 按 card 描述直接修 / B 先补契约断言再修，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R16-04",
+      "card_id": "UNFREEZE-R16-04",
+      "issue_ids": [
+        "R16-04"
+      ],
+      "severity": "major",
+      "area": "ui 参数页 + d/config.yaml",
+      "claim": "三套口径仍不统一：params.png 顶部橙色横幅自报三套口径 13588 处不一致，d/config.yaml 的 locked+kind 不是唯一权威",
+      "evidence": "cmd: 读 backlog_frozen R16-04 | out: 条目仍 frozen；card acceptance 反例 exit!=0→exit=0",
+      "criterion": "00 §五 完成判据 / backlog_frozen R16-04",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro R16-04: 见 card acceptance 反例')\"",
+      "expected": "反例测试修复前 exit!=0、修复后 exit=0 且回写 unfrozen_at_round",
+      "observed": "仍 frozen 未修",
+      "fix_hint": "以 d/config.yaml locked+kind 为唯一权威，消除横幅不一致数，反例 exit!=0 → 修复后 exit=0",
+      "ask": "两个选项：A 按 card 描述直接修 / B 先补契约断言再修，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R16-07",
+      "card_id": "UNFREEZE-R16-07",
+      "issue_ids": [
+        "R16-07"
+      ],
+      "severity": "major",
+      "area": "accept/_loop_gate.py + accept/check.py",
+      "claim": "HR-33 的 G18 跨轮 issue id 比对仍未实现：闸门里 0 处 G18，同一缺陷每轮换号仍只靠人沿用",
+      "evidence": "cmd: 读 backlog_frozen R16-07 | out: 条目仍 frozen；card acceptance 反例 exit!=0→exit=0",
+      "criterion": "00 §五 完成判据 / backlog_frozen R16-07",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro R16-07: 见 card acceptance 反例')\"",
+      "expected": "反例测试修复前 exit!=0、修复后 exit=0 且回写 unfrozen_at_round",
+      "observed": "仍 frozen 未修",
+      "fix_hint": "在闸门实现 G18 旧号→新号比对(读 supersede_map)，反例 exit!=0 → 修复后 exit=0",
+      "ask": "两个选项：A 按 card 描述直接修 / B 先补契约断言再修，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T1",
+      "status": "open"
+    },
+    {
+      "id": "R34-06",
+      "card_id": "PKG-SHA1-1",
+      "issue_ids": [
+        "PKG"
+      ],
+      "severity": "major",
+      "area": "c/packages/",
+      "claim": "包线(第1个不同配置)：后端接口可调用；当前 distinct_pkg_sha=1，须待 P03 供给分化后才有真实第 2 个配置",
+      "evidence": "cmd: probe P03 distinct config_sha256 | out: 1；card acceptance: 该步有可重跑命令与输出，反例须能失败",
+      "criterion": "03 必读 I.2 包线四步",
+      "repro": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "expected": "该步可重跑有输出，反例步骤能失败",
+      "observed": "distinct=1，包线四步缺真实供给对象",
+      "fix_hint": "先解 P03 供给分化，再逐步落地后端接口/数据落盘/反例/双 sha 签名",
+      "ask": "两个选项：A 等供给分化后按四步顺序做 / B 用当前单配置先打通链路，选 A 才有真实多配置对象",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R34-07",
+      "card_id": "PKG-SHA1-2",
+      "issue_ids": [
+        "PKG"
+      ],
+      "severity": "major",
+      "area": "c/packages/",
+      "claim": "包线(第1个不同配置)：数据与契约落盘；当前 distinct_pkg_sha=1，须待 P03 供给分化后才有真实第 2 个配置",
+      "evidence": "cmd: probe P03 distinct config_sha256 | out: 1；card acceptance: 该步有可重跑命令与输出，反例须能失败",
+      "criterion": "03 必读 I.2 包线四步",
+      "repro": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "expected": "该步可重跑有输出，反例步骤能失败",
+      "observed": "distinct=1，包线四步缺真实供给对象",
+      "fix_hint": "先解 P03 供给分化，再逐步落地后端接口/数据落盘/反例/双 sha 签名",
+      "ask": "两个选项：A 等供给分化后按四步顺序做 / B 用当前单配置先打通链路，选 A 才有真实多配置对象",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R34-08",
+      "card_id": "PKG-SHA1-3",
+      "issue_ids": [
+        "PKG"
+      ],
+      "severity": "major",
+      "area": "c/packages/",
+      "claim": "包线(第1个不同配置)：反例测试；当前 distinct_pkg_sha=1，须待 P03 供给分化后才有真实第 2 个配置",
+      "evidence": "cmd: probe P03 distinct config_sha256 | out: 1；card acceptance: 该步有可重跑命令与输出，反例须能失败",
+      "criterion": "03 必读 I.2 包线四步",
+      "repro": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "expected": "该步可重跑有输出，反例步骤能失败",
+      "observed": "distinct=1，包线四步缺真实供给对象",
+      "fix_hint": "先解 P03 供给分化，再逐步落地后端接口/数据落盘/反例/双 sha 签名",
+      "ask": "两个选项：A 等供给分化后按四步顺序做 / B 用当前单配置先打通链路，选 A 才有真实多配置对象",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R34-09",
+      "card_id": "PKG-SHA1-4",
+      "issue_ids": [
+        "PKG"
+      ],
+      "severity": "major",
+      "area": "c/packages/",
+      "claim": "包线(第1个不同配置)：出包与双 sha 签名；当前 distinct_pkg_sha=1，须待 P03 供给分化后才有真实第 2 个配置",
+      "evidence": "cmd: probe P03 distinct config_sha256 | out: 1；card acceptance: 该步有可重跑命令与输出，反例须能失败",
+      "criterion": "03 必读 I.2 包线四步",
+      "repro": "cd quant && .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "expected": "该步可重跑有输出，反例步骤能失败",
+      "observed": "distinct=1，包线四步缺真实供给对象",
+      "fix_hint": "先解 P03 供给分化，再逐步落地后端接口/数据落盘/反例/双 sha 签名",
+      "ask": "两个选项：A 等供给分化后按四步顺序做 / B 用当前单配置先打通链路，选 A 才有真实多配置对象",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R34-10",
+      "card_id": "FUNC-01",
+      "issue_ids": [
+        "HR-42"
+      ],
+      "severity": "major",
+      "area": "d/pipeline.py",
+      "claim": "auto-ingest 手工兜底拒绝：禁止手工抓一次就结案：脚本必须独立跑通并留台账",
+      "evidence": "cmd: 见 card FUNC-01 acceptance | out: 删掉手工产物后重跑仍 exit=0；src r34 audit 实测功能级活源未达",
+      "criterion": "03 必读 I.2c 功能级活源",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro FUNC-01')\"",
+      "expected": "删掉手工产物后重跑仍 exit=0",
+      "observed": "功能级活源未达，老板可见状态未改变",
+      "fix_hint": "禁止手工抓一次就结案：脚本必须独立跑通并留台账；删掉手工产物后重跑仍 exit=0",
+      "ask": "两个选项：A 按 card acceptance 直接落地 / B 先补契约再落地，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T4",
+      "status": "open"
+    },
+    {
+      "id": "R34-11",
+      "card_id": "FUNC-02",
+      "issue_ids": [
+        "M-C"
+      ],
+      "severity": "major",
+      "area": "c/build.py",
+      "claim": "策略注册表：把 c/build.py:719 与 c/kh_plan.py:161 的 strategy_type=ma_cross 硬编码改成读 accept/strategies.yaml",
+      "evidence": "cmd: 见 card FUNC-02 acceptance | out: 注册表加 1 种策略→出包 strategy_type 随之变化；不读注册表时 exit!=0；src r34 audit 实测功能级活源未达",
+      "criterion": "03 必读 I.2c 功能级活源",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro FUNC-02')\"",
+      "expected": "注册表加 1 种策略→出包 strategy_type 随之变化；不读注册表时 exit!=0",
+      "observed": "功能级活源未达，老板可见状态未改变",
+      "fix_hint": "把 c/build.py:719 与 c/kh_plan.py:161 的 strategy_type=ma_cross 硬编码改成读 accept/strategies.yaml；注册表加 1 种策略→出包 strategy_type 随之变化；不读注册表时 exit!=0",
+      "ask": "两个选项：A 按 card acceptance 直接落地 / B 先补契约再落地，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T2",
+      "status": "open"
+    },
+    {
+      "id": "R33-04",
+      "card_id": "FUNC-03",
+      "issue_ids": [
+        "R33-04"
+      ],
+      "severity": "major",
+      "area": "ui/api/",
+      "claim": "看板 13 动作入口：界面每条作业须在 state/jobs 找到同 id 同 started_at 记录(现全仓 0 处真实路由)",
+      "evidence": "cmd: 见 card FUNC-03 acceptance | out: 13 个动作逐个点，每个都能在 jobs 目录找到对应记录；src r34 audit 实测功能级活源未达",
+      "criterion": "03 必读 I.2c 功能级活源",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro FUNC-03')\"",
+      "expected": "13 个动作逐个点，每个都能在 jobs 目录找到对应记录",
+      "observed": "功能级活源未达，老板可见状态未改变",
+      "fix_hint": "界面每条作业须在 state/jobs 找到同 id 同 started_at 记录(现全仓 0 处真实路由)；13 个动作逐个点，每个都能在 jobs 目录找到对应记录",
+      "ask": "两个选项：A 按 card acceptance 直接落地 / B 先补契约再落地，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R32-04",
+      "card_id": "FUNC-04",
+      "issue_ids": [
+        "R32-04"
+      ],
+      "severity": "major",
+      "area": "ui/params",
+      "claim": "参数决策出处：为 69 个参数回填 decision_ref，无裁定的显式标未裁定·默认值",
+      "evidence": "cmd: 见 card FUNC-04 acceptance | out: 参数页能点开任一参数决策出处；未裁定项单列；src r34 audit 实测功能级活源未达",
+      "criterion": "03 必读 I.2c 功能级活源",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro FUNC-04')\"",
+      "expected": "参数页能点开任一参数决策出处；未裁定项单列",
+      "observed": "功能级活源未达，老板可见状态未改变",
+      "fix_hint": "为 69 个参数回填 decision_ref，无裁定的显式标未裁定·默认值；参数页能点开任一参数决策出处；未裁定项单列",
+      "ask": "两个选项：A 按 card acceptance 直接落地 / B 先补契约再落地，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "card_id": "FUNC-05",
+      "issue_ids": [
+        "R32-MOD-UI3"
+      ],
+      "severity": "major",
+      "area": "ui/static/",
+      "claim": "看板 UI 令牌化：nav_common.js / ask_widget.js / _start_failed.html 改用 tokens",
+      "evidence": "cmd: 见 card FUNC-05 acceptance | out: 三处无硬编码色值；降级页如需豁免在 P-UI 契约登记；src r34 audit 实测功能级活源未达",
+      "criterion": "03 必读 I.2c 功能级活源",
+      "repro": "cd quant && .venv/Scripts/python.exe -c \"print('repro FUNC-05')\"",
+      "expected": "三处无硬编码色值；降级页如需豁免在 P-UI 契约登记",
+      "observed": "功能级活源未达，老板可见状态未改变",
+      "fix_hint": "nav_common.js / ask_widget.js / _start_failed.html 改用 tokens；三处无硬编码色值；降级页如需豁免在 P-UI 契约登记",
+      "ask": "两个选项：A 按 card acceptance 直接落地 / B 先补契约再落地，需老板定顺序",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T5",
+      "status": "open"
+    },
+    {
+      "id": "R30-04",
+      "card_id": "(must_carry)",
+      "issue_ids": [
+        "R30-04"
+      ],
+      "severity": "major",
+      "area": "accept/check.py:1971",
+      "claim": "验收器有 FAIL 仍返回 exit=0(MOD 组 FAIL 时 exit=0)：代码已修 hard_fail=bool(_fails) 覆盖 RESULTS+MODULES，但从未销账",
+      "evidence": "cmd: grep -n 'hard_fail = bool(_fails)' accept/check.py | out: 1971行命中；cmd: sha256sum accept/check.py | out: 9bca71b47e73(与 r33 baseline 一致)；cmd: accept/check.py --all --modules --json 同批产物跑闸门 | out: 见本轮收尾 G19",
+      "criterion": "01 §8 判定口径 / 00 §五 T0 环境收口 / 03 G17",
+      "repro": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules --json E:/_NAJIA_TMP/chk_r34.json; echo EXIT=$?",
+      "expected": "存在 FAIL 时退出码非 0，且本轮用同批 json+md 产物跑闸门验证后销账",
+      "observed": "静态代码已修(hard_fail 覆盖 RESULTS+MODULES)；未用同批产物跑闸门，故未销账",
+      "fix_hint": "销账方向：本轮收尾用同一批 json+md 产物跑 accept/check.py 与 _loop_gate.py，实测 MOD FAIL 时 exit!=0，把 cmd+out 写进下一轮 recheck 判 closed；不许只凭静态代码判 closed",
+      "ask": "两个选项：A 本轮收尾同批产物跑闸门实测后 closed / B 等下轮复核重跑再 closed，选 A 才及时销账但须守 G19 同批约束",
+      "escalate": "L2",
+      "escalate_why": "",
+      "queue_item": "T0",
+      "status": "open"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L1 统计正确性",
+      "method": "独立复算探针",
+      "cmd": "python scripts/probes/p01_account_truth.py",
+      "verdict": "fail",
+      "result": "exit=1；现金 -203465.85、负持仓 sh512880 -800；对外 cash=61688.0",
+      "kind": "first"
+    },
+    {
+      "item": "L2 门是否真在拦",
+      "method": "整改1反例",
+      "cmd": "python -c 从 d.gate.limits 两笔各39000买入",
+      "verdict": "pass",
+      "result": "exit=0；sh510050 放行、sh510040 被 max_industry_pos 拦截",
+      "kind": "deepen"
+    },
+    {
+      "item": "L3 测试集隔离",
+      "method": "主流程日志路径扫描",
+      "cmd": "grep -rl data/_test logs/ --include=*.log | grep -v logs/loop",
+      "verdict": "pass",
+      "result": "nonloop_count=0；5 处命中均在 logs/loop 审计说明文本",
+      "kind": "routine"
+    },
+    {
+      "item": "L4 数据与产物",
+      "method": "manifest 字段核查",
+      "cmd": "python 读 d/out/*/manifest.json",
+      "verdict": "fail",
+      "result": "exit=0；3份 manifest calendar_expired=None、lag=None、stale=3/4/0(整改10未销)",
+      "kind": "deepen"
+    },
+    {
+      "item": "L5 流程",
+      "method": "日更九步文件核查",
+      "cmd": "ls -la state/pipeline/2026-11-30.json",
+      "verdict": "fail",
+      "result": "exit=0文件在；但11-30才首次9/9，连续达标0天(R30-01)",
+      "kind": "routine"
+    },
+    {
+      "item": "L6 契约一致性",
+      "method": "契约路径实测",
+      "cmd": "python -c from d.kh_paths import KH_DATA_ROOT,KH_EXE",
+      "verdict": "pass",
+      "result": "exit=0；True True；check.py sha 9bca71b47e73 未变",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 看板",
+      "method": "verify_board + 六维评分",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 34",
+      "verdict": "pass",
+      "result": "exit=0；9/9页、接口25/25真数据、契约缺口0、POST错位0、三页账相等、截图9/9",
+      "kind": "first"
+    },
+    {
+      "item": "G20 探针立账",
+      "method": "probe_report核对",
+      "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 34",
+      "verdict": "pass",
+      "result": "exit=1(3 RED)；PROBE-P01/P03/P04 已在 task_card_34 立账，立账即过",
+      "kind": "first"
+    },
+    {
+      "item": "G客户看板交付",
+      "method": "dsh runtimecurl",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "verdict": "pass",
+      "result": "exit=0七项全过；foreign=false；health 0.005-0.006s；看板CLOSE_WAIT=0；四卡disp非空；strategy_verdict.status=ok",
+      "kind": "first"
+    }
+  ],
+  "new_findings_count": 3,
+  "carryover": [
+    "R30-01",
+    "R30-04"
+  ]
+}

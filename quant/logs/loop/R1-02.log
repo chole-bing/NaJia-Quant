@@ -1,0 +1,49 @@
+﻿=== R1-02 复现（修前：KeyError package_dir，0 行输出） ===
+cmd: python -c "import c.build as B; B.build=lambda *a,**k:(1,{'stage':'validate','errors':['人为构造']}); B._selftest()"
+before: Traceback KeyError('package_dir') at c/build.py:740, no PASS/FAIL rows
+=== R1-02 验证（修后） ===
+python.exe : Traceback (most recent call last):
+所在位置 行:523 字符: 1
++ & ".\.venv\Scripts\python.exe" -c "import c.build as B; B.build=lambd ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Traceback (most recent call last) 
+   ::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+  File "<string>", line 1, in <module>
+  File "E:\Deepseek Harness Project\绾充匠閲忓寲宸ヤ綔鍙癨quant\c\build.py", line 930
+    mark = {True: "PASS", False: "FAIL", None: "SKIP"}[ok]
+IndentationError: unexpected indent
+=== 修后失败路径 ===
+rows= 26
+PASS B1 鍚堟硶 config 閫氳繃鏍￠獙
+PASS B2 鏈敞鍐岀瓥鐣ョ被鍨嬭鎷?
+PASS B3 涓嶅彲璁＄畻鐨勫叆鍦烘潯浠惰鎷掞紙涓嶆槸鍙墽琛岀瓥鐣ワ級
+PASS B4 鏈畾涔夋Ы浣嶈鎷掞紙涓嶈鑷繁鍙戞槑妲戒綅锛?
+FAIL B5 鍑哄寘鎴愬姛
+SKIP B6 鍖呭唴浜斾欢榻?
+SKIP B6b 钀界洏瀛楄妭 sha256 = 娓叉煋鍣?sha256锛圠F 鏈鏀规垚 CRLF锛?
+SKIP B6c 浜х墿閲屼竴涓?
+ 閮芥病鏈?
+SKIP B7 鑷鍖呭叏閮ㄦ牎楠岄」 PASS
+SKIP B7b 鏍￠獙椤规暟鍥哄畾锛堜笉璁稿洜缂烘枃浠剁缉琛級
+SKIP B8 鍚屼竴 config 骞傜瓑锛坈fg_id 鐩稿悓銆佷笉鏂板缓 work 鐩綍锛?
+SKIP B9 鏀?strategy.py 鈫?C5 FAIL锛屼笖 C6 浠?PASS锛堟槧灏勫叧绯绘病鍧忥級
+SKIP B10 鏀?config.json 鈫?C4 FAIL 涓?C6 FAIL锛堥噸娓插涓嶄笂澹版槑锛?
+SKIP B11 鎵ц鏂硅嚜绛?REVIEWED 鈫?C11 鎶?FAIL锛圥-Z B7 鍚岀簿绁烇級
+SKIP B12 freeform 鍖呬笉璁?rank=official锛圥-C 搂涓?浠ｇ爜绾ф嫤鎴級
+SKIP B13 鍙嶄緥锛氫竴琛屾敞閲婂氨鑳借鏃х殑 Q12 瀛樺湪鎬у垽瀹氳繑鍥?True
+SKIP B14 娌℃湁 kh_plan.json 鈫?C12 鐐瑰悕 .kh 妲戒綅鏃犳壙杞借€?
+SKIP B15 鍓嶆彁锛氳繖涓€鐗堝寘鐪熺殑甯?assumed 瀛楁
+SKIP B15a official 浣?assumed 鏈牳瀵?鈫?C13 FAIL
+SKIP B15b 鎵ц鏂硅嚜绛?assumed 鏍稿琚嫆
+SKIP B15c 缂?--by 琚嫆
+SKIP B15d 鐢ㄦ埛鏍稿鍚庡啓鍏?CONFIRMED
+SKIP B15e 鏍稿鍚?C13 PASS 涓?review_status 鏈椤烘墜鏀规帀
+SKIP B16 鍊奸噷鍑┖鍑虹幇鐨勬暟瀛楄鎷掞紙鎸傜湡鍘熻瘽澶瑰甫绉佽揣锛?
+SKIP B16b 鏍囦簡 assumed 灏辨斁琛岋紙鏀圭敱鏍稿鐜妭鍏滐級
+SKIP B17 琛屾儏搴撻噷娌℃湁鐨勬爣鐨勮鎷?
+=== 修后成功路径 ===
+
+26/26 PASS
+rows= 26 pass= 4 skip= 21 fail= 1

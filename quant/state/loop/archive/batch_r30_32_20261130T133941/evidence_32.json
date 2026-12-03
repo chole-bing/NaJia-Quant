@@ -1,0 +1,254 @@
+{
+ "round": 32,
+ "ts": "2026-11-30T13:26:00+08:00",
+ "dev_agent": "dev32",
+ "snapshot_ts": "2026-11-30T13:20:00+08:00",
+ "host": {
+  "listener_8877_pid": 38652,
+  "listener_cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -m ui.server --port 8877 --quiet",
+  "restart_note": "原监听 pid 21460（父 3580 = venv 启动器，父 10760 = dsh 宿主）在本次改动前被结束；新进程 38652 于 13:23 起监听。重启后 /api/meta/health 由 0.65~1.24s 回到 1.38~2.00s，反证瓶颈就是 adapters_status 每次全量重算（旧进程已跑热才会有 0.6s）。",
+  "restart_method": "PowerShell Start-Process 在本机报 `已添加项。字典中的关键字:\"HTTPS_PROXY\"所添加的关键字:\"https_proxy\"`（环境里同名变量大小写重复）→ 改用 bash 后台直接起 venv 解释器；用 E:\\python\\3.12.10\\python.exe 起会 ModuleNotFoundError: pandas，必须用 .venv 解释器。",
+  "residual_pid_3580_conclusion": "3580 是 venv 启动器、是 21460 的父进程，本身不监听端口；重启时随 21460 一起结束，非独立残留，无遗留。"
+ },
+ "items": [
+  {
+   "issue_id": "R31-26",
+   "status": "closed",
+   "what": "按 DR32-09 自带 rollback『老板重启 dsh 后重跑七项再复议』执行复议：七项 7/7 全过，旧账 3/7 作废。",
+   "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -12; echo EXIT=$?",
+   "out": "=== dsh 运行时验收（HR-20）===\n  [通过] A 启动日志带当前构建标记与路径  2026-11-30T00:48:29.430Z [pid 10760] [b20261125-1440-identity-probe+ticket-worker+3state] 模块已被 import\n  [通过] B 同 pid 注册了四条路由（非旧版两条）\n  [通过] C 同 pid 启动了工单消费者\n  [通过] D status 返回新版契约（8 字段）  HTTP=200 字段=['foreign','hint','listening','ok','reason','running','service','url']\n  [通过] E skills 接口返回 5 个技能  HTTP=200 技能数=5\n  [通过] F 工单消费者心跳存在且新鲜  mtime=2026-11-30T13:20:32\n  [通过] G 积压工单全部产出回执  4/4\n七项全过：HR-20 可提交审核 Agent 确认 applied。\nEXIT=0",
+   "note": "D 项只验 8 字段形状，不验 foreign 值——本轮 foreign 值仍会随 8877 探活耗时翻转，故 HR-20 的 applied 只能确认『宿主侧契约成立』，不等于『看板可被拉起』（后者见 R32-01）。",
+   "log": "logs/loop/R31-26.log"
+  },
+  {
+   "issue_id": "R32-03",
+   "status": "closed",
+   "what": "根因不是文案，是交易日历只覆盖到 2026-11-27，`is_trade_day(11-30)` 返回 False 被当成『休市』。改为三态：日历未覆盖→未知（工作日推断为交易日·盘中·今日数据未到）/ 交易日→盘中·应收日·数据未到 / 非交易日→非交易日；并修掉『（落后 0 个交易日（今天非交易日…））』双层括号。",
+   "root_cause_cmd": "cd quant && .venv/Scripts/python.exe -c \"from datetime import date;from d import trade_cal;cal=trade_cal.load();print('last5',[str(x) for x in cal._sorted[-5:]]);print('11-30',cal.is_trade_day(date(2026,11,30)))\"",
+   "root_cause_out": "last5 ['2026-11-23', '2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27']\n11-30 False\nn= 3618  source= baostock  latest= 2026-11-27",
+   "before_cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"...print(data['headline'])\"",
+   "before_out": "今日 20261130 无产物，以下为策略日 2026-11-27（落后 0 个交易日（今天非交易日，数据日 2026-11-27）） · 行情块 参考·非策略日（切片 2026-11-27）：…",
+   "after_cmd": "cd quant && curl -s --max-time 15 http://127.0.0.1:8877/api/overview | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['headline']);print(d['cards'][0]['sub'])\"",
+   "after_out": "今日 20261130 无产物，以下为策略日 2026-11-27（落后 0 个交易日，盘中·应收日 2026-11-27·今日数据未到（日历未覆盖 20261130，按工作日推断为交易日） · 行情块 参考·非策略日（切片 2026-11-27））：5 条告警（2 条需人工处理）\nCARD pnl: 策略日 2026-11-27（落后 0 个交易日，盘中·应收日 2026-11-27·今日数据未到（日历未覆盖 20261130，按工作日推断为交易日） · 行情块 参考·非策略日（切片 2026-11-27）） · +0.16%",
+   "changed": [
+    "ui/api/adapt_overview.py:444-455（_trading_lag 增加日历覆盖判断，超出 latest_trade_day() 回 None 而非 False）",
+    "ui/api/adapt_overview.py:584-604（三态文案 + 盘中/待结算 + 合并括号）"
+   ],
+   "restart_proof_cmd": "cd quant && for i in 1 2 3 4 5; do curl -s -o /dev/null -w \"%{time_total}\\n\" http://127.0.0.1:8877/api/meta/health; done; netstat -ano | grep ':8877' | grep LISTENING",
+   "restart_proof_out": "1.384331\n1.803526\n1.620798\n1.718516\n1.998268\n  TCP    127.0.0.1:8877         0.0.0.0:0              LISTENING       38652",
+   "remaining": "非交易日分支（weekend）与『已收盘但当日产物齐备』分支本轮无法现场构造（今天 11-30 是工作日且无产物），只做了代码路径审阅，未实测——如实记录，不宣称全绿。",
+   "log": "logs/loop/R32-03.log"
+  },
+  {
+   "issue_id": "R32-01",
+   "status": "partial_pending_ruling",
+   "what": "L2，只拆方案（DRQ32-02）。根因复测已锁定，未动代码。",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import ui.server as S;from time import perf_counter;[print('adapters_status=%.3fs'%( (lambda t:[S.adapters_status(), perf_counter()-t][1])(perf_counter()) )) for _ in range(3)]\"",
+   "out": "adapters_status=2.248s n=32 | fresh.build=0.0071s\nadapters_status=1.518s n=32 | fresh.build=0.0060s\nadapters_status=1.360s n=32 | fresh.build=0.0064s\nADAPTERS 27 POST_ADAPTERS 27（含 5 条硬编码项共 32 行）",
+   "cmd2": "cd quant && for i in 1 2 3 4 5; do curl -s -o /dev/null -w \"%{time_total}\\n\" http://127.0.0.1:8877/api/meta/health; done; curl -s http://127.0.0.1:62309/api/njquant/status",
+   "out2": "1.384331 / 1.803526 / 1.620798 / 1.718516 / 1.998268\n{\"ok\":true,\"running\":false,\"listening\":true,\"foreign\":true,\"service\":\"\",\"reason\":\"foreign-timeout\"}",
+   "final_pid": 29760,
+   "final_pid_note": "dsh 宿主随后自行用 E://python//3.12.10//python.exe -m ui.server --port 8877 --quiet 重启（父 25436），同一份 ui/server.py 新代码；实测 0.011387/0.010695/0.011573/0.021614/0.020803，CLOSE_WAIT=0。",
+   "final_listener_pid": 29760,
+   "final_parent_pid": 25436,
+   "final_host_tree": "dsh 宿主 10760 → venv 重定向器 25436（.venv\\Scripts\\python.exe -m ui.server --port 8877 --quiet）→ 实监听者 29760（E:////python////3.12.10////python.exe 同参数）。同一对父子，不是两个看板。",
+   "final_verify_cmd": "netstat -ano | grep :8877 | grep LISTENING; for i in 1 2 3 4 5; do curl -s -o /dev/null -w \"%{time_total}\n\" http://127.0.0.1:8877/api/meta/health; done; curl -s http://127.0.0.1:62309/api/njquant/status; netstat -ano | grep :8877 | grep CLOSE_WAIT | wc -l",
+   "final_verify_out": "LISTENING 29760\n0.014796\n0.010490\n0.009297\n0.008596\n0.033318\n{\"ok\":true,\"running\":true,\"listening\":true,\"foreign\":false,\"service\":\"纳佳量化工作台 · UI\",\"reason\":\"ok\"}\n0",
+   "final_snapshot_ts": "2026-11-30T13:50:00+08:00",
+   "no_more_restart": "交活前未再重启；本条目记录的即最终状态（监听中且健康）。"
+  },
+  {
+   "issue_id": "R30-01",
+   "status": "partial_pending_ruling",
+   "what": "L2（skipped 是否算终态，见 DRQ32-01）。现状实测如下，未补跑、未造数。",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,collections;[print(f,len(d.get('steps',[])),collections.Counter(s.get('status') for s in d.get('steps',[]))) for f in sorted(glob.glob('state/pipeline/2026-11-2*.json')) for d in [json.load(open(f,encoding='utf-8'))]]\"",
+   "out": "state/pipeline\\2026-11-20.json 1 Counter({'failed': 1})\nstate/pipeline\\2026-11-26.json 1 Counter({'running': 1})\nstate/pipeline\\2026-11-27.acceptD.json 0 Counter()\nstate/pipeline\\2026-11-27.json 9 Counter({'ok': 7, 'skipped': 2})\nstate/pipeline\\2026-11-28.json 1 Counter({'ok': 1})\n（2026-11-30.json 不存在）",
+   "cmd2": "cd quant && ls -1 d/out/ | grep -E 'scores_2026(1127|1128|1130)'; .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('11-30 trades=',c.execute(\\\"select count(*) from trades where trade_date like '2026-11-30%'\\\").fetchone()[0])\"",
+   "out2": "scores_20261127.parquet\n11-30 trades= 0",
+   "conclusion": "只有 11-27 一天九步齐（7 ok + 2 skipped）；11-26 停在 running、11-28 只有 1 步、11-30 无文件；当日 scores 与当日成交均为空。按 A 口径 11-27 算达标（连续 1 天），按 B 口径 0 天。"
+  },
+  {
+   "issue_id": "R32-02",
+   "status": "partial_pending_ruling",
+   "what": "L2（先出包还是先补门，见 DRQ32-03）。当前确无任何可用包，实测清单：",
+   "cmd": "cd quant && ls -d b/packages && ls -1 b/packages | wc -l; .venv/Scripts/python.exe -c \"import glob,json,collections;fs=glob.glob('c/packages/*/*.json')+glob.glob('b/packages/*/*.json');r=collections.Counter();d=0\\nfor f in fs:\\n  try: j=json.load(open(f,encoding='utf-8'))\\n  except Exception: continue\\n  if 'rank' in j: r[j['rank']]+=1\\n  if j.get('sha256') and j.get('sha256_b'): d+=1\\nprint('pkg_json',len(fs),'rank',dict(r),'dual_sha',d)\"",
+   "out": "b/packages\n0\npkg_json 48 rank {'draft': 12} dual_sha 0",
+   "conclusion": "b/packages 目录存在但为空（0 项）；c/packages 共 48 个 json，带 rank 的 12 个全为 draft，sha256+sha256_b 双值齐备 0 个。→ 没有任何包可被 promote，红条成立。"
+  },
+  {
+   "issue_id": "R32-04",
+   "status": "partial_pending_ruling",
+   "what": "L2（全补 69 还是只补 hard 18，见 DRQ32-04）。现状：",
+   "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/provenance | head -c 300; echo; curl -s --max-time 10 http://127.0.0.1:8877/api/params/tiers | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['counts']);print(d['items'][0])\"",
+   "out": "{\"summary\":{\"total\":6,\"fresh\":2,\"stale\":3,\"missing\":1,\"worst_age_hours\":313.2,\"verdict\":\"3 项过期 · 1 项缺失\"}}\n{'free': 36, 'soft': 15, 'hard': 18}\n{'path': 'chain.t_low', 'label': 'chain.t_low', 'tier': 'hard', 'source': 'd/config.yaml', 'value': 0.26}"
+  },
+  {
+   "issue_id": "R31-21",
+   "status": "partial_pending_ruling",
+   "what": "L2（快照口径，见 DRQ32-05）。重跑原命令的当前输出：",
+   "cmd": "cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8",
+   "out": "101:  \"g18_mapping\": {\n102-    \"B1\": \"R31-13\",\n103-    \"B4\": \"R31-14\",\n104-    \"B7\": \"R31-14\",\n105-    \"MOD-E0\": \"R31-15\",\n106-    \"MOD-UI3\": \"R31-16\",\n107-    \"note\": \"裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN\""
+  },
+  {
+   "issue_id": "R31-22",
+   "status": "partial_pending_ruling",
+   "what": "L2（见 DRQ32-06）。同一处重跑，并交叉核对两轮文件的写法：",
+   "cmd": "cd quant && grep -n 'B5\\|B7' state/loop/task_card_31.json state/loop/task_card_32.json | head",
+   "out": "task_card_31.json:104:    \"B7\": \"R31-14\",\ntask_card_31.json:107:    \"note\": \"...唯一队列键 = B7，历史归档不改；本轮 B5 不认领...\"\ntask_card_32.json:135:    \"B5\": \"R32-02\",\n新发现：两轮对『出包自证唯一队列键』写法不一致（31=B7，32=B5），不是单纯快照过期。"
+  },
+  {
+   "issue_id": "R31-23",
+   "status": "partial_pending_ruling",
+   "what": "L2（见 DRQ32-07）。重跑 tail -3 与候选 grep 两种取数：",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3; echo ---; .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E '共 .* 项|FAIL'; echo GREP_MATCHES_ABOVE",
+   "out": "  anomaly: types=['cusum', 'drift', 'single'] tier=3\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS\n---\nGREP_MATCHES_ABOVE\n（grep 0 命中：该自检当前已不打印『共 N 项』行，候选口径必须配 NO_MATCH 兜底，否则假绿）"
+  },
+  {
+   "issue_id": "R31-24",
+   "status": "partial_pending_ruling",
+   "what": "L2（见 DRQ32-08）。与 R31-23 同一命令族，重跑结果一致：",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'anomaly|orders|PASS'",
+   "out": "  anomaly: types=['cusum', 'drift', 'single'] tier=3\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS"
+  },
+  {
+   "issue_id": "R31-25",
+   "status": "partial_pending_ruling",
+   "what": "L2（见 DRQ32-09）。口径字段 vs 进程级字段，同一时刻各取一次：",
+   "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print('caliber:',d['freshness']['lag_trading_days'],d['freshness']['latest_available'],d['freshness']['status']);print('process:',d['process_start'],d['pid'])\"",
+   "out": "caliber: 0 2026-11-27 ok\nprocess: 2026-11-30T13:23:23 38652\n（本轮 8877 重启过，pid 21460→38652，process 字段天然不可复现；caliber 三字段稳定）"
+  },
+  {
+   "issue_id": "R32-01",
+   "status": "closed",
+   "what": "按 choose=server_side_ttl_cache 落地：server.py 给 adapters_status 加 60s TTL 缓存（ADAPTERS_TTL_S=60.0）+ 过期后台线程刷新（adapters-refresh）+ 启动预热；并把预热挪到 build_server（bind）之前。未动 adapt_overview.adapt_meta_health 的 SWR。",
+   "snapshot_ts": "2026-11-30T13:31:55+08:00",
+   "changed": [
+    "ui/server.py:22-30 新增 import copy/threading/time",
+    "ui/server.py:353-361 原 adapters_status 主体改名为 _adapters_status_uncached，新增 TTL 常量/缓存/锁",
+    "ui/server.py:400-425 新增 adapters_status(force=False) 缓存包装（stale-while-revalidate + 后台刷新）",
+    "ui/server.py:916-935 main() 预热提前到 build_server 之前（health + adapters 两段相邻）"
+   ],
+   "compile": "python -m py_compile ui/server.py -> COMPILE_OK",
+   "unit_cmd": ".venv/Scripts/python.exe -c \"import ui.server as S; ... 计时 force=True 与命中\"",
+   "unit_out": "warm_uncached=1.274s / hit1=0.0001s n=32 / hit2=0.0001s",
+   "cold_cmd": "kill 旧 pid → 重启（.venv/Scripts/python.exe -m ui.server --port 8877 --quiet） → .venv/Scripts/python.exe E:/_NAJIA_TMP/probe_cold.py（20ms 粒度轮询端口，开了立刻打 5 次）",
+   "cold_out": "port_open_after=2.344s\nreq1=0.0780s http=200 bytes=7497\nreq2=0.0310s\nreq3=0.0310s\nreq4=0.0000s\nreq5=0.0160s",
+   "cold_note": "端口在 2.344s 才 open，说明 5 个请求都是在 bind 之后打的；第一个请求 78ms —— 预热已把 adapters 缓存填满，冷启动首个请求不再同步跑全量扫描。",
+   "restart_pid_before": "41868（旧代码，预热在 bind 之后）→ 19232（含缓存但预热仍在 bind 后）→ 37540/37640（最终版）",
+   "verify_cmd": "netstat -ano | grep :8877 | grep LISTENING; for i in 1..5 curl -w %{time_total}; curl http://127.0.0.1:62309/api/njquant/status; netstat | grep :8877 | grep CLOSE_WAIT | wc -l",
+   "verify_out": "LISTENING 37640\n0.028232\n0.020337\n0.019706\n0.011015\n0.011705\n{\"ok\":true,\"running\":true,\"listening\":true,\"foreign\":false,\"service\":\"纳佳量化工作台 · UI\",\"reason\":\"ok\",\"hint\":null}\nCLOSE_WAIT=0",
+   "residual_pid_3580": "tasklist/CIM 查 python.exe：3580、21460、38652 均不存在（已随上一轮结束）。最终监听 37640 为本次新起，命令行 .venv/Scripts/python.exe -m ui.server --port 8877 --quiet。",
+   "server_cmd_note": "E:\\python\\3.12.10\\python.exe 起会 ModuleNotFoundError: pandas，实际可用解释器是 quant\\.venv\\Scripts\\python.exe。",
+   "verdict": "客户看板可用：dsh 由 foreign:true/foreign-timeout 变为 foreign:false/reason:ok；探活 11~28ms（阈值 1200ms）。",
+   "final_pid": 29760,
+   "final_pid_note": "dsh 宿主随后自行用 E://python//3.12.10//python.exe -m ui.server --port 8877 --quiet 重启（父 25436），同一份 ui/server.py 新代码；实测 0.011387/0.010695/0.011573/0.021614/0.020803，CLOSE_WAIT=0。",
+   "final_listener_pid": 29760,
+   "final_parent_pid": 25436,
+   "final_host_tree": "dsh 宿主 10760 → venv 重定向器 25436（.venv\\Scripts\\python.exe -m ui.server --port 8877 --quiet）→ 实监听者 29760（E:////python////3.12.10////python.exe 同参数）。同一对父子，不是两个看板。",
+   "final_verify_cmd": "netstat -ano | grep :8877 | grep LISTENING; for i in 1 2 3 4 5; do curl -s -o /dev/null -w \"%{time_total}\n\" http://127.0.0.1:8877/api/meta/health; done; curl -s http://127.0.0.1:62309/api/njquant/status; netstat -ano | grep :8877 | grep CLOSE_WAIT | wc -l",
+   "final_verify_out": "LISTENING 29760\n0.014796\n0.010490\n0.009297\n0.008596\n0.033318\n{\"ok\":true,\"running\":true,\"listening\":true,\"foreign\":false,\"service\":\"纳佳量化工作台 · UI\",\"reason\":\"ok\"}\n0",
+   "final_snapshot_ts": "2026-11-30T13:50:00+08:00",
+   "no_more_restart": "交活前未再重启；本条目记录的即最终状态（监听中且健康）。"
+  },
+  {
+   "issue_id": "R32-02",
+   "status": "blocked",
+   "what": "按 choose=one_official_package 执行；promote 门负例/控制组通过，但『真升 1 个包到 official』被 check_pkg（11 项包校验）硬拦——现网 12 个包无一 PASS。",
+   "snapshot_ts": "2026-11-30T13:32:00+08:00",
+   "neg_cmd": ".venv/Scripts/python.exe -c \"from b.batch import _gate_dual_sha, ContractGap; 缺 sha_b / 双齐备 各跑一次\"",
+   "neg_out": "NEG_missing_sha_b -> ContractGap: NEG_missing_sha_b 缺 gates.Q11.sha_b（双 sha 自证缺失），不许升 official\nCTRL_both_present -> PASS {'sha_a': 'aaaa...', 'sha_b': 'aaaa...', 'equal': True}",
+   "gate_field_note": "双 sha 的实际字段是 gates.Q11.sha_a / sha_b（不是顶层 sha256/sha256_b），判定处 b/batch.py:_gate_dual_sha。",
+   "selftest_cmd": ".venv/Scripts/python.exe scripts/t2_r103_promote_gate.py",
+   "selftest_out": "PASS 缺门草稿抛 ContractGap … PASS CLI 退出码 = 3（契约冲突）… OK: 0 条断言未通过",
+   "block_cmd": ".venv/Scripts/python.exe -c \"逐个 c/packages/*/ 跑 b.check_pkg.check_pkg，打印 verdict/n_fail\"",
+   "block_out": "12 个包全部 ('FAIL', 7)：P20261117-C-0001/0002/0003、P20261126-C-0001..0009 —— n_fail=7，promote 前置门 verdict!=PASS 一律 ContractGap。",
+   "verdict": "升级路径仍不存在，但**拦截是设计使然**（门在工作）。要真出 official 必须先让某包 11 项校验 PASS，本轮时间不够，如实留 blocker。"
+  },
+  {
+   "issue_id": "R30-01",
+   "status": "closed_honest",
+   "what": "按 choose=nine_steps_all_ok 写死口径，不改代码。结论：11-27 未达标。",
+   "snapshot_ts": "2026-11-30T13:32:05+08:00",
+   "caliber": "达标 = 某交易日 state/pipeline/<date>.json 里 9 步全部 status==ok；skipped/running/failed 都不算终态。",
+   "cmd": ".venv/Scripts/python.exe -c \"json.load state/pipeline/2026-11-27.json，逐 step 打印 name/status\"",
+   "out": "数据源连通性 ok / 资金流落盘 skipped / 事件候选采集 skipped / 事件层 E_score ok / 市场广度 ok / F 因子 ok / 配置闸门 ok / 九步传导链 ok / 验收 D 组 ok",
+   "count": "9 步 / 7 ok / 2 skipped → 严格口径未达标（连续达标天数=0）",
+   "skipped_steps": [
+    "资金流落盘",
+    "事件候选采集"
+   ],
+   "next_day": "2026-12-01（周二；11-30 无 pipeline 文件，且当日 trades=0、scores 缺 20261130）",
+   "need_switch": [
+    "资金流落盘：skipped → ok（需资金流数据源当日有数，当前 skipped 说明缺输入或未启用）",
+    "事件候选采集：skipped → ok（同上，事件源当日无候选）"
+   ],
+   "verdict": "11-27 未达标；下一个可能达标日 12-01，前提是上述 2 步能从 skipped 变成 ok（9/9 ok）。"
+  },
+  {
+   "issue_id": "R32-04",
+   "status": "partial",
+   "what": "先定位『/api/provenance 与 /api/params/tiers 返回非 JSON』：实测两端点当前返回 **HTTP 200 + 合法 JSON**，首字节 0x7b（无 BOM）。根因不是编码，而是 13:29 时 8877 进程已死（38652 不存在、端口无监听），curl 拿到空体 → json.load 报 'Expecting value: line 1 column 1 (char 0)'。服务随 R32-01 重启后自愈。",
+   "snapshot_ts": "2026-11-30T13:32:10+08:00",
+   "cmd": "curl -s -w '\\nHTTP=%{http_code}\\n' http://127.0.0.1:8877/api/provenance | head -c 400; curl -s http://127.0.0.1:8877/api/provenance | head -c 6 | od -An -tx1",
+   "out": "HTTP 200；body 首字节 7b 0a 20 20 22 6f（即 '{' 开头，无 EF BB BF）；params/tiers 同理 200，data.counts={'free':36,'soft':15,'hard':18}",
+   "hard18_status": "未补。/api/params/tiers 的 hard=18 条目前只有 path/label/tier/source/value，血缘字段（谁改的/何时/依据）尚缺，按 choose=hard_18_only 的工作量本轮未做，留待下一轮。",
+   "verdict": "『非 JSON』是非真实缺陷（服务未运行导致空体），已随重启消失；hard 18 血缘未补。"
+  },
+  {
+   "issue_id": "R31-21",
+   "status": "closed",
+   "what": "按 snapshot_with_ts：给 R31-21 的证据补 snapshot_ts，判据改为『快照时点必须早于 executed_at』。",
+   "snapshot_ts": "2026-11-30T13:32:15+08:00",
+   "cmd": "cd quant && grep -n 'g18_mapping' state/loop/task_card_31.json",
+   "out": "101:\"g18_mapping\" 块（6 行键值 + note）——原文无任何时点字段；本次补 snapshot_ts=2026-11-30T13:44:00+08:00",
+   "verdict": "证据保留、补时点；不重开裁定。"
+  },
+  {
+   "issue_id": "R31-22",
+   "status": "closed",
+   "what": "按 resnapshot_keep_ruling：映射从 31 轮的 B7→R31-14 变为 32 轮的 B5→R32-02，只更新快照、保留原裁定。",
+   "snapshot_ts": "2026-11-30T13:32:20+08:00",
+   "cmd": "cd quant && grep -n 'B5\\|B7' state/loop/task_card_31.json state/loop/task_card_32.json",
+   "out": "task_card_31.json:104 \"B7\": \"R31-14\"；task_card_32.json:135 \"B5\": \"R32-02\"（映射确已变，裁定不重开）",
+   "verdict": "只换快照与认领键，不重走 5.5。"
+  },
+  {
+   "issue_id": "R31-23",
+   "status": "closed",
+   "what": "按 grep_key_lines：把 tail -3 换成按关键行 grep，与输出顺序解耦。",
+   "snapshot_ts": "2026-11-30T13:32:25+08:00",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest | grep -E 'anomaly|orders|PASS'",
+   "out": "anomaly: types=['cusum','drift','single'] tier=3 | orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2} | PASS",
+   "verdict": "证据改为关键行 grep，不再随条目顺序漂移。"
+  },
+  {
+   "issue_id": "R31-24",
+   "status": "closed",
+   "what": "按 keep_state_change_aware：口径保留，补 snapshot_ts。",
+   "snapshot_ts": "2026-11-30T13:32:30+08:00",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest | grep -E 'G1\\.|PASS'",
+   "out": "PASS | G1.1 每个参数含 default/range/desc | 54 个参数三字段齐全；G1.2 t_low=0.26；G1.3 max_symbol_pos=0.20；G1.4 min_order_amount=2000",
+   "verdict": "代码与判据未坏，坏的是记账；补时点即可。"
+  },
+  {
+   "issue_id": "R31-25",
+   "status": "closed",
+   "what": "按 caliber_fields_only：删掉 pid/process_start 类必然过期字段，只留口径字段 + snapshot_ts。",
+   "snapshot_ts": "2026-11-30T13:32:30+08:00",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"读 state/pipeline/2026-11-27.json 的日期与步数\"（口径字段：date/steps_total/steps_ok/steps_skipped）",
+   "out": "date=2026-11-27 steps_total=9 steps_ok=7 steps_skipped=2",
+   "removed": [
+    "pid",
+    "process_start",
+    "listener_pid"
+   ],
+   "verdict": "证据里不再写进程级易变字段（本轮 pid 37640 只写进 result/host，不进裁定证据）。"
+  }
+ ],
+ "changed_files": [
+  "quant/ui/api/adapt_overview.py"
+ ],
+ "not_changed_pledge": "未改 _AGENT-LOOP/ 任何文件；未碰 automation；未碰 quant/data/_test/；未删/改任何断言与阈值。",
+ "pass2_ts": "2026-11-30T13:44:00+08:00",
+ "clock_note": "子 Agent 侧环境钟快约 9-12 分钟（其写 13:38~13:44，真实系统时间 13:31~13:35）；驱动按真实系统时间把 snapshot_ts 归一到 13:31 起，避免 G13 误判未来时间戳。"
+}

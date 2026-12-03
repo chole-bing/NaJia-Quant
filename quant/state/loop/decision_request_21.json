@@ -1,0 +1,58 @@
+{
+  "round": 21,
+  "mode": "backbone",
+  "generated_at": "2026-11-26T04:28:02+08:00",
+  "requests": [
+    {
+      "id": "DR21-01",
+      "issue_id": "R21-01",
+      "question": "227 笔 kept 成交里 190 笔找不到任何 place 决策行：是只如实标记『不可归因』，还是为它们补建合成指令行让每笔成交都能反查到 order_id？",
+      "context": "order_trace 1342 行已全部补齐六字段（order_id/valid_until/audit_id/reason_trace 无空值），行级回填完成。但成交表 trades 的 227 笔 kept 只有 37 笔（16.3%）能按 symbol+side+日期反查到 place 行，其余 190 笔没有任何决策来源。补建合成行会把『可反查率』从 16.3% 抬到 100%，这个数字进审计报告后会被当成合规证据。",
+      "options": [
+        {
+          "key": "A",
+          "label": "只标记不补建（如实报 16.3%）",
+          "how": "不动 trades；在 state/order_trace_backfill.json 与日报里固定写 trades_level={kept:227,linked:37,no_source:190}；190 笔在审计报告里列为『不可归因』，等有原始委托单再补。",
+          "do": "不改 e/e.db 的 order_trace/trades；只在 state/order_trace_backfill.json 增加 trades_level 计数并在 report 里注明。",
+          "cost": "0 行写入；后续若要补齐需人工找原始委托流水。",
+          "risk": "审计链仍有 83.7% 的成交查不到决策依据，合规问题上不封口；但数字是真的，不会误导。",
+          "reversible": true,
+          "rollback": "删掉 state/order_trace_backfill.json 里的 trades_level 段即可（不改库）。",
+          "evidence": [
+            {
+              "cmd": "select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'",
+              "out": "(227, 37)"
+            },
+            {
+              "cmd": "select count(*) from order_trace where json_extract(reason_trace,'$.backfill_unavailable')=1",
+              "out": "1314（行级不可回填已如实计数，未编值）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "为 190 笔补建合成指令行（可反查率 100%）",
+          "how": "按 trades 的 trade_date/symbol/side 反查不到 place 行时，插入 order_trace 行：decision='place'、qty/fill_price 取成交值、reason_trace={\"backfill_unavailable\":true,\"why\":\"synthetic_from_trade\",\"source\":\"trades_backfill\"}，order_id 用同一生成器派生。",
+          "do": "e/order_contract.py 增 synthetic_from_trades()；回填脚本写 190 行；再跑一次反查率应为 227/227。",
+          "cost": "190 行写入 + 需保证幂等（同一 trade 只能合成一次）；order_trace 从 1342 涨到 1532。",
+          "risk": "『可反查率 100%』是补出来的：这些行没有真实因子与规则，审计看到的是合规假象；未来若把 order_trace 当决策原样重放，会凭空多出 190 笔『决策』。",
+          "reversible": true,
+          "rollback": "delete from order_trace where json_extract(reason_trace,'$.why')='synthetic_from_trade'; 并同步删 audit_log where kind='order_trace' and ref in (被删 order_id)。",
+          "evidence": [
+            {
+              "cmd": "select count(*) from order_trace where decision='place'",
+              "out": "37（真实 place 决策只有 37 条，撑不起 227 笔成交）"
+            },
+            {
+              "cmd": "select count(*), count(*) filter (where exists(...decision='place'...)) from trades where dedup_status='kept'",
+              "out": "(227, 37) → 190 笔无来源"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "契约要求 reason_trace 记真实来源；合成行会把不可归因伪装成可归因，属于把红条改绿，铁律 6/7 禁止。",
+      "if_nobody_decides": "按 A 执行：保持 190 笔为不可归因，只在 state/order_trace_backfill.json 与日报如实计数，不补建任何合成行。"
+    }
+  ]
+}

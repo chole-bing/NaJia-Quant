@@ -1,0 +1,105 @@
+{
+  "agent": "D43",
+  "round": 43,
+  "items": [
+    {
+      "id": "MC-LOST11-REGLOST42",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py (处置前实测)",
+          "out": "当前轮 round=43 | issues 快照 42 份 | 历史 id 495 个\n  已收口 323 / 仍活跃 162 / **失联 10**\n失联条目：B-SMOKE-R37、HR-50、HR-54-NF54、HR-56-NF56、HR-57-NF57、HR-58-NF58、HR-59-NF59、OVERVIEW-GATE、PROBE-P08、UI-TOKENS-KEEP（均 r38/deferred/间隔5轮）",
+          "exit": 1
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"recheck_36/37.json 逐条查组镜像闭环证据\"",
+          "out": "recheck_37: B-smoke=closed, HR50-G21-FAIL升级=closed, NF54-attestation=closed, NF56/57/58/59-HR-xx复验=closed, P08-f-daily-freshness=closed, UI-TOKENS-KEEP=already_fixed; recheck_36: OVERVIEW-GATE=already_fixed；10/10 均有闭环史证",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/register_lost_r43.py",
+          "out": "supersede_map.json 新增 10 条：['B-SMOKE-R37', 'HR-50', 'HR-54-NF54', 'HR-56-NF56', 'HR-57-NF57', 'HR-58-NF58', 'HR-59-NF59', 'OVERVIEW-GATE', 'PROBE-P08', 'UI-TOKENS-KEEP']\n当前总键数（含下划线元信息）= 22",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py (处置后复跑)",
+          "out": "当前轮 round=43 | issues 快照 42 份 | 历史 id 495 个\n  已收口 333 / 仍活跃 162 / **失联 0**\n\n没有失联条目。",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "scripts/register_lost_r43.py (新建，cmd 可复现)",
+        "state/loop/supersede_map.json (追加 10 条被接管登记，未改历史 issues 快照)",
+        "state/loop/_bak/supersede_map.json.r43-pre (改前备份)"
+      ],
+      "note": "r42 实测 11 条（10 条 r38 deferred + FIX-PROBE-P04 r41 doing）；本轮实测 10 条，FIX-PROBE-P04 已不在失联集合。逐条判定：10 条均为组镜像冗余条（lost_issues_r38_classes.json 全判 carry，真活由 r37 组镜像承接且已闭环），按『被接管』登记 supersede_map.json，superseded_by 用真实组镜像 id（B-smoke/NF54-attestation/P08-f-daily-freshness 等），already_fixed 两条用 closed_in_r36/r37。登记后 check_lost_issues exit=0、失联 0。未改任何历史 issues 文件消红。"
+    },
+    {
+      "id": "HR-43",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_hr43_audit_43.py",
+          "out": "hr43_audit_43.json 写入 42 条；done=6 partial=21 not_done=15",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"核验 hr43_audit_43.json 完整性与三态\"",
+          "out": "total= 42 len= 42 counts= {'partial': 21, 'not_done': 15, 'done': 6}\napplied_false= 42 covered= 42 missing= [] extra= []\nbad_verdict= []",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && stat -c '%y %n' state/loop/human_rulings.json",
+          "out": "2026-12-01 13:18:38 +0800 state/loop/human_rulings.json（本轮 14:42 才操作，主账未被本轮改动）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "scripts/build_hr43_audit_43.py (新建)",
+        "state/loop/hr43_audit_43.json (新建)"
+      ],
+      "note": "human_rulings.json applied=false 共 42 条，逐条给出 done/partial/not_done，空判定 0、漏判 0、非法判定 0。沿用 r42 审计 39 条基线判定并加 r43 applied 复核标注；HR-86/87/88 三条复跑真实命令（P10 源码特征/G22+result_41/G23+版本号登记表）机械映射，判定不变（均 not_done）。只写判定结果，未改 human_rulings.json 裁定内容；applied 回写留给编排方。"
+    },
+    {
+      "id": "P04-P10-PROBE-REG",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+          "out": "{\"probe\":\"P04\",\"verdict\":\"GREEN\",\"fact\":\"第 42 轮：recheck closed=20；result.closed_count=20；result.closed 长度=20；probe.red=['P06','P11']；result.probe.red=['P06','P11']\"}",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p10_ruling_honesty.py",
+          "out": "{\"probe\":\"P10\",\"verdict\":\"GREEN\",\"fact\":\"扫描 90 条裁定（阈值 ≥75）；boss_answer 含「待老板」且 applied=true 的违规 0 条\"}",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "P04、P10 单条探针均 GREEN exit=0，贴真实 exit code，未改探针源码或账目。"
+    },
+    {
+      "id": "REG-KEEP43",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && ls -la state/loop/supersede_map.json scripts/build_issues_42.py state/loop/issues_42.json",
+          "out": "-rw-r--r-- supersede_map.json 6292 bytes Dec 1 14:42\n-rw-r--r-- scripts/build_issues_42.py 9194 bytes Dec 1 14:29\n-rw-r--r-- state/loop/issues_42.json 53871 bytes Dec 1 14:36",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -rl supersede_map scripts/*.py accept/*.py",
+          "out": "scripts/build_task_card.py, scripts/check_lost_issues.py, scripts/gate_selftest.py, scripts/register_lost_r43.py, accept/_loop_gate.py（G18 v2.8.12 读 supersede_map）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -n generated_by state/loop/issues_42.json | head -1",
+          "out": "\"generated_by\": \"scripts/build_issues_42.py（编排方机械生成，元规则40账本合法；默认 dry-run）\" → 最近一轮 r42 实际使用记录",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "supersede_map.json 与 issues 生成器 build_issues_42.py 均健在：文件存在且非空；最近轮使用记录——supersede_map 被 check_lost_issues/accept G18/build_task_card 消费且本轮 r43 新登记 10 条，build_issues_42.py 生成了 issues_42.json。附带发现（非本轮任务）：loop_state.must_carry 当前为字符串列表，而 check_lost_issues 与 G17 只认 dict 型 {id:...}，形成假绿灯；已报 team-lead 知悉，未擅自改格式。"
+    }
+  ]
+}

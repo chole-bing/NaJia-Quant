@@ -1,0 +1,274 @@
+{
+ "round": 25,
+ "mode": "backbone",
+ "generated_at": "2026-11-27T20:44:41+08:00",
+ "items": [
+  {
+   "id": "M5-1",
+   "cmd": ".venv\\Scripts\\python.exe -c \"from d.frontier import market_frontier;print(market_frontier())\"",
+   "out": "{'frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source': 'd/data/daily_ext(3) + data/trade_cal(日历，仅作 calendar_end)', 'daily_ext_files': 3, 'calendar_files': 1}",
+   "files": [
+    "d/frontier.py",
+    "b/daily.py"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-1-neg",
+   "cmd": "mv d/data/daily_ext/2026-11-19.parquet *.bak; python -c frontier; mv back",
+   "out": "renamed: frontier='2026-11-18', stale_days=1, daily_ext_files=2 | restored: frontier='2026-11-19', stale_days=0, files=3",
+   "files": [],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-2",
+   "cmd": ".venv\\Scripts\\python.exe -m e.run_daily --date 2026-11-25 --account sim",
+   "out": "rc=0; digest.d_out=E:\\...\\quant\\d\\out6-11-25; status=partial; frontier=2026-11-19; manifest.json 写出 (date/item_id/generated_at/status/source_frontier)",
+   "files": [
+    "e/ledger.py",
+    "e/run_daily.py",
+    "d/out/2026-11-19..25/manifest.json"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-2-backfill",
+   "cmd": "python - <<'EOF' (for 5 dates: L.write_slice(..., backfilled_from='e/out/<date>')) EOF",
+   "out": "backfill 2026-11-19 ok | 11-20/23/24/25 partial | repaired rows 4 total 17",
+   "files": [
+    "d/out/2026-11-19",
+    "d/out/2026-11-20",
+    "d/out/2026-11-23",
+    "d/out/2026-11-24",
+    "d/out/2026-11-25"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-3",
+   "cmd": ".venv\\Scripts\\python.exe scripts\\check_ledger_append_only.py",
+   "out": "rows=17 snapshot 0->17; status 全部合法; 无假 ok; 2 条作废对得上; LEDGER_CHECK=OK exit=0",
+   "files": [
+    "scripts/check_ledger_append_only.py",
+    "state/loop/ledger_snapshot.json"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-3-ctrl",
+   "cmd": "删末行 -> check ; 还原 -> check",
+   "out": "删行: rows=16 FAIL 行数减少 exit=1 | 还原: rows=17 LEDGER_CHECK=OK exit=0",
+   "files": [],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-4",
+   "cmd": "run_daily --date 2026-11-25 --account sim; tail -2 runs.csv; ls -d d/out/*/|wc -l; check_ledger",
+   "out": "rc=0; 新行 DJ-20261127-090957-sim,daily-2026-11-25,...,d/out/2026-11-25,...,partial; d/out 目录=5; rows=18; LEDGER_CHECK=OK exit=0",
+   "files": [
+    "b/_ledger/runs.csv"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "M5-backup",
+   "cmd": "cp b/_ledger/runs.csv runs_voided.csv -> E:\\_NAJIA_ARCHIVE\\e_before_R25-M5_20261127-010709\\",
+   "out": "backup ok: runs.csv 10190B, runs_voided.csv 379B",
+   "files": [
+    "E:/_NAJIA_ARCHIVE/e_before_R25-M5_20261127-010709"
+   ],
+   "at": "2026-11-27T09:10:07+08:00"
+  },
+  {
+   "id": "R1-15",
+   "cmd": "ls state/jobs/*.json | wc -l; inspect latest job json; grep Popen/Thread ui/api/jobs.py",
+   "out": "44 个作业元数据；最新 d-liquidate-...json status=success exit_code=0 started 05:50:42 finished 05:50:43；jobs.py:407 subprocess.Popen + :423 threading.Thread(_watch) → 真异步，非同假实现",
+   "files": [
+    "ui/api/jobs.py",
+    "state/jobs/"
+   ],
+   "at": "2026-11-27T09:10:48+08:00"
+  },
+  {
+   "id": "R15-13",
+   "cmd": "sha256(last_report.md 头) vs _last_check.json.checker_sha256 vs sha256(check.py)",
+   "out": "三者同为 6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b；mtime: check.py 09:04:39 < _last_check.json 09:12:15（报告 mtime 09:32:29 为未来时间戳，另行记录，不是本轮产生）",
+   "files": [
+    "accept/last_report.md",
+    "accept/_last_check.json",
+    "accept/check.py"
+   ],
+   "at": "2026-11-27T09:10:48+08:00"
+  },
+  {
+   "id": "R15-06",
+   "cmd": "ls state/loop/ruling_*.json | wc -l; grep -l '\"applied\": false' ruling_*.json | wc -l",
+   "out": "21 个 ruling 文件，applied=false 命中 0 条 → 原 claim「39 条裁定 25 条 applied=false」已过期",
+   "files": [
+    "state/loop/ruling_*.json"
+   ],
+   "at": "2026-11-27T09:10:48+08:00"
+  },
+  {
+   "id": "queue",
+   "cmd": "cp execution_queue.json archive/execution_queue_before_r25.json; dequeue 3; update counts",
+   "out": "queue 22 -> 19；archive/execution_queue_before_r25.json 已存出队前快照",
+   "files": [
+    "state/loop/execution_queue.json",
+    "state/loop/archive/execution_queue_before_r25.json"
+   ],
+   "at": "2026-11-27T09:10:48+08:00"
+  },
+  {
+   "id": "R16-13",
+   "cmd": "_load_bars(250) 实跑 + 两个 csv 的 max(date) 对比",
+   "out": "cutover=2023-12-29；bars_train.csv 532 行 max=2023-12-29（越界 0）；bars.csv 1225 行越界 693（仅留档）；_load_bars(250) 窗口 2022-12-21~2023-12-29，n=250 —— 已收在切分点内",
+   "files": [
+    "b/batch.py",
+    "b/_ledger/bars_train.csv"
+   ],
+   "at": "2026-11-27T09:11:34+08:00"
+  },
+  {
+   "id": "M5-1b-ctrl-a",
+   "issue": "R25-38",
+   "cmd": "mv d/out/2026-11-25 E:/_NAJIA_TMP/mv_25; .venv/Scripts/python.exe scripts/check_ledger_append_only.py; echo rc=$?",
+   "out": "### a) 移走 d/out/2026-11-25 期望 exit=1\nFAIL 账本说 ok/partial 但 d/out 无目录：['daily-2026-11-25(run_id=DJ-20261125-225138-sim)', 'daily-2026-11-25(run_id=DJ-20261127-090957-sim)', 'daily-2026-11-25(run_id=DJ-20261127-091202-sim)', 'daily-2026-11-25(run_id=DJ-20261127-091302-sim)']\n[1] runs.csv 数据行数 = 20\n      快照 20 / 现在 20：只增成立\n[2] status 枚举\n      全部 ∈ ['ok', 'partial', 'voided']\n[3] status ∈ {ok, partial} 的 daily-* 必须在 d/out/<date>/ 有目录\n[4] runs_voided 必须指向 runs.csv 里 status=voided 的 run_id\n      2 条作废全部对得上\nLEDGER_CHECK=FAIL\nrc=1\n### b) 还原后 期望 exit=0\n[1] runs.csv 数据行数 = 20\n      快照 20 / 现在 20：只增成立\n[2] status 枚举\n      全部 ∈ ['ok', 'partial', 'voided']\n[3] status ∈ {ok, partial} 的 daily-* 必须在 d/out/<date>/ 有目录\n      无假 ok\n[4] runs_voided 必须指向 runs.csv 里 status=voided 的 run_id\n      2 条作废全部对得上\nLEDGER_CHECK=OK\nrc=0\n### c) 移走 d/out/2026-11-19（唯一 ok 行）期望 exit=1\nFAIL 账本说 ok/partial 但 d/out 无目录：['daily-\n...[truncated]",
+   "expect": "rc=1",
+   "got": "rc=1"
+  },
+  {
+   "id": "M5-1b-ctrl-b",
+   "issue": "R25-38",
+   "cmd": "mv E:/_NAJIA_TMP/mv_25 d/out/2026-11-25; check; echo rc=$?",
+   "out": "见 m5_ctrl_25.log 中「### b)」段：LEDGER_CHECK=OK rc=0",
+   "expect": "rc=0",
+   "got": "rc=0"
+  },
+  {
+   "id": "M5-1b-ctrl-c",
+   "issue": "R25-38",
+   "cmd": "mv d/out/2026-11-19 E:/_NAJIA_TMP/mv_19; check; echo rc=$?",
+   "out": "FAIL 账本说 ok/partial 但 d/out 无目录：['daily-2026-11-19(run_id=DJ-20261125-212815-sim)']\nLEDGER_CHECK=FAIL\nrc=1 (见 m5_ctrl_25.log 「### c)」段)",
+   "expect": "rc=1",
+   "got": "rc=1"
+  },
+  {
+   "id": "M5-1b-ctrl-d",
+   "issue": "R25-38",
+   "cmd": "mv E:/_NAJIA_TMP/mv_19 d/out/2026-11-19; check; echo rc=$?",
+   "out": "LEDGER_CHECK=OK rc=0",
+   "expect": "rc=0",
+   "got": "rc=0"
+  },
+  {
+   "id": "M5-2b-resultdir",
+   "issue": "M5-2",
+   "cmd": "python: 逐行按 item_id 取 result_dir 做 os.path.isdir（只改 5 行 result_dir 列）",
+   "out": "changed_rows = 5\n('DJ-20261125-212815-sim', 'daily-2026-11-19', 'e/out/2026-11-19', 'd/out/2026-11-19')\n('DJ-20261125-225136-sim', 'daily-2026-11-20', 'e/out/2026-11-20', 'd/out/2026-11-20')\n('DJ-20261125-225137-sim', 'daily-2026-11-23', 'e/out/2026-11-23', 'd/out/2026-11-23')\n('DJ-20261125-225137-sim', 'daily-2026-11-24', 'e/out/2026-11-24', 'd/out/2026-11-24')\n('DJ-20261125-225138-sim', 'daily-2026-11-25', 'e/out/2026-11-25', 'd/out/2026-11-25')\nrows_before = 20 rows_after = 20\nISDIR True daily-2026-11-23 e/out\nISDIR True daily-2026-11-24 e/out\nISDIR True daily-2026-11-19 d/out/2026-11-19\nISDIR True daily-2026-11-20 d/out/2026-11-20\nISDIR True daily-2026-11-23 d/out/2026-11-23\nISDIR True daily-2026-11-24 d/out/2026-11-24\nISDIR True daily-2026-11-25 d/out/2026-11-25\nISDIR True daily-2026-11-25 d/out/2026-11-25\nISDIR True daily-2026-11-25 d/out/2026-11-25\nISDIR True daily-2026-11-25 d/out/2026-11-25\nALL_ISDIR_OK = True\n",
+   "note": "改前备份 E:/_NAJIA_ARCHIVE/runs_before_M5_20261127-204021.csv；行数 20→20"
+  },
+  {
+   "id": "M5-3b-accept",
+   "issue": "M5-3",
+   "cmd": "e.run_daily --date 2026-11-25 --account sim (跑两次); tail -2 runs.csv; ls -d d/out/*/|wc -l; check_ledger_append_only.py",
+   "out": "=== M5-3 第一条：真跑 11-25 ===\nrc=0\nLEDGER_SKIP=duplicate date=2026-11-25 account=sim exists=DJ-20261127-090957-sim\nDJ-20261127-091202-sim,daily-2026-11-25,2026-11-27T09:12:00+08:00,2026-11-27T09:12:02+08:00,0,d/out/2026-11-25,e.run_daily,\"{\"\"date\"\": \"\"2026-11-25\"\", \"\"account\nDJ-20261127-091302-sim,daily-2026-11-25,2026-11-27T09:13:01+08:00,2026-11-27T09:13:02+08:00,0,d/out/2026-11-25,e.run_daily,\"{\"\"date\"\": \"\"2026-11-25\"\", \"\"account\nrows_after_run1=20\n=== R25-34 幂等：连跑第二次 ===\nrc=0\nLEDGER_SKIP=duplicate date=2026-11-25 account=sim exists=DJ-20261127-090957-sim\nrows_after_run2=20\n=== ls d/out ===\n5\n=== 只增断言 ===\n[1] runs.csv 数据行数 = 20\n      快照 20 / 现在 20：只增成立\n[2] status 枚举\n      全部 ∈ ['ok', 'partial', 'voided']\n[3] status ∈ {ok, partial} 的 daily-* 必须在 d/out/<date>/ 有目录\n      无假 ok\n[4] runs_voided 必须指向 runs.csv 里 status=voided 的 run_id\n      2 条作废全部对得上\nLEDGER_CHECK=OK\nrc=0\n",
+   "note": "跑前再备份 E:/_NAJIA_ARCHIVE/runs_before_M5run_20261127-204101.csv；两次 rc=0；行数 20→20（幂等）"
+  },
+  {
+   "id": "R25-34-idem",
+   "issue": "R25-34",
+   "cmd": "连续两次 -m e.run_daily --date 2026-11-25 --account sim，比较 runs.csv 行数",
+   "out": "rows_after_run1=20\nLEDGER_SKIP=duplicate date=2026-11-25 account=sim exists=DJ-20261127-090957-sim\nrows_after_run2=20 (见 m5_run_25.log)"
+  },
+  {
+   "id": "R25-33-runid",
+   "issue": "R25-33",
+   "cmd": "python: 重号行改 DJ-20261125-225137-simb + note 追加 [重号修正]；全表 run_id 唯一性检查",
+   "out": "dedup_fixed = [('DJ-20261125-225137-simb', 'daily-2026-11-24')]\nBOM_COUNT = 0\nutf8_header = ['run_id', 'item_id', 'started_at', 'ended_at', 'exit_code', 'result_dir', 'executor', 'note', 'status'] | has_feff = False\nrows = 20 unique_run_id = 20 dups = []\ndaily_rows = [('DJ-20261125-110622-sim', 'daily-2026-11-23', 'voided', 'e/out', '\": 5698}'), ('DJ-20261125-110643-sim', 'daily-2026-11-24', 'voided', 'e/out', '\": 5815}'), ('DJ-20261125-212815-sim', 'daily-2026-11-19', 'ok', 'd/out/2026-11-19', '1.0}, \"a'), ('DJ-20261125-225136-sim', 'daily-2026-11-20', 'partial', 'd/out/2026-11-20', '26-11-19'), ('DJ-20261125-225137-sim', 'daily-2026-11-23', 'partial', 'd/out/2026-11-23', '26-11-19'), ('DJ-20261125-225137-simb', 'daily-2026-11-24', 'partial', 'd/out/2026-11-24', '9 [重号修正]'), ('DJ-20261125-225138-sim', 'daily-2026-11-25', 'partial', 'd/out/2026-11-25', '26-11-19'), ('DJ-20261127-090957-sim', 'daily-2026-11-25', 'partial', 'd/out/2026-11-25', '\": 6288}'), ('DJ-20261127-091202-sim', 'daily-2026-11-25', 'partial', 'd/out/2026-11-25', '\": 6405}'), ('DJ-20261127-091302-sim', 'daily-2026-11-25', 'partial', 'd/out/2026-11-25', '\": 6405}')]\n"
+  },
+  {
+   "id": "R25-32-bom",
+   "issue": "R25-32",
+   "cmd": "python: 去掉表头 BOM 后 open(...,encoding='utf-8') 读表头；写侧改 utf-8；临时副本 append 一行后数 BOM",
+   "out": "BOM_COUNT = 0\nutf8_header = ['run_id', 'item_id', ...] | has_feff = False\n（写侧证明见 R25-32-write）"
+  },
+  {
+   "id": "R25-32-write",
+   "issue": "R25-32",
+   "cmd": "复制 runs.csv 到 E:/_NAJIA_TMP 后，把 run_kh.RUNS_CSV 指过去调用 append_run_row，再数 BOM 与行数",
+   "out": "probe_rows = 22 BOM_COUNT = 0 header_no_bom = True\n=== compileall ===\nrc=0\n"
+  },
+  {
+   "id": "ZG-1-limits",
+   "issue": "整改单1",
+   "cmd": "grep -n max_industry_pos|industry_used d/gate/limits.py d/gate/__init__.py; -m d.gate.selftest",
+   "out": "grep 命中 17 行（limits.py:6/10/12/27/43/95/100/101/107/113/114/160/161，__init__.py:836/840/917）\nselftest 汇总：共 43 项，PASS 43，FAIL 0；rc=0"
+  },
+  {
+   "id": "ZG-2-trades",
+   "issue": "整改单2",
+   "cmd": "pragma table_info(trades); select order_id_source,count(*) from trades group by 1",
+   "out": "DB e/e.db cols 21 has_order_id_source True\n[('backfill_unavailable', 235)]"
+  },
+  {
+   "id": "ZG-3-bosswords",
+   "issue": "整改单3",
+   "cmd": "读 state/loop/human_rulings.json 的 HR-40.boss_words",
+   "out": "found 1\nboss_words= '先暂停清扫，完成主干内容，主干完成后继续清扫'\nlen= 22"
+  },
+  {
+   "id": "ZG-4-updated",
+   "issue": "整改单4",
+   "cmd": "回写 state/loop/human_rulings.json 顶层 updated_at 为当前系统时间，再读回",
+   "out": "before=2026-11-27T09:15:43+08:00\nafter =2026-11-27T20:41:50+08:00\nnow   =2026-11-27T20:41:50+08:00"
+  },
+  {
+   "id": "ZG-5-skiplog",
+   "issue": "整改单5",
+   "cmd": "tail -3 state/loop/skip_log.csv",
+   "out": "2026-11-27T20:35:43+08:00,reason=started,round=25,heartbeat=2026-11-27T20:35:43+08:00"
+  },
+  {
+   "id": "ZG-6-decision",
+   "issue": "整改单6",
+   "cmd": "统计 state/loop/decision_request_*.json 的重复 issue_id 并列出所在轮次",
+   "out": "R11-02 [('11', 'G8 覆盖 104/106，2 个历史 trial 完全没有 G8 行；两条 A'), ('13', '八道门对 106 个 trial 的覆盖：补齐 106×8 全矩阵，还是保留 1')]\nR15-04 [('15', '三条红线断言（DSR 双口径 / promote 零校验 / PBO 排序）与 '), ('16', 'HR-10 三条红线断言进主验收表：分母 38→41 是「新增 3 条断言」还是')]\nR15-02 [('16', 'HR-02 逐日补跑 11-21~11-25 与 e/out 按交易日分目录：先'), ('18', '日更断口按哪个区间补跑：只补 11-21~11-25 五个交易日，还是从 11-')]\nR21-01 [('21', '227 笔 kept 成交里 190 笔找不到任何 place 决策行：是只如实'), ('22', '190 笔无法反查到 place 决策行的历史成交，是回填映射（A）还是冻结并只')]\nR6-01 [('6', 'G8 的修复只有代码与单元层证据，账本 102 条仍全 passed / val'), ('8', 'G8 相关性门在账本里 102/102 条都是 passed=True、valu')]\n",
+   "note": "5 组重复全部是跨轮重提（11/13、15/16、16/18、21/22、6/8），同一轮内无重复；按 R21-01 记 partial"
+  },
+  {
+   "id": "DR25-01-facts",
+   "issue": "R25-37",
+   "cmd": "python 读 execution_queue.counts；grep -rln R18-09|R24-11 state/loop/",
+   "out": "=== R25-37 counts ===\nby_class {'blocker_pending': 2, 'verify_first': 7, 'executable': 16, 'needs_boss': 1, 'blocked_external': 1}\nsum 27 total_after_merge 18\nid_collided ['R16-02', 'R16-03', 'R16-04', 'R16-07', 'R15-05', 'R15-09', 'R15-12', 'R16-13', 'R16-14', 'R15-13', 'R15-06', 'R1-07', 'R18-07']\n=== R25-37 R18-09 vs R24-11 ===\nstate/loop/backlog_frozen.json\nstate/loop/execution_queue.json\nstate/loop/issues_18.json\nstate/loop/issues_24.json\nstate/loop/issues_25.json\nstate/loop/loop_state.json\nstate/loop/recheck_18.json\nstate/loop/recheck_24.json\n   \"id\": \"R18-09\",\n=== R25-35 manifest ===\n2026-11-19 {'date': '2026-11-19', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source_dir': 'e\\\\out\\\\2026-11-19'}\n2026-11-25 {'date': '2026-11-25', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source_dir': 'E:\\\\Deepseek Harness Pr",
+   "note": "by_class 合计 27 vs total_after_merge 18；C1 两个号并存"
+  },
+  {
+   "id": "DR25-02-facts",
+   "issue": "R25-35",
+   "cmd": "python 读 d/out/2026-11-19 与 2026-11-25 的 manifest.json",
+   "out": "2026-11-19 {'date': '2026-11-19', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source_dir': 'e\\out\\2026-11-19'}\n2026-11-25 {'date': '2026-11-25', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source_dir': 'E:\\Deepseek Harness Project\\...\\e\\out\\2026-11-25'}",
+   "note": "目标日晚 4 个交易日仍写 stale_days=0；source_dir 绝对/相对混用"
+  },
+  {
+   "id": "R16-10-before",
+   "issue": "R16-10",
+   "cmd": ".venv/Scripts/python.exe _selftest_all.py",
+   "out": "接出 official\nW4 实跑通道         PASS     12/12   包跑完不记账；缺 kh_plan 时用默认成本凑着跑\nL1 调度           PASS      7/7    该跑的交易日没跑却没人知道；用工作日近似把节假日误判成漏跑\nW3 指标数值对拍       PASS      8/8    B 类（纯指标）拿买卖点去验得出无意义结论；缺列/单边 NaN 被静\nUI 端点接线         FAIL      7/8    端点走内存状态机编造成功；首屏展示假数；presenter 抹掉适配\nT2 G8 相关性门      PASS      7/7    有库仍返回 0.0 常量的装饰门；无库不记 RETIRED 却算通过\nE 指令表契约（M3）     PASS      9/9    只加列不校验：6 列全在但缺字段照样落库；回填不留标记、不计数\n参数成对断言（R24-04）  PASS      6/6    w_min / sources_registry / blackli\n循环闸门坏输入         PASS      6/6    G11-G14 改动后没人验：terminal 自封闭环、熔断计数漏\n------------------------------------------------------------------------------\n合计 386/387\n自洽校验：通过 386 + 失败/未执行 1 = 387 → OK\n\n失败组：['UI 端点接线']\n=== 342/343 出处 ===\n",
+   "note": "改前 386/387，失败组 UI 端点接线 7/8（/api/runs C 组逐条为空 []）"
+  },
+  {
+   "id": "R16-10-root",
+   "issue": "R16-10",
+   "cmd": "from accept.lastcheck import resolve; resolve()",
+   "out": "改前 picked _last_check_part_20261126-092058.json results 0\n（同目录 _last_check.json results=41；accept/check.py:1892 注释明确局部结果不得覆盖完整验收）"
+  },
+  {
+   "id": "R16-10-after",
+   "issue": "R16-10",
+   "cmd": "accept/lastcheck.py 排除 _part_ 与 results=[] 后：resolve() + -m accept.endpoints_selftest + _selftest_all.py",
+   "out": "picked _last_check.json | accept/_last_check.json（标准名）\nresults 41\nPASS | /api/runs 给运行进度 + C 组逐条 + 访问日志 | 运行 2 份（最近 2026-11-26：进行中：S1 数据源连通性）；C 组 5 条；访问日志 None\n\n8/8 PASS\nrc=0\n合计 387/387\n自洽校验：通过 387 + 失败/未执行 0 = 387 → OK\n\n全部通过。\n=== 已修条目回归：账本 ===\nledger_rc=0\n"
+  }
+ ],
+ "round_note": "第 2 趟续跑：新增 M5 三段控制组（a/b/c/d）、M5-2 同源、M5-3 验收+幂等，R25-32/33/34，整改单 1-6"
+}

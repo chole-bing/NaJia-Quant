@@ -1,0 +1,51 @@
+{
+  "generated_at": "2026-11-25T01:09:03+08:00",
+  "round": 7,
+  "criterion": "00 §六 局部熔断：blocker 连续 6 轮 / major 4 轮 / minor 2 轮 open，触发即冻结该条（只冻该条，其余继续）",
+  "frozen": [
+    {
+      "id": "R1-13",
+      "severity": "major",
+      "consecutive_open": 5,
+      "queue_item": "T1",
+      "frozen_at": "2026-11-25T01:09:03+08:00",
+      "why": "「自检总数只允许在一处出现」连续 5 轮未满足：本轮已把 360/360 精确串收敛到 0 处，但换成「当前 360，22 组」后又散在 5 份文件；且开发方本轮新增第 23 组，实测已是 368/368，「当前 360」当场过期——把会变的数写死在任何地方都会再漂，这正是本条自己给出的理由。",
+      "unfreeze_condition": "改成不带数字的「以实跑为准」表述，或让数字只从 baseline.json 单一出处读取；recheck 判 closed 即解冻并清零。"
+    },
+    {
+      "id": "R5-01",
+      "severity": "major",
+      "consecutive_open": 4,
+      "queue_item": "T1",
+      "frozen_at": "2026-11-25T01:09:03+08:00",
+      "why": "本轮已按 DR6-02=A 执行：signoff_6.json 已写（auditor_decision=pending，未自批）、G11–G14 各配坏输入用例并固化进 accept/_loop_gate_selftest.py（复核方实跑 5/5，各闸门均能红）。仍未闭环的唯一原因是「第二方见证」这件事本身必须由下一轮出题轮判，本轮物理上做不到。",
+      "unfreeze_condition": "下一轮审核方对 signoff_6 出 approve / reject 后，recheck 判 closed 即解冻并清零。"
+    }
+  ],
+  "not_counted": [
+    {
+      "id": "R1-07",
+      "severity": "blocker",
+      "consecutive_open": 6,
+      "why": "escalate=L3（移出测试集 / 改切分点属不可逆，命中 §2.6①）。本轮已补进问题单 Q08——此前它记在 Q01，而 Q01 那一节被模板注释覆盖，等于从未真正进过人的视野。按 §六「deferred 不计熔断」语义，L3 且已进问题单 = 已交接给人，不属「自动循环修不动」的冻结对象。计数原值 6 保留供审计。",
+      "note": "驱动判断，审核方下一轮可复议。若复议成立（认为 L3 也应计入），本轮冻结数即由 2 变 3，会触发 circuit_breaker。"
+    },
+    {
+      "id": "R3-04",
+      "severity": "major",
+      "consecutive_open": 5,
+      "why": "同上：escalate=L3、已在问题单 Q03（kh 成交人眼核对，只能人在行情终端前做）。与第 6 轮同一处置口径。计数原值 5 保留。"
+    }
+  ],
+  "unfrozen": [
+    {
+      "id": "R1-05",
+      "was": "blocker / consecutive_open 6 / 第 6 轮冻结",
+      "unfrozen_at": "2026-11-25T01:09:03+08:00",
+      "why": "DR6-01=A 本轮落地：PBO 块内统计量改为夏普（与 G5 日频 mean/std(ddof=1) 同口径）、std==0 单列保护、新增「均值序与夏普序相反时按夏普序判」反证断言（旧口径下会红）。复核方独立重跑判 closed。"
+    }
+  ],
+  "frozen_count_this_round": 2,
+  "circuit_breaker_triggered": false,
+  "circuit_breaker_note": "2 条 < 3 条阈值，不触发全局 paused。累计被冻结的第 3 条一旦出现即停机。"
+}

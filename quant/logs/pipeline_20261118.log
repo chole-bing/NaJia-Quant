@@ -1,0 +1,43 @@
+[1/9] probe 数据源连通性 …
+!! ths_hsgt sgt 只给 35/262 个点（源侧缺口，不补齐、不插值）
+[1/9] probe 数据源连通性 ok 47.3s rows=34
+[2/9] flow 资金流落盘 …
+    → d\out\flow_20261119.parquet
+[2/9] flow 资金流落盘 ok 1.0s rows=305
+[3/9] ingest 事件候选采集 …
+    → d\out\events_20261119.parquet
+[3/9] ingest 事件候选采集 ok 0.4s rows=20
+[4/9] events 事件层 E_score …
+    E_score=1.0000
+[4/9] events 事件层 E_score ok 0.0s rows=0
+[5/9] breadth 市场广度 …
+[5/9] breadth 市场广度 ok 206.3s rows=320
+[6/9] factors F 因子 …
+[6/9] factors F 因子 ok 53.2s rows=300
+[7/9] config 配置闸门 …
+[7/9] config 配置闸门 ok 0.1s rows=50
+[8/9] chain 九步传导链 …
+    2026-11-18 池内 436 只 / 发单 5 只 / E=1.0000 F_total=1.0
+[8/9] chain 九步传导链 ok 24.4s rows=436
+[9/9] accept 验收 D 组 …
+    WARN | D1 | 登记已就位（35 条 / 1 个文件），但仅 1 个源可证（需 ≥3，每源 ≥2 次可比请求）；其余源请求 ≤1 次，间隔无从比较。明细 szse: 30次可比
+    WARN | D2 | 闸门已实装（d/verify/cross.py，route=['kline_close_only']），但当日越界 0 条 → 排除路径未被真实触发，不记为通过
+    PASS | D3 | f_dry_run=true 共 300 行，f_total 全 1.0；f_raw 有 90 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.
+    PASS | D4 | baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）
+    WARN | D5 | 无 baostock×khQuant 对账产物（runs/*/audit/*parity*、b/out 均为空）→ 交易日数一致性未实测
+    WARN | D6 | 无对账产物 → 累计收益差 <2pp / MDD 差 <1pp 未实测（C 包 P0003 有 kh run：n_days=1212，但无同窗口初筛结果可比）
+[9/9] accept 验收 D 组 ok 1.5s rows=6
+
+step     status     duration    rows  error
+------------------------------------------------------------------------------
+probe    ok            47.3s      34  
+flow     ok             1.0s     305  
+ingest   ok             0.4s      20  
+events   ok             0.0s       0  
+breadth  ok           206.3s     320  
+factors  ok            53.2s     300  
+config   ok             0.1s      50  
+chain    ok            24.4s     436  
+accept   ok             1.5s       6  
+------------------------------------------------------------------------------
+合计 ok=9 failed=0 skipped=0  耗时 334.5s  → state\pipeline\2026-11-18.json

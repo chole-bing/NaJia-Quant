@@ -1,0 +1,90 @@
+{
+  "round": 16,
+  "round_type": "full",
+  "protocol_version": "v2.8.1",
+  "written_at": "2026-11-25T14:43:00+08:00",
+  "ordering_rule": "按「离钱近」排序：资金/成本/止损 > 信号正确性 > 可复现性 > 文档一致性。R1-15 按老板 13:19 原话「排进去」置前，未排末尾。",
+  "primary": [
+    {
+      "rank": 1,
+      "issue_id": "R16-01",
+      "title": "交易日历过期不许说「可用于当日决策」（HR-14）",
+      "why_money": "首页现在写着「可用于当日决策」，而它用的行情停在 2026-11-18、账本停在 11-13、日历末日 11-19。意思是：今天（11-25）打开看板看到的持仓与盈亏，是四个交易日前的。人会照着这张表下单。这不是显示问题，是「拿旧数做新决定」——直接对应亏钱。",
+      "done_when": "造一个日历末日 = 今天-10 天的样本 → /api/meta/health 返回 status=stale、calendar_expired=true、message 写明「交易日历过期（末日 X，今天 Y）」并给重建命令；日历正常时不误伤；overview 顶层 as_of 取 pnl/market/strategy 三块里最早那个，并新增 as_of_range",
+      "must_read_first": [
+        "quant/ui/api/freshness.py:161-222（build 的滞后计算段）",
+        "quant/ui/api/freshness.py:105-138（calendar_source / _expected_trade_date）",
+        "quant/ui/api/overview_today.py:496-510（as_of 取 max 的那两行）"
+      ],
+      "do_not": "不许自动联网重建日历（老板选「报红」不选「自愈」）；不许只在 message 里加一句话而 status 仍是 ok",
+      "queue_item": "T5"
+    },
+    {
+      "rank": 2,
+      "issue_id": "R1-15",
+      "title": "看板第 16 轮验收不通过：删掉自相矛盾的成功绿框 + 13 个动作真接线 + 六维两维 2 分（HR-18/HR-19）",
+      "why_money": "首屏同一屏里，顶部黄条说「14 个动作没有 HTTP 入口」，底部绿框说「本轮已打通 13 个可点击动作」。老板无法判断这台机器现在能不能干活。这一条挂了 16 轮，前面 14 轮从没被任何一轮任务单选中过——它掉队不是因为难，是因为没人排它。",
+      "done_when": "① 首屏只剩一条与事实一致的结论条；② POST /api/job/<action> + GET /api/job/<id> 真存在，state/jobs 落盘，同 action running 再点返回 409，13 个动作各有 last_job_status；③ 清仓只生成 d/out/orders_<日期>.csv 并提示人工执行；④ 重新跑 verify_board.py 后六维没有 ≤2 的维度",
+      "must_read_first": [
+        "quant/ui/server.py（ROUTES / POST_ADAPTERS 结构，第 236 / 271 / 430 行附近）",
+        "quant/ui/api/adapt_actions.py:132-212（13 处 _not_wired）",
+        "quant/state/board_shots/round16/overview.png（矛盾绿框的实际位置：首屏最下方绿底框）"
+      ],
+      "do_not": "不许把横幅删了而动作仍未接线（那是把「说没接」改成「不说」，比现在更糟）；不许把六维 2 分改成 3 分来过关——审核方下一轮会重新看图",
+      "queue_item": "T5"
+    },
+    {
+      "rank": 3,
+      "issue_id": "R16-02",
+      "title": "黑名单「强制清仓」开关写死 False，参数台上却显示可改（HR-15）",
+      "why_money": "「强制清仓」是止损的最后一道闸。它在 d/gate/__init__.py:737 被写死成 False，也就是说：不管参数台怎么设、不管老板多想清掉黑名单里的票，系统一律不清。而参数台上这个开关看起来可调（suggest/free 徽标），改完毫无反应、也没有任何提示。风控开关坏了还长得像好的，是本项目最贵的一类故障。",
+      "done_when": "blacklist_force_liquidate 设成 true → 黑名单标的真的出现在清仓清单；设成 false → 不出现（成对断言，X≠Y）。block_buy 同理。events.w_min / levels.enforce_monotone / anomaly.sources_registry 三个要么真读、要么删参数并在 param_docs 写明去向",
+      "must_read_first": [
+        "quant/d/gate/__init__.py:733-737（返回写死 False/False 的那一段）",
+        "quant/d/config.yaml:201 与 :206（参数的真实取值）",
+        "quant/ui/api/config_bridge.py:55（唯一的显示名映射，不读值）"
+      ],
+      "do_not": "不许只测默认值就宣布验过（那只证明没改坏，不证明改得动）；不许把三个用不到的参数静默留在参数台上不读",
+      "queue_item": "T5"
+    }
+  ],
+  "candidates": [
+    {
+      "issue_id": "R16-05",
+      "title": "13 动作统一作业模型（单飞锁 / 白名单 / 超时 / 清仓清单）",
+      "note": "与 R1-15 强耦合，若 R1-15 本轮开工则本条应作为其主体一起做；单独做时先只建 POST/GET /api/job 骨架 + state/jobs + 409 单飞锁三项"
+    },
+    {
+      "issue_id": "R16-03",
+      "title": "e/config.yaml 19 项缺进参数台（含 INIT_CAPITAL、佣金、滑点）",
+      "note": "代价低、离钱近（改佣金直接改回测收益），但需先定 R16-02 的 events.w_min 去留，否则参数台分母会来回变"
+    },
+    {
+      "issue_id": "R16-04",
+      "title": "参数 impact 维度 0/65、三套口径无第三套",
+      "note": "与 R16-03 同文件（param_docs.json），建议合并成一次改动，避免两轮抢同一文件"
+    },
+    {
+      "issue_id": "R15-10",
+      "title": "C1 测试集访问检查是假绿（日志双源）",
+      "note": "blocker 且改动小（日志路径收敛为一个常量）；但它掩盖的是「测试集被读过」，属可复现性问题，排在钱相关三条之后"
+    },
+    {
+      "issue_id": "R15-04",
+      "title": "主验收表 38→41 三条红线断言",
+      "note": "需先走 R15-08 的 signoff，两条同改 check.py 会撞车"
+    },
+    {
+      "issue_id": "R16-06",
+      "title": "HR-20 四项运行时验证（等老板重启 dsh）",
+      "note": "开发方本轮做不了，只能等重启；不许用源码侧证据替代运行时证据"
+    }
+  ],
+  "excluded_this_round": [
+    {"issue_id": "R16-07", "reason": "闸门改动，属 T1 体系活，与钱无关且会动 G 系判据，本轮不让它挤掉前三条"},
+    {"issue_id": "R16-08", "reason": "同上，recheck 结构补齐可随 R16-07 一起做"},
+    {"issue_id": "R16-09", "reason": "minor，G13 扩展可延后"},
+    {"issue_id": "R15-02", "reason": "补跑需长时段独占 kh 锁，与 R1-15 的跑批接线争资源，本轮不并列"}
+  ],
+  "note_for_dev": "本轮审核结论是 REJECT：六维里「易用性」与「信息清晰度」各 2 分（≤2 不得推进 round）。只把分数改绿无效——下一轮审核方会重新看 round17 的截图。要让它变绿，先删掉首屏那条自相矛盾的成功绿框（成本最低、见效最快），再修日历过期报红（R16-01）。"
+}

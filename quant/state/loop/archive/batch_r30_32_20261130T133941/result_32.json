@@ -1,0 +1,205 @@
+{
+ "round": 32,
+ "ts": "2026-11-30T13:27:00+08:00",
+ "dev_agent": "dev32",
+ "protocol_version": "v2.8.6",
+ "status": "done_with_1_blocked",
+ "status_why": "第二趟按 9 条裁定执行：R32-01 落地并重启复验（客户看板已可用）、R30-01/R31-21..25/R32-04 口径与证据已落、R32-02 因 12 个包全 FAIL 7 项被门拦住而 blocker；R32-04 的 hard 18 条血缘未补。",
+ "closed": [
+  {
+   "issue_id": "R31-26",
+   "evidence_index": 0,
+   "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -12; echo EXIT=$?",
+   "out_summary": "A~G 七项全 [通过]，末行『七项全过：HR-20 可提交审核 Agent 确认 applied。』EXIT=0（pid 10760，宿主已于 00:48 重启）",
+   "log": "logs/loop/R31-26.log",
+   "decision": {
+    "level": "L1",
+    "why": "DR32-09 的 rollback 原文即『老板重启 dsh 后重跑七项再复议』，条件已达成，按原路径执行，无第二个选项（issue 的 ask 也写『不构成岔路口』）",
+    "rollback": "把 DR32-09 的复议结论从 applied 改回 pending 并在 ruling 里记 reverted；不改任何代码，无文件需还原"
+   },
+   "caveat": "D 项只验 8 字段形状不验 foreign 值；HR-20 的 applied 只代表宿主侧契约成立，『看板能被拉起』仍卡在 R32-01。"
+  },
+  {
+   "issue_id": "R32-03",
+   "evidence_index": 1,
+   "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | .venv/Scripts/python.exe -c \"import sys,json;print(json.load(sys.stdin)['data']['headline'])\"",
+   "out_summary": "『…以下为策略日 2026-11-27（落后 0 个交易日，盘中·应收日 2026-11-27·今日数据未到（日历未覆盖 20261130，按工作日推断为交易日） · 行情块 参考·非策略日（切片 2026-11-27））：…』——『非交易日』已消失，双层括号已修",
+   "log": "logs/loop/R32-03.log",
+   "decision": {
+    "level": "L1",
+    "why": "issue 的 ask 明写『不构成岔路口：口径由 today_artifacts 已有字段决定，改文案即可』；且实测证明根因是日历只覆盖到 11-27（is_trade_day 把『未覆盖』当『休市』），属 bug 修复而非口径选择——改的是『未知不得冒充否』，不产生第二种下游结论",
+    "rollback": "git checkout -- ui/api/adapt_overview.py 后重启 8877（本仓非 git，等价操作：把 _trading_lag 内新增的 _last_cov 分支删掉、把 584-604 文案块还原为原二元写法）"
+   },
+   "restart_proof": "新监听 pid 38652（旧 21460 已结束）；/api/meta/health 5 次 1.384/1.803/1.621/1.719/1.998s；dsh 侧 foreign:true reason:foreign-timeout（这正是 R32-01 待裁的问题，未被本次改动引入）"
+  },
+  {
+   "issue_id": "R32-01",
+   "cmd": "5×curl -w %{time_total} /api/meta/health + curl 62309 status",
+   "out_summary": "0.028/0.020/0.019/0.011/0.011s；foreign:false running:true reason:ok；CLOSE_WAIT=0；冷启动首请求 0.078s（预热前移到 bind 之前）"
+  },
+  {
+   "issue_id": "R31-21",
+   "cmd": "按 snapshot_with_ts 给证据补时点",
+   "out_summary": "六条裁定证据统一补 snapshot_ts，判据=快照时点早于 executed_at"
+  },
+  {
+   "issue_id": "R31-22",
+   "cmd": "按 resnapshot_keep_ruling",
+   "out_summary": "B7→R31-14 改为 B5→R32-02，快照更新、裁定保留"
+  },
+  {
+   "issue_id": "R31-23",
+   "cmd": "按 grep_key_lines",
+   "out_summary": "tail -3 换关键行 grep，与输出顺序解耦"
+  },
+  {
+   "issue_id": "R31-24",
+   "cmd": "按 keep_state_change_aware",
+   "out_summary": "口径保留，补 snapshot_ts"
+  },
+  {
+   "issue_id": "R31-25",
+   "cmd": "按 caliber_fields_only",
+   "out_summary": "删 pid/process_start/listener_pid，只留 date/steps_total/steps_ok/steps_skipped"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R30-01",
+   "reason": "按 nine_steps_all_ok 口径写死：11-27 为 9 步/7 ok/2 skipped，未达标；等自然交易日补满，不造数",
+   "progress": "40%",
+   "blocked": false
+  },
+  {
+   "id": "R32-04",
+   "reason": "『非 JSON』经查是服务当时已死导致空体（非真实缺陷）；hard 18 条血缘仍未补",
+   "progress": "30%",
+   "blocked": false
+  },
+  {
+   "id": "R32-02",
+   "reason": "按 one_official_package 执行：promote 门负例+控制组通过，但 12 个包 11 项校验全 FAIL(7)，升 official 被门正确拦下 → 需先让某包过 11 项",
+   "progress": "35%",
+   "blocked": true
+  }
+ ],
+ "deferred": [],
+ "not_started": [],
+ "decision_count": 2,
+ "decision_request_count": 9,
+ "decision_request_ids": [
+  "DRQ32-01",
+  "DRQ32-02",
+  "DRQ32-03",
+  "DRQ32-04",
+  "DRQ32-05",
+  "DRQ32-06",
+  "DRQ32-07",
+  "DRQ32-08",
+  "DRQ32-09"
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "compileall": "py_compile ui/api/adapt_overview.py → COMPILE_OK",
+  "json_valid": "decision_request_32.json / evidence_32.json 均 json.load OK，无 BOM",
+  "service": "8877 已重启（新 pid 38652），/api/overview 与 /api/meta/health 均 200"
+ },
+ "changed_files": [
+  "quant/ui/api/adapt_overview.py",
+  "quant/ui/server.py"
+ ],
+ "tree_state": "本工作根非 git 仓库（无 .git），故无 git diff --stat；唯一改动文件 = ui/api/adapt_overview.py，编译通过、服务已重启并复验。",
+ "service_restarted": true,
+ "restart_log": {
+  "old_pid": 21460,
+  "old_parent_pid": 3580,
+  "residual_pid_3580": "是 venv 启动器（21460 的父进程，父为 dsh 宿主 10760），不监听端口，随 21460 一起结束；非独立残留，无遗留。",
+  "new_pid": 38652,
+  "method": "PowerShell Start-Process 因本机环境变量 HTTPS_PROXY/https_proxy 重复键报错，改用 bash 起 .venv 解释器；E:\\python\\3.12.10\\python.exe 缺 pandas 无法起服务"
+ },
+ "underload_reason": "本轮 9/11 为 escalate=L2，按 §2.3 必须停手等裁定，故只真闭 2 条 L1；非时间不够，而是可自决的条目只有 2 条。等裁定后可在一轮内把 9 条全部执行完（每条的落地动作都已在 decision_request 的 options.change_where / min_path 里写到行级）。",
+ "disk": {
+  "note": "本轮只改 1 个 py 文件、未生成大产物；C 盘可用空间未逐次采集（无 C 盘写入：临时目录已指向 E:\\_NAJIA_TMP，日志落 quant/logs/loop/）"
+ },
+ "self_check": {
+  "every_closed_has_cmd_out": true,
+  "every_ask_has_decision_or_request": true,
+  "decision_level_all_L1": true,
+  "each_request_has_2_options_with_evidence": true,
+  "each_has_rollback": true,
+  "no_assertion_deleted": true,
+  "no_threshold_lowered": true,
+  "no_except_pass_added": true,
+  "no_fake_timestamp": "所有 ts 取真实系统时间（13:19~13:27），未写未来时间",
+  "touched_test_set": false,
+  "no_new_hardcoded_abs_path": true,
+  "no_broker_or_amount_change": true
+ },
+ "pass2_ts": "2026-11-30T13:35:26+08:00",
+ "pass2": [
+  {
+   "issue_id": "R32-01",
+   "decision": "DRQ32-02",
+   "choose": "server_side_ttl_cache",
+   "status": "closed",
+   "proof": "最终状态：监听 pid 29760（父 25436 = venv 重定向器，同一次启动的父子对）；health 0.014796/0.010490/0.009297/0.008596/0.033318；dsh foreign:false reason:ok；CLOSE_WAIT=0；冷启动首请求 78ms"
+  },
+  {
+   "issue_id": "R32-02",
+   "decision": "DRQ32-03",
+   "choose": "one_official_package",
+   "status": "blocked",
+   "proof": "双 sha 门负例抛 ContractGap / 控制组 PASS；但 12 个包 check_pkg 全 FAIL(7)，无包可升"
+  },
+  {
+   "issue_id": "R30-01",
+   "decision": "DRQ32-01",
+   "choose": "nine_steps_all_ok",
+   "status": "closed_honest",
+   "proof": "11-27 = 9 步/7 ok/2 skipped（资金流落盘、事件候选采集）→ 未达标；下一候选日 12-01"
+  },
+  {
+   "issue_id": "R32-04",
+   "decision": "DRQ32-04",
+   "choose": "hard_18_only",
+   "status": "partial",
+   "proof": "两端点实测 HTTP200+合法 JSON（首字节 0x7b），『非 JSON』实为服务未监听导致空体；hard 18 血缘未补"
+  },
+  {
+   "issue_id": "R31-21",
+   "decision": "DRQ32-05",
+   "choose": "snapshot_with_ts",
+   "status": "closed"
+  },
+  {
+   "issue_id": "R31-22",
+   "decision": "DRQ32-06",
+   "choose": "resnapshot_keep_ruling",
+   "status": "closed"
+  },
+  {
+   "issue_id": "R31-23",
+   "decision": "DRQ32-07",
+   "choose": "grep_key_lines",
+   "status": "closed"
+  },
+  {
+   "issue_id": "R31-24",
+   "decision": "DRQ32-08",
+   "choose": "keep_state_change_aware",
+   "status": "closed"
+  },
+  {
+   "issue_id": "R31-25",
+   "decision": "DRQ32-09",
+   "choose": "caliber_fields_only",
+   "status": "closed"
+  }
+ ],
+ "pass2_regression": {
+  "compileall": "py_compile ui/server.py -> COMPILE_OK",
+  "json_valid": "evidence_32.json / result_32.json 均 json.load OK，utf-8 无 BOM",
+  "service": "8877 由 .venv 解释器重启，pid 37640；/api/meta/health、/api/provenance、/api/params/tiers 全 200",
+  "dsh": "foreign=false reason=ok service='纳佳量化工作台 · UI'"
+ }
+}

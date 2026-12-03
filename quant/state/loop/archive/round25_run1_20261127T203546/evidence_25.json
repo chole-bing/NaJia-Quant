@@ -1,0 +1,133 @@
+{
+  "round": 25,
+  "mode": "backbone",
+  "generated_at": "2026-11-27T09:11:34+08:00",
+  "items": [
+    {
+      "id": "M5-1",
+      "cmd": ".venv\\Scripts\\python.exe -c \"from d.frontier import market_frontier;print(market_frontier())\"",
+      "out": "{'frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'source': 'd/data/daily_ext(3) + data/trade_cal(日历，仅作 calendar_end)', 'daily_ext_files': 3, 'calendar_files': 1}",
+      "files": [
+        "d/frontier.py",
+        "b/daily.py"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-1-neg",
+      "cmd": "mv d/data/daily_ext/2026-11-19.parquet *.bak; python -c frontier; mv back",
+      "out": "renamed: frontier='2026-11-18', stale_days=1, daily_ext_files=2 | restored: frontier='2026-11-19', stale_days=0, files=3",
+      "files": [],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-2",
+      "cmd": ".venv\\Scripts\\python.exe -m e.run_daily --date 2026-11-25 --account sim",
+      "out": "rc=0; digest.d_out=E:\\...\\quant\\d\\out6-11-25; status=partial; frontier=2026-11-19; manifest.json 写出 (date/item_id/generated_at/status/source_frontier)",
+      "files": [
+        "e/ledger.py",
+        "e/run_daily.py",
+        "d/out/2026-11-19..25/manifest.json"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-2-backfill",
+      "cmd": "python - <<'EOF' (for 5 dates: L.write_slice(..., backfilled_from='e/out/<date>')) EOF",
+      "out": "backfill 2026-11-19 ok | 11-20/23/24/25 partial | repaired rows 4 total 17",
+      "files": [
+        "d/out/2026-11-19",
+        "d/out/2026-11-20",
+        "d/out/2026-11-23",
+        "d/out/2026-11-24",
+        "d/out/2026-11-25"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-3",
+      "cmd": ".venv\\Scripts\\python.exe scripts\\check_ledger_append_only.py",
+      "out": "rows=17 snapshot 0->17; status 全部合法; 无假 ok; 2 条作废对得上; LEDGER_CHECK=OK exit=0",
+      "files": [
+        "scripts/check_ledger_append_only.py",
+        "state/loop/ledger_snapshot.json"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-3-ctrl",
+      "cmd": "删末行 -> check ; 还原 -> check",
+      "out": "删行: rows=16 FAIL 行数减少 exit=1 | 还原: rows=17 LEDGER_CHECK=OK exit=0",
+      "files": [],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-4",
+      "cmd": "run_daily --date 2026-11-25 --account sim; tail -2 runs.csv; ls -d d/out/*/|wc -l; check_ledger",
+      "out": "rc=0; 新行 DJ-20261127-090957-sim,daily-2026-11-25,...,d/out/2026-11-25,...,partial; d/out 目录=5; rows=18; LEDGER_CHECK=OK exit=0",
+      "files": [
+        "b/_ledger/runs.csv"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "M5-backup",
+      "cmd": "cp b/_ledger/runs.csv runs_voided.csv -> E:\\_NAJIA_ARCHIVE\\e_before_R25-M5_20261127-010709\\",
+      "out": "backup ok: runs.csv 10190B, runs_voided.csv 379B",
+      "files": [
+        "E:/_NAJIA_ARCHIVE/e_before_R25-M5_20261127-010709"
+      ],
+      "at": "2026-11-27T09:10:07+08:00"
+    },
+    {
+      "id": "R1-15",
+      "cmd": "ls state/jobs/*.json | wc -l; inspect latest job json; grep Popen/Thread ui/api/jobs.py",
+      "out": "44 个作业元数据；最新 d-liquidate-...json status=success exit_code=0 started 05:50:42 finished 05:50:43；jobs.py:407 subprocess.Popen + :423 threading.Thread(_watch) → 真异步，非同假实现",
+      "files": [
+        "ui/api/jobs.py",
+        "state/jobs/"
+      ],
+      "at": "2026-11-27T09:10:48+08:00"
+    },
+    {
+      "id": "R15-13",
+      "cmd": "sha256(last_report.md 头) vs _last_check.json.checker_sha256 vs sha256(check.py)",
+      "out": "三者同为 6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b；mtime: check.py 09:04:39 < _last_check.json 09:12:15（报告 mtime 09:32:29 为未来时间戳，另行记录，不是本轮产生）",
+      "files": [
+        "accept/last_report.md",
+        "accept/_last_check.json",
+        "accept/check.py"
+      ],
+      "at": "2026-11-27T09:10:48+08:00"
+    },
+    {
+      "id": "R15-06",
+      "cmd": "ls state/loop/ruling_*.json | wc -l; grep -l '\"applied\": false' ruling_*.json | wc -l",
+      "out": "21 个 ruling 文件，applied=false 命中 0 条 → 原 claim「39 条裁定 25 条 applied=false」已过期",
+      "files": [
+        "state/loop/ruling_*.json"
+      ],
+      "at": "2026-11-27T09:10:48+08:00"
+    },
+    {
+      "id": "queue",
+      "cmd": "cp execution_queue.json archive/execution_queue_before_r25.json; dequeue 3; update counts",
+      "out": "queue 22 -> 19；archive/execution_queue_before_r25.json 已存出队前快照",
+      "files": [
+        "state/loop/execution_queue.json",
+        "state/loop/archive/execution_queue_before_r25.json"
+      ],
+      "at": "2026-11-27T09:10:48+08:00"
+    },
+    {
+      "id": "R16-13",
+      "cmd": "_load_bars(250) 实跑 + 两个 csv 的 max(date) 对比",
+      "out": "cutover=2023-12-29；bars_train.csv 532 行 max=2023-12-29（越界 0）；bars.csv 1225 行越界 693（仅留档）；_load_bars(250) 窗口 2022-12-21~2023-12-29，n=250 —— 已收在切分点内",
+      "files": [
+        "b/batch.py",
+        "b/_ledger/bars_train.csv"
+      ],
+      "at": "2026-11-27T09:11:34+08:00"
+    }
+  ]
+}

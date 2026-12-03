@@ -1,0 +1,96 @@
+{
+ "round": 18,
+ "pass": 2,
+ "written_at": "2026-11-25T23:09:00+08:00",
+ "note": "第 1 趟（22:36）的 R17-02 证据原样保留在 evidence[0..3]；本轮新增 R17-05 / R15-02 / R17-04 / DR18-01 的真跑记录。只写真跑过的命令与输出。",
+ "evidence": [
+  {
+   "issue_id": "R17-02",
+   "pass": 1,
+   "type": "修复前复现",
+   "cmd": "cd quant && head -16 accept/last_report.md",
+   "out": "## 🔴 检查器完整性告警\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 人工基线 db3a92d530feeb6c（检查逻辑与基线不一致）\n> 出现本段即表示**本次结果不可采信**\n\n**总判定：🟢 通过**\n\n| B 闸门 | 0/8 | ... |"
+  },
+  {
+   "issue_id": "R17-02",
+   "pass": 1,
+   "type": "判定单元用例（三条，含失败面）",
+   "cmd": ".venv/Scripts/python.exe - (verdict_for 三用例) > logs/loop/R17-02.log",
+   "out": "== 用例1：六组齐全、无告警 → 期望 🟢 ==\n('🟢', '通过')\n== 用例2：B~F 五组 0 条 → 期望 🔴 未执行 ==\n('🔴', '未执行：B/C/D/E/F 组 0 条用例（空集不等于通过，按红线 16 判不通过）')\n== 用例3：全绿但有完整性告警 → 期望 🔴 不可采信 ==\n('🔴', '不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）')"
+  },
+  {
+   "issue_id": "R17-02",
+   "pass": 1,
+   "type": "重渲染后实测",
+   "cmd": ".venv/Scripts/python.exe accept/report.py --no-run && head -16 accept/last_report.md",
+   "out": "总判定：🔴 不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）"
+  },
+  {
+   "issue_id": "R17-02",
+   "pass": 1,
+   "type": "语法闸门",
+   "cmd": ".venv/Scripts/python.exe -m compileall -q accept/report.py",
+   "out": "COMPILE_OK"
+  },
+  {
+   "issue_id": "R17-05",
+   "type": "修复前：闸门确实用了日历生成日 11-19",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd;d=pd.read_parquet('data/trade_cal.parquet');print(d.shape,pd.to_datetime(d['date']).max())\"",
+   "out": "(3612, 4) 2026-11-19 00:00:00\n# 旧 _market_frontier() 就返回这个日期 → 11-20/11-23/11-25 全被 date>frontier 挡下"
+  },
+  {
+   "issue_id": "R17-05",
+   "type": "真实行情到底到哪天（四源实测）",
+   "cmd": "TDX: from e.ingest.paper import TdxBook; TdxBook().series(s) tail ; kh: duckdb kline_1d max(time) ; archive: pd.read_parquet('data/etf_daily_full_archive.parquet') max(date)",
+   "out": "TDX sh510300/sh510500/sz159915 最后一根 volume>0 = 2026-11-25（close 3.97/5.922/2.199，量 1.98B/1.58B/54.5M）\nkh duckdb kline_1d 三票 max(time) = 2026-11-23 09:30\netf_daily_full_archive.parquet max(date) = 2026-11-13\ndata/trade_cal.parquet max(date) = 2026-11-19"
+  },
+  {
+   "issue_id": "R17-05",
+   "type": "修复后：前沿=11-25，闸门逐日探针",
+   "cmd": ".venv/Scripts/python.exe -c \"from b.daily import _market_frontier,assert_trading_day;print(_market_frontier());[assert_trading_day(d) for d in ['2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25','2026-11-26']]\"",
+   "out": "COMPILE_OK\nfrontier 2026-11-25\n2026-11-19 OK\n2026-11-20 OK\n2026-11-23 OK\n2026-11-24 OK\n2026-11-25 OK\n2026-11-26 BLOCK NotTradingDay 2026-11-26 不在交易日历内（日历末三天 ['2026-11-23','2026-11-24','2026-11-25']）"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "修复前账本与目录",
+   "cmd": "cd quant && wc -l < b/_ledger/runs.csv ; ls -d d/out/*/ | wc -l ; ls -d e/out/*/",
+   "out": "14\n0\ne/out/2026-11-19/\ne/out/2026-11-25/"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "按 DR18-01=A 逐日补跑（11-20/23/24/25）",
+   "cmd": "cd quant && for d in 2026-11-20 2026-11-23 2026-11-24 2026-11-25; do .venv/Scripts/python.exe -m b.daily --date $d --account sim; done | tee logs/loop/R15-02.log",
+   "out": "===== 2026-11-20 =====\n  e/out/2026-11-20/daily_review.md, interventions.json, review_chars 5840\n===== 2026-11-23 =====\n  e/out/2026-11-23/... review_chars 5844\n===== 2026-11-24 =====\n  e/out/2026-11-24/... review_chars 5844\n===== 2026-11-25 =====\n  e/out/2026-11-25/... review_chars 5851\n四天均 OK，exit_code=0"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "跑后核查：账本 17 行、五个交易日切片齐全、d/out 仍 0 个日期目录",
+   "cmd": ".venv/Scripts/python.exe -c \"import csv;r=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8-sig')));[print(x['run_id'],x['item_id'],x['exit_code'],x['result_dir'],x['status']) for x in r if x['item_id'].startswith('daily-')]\" ; ls -d d/out/*/",
+   "out": "rows 17\nDJ-20261125-110622-sim daily-2026-11-23 0 e/out voided\nDJ-20261125-110643-sim daily-2026-11-24 0 e/out voided\nDJ-20261125-212815-sim daily-2026-11-19 0 e/out/2026-11-19 ok\nDJ-20261125-225136-sim daily-2026-11-20 0 e/out/2026-11-20 ok\nDJ-20261125-225137-sim daily-2026-11-23 0 e/out/2026-11-23 ok\nDJ-20261125-225137-sim daily-2026-11-24 0 e/out/2026-11-24 ok\nDJ-20261125-225138-sim daily-2026-11-25 0 e/out/2026-11-25 ok\ne/out 日期目录：2026-11-19/20/23/24/25 五个\nd/out 日期目录：NONE（本轮未跑 D 线，未伪造空目录）"
+  },
+  {
+   "issue_id": "R17-04",
+   "type": "迁移：表头加 status，13 行原样保留，两条无效日更标 voided",
+   "cmd": "cp b/_ledger/runs.csv E:/_NAJIA_ARCHIVE/runs.csv.bak_r18_230xxx ; .venv/Scripts/python.exe - (csv 迁移 + 写 runs_voided.csv)",
+   "out": "rows 13 header+status ok; voided 2\n真实账本 status 列空值数： 0\ngrep -rn voided b/ accept/ scripts/ | wc -l → 5"
+  },
+  {
+   "issue_id": "R17-04",
+   "type": "失败面用例：旧 8 列表头必须拒写",
+   "cmd": ".venv/Scripts/python.exe - (构造 8 列表头 → D.append_row(...)) | tee logs/loop/R17-04.log",
+   "out": "用例1 OK 拒写旧表头： runs.csv 表头与 RUNS_COLS 不一致（['run_id', 'item_id', 'started_at', 'ended_at', 'exit_code', 'result_dir', 'executor', 'note'] != [..., 'status']）；先跑迁移，不追加半宽行"
+  },
+  {
+   "issue_id": "R17-04",
+   "type": "作废单",
+   "cmd": "cat b/_ledger/runs_voided.csv",
+   "out": "run_id,item_id,reason,voided_by,voided_at\nDJ-20261125-110622-sim,daily-2026-11-23,result_dir=e/out 非日期切片，产物写顶层镜像，无法按日追溯（R17-04/R15-02）,dev,2026-11-25T23:02:00+08:00\nDJ-20261125-110643-sim,daily-2026-11-24,result_dir=e/out 非日期切片...,dev,2026-11-25T23:02:00+08:00"
+  },
+  {
+   "issue_id": "R15-02",
+   "type": "DR18-01 回执 + 裁定回写",
+   "cmd": "python 读 state/loop/ruling_18.json → executed",
+   "out": "executed=true, executed_at=2026-11-25T23:05:00+08:00；DR18-01=A 已执行：未重跑 11-19，按断点顺序补 11-20/23/24/25 四天"
+  }
+ ]
+}

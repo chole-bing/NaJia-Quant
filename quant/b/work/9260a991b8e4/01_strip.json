@@ -1,0 +1,619 @@
+{
+  "clean_text": "SHOWBW:=1;\nVWIN:=160;\nVRATE:=0.14;\nVGAP:=0.035;\nPN:=29;\nEPS:=0.000001;\nMID:=MA(CLOSE,PN);\nSDV:=STD(CLOSE,PN);\nBRDY:=BARSCOUNT(CLOSE)>=PN;\nWRDY:=BRDY AND MID>0;\nRDY:=BARSCOUNT(CLOSE)>2*PN AND MID>0;\nUT:=MID+3*SDV;\nU2:=MID+2*SDV;\nU1:=MID+SDV;\nL1:=MID-SDV;\nL2:=MID-2*SDV;\nLB:=MID-3*SDV;\nBOLL:IF(BRDY,MID,NaN);\n顶轨:IF(BRDY,UT,NaN);\n一轨:IF(BRDY,U2,NaN);\n二轨:IF(BRDY,U1,NaN);\n四轨:IF(BRDY,L1,NaN);\n五轨:IF(BRDY,L2,NaN);\n底轨:IF(BRDY,LB,NaN);\nRIN:=BRDY AND CLOSE>U2;\nROUT:=BRDY AND CLOSE<U1;\nBW:=6*SDV/MAX(MID,EPS)*100;\nTUP:=MID>REF(MID,3)AND CLOSE>MID;\nTDN:=MID<REF(MID,3)AND CLOSE<MID;\nUP2:=RDY AND COUNT(TUP,2)=2;\nDN2:=RDY AND COUNT(TDN,2)=2;\nEXP2:=RDY AND COUNT(BW-REF(BW,1)>EPS,2)=2;\nCON2:=RDY AND COUNT(BW-REF(BW,1)<0-EPS,2)=2;\nPL:=250;\nBLO:=LLV(BW,PL);\nBHI:=HHV(BW,PL);\nPRANGE:=BHI-BLO;\nPFULL:=BARSCOUNT(CLOSE)>=PN+PL-1;\nPVALID0:=WRDY AND PFULL AND PRANGE>EPS;\nBPOS:=MAX(0,MIN(100,(BW-BLO)/MAX(PRANGE,EPS)*100));\n总宽比:IF(WRDY,BW,NaN);\n宽窄位:IF(PVALID0,BPOS,NaN);\n单轨比:IF(WRDY,SDV/MAX(MID,EPS)*100,NaN);\n收盘轨位:IF(BRDY AND SDV>EPS,(CLOSE-MID)/MAX(SDV,EPS),NaN);\n方向码:IF(RDY,IF(UP2,1,IF(DN2,0-1,0)),NaN);\n宽变码:IF(RDY,IF(EXP2,1,IF(CON2,0-1,0)),NaN);\nNVIEW:=MAX(32,INTPART(VWIN));\nVLO:=CONST(LLV(MIN(LOW,IF(BRDY,LB,LOW)),NVIEW));\nVHI:=CONST(HHV(MAX(HIGH,IF(BRDY,UT,HIGH)),NVIEW));\nVRNG:=MAX(VHI-VLO,MAX(ABS(VHI),ABS(VLO))*0.01+EPS);\nVTOP:=VLO-VRNG*VGAP;\nVHGT:=VRNG*VRATE;\nVBOT:=VTOP-VHGT;\nBSHOW:=SHOWBW AND CURRBARSCOUNT<=NVIEW AND PVALID0;\nBMAP:=VBOT+VHGT*BPOS/100;\nNOTEXT15:IF(BSHOW,VBOT+VHGT*0.15,NaN);\nNOTEXT85:IF(BSHOW,VBOT+VHGT*0.85,NaN);\nNOTEXTBW:IF(BSHOW,BMAP,NaN);\n",
+  "orig_lines": 118,
+  "clean_lines": 58,
+  "ratio": 0.4915,
+  "residual_draw_hits": 0,
+  "residual_hits": [],
+  "removed_vars": [
+    "BFIRST",
+    "BWVALID",
+    "INFO",
+    "NOTEXT15",
+    "NOTEXT85",
+    "NOTEXTBW",
+    "PBW",
+    "PCON",
+    "PDAT",
+    "PDN",
+    "PEXP",
+    "PFULLP",
+    "PHR",
+    "PMIN",
+    "POSP",
+    "PRDY",
+    "PUP",
+    "PURPLEBAR",
+    "PVALID",
+    "PZ",
+    "PZVALID",
+    "REDBAR",
+    "YELLOWBAR"
+  ],
+  "orphan_assign_dropped": [
+    "BFIRST",
+    "BWVALID",
+    "INFO",
+    "PBW",
+    "PCON",
+    "PDAT",
+    "PDN",
+    "PEXP",
+    "PFULLP",
+    "PHR",
+    "PMIN",
+    "POSP",
+    "PRDY",
+    "PUP",
+    "PURPLEBAR",
+    "PVALID",
+    "PZ",
+    "PZVALID",
+    "REDBAR",
+    "YELLOWBAR"
+  ],
+  "empty_assign_dropped": [
+    "PTXT"
+  ],
+  "passed": true,
+  "log": [
+    {
+      "line_no": 6,
+      "original": "{SHOWBW为带宽槽开关;INFO为两行文字开关;1显示,0隐藏}",
+      "action": "删注释",
+      "reason": "step1：{...} 块注释"
+    },
+    {
+      "line_no": 7,
+      "original": "{VRATE为槽高与近期价格范围的比例;VGAP为与价格的间距}",
+      "action": "删注释",
+      "reason": "step1：{...} 块注释"
+    },
+    {
+      "line_no": 45,
+      "original": "{上影段限于真实K线范围;白色下影段最后绘制}",
+      "action": "删注释",
+      "reason": "step1：{...} 块注释"
+    },
+    {
+      "line_no": 32,
+      "original": "STICKLINE(1,HIGH,LOW,0,0),COLORGREEN;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 33,
+      "original": "STICKLINE(1,OPEN,CLOSE,2,0),COLORGREEN;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 35,
+      "original": "STICKLINE(YELLOWBAR,HIGH,LOW,0,0),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 36,
+      "original": "STICKLINE(YELLOWBAR,OPEN,CLOSE,2,0),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 40,
+      "original": "STICKLINE(REDBAR,HIGH,LOW,0,0),COLORRED;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 41,
+      "original": "STICKLINE(REDBAR,OPEN,CLOSE,2,0),COLORRED;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 43,
+      "original": "STICKLINE(PURPLEBAR,HIGH,LOW,0,0),COLORMAGENTA;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 44,
+      "original": "STICKLINE(PURPLEBAR,OPEN,CLOSE,2,0),COLORMAGENTA;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 46,
+      "original": "STICKLINE(BRDY AND HIGH>UT,HIGH,MAX(LOW,UT),0,0),COLORMAGENTA;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 47,
+      "original": "STICKLINE(BRDY AND LOW<LB AND CLOSE>LB,LOW,LB,0,0),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 93,
+      "original": "DRAWBAND(IF(BSHOW,VTOP,DRAWNULL),RGB(12,18,25),IF(BSHOW,VBOT,DRAWNULL),RGB(12,18,25));",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWBAND"
+    },
+    {
+      "line_no": 98,
+      "original": "DRAWTEXT(BFIRST,VBOT+VHGT*0.15,'15'),COLOR808080;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 99,
+      "original": "DRAWTEXT(BFIRST,VBOT+VHGT*0.85,'85'),COLOR808080;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 108,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND BARSCOUNT(CLOSE)>1 AND PMIN<10,0.01,0.02,0,STRCAT(PTXT,STRCAT('0',CON2STR(PMIN,0)))),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 109,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND BARSCOUNT(CLOSE)>1 AND PMIN>=10,0.01,0.02,0,STRCAT(PTXT,CON2STR(PMIN,0))),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 110,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PVALID,0.37,0.02,0,STRCAT('宽窄 ',STRCAT(CON2STR(POSP,1),'/100'))),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 111,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PVALID=0,0.37,0.02,0,'宽窄--'),COLORGRAY;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 112,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND BWVALID,0.70,0.02,0,STRCAT('单轨 ',STRCAT(CON2STR(PBW/6,2),'%'))),COLORCYAN;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 113,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND BWVALID=0,0.70,0.02,0,'单轨--'),COLORGRAY;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 115,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PUP,0.01,0.10,0,'环境:上行'),COLOR6060FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 116,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PDN,0.01,0.10,0,'环境:下行'),COLOR66DD66;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 117,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PUP=0 AND PDN=0,0.01,0.10,0,'环境:观察'),COLORBBBBBB;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 118,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY=0,0.01,0.10,0,'环境:预热'),COLORGRAY;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 119,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PEXP,0.24,0.10,0,'带宽:连续扩大'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 120,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PCON,0.24,0.10,0,'带宽:连续收窄'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 121,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PEXP=0 AND PCON=0,0.24,0.10,0,'带宽:变化观察'),COLORBBBBBB;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 122,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY=0,0.24,0.10,0,'带宽:预热'),COLORGRAY;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 124,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=3,0.55,0.10,0,'收盘:顶轨及上方'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 125,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=2 AND PZ<3,0.55,0.10,0,'收盘:一轨至顶轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 126,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=1 AND PZ<2,0.55,0.10,0,'收盘:二轨至一轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 127,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0 AND PZ<1,0.55,0.10,0,'收盘:中轨至二轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 128,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-1 AND PZ<0,0.55,0.10,0,'收盘:四轨至中轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 129,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-2 AND PZ<0-1,0.55,0.10,0,'收盘:五轨至四轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 130,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-3 AND PZ<0-2,0.55,0.10,0,'收盘:底轨至五轨'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 131,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ<0-3,0.55,0.10,0,'收盘:底轨下方'),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 132,
+      "original": "DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID=0,0.55,0.10,0,'收盘轨位:--'),COLORGRAY;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 24,
+      "original": "BOLL:IF(BRDY,MID,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 25,
+      "original": "顶轨:IF(BRDY,UT,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 26,
+      "original": "一轨:IF(BRDY,U2,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 27,
+      "original": "二轨:IF(BRDY,U1,DRAWNULL),COLORYELLOW,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 28,
+      "original": "四轨:IF(BRDY,L1,DRAWNULL),COLORRED,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 29,
+      "original": "五轨:IF(BRDY,L2,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 30,
+      "original": "底轨:IF(BRDY,LB,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 76,
+      "original": "总宽比:IF(WRDY,BW,DRAWNULL),COLORCYAN,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 77,
+      "original": "宽窄位:IF(PVALID0,BPOS,DRAWNULL),COLORYELLOW,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 78,
+      "original": "单轨比:IF(WRDY,SDV/MAX(MID,EPS)*100,DRAWNULL),COLORCYAN,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 79,
+      "original": "收盘轨位:IF(BRDY AND SDV>EPS,(CLOSE-MID)/MAX(SDV,EPS),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 80,
+      "original": "方向码:IF(RDY,IF(UP2,1,IF(DN2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 81,
+      "original": "宽变码:IF(RDY,IF(EXP2,1,IF(CON2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 94,
+      "original": "NOTEXT15:IF(BSHOW,VBOT+VHGT*0.15,DRAWNULL),COLOR606060,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 95,
+      "original": "NOTEXT85:IF(BSHOW,VBOT+VHGT*0.85,DRAWNULL),COLOR606060,DOTLINE;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 96,
+      "original": "NOTEXTBW:IF(BSHOW,BMAP,DRAWNULL),COLORYELLOW,LINETHICK1;",
+      "action": "改写",
+      "reason": "step4：DRAWNULL → NaN（逻辑保留）"
+    },
+    {
+      "line_no": 24,
+      "original": "BOLL:IF(BRDY,MID,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 25,
+      "original": "顶轨:IF(BRDY,UT,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 26,
+      "original": "一轨:IF(BRDY,U2,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 27,
+      "original": "二轨:IF(BRDY,U1,DRAWNULL),COLORYELLOW,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 28,
+      "original": "四轨:IF(BRDY,L1,DRAWNULL),COLORRED,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 29,
+      "original": "五轨:IF(BRDY,L2,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 30,
+      "original": "底轨:IF(BRDY,LB,DRAWNULL),COLOR808080,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 76,
+      "original": "总宽比:IF(WRDY,BW,DRAWNULL),COLORCYAN,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 77,
+      "original": "宽窄位:IF(PVALID0,BPOS,DRAWNULL),COLORYELLOW,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 78,
+      "original": "单轨比:IF(WRDY,SDV/MAX(MID,EPS)*100,DRAWNULL),COLORCYAN,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 79,
+      "original": "收盘轨位:IF(BRDY AND SDV>EPS,(CLOSE-MID)/MAX(SDV,EPS),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 80,
+      "original": "方向码:IF(RDY,IF(UP2,1,IF(DN2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 81,
+      "original": "宽变码:IF(RDY,IF(EXP2,1,IF(CON2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 94,
+      "original": "NOTEXT15:IF(BSHOW,VBOT+VHGT*0.15,DRAWNULL),COLOR606060,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 95,
+      "original": "NOTEXT85:IF(BSHOW,VBOT+VHGT*0.85,DRAWNULL),COLOR606060,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 96,
+      "original": "NOTEXTBW:IF(BSHOW,BMAP,DRAWNULL),COLORYELLOW,LINETHICK1;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 104,
+      "original": "PTXT:=STRCAT('前根 ',STRCAT(CON2STR(PDAT,0),STRCAT(' ',STRCAT(CON2STR(PHR,0),':'))));",
+      "action": "删段",
+      "reason": "step6：删除文字拼接调用 ×3"
+    },
+    {
+      "line_no": 2,
+      "original": "INFO:=1;",
+      "action": "整行删",
+      "reason": "step7：INFO 从未被引用"
+    },
+    {
+      "line_no": 34,
+      "original": "YELLOWBAR:=BRDY AND LOW>L1;",
+      "action": "整行删",
+      "reason": "step7：YELLOWBAR 从未被引用"
+    },
+    {
+      "line_no": 39,
+      "original": "REDBAR:=COUNT(RIN,0)>0 AND(COUNT(ROUT,0)=0 OR BARSLAST(RIN)<BARSLAST(ROUT));",
+      "action": "整行删",
+      "reason": "step7：REDBAR 从未被引用"
+    },
+    {
+      "line_no": 42,
+      "original": "PURPLEBAR:=BRDY AND CLOSE>UT;",
+      "action": "整行删",
+      "reason": "step7：PURPLEBAR 从未被引用"
+    },
+    {
+      "line_no": 57,
+      "original": "PRDY:=REF(RDY,1);",
+      "action": "整行删",
+      "reason": "step7：PRDY 从未被引用"
+    },
+    {
+      "line_no": 58,
+      "original": "PEXP:=REF(EXP2,1);",
+      "action": "整行删",
+      "reason": "step7：PEXP 从未被引用"
+    },
+    {
+      "line_no": 59,
+      "original": "PCON:=REF(CON2,1);",
+      "action": "整行删",
+      "reason": "step7：PCON 从未被引用"
+    },
+    {
+      "line_no": 68,
+      "original": "PVALID:=REF(PVALID0,1);",
+      "action": "整行删",
+      "reason": "step7：PVALID 从未被引用"
+    },
+    {
+      "line_no": 69,
+      "original": "POSP:=REF(BPOS,1);",
+      "action": "整行删",
+      "reason": "step7：POSP 从未被引用"
+    },
+    {
+      "line_no": 70,
+      "original": "PFULLP:=REF(PFULL,1);",
+      "action": "整行删",
+      "reason": "step7：PFULLP 从未被引用"
+    },
+    {
+      "line_no": 71,
+      "original": "BWVALID:=REF(WRDY,1);",
+      "action": "整行删",
+      "reason": "step7：BWVALID 从未被引用"
+    },
+    {
+      "line_no": 72,
+      "original": "PBW:=REF(BW,1);",
+      "action": "整行删",
+      "reason": "step7：PBW 从未被引用"
+    },
+    {
+      "line_no": 73,
+      "original": "PZVALID:=REF(BRDY AND SDV>EPS,1);",
+      "action": "整行删",
+      "reason": "step7：PZVALID 从未被引用"
+    },
+    {
+      "line_no": 74,
+      "original": "PZ:=(REF(CLOSE,1)-REF(MID,1))/MAX(REF(SDV,1),EPS);",
+      "action": "整行删",
+      "reason": "step7：PZ 从未被引用"
+    },
+    {
+      "line_no": 97,
+      "original": "BFIRST:=BSHOW AND REF(BSHOW,1)=0;",
+      "action": "整行删",
+      "reason": "step7：BFIRST 从未被引用"
+    },
+    {
+      "line_no": 101,
+      "original": "PDAT:=REF(DATE,1)+19000000;",
+      "action": "整行删",
+      "reason": "step7：PDAT 从未被引用"
+    },
+    {
+      "line_no": 102,
+      "original": "PHR:=INTPART(REF(TIME,1)/100);",
+      "action": "整行删",
+      "reason": "step7：PHR 从未被引用"
+    },
+    {
+      "line_no": 103,
+      "original": "PMIN:=MOD(REF(TIME,1),100);",
+      "action": "整行删",
+      "reason": "step7：PMIN 从未被引用"
+    },
+    {
+      "line_no": 105,
+      "original": "PUP:=REF(UP2,1);",
+      "action": "整行删",
+      "reason": "step7：PUP 从未被引用"
+    },
+    {
+      "line_no": 106,
+      "original": "PDN:=REF(DN2,1);",
+      "action": "整行删",
+      "reason": "step7：PDN 从未被引用"
+    },
+    {
+      "line_no": 0,
+      "original": "",
+      "action": "整行删",
+      "reason": "step7：PTXT 的右值被 step6 抹空，残句剔除（D2）"
+    }
+  ]
+}

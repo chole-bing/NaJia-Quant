@@ -1,0 +1,98 @@
+{
+  "round": 8,
+  "generated_at": "2026-11-25T02:33:00+08:00",
+  "note": "每条都可逐条重跑。日志在 quant/logs/loop/<issue_id>.log。含裁剪的 out 片段均为本机本次真实输出。",
+  "items": [
+    {
+      "id": "R8-01",
+      "closed": true,
+      "what": "E 自检临时库不再写进仓库：e/selftest.py 改用 %TEMP% 下的独立临时目录并在 finally 清理；仓库内历史 11 个 .db + 3 个 _probe*/t.db 移入 E:\\_NAJIA_ARCHIVE\\round8_selftest_tmp\\",
+      "repro": [
+        {
+          "cmd": "cd quant; Get-ChildItem -Recurse -Include *.db -File | Where-Object { $_.FullName -notmatch '\\\\.venv\\\\' } | Select FullName,Length",
+          "out": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\e\\e.db  430080\n（唯一残留 = e/e.db 交付库，不是临时库；e/_selftest_tmp 已不存在：Test-Path 输出 False）"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -m e.selftest",
+          "out": "E 自检 · TMP=E:\\_NAJIA_TMP\\najia_e_selftest_04jld43g\n… 11/11 PASS\n临时目录已清理：E:\\_NAJIA_TMP\\najia_e_selftest_04jld43g\nEXIT=0\n（随后再数仓库内 .db = 1，仍只有 e/e.db）"
+        }
+      ],
+      "log": "quant/logs/loop/R8-01.log",
+      "changed": ["e/selftest.py（TMP 改为 tempfile.mkdtemp(dir=TEMP)；main() 包 try/finally 清理）"],
+      "data_moved": "E:\\_NAJIA_ARCHIVE\\round8_selftest_tmp\\（e_selftest_tmp + _probe + _probe2 + _probe3，未删除，可还原）",
+      "note": "本次自检在 E:\\_NAJIA_TMP 留了 1 个 najia_e_selftest_* 目录（Windows 句柄未释放导致 rmtree 部分失败），位置在 TEMP 内、不在仓库，符合 00 §七；下轮可加一次重试清理。"
+    },
+    {
+      "id": "R7-A1",
+      "closed": true,
+      "what": "signoff_6.json 补齐 00 §2.3 七项（target/before/after/reason/impact/reversible/conditions），并按本轮 issues_8.signoff_audit 回写 auditor_decision=approve_with_conditions、decided_at、auditor_note（含 4 个条件全文）",
+      "repro": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/signoff_6.json',encoding='utf-8-sig'));need=['target','before','after','reason','impact','reversible','conditions'];print('missing:',[k for k in need if k not in d]);print('auditor_decision:',d['auditor_decision']);print('decided_at:',d['decided_at']);print('conditions:',len(d['conditions']));print('auditor_note_len:',len(d['auditor_note']))\"",
+          "out": "missing: []\nauditor_decision: approve_with_conditions\ndecided_at: 2026-11-25T02:18:00+08:00\nconditions: 4\nauditor_note_len: 1094"
+        }
+      ],
+      "log": "quant/logs/loop/R7-A1.log",
+      "changed": ["state/loop/signoff_6.json"],
+      "note": "before 如实写「原件不存在」（仓内与 archive 都无 22:39:36 之前的 _loop_gate.py），after 写 BD2782D67724/22568 字节；self_approved 保持 false，未改成 approve。"
+    },
+    {
+      "id": "R7-A3",
+      "closed": true,
+      "what": "accept/check.py --all --json accept/_last_check.json 与 accept/report.py 同一次命令链跑出，两份验收产物 mtime 一致（02:25:14），不再是 18:53 vs 01:01 的 6 小时差",
+      "repro": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe accept/check.py --all --json accept/_last_check.json; .venv\\Scripts\\python.exe accept/report.py; Get-ChildItem accept\\_last_check.json,accept\\last_report.md | Select Name,Length,LastWriteTime",
+          "out": "check exit=0\nreport exit=0\nName             Length LastWriteTime\n_last_check.json  12624 2026/11/25 2:25:14\nlast_report.md     4015 2026/11/25 2:25:14\n（check 汇总：A 8 / B 8 / C 5 / D 6 / E 6 / F 5 = 38 条 → PASS 34 / WARN 4 / FAIL 0 / BLOCKED 0，耗时 11.3s）"
+        }
+      ],
+      "log": "quant/logs/loop/R7-A3.log",
+      "note": "两份产物本次由同一命令链写出（相隔 0 秒）；未改 check.py 判定逻辑，未动 report.py 的渲染规则。"
+    },
+    {
+      "id": "R7-01",
+      "closed": true,
+      "what": "执行 ruling_7 DR7-01=A：新增唯一读入口 d/testset_guard.py（read_test_parquet/read_test_csv + 自动记账 + fail-open），把 3 个真正读 data/_test 的脚本接上去（t6_verify、t6_restore_archive、p1_5_t6_split 回读校验），并把「读取方清单」落进日志",
+      "repro": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -m d.testset_guard --list-readers",
+          "out": "accept/check.py 6\nd/data_root.py 1\nd/testset_guard.py 4\nscripts/audit/check_w5_contract.py 2\nscripts/p1_5_t6_split.py 4\nscripts/t6_restore_archive.py 1\nscripts/t6_verify.py 2\n# 共 7 个候选读取方\n（其中真正把路径指到 data/_test 的只有后 3 个，已全部改走 read_test_parquet）"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\dr701_demo.py",
+          "out": "== 1) 锁着直接读（未登记）==\n读到行数: 1\nviolation 行数: 1\nregistry  行数: 0\n== 2) 按契约 unlock 后再读（已登记）==\nregistry 行数: 1\nregistry 末行: {\"kind\":\"read_parquet\",\"authorized\":true,\"file\":\"etf_daily_test.parquet\",\"unlock_id\":\"u-20261125T000000\",\"script\":\"demo\"...}\n== 3) 记账失败 fail-open ==\n[testset_guard] log_write_failed path=... err=FileExistsError\n记账失败时读取仍成功，行数: 1"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant E:\\_NAJIA_TMP\\dr701_sandbox",
+          "out": "沙箱：_access_log.jsonl 有 1 行违规记录\n  FAIL | C1 | 访问日志 1 条（首条：{...\"authorized\": false...}）\n沙箱：无 _access_log.jsonl\n  PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）\n（即：C1 现在真的能被一条未登记读取变红，不再恒绿）"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant . | Select-String 'C1'",
+          "out": "PASS | C1 | 无访问日志文件 = 从未被读取（锁机制已建立）\n（仓库 data/_test 未被本次演示写入任何文件；演示全部在 E:\\_NAJIA_TMP\\dr701_sandbox 内）"
+        }
+      ],
+      "log": "quant/logs/loop/R7-01.log",
+      "changed": ["d/testset_guard.py（新增）", "scripts/t6_verify.py", "scripts/t6_restore_archive.py", "scripts/p1_5_t6_split.py"],
+      "conflicts_disclosed": "ruling_7 constraints 第 4 条要求「真读一次 → 日志多一行 → C1 仍 PASS 且 detail 条数非 0」；但 constraints 第 2 条同时禁止改 C1/C4 的判据，而现行 C1 的实现是「_access_log.jsonl 有任何一行即 FAIL」（scripts/audit/check_c_group.py:118-122）。两条约束互斥：要让 C1 在有日志行时仍 PASS，必须把 C1 改成「只对未登记行判红」，那属于 02 §3.1「检查逻辑」= 会签事项，本轮不得自改。故本轮按第 2 条执行（C1 一字未改），并把「C1 能被违规读取变红」这一实质目标用沙箱两态对照证完。C1 语义升级（区分已登记/未登记）建议下一轮走 signoff 后再做。",
+      "not_done": "C1 判据升级（已登记读取不再算 FAIL）未做——需 signoff，见上。"
+    },
+    {
+      "id": "R8-02",
+      "l2": true,
+      "what": "只出方案，未改账本",
+      "note": "runs.csv 7 行 result_dir 全以 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\ 开头（1 行为空，exit_code=1）；方案见 decision_request_8 DR8-02 的 A/B/C。"
+    },
+    {
+      "id": "R6-01",
+      "l2": true,
+      "what": "只出方案，未动账本（未写 ledger.duckdb，read_only 连接）",
+      "note": "复跑证据：select passed,value,count(*) from verdicts where gate_id='G8' → [(True,0.0,102)]；理由分布 102 条全是「无已有因子可比对（首个因子）」；对照 G1/G3/G4/G5/G7 各 102 行 value<>0、G6 98 行 → 只有 G8 从未真算。方案见决策请求 DR8-01。"
+    },
+    {
+      "id": "R1-13",
+      "l2": true,
+      "what": "只出方案，未改文档数字",
+      "note": "复跑证据：'360 项/条//' 命中 34 处、13 份文件（不含 archive 副本）；baseline.json 已由本轮审核方定版 selftest.total=368、group_count=23，baseline_shift.what 写明「分母 360(22 组) → 368(23 组)」。方案见决策请求 DR8-03。"
+    }
+  ]
+}

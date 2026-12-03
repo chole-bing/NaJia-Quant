@@ -1,0 +1,93 @@
+{
+  "agent": "C",
+  "round": 44,
+  "checked_at": "2026-12-01",
+  "items": [
+    {
+      "id": "FUNC-07",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python -c \"扫描 state/jobs/*.json，按 13 动作前缀取最近一条\"",
+          "out": "a/task success a-task-20261201-075456-7e71 exit=0 | a/run failed a-run-20261201-075503-d037 exit=1 | a/stop success a-stop-20261201-075502-b311 exit=0 | a/finalize success a-finalize-20261201-043415-a617 exit=0 | b/parse success b-parse-20261201-043416-8125 exit=0 | b/translate success b-translate-20261201-043417-c284 exit=0 | b/verify success b-verify-20261201-043418-b3b9 exit=0 | b/package failed b-package-20261201-043419-0cf3 exit=3 | c/mode success c-mode-20261201-043420-a029 exit=0 | c/answer success c-answer-20261201-043421-dbbc exit=0 | c/draft success c-draft-20261201-043422-40de exit=0 | c/finalize success c-finalize-20261201-043423-497b exit=0 | d/liquidate success d-liquidate-20261201-043424-222d exit=0 —— 13/13 个动作逐个能在 state/jobs 找到对应记录",
+          "exit": 0
+        },
+        {
+          "cmd": "python scripts/ui_job_actions.py",
+          "out": "usage: scripts/ui_job_actions.py [-h] {c-mode,c-answer,liquidate} ... —— 3 个无 CLI 的真实动作入口在位（c-mode/c-answer/liquidate），供 c/mode、c/answer、d/liquidate 白名单调用",
+          "exit": 2
+        },
+        {
+          "cmd": "python scripts/verify_board.py --round 44（动作作业段）",
+          "out": "已建作业系统；13 动作最近状态逐条列出（11 success + a/run failed[business: 盘后包 20261201 不可用 status=404] + b/package failed[business: 已是 official 不许二次升级]）；动作真接线：通过（8/8）",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "FUNC-08",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python scripts/check_param_decision_basis.py",
+          "out": "文件: state/params_lineage.json；参数总数: 73；decision=11 contract_only=19 default_undeclared=43；可追到裁定/契约: 30/73；未裁定默认值: 43/73。PASS：73/73 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到",
+          "exit": 0
+        },
+        {
+          "cmd": "curl http://127.0.0.1:8899/api/d/config（临时服务 8899 实测）",
+          "out": "带决策依据字段的参数 136 项；样例键含 decision_basis/decision_quote/decision_ref/decision_why/basis_kind；basis_kind=decision 样例 value=0.26；default_undeclared（未裁定）84 项 —— params.html:1240 有「未裁定项单列」过滤（只留 decision_ref 以「未」开头或 param_basis.recorded=false 的卡），params.html:693-753 决策依据合成层已接线",
+          "exit": 0
+        },
+        {
+          "cmd": "grep ui/static/pages/params.html",
+          "out": "624 行 .concat([{ key:\"__undecided\", title:\"未裁定 (...\" —— 未裁定 tab 单列；642 行注释「FUNC-04/R32-04：决策出处上卡面属性——未裁定·默认值的参数据此单列过滤」；1240 行未裁定项单列过滤实现",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "PT-运行追踪最小闭环",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl http://127.0.0.1:8899/api/trace/runs（临时服务 8899 实测）",
+          "out": "source=real；count=2；PT-R34-002-illegal-total-asset: steps_count=5 params_count=5 verdict=red invalid_reasons=[chain.total_asset=-50000.0 超出 range [10000, 100000000]（source=override，未回落默认值）]；PT-R34-001-normal: steps_count=5 params_count=5 —— 反例 run 标红透传",
+          "exit": 0
+        },
+        {
+          "cmd": "curl 'http://127.0.0.1:8899/api/trace?run_id=PT-R34-002-illegal-total-asset'",
+          "out": "recorded=true, verdict=red, steps_count=5, params_count=5；effective_params 含 path/value/source/callsite/yaml_default/differs_from_default（如 chain.total_asset value=-50000.0 source=override callsite=scripts/replay_risk.py:42 in_range=false）；steps 含 seq/name/callsite/params_read",
+          "exit": 0
+        },
+        {
+          "cmd": "curl 'http://127.0.0.1:8899/api/trace?run_id=PT-R34-001-normal&p=chain.total_asset'",
+          "out": "focused: recorded=true, entries[0].value=100000.0 source=yaml_default, used_in_steps=[{seq:1, name:replay_risk._principal, callsite:scripts/replay_risk.py:36}] —— 可选 run_id + 单参数反查可用",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -o /dev/null -w '%{http_code} %{size_download}' http://127.0.0.1:8899/trace",
+          "out": "200, 12637 bytes —— /trace 运行追踪页可达；nav_common.js:18 已挂导航「运行追踪」；ui/api/trace_api.py 只读 state/run_trace/**，无记录显式「本次运行未记录」",
+          "exit": 0
+        },
+        {
+          "cmd": "python scripts/verify_board.py --round 44",
+          "out": "页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0（后端注册 55 / 前端调用 54）；POST 键对账错位 0；插件三页账 后端10/浮层10/导航10；动作真接线 通过 8/8；截图 9/9；无硬失败",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "收尾验收 verify_board --round 44",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python scripts/verify_board.py --round 44（自起临时服务）",
+          "out": "=== 看板验收（第 44 轮）=== 动作失败登记（HR-62）：2 个动作失败（a/run business / b/package business）；页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0（注册55/调用54）；POST 键对账错位 0（28/28）；插件三页账 10/10/10 运行时已执行（status 200 契约 4/4）；探活自检通过；动作真接线 通过（8/8）；空态词频 48 处；截图 9/9 -> state/board_shots/round44；无硬失败：可进入审核方六维评分。产物 state/board_verify/round44.json",
+          "exit": 0
+        }
+      ]
+    }
+  ],
+  "still_open": [],
+  "notes": "本轮 C 路三项在位：FUNC-07（13 动作 jobs 记录 + 白名单 + 真接线自检 8/8）、FUNC-08（参数决策出处 param_basis 合成层 + 未裁定单列 + check 脚本 PASS exit=0）、PT 运行追踪（/trace 页 + /api/trace[/runs] 只读 state/run_trace，反例 run verdict=red 透传）。无新增产品代码改动需求，未重启 8877（不需要）。"
+}

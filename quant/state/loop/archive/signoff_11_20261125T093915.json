@@ -1,0 +1,43 @@
+{
+  "id": "S11-01",
+  "round": 11,
+  "issue_id": "R11-05",
+  "change_type": "check_logic",
+  "target": "accept/_check_baseline.sha256",
+  "before": "e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1",
+  "after": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856",
+  "reason": "按 loop ruling_11 DR11-02=A 执行：现行 accept/check.py（mtime 2026-11-20 16:08:57，sha256=db3a92d5…）在 11-17 基线之后被改过，导致每份 last_report 首段自报「检查器完整性告警 / 本次结果不可采信」。复核确认 11-17 版原件在仓内与归档中均已不存在（无 git、archive 命中 0），B 方案物理上不可执行；故承认现行版本为基线，但必须以 signoff 留痕、不得用 report.py --baseline-sha 静默抹掉告警。本次只改基线登记值，不改 check.py 的任何判定逻辑。",
+  "impact": "影响 accept/report.py 的篡改检测比较基准（仅 sha256 比对值一个字段）；不改 check.py 的任何检查条目、阈值、断言与分组，不影响 38 条检查结果与 368 项自检分母。副作用：下一份 last_report 不再显示「检查器完整性告警」段；若此后 check.py 再被改动，只要与 db3a92d5 不同仍会照常报红。",
+  "reversible": true,
+  "rollback": "把 accept/_check_baseline.sha256 写回 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1（旧值另存于 accept/_check_baseline.history 与 E:\\_NAJIA_ARCHIVE\\round11_check_baseline\\_check_baseline.sha256.before）",
+  "auditor_decision": "approve_with_conditions",
+  "conditions": [
+    "C1 批准仅对 db3a92d5 这一版有效；check.py 再变即失效，且今后必须先 signoff 后改，禁止先改后追认。",
+    "C2 下一慢轮必须补「行为基线」：对 38 条各留一条真实输出快照并归档，使将来能比行为而不必比源码。",
+    "C3 baseline.json 的 checklist_hash 处补单点真值注记（转 R12-01 跟踪）。",
+    "C4 C2/C3 逾期未落地，本条批准自动撤回，R11-05 回 open。"
+  ],
+  "created_at": "2026-11-25T06:24:08+08:00",
+  "self_approved": false,
+  "evidence": [
+    {
+      "cmd": "(Get-FileHash accept/check.py -Algorithm SHA256).Hash.ToLower()",
+      "out": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856"
+    },
+    {
+      "cmd": "Get-Content accept/_check_baseline.sha256 -Raw（改前）",
+      "out": "e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1"
+    },
+    {
+      "cmd": "Select-String accept/last_report.md -Pattern '不可采信'（改前）",
+      "out": "命中 1 次：第 9 行「出现本段即表示**本次结果不可采信**」"
+    }
+  ],
+  "note": "auditor_decision 固定为 pending，开发方与驱动均不得自批；由下一轮审核方判 approve / approve_with_conditions / reject。在获批前 R11-05 只能记 partial。",
+  "auditor_decision_at": "2026-11-25T07:44:39+08:00",
+  "auditor_decision_by": "audit12（第 12 轮审核方，独立重跑）",
+  "auditor_basis": "自行重跑：check.py sha=db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856，与 signoff.after 逐字相同；accept/_check_baseline.sha256 为该值 64 字节原样、无换行；_check_baseline.history 保留 2026-11-17 旧值 e2d02bf1…；归档副本 check.py.before 与现行 check.py sha 相同（证明第 11 轮施工期间未改检查逻辑）；last_report 全文 0 处「不可采信 / 完整性告警」；全量自检 368/368；signoff 字段齐全、self_approved=false。",
+  "auditor_unverifiable": "11-17 版 check.py 原件全盘 0 命中（我自己扫了 6 份同名文件，无一 sha 等于 e2d02bf1…），因此 11-20 那次改动是否收紧/放松了任何一条判据，第二方无法用 diff 证明。",
+  "transcribed_by": "driver（审核方无权写 signoff，按 report_12-audit.md 第 107 行指令逐字转抄自 baseline.json.signoff_11_decision；未改任何判定词）",
+  "transcribed_at": "2026-11-25T07:44:39+08:00"
+}

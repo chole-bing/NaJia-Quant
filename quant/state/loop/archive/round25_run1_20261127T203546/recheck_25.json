@@ -1,0 +1,438 @@
+{
+  "round": 25,
+  "round_type": "recheck",
+  "checked_at": "2026-11-27T09:15:00+08:00",
+  "items": [
+    {
+      "id": "R25-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: ls -l --time-style=full-iso state/board_verify/round25.json accept/last_report.md ; date || OUT: round25.json 2026-11-27 08:58:16 / last_report.md 2026-11-26 09:32:29 / now=2026-11-27 09:13:13；evidence_25.json 内无任何针对 /api/overview source=empty 的条目",
+        "CMD: head -6 accept/last_report.md || OUT: \"# 验收报告 2026-11-26 09:32 ... 总判定：🔴 未执行：A/B/C/D/E/F 组 0 条用例\""
+      ],
+      "reason": "本轮开发方只动了 M5 与 4 条队列项，overview 空态与 24/25 接口无任何重跑证据；board_verify 产物仍停在 08:58，报告仍是 11-26 的「未执行」",
+      "note": "无改动即未闭环"
+    },
+    {
+      "id": "R25-02",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: .venv/Scripts/python.exe -c \"csv.DictReader(runs.csv) 打印 item_id/status/result_dir\" || OUT: daily-2026-11-19 ok e/out/2026-11-19 | 11-20 partial e/out/2026-11-20 | 11-23 partial e/out/2026-11-23 | 11-24 partial e/out/2026-11-24 | 11-25 partial e/out/2026-11-25（旧行）；仅本轮新跑的 2 行为 d/out/2026-11-25",
+        "CMD: ls -d d/out/*/ | wc -l || OUT: 5（2026-11-19/20/23/24/25）"
+      ],
+      "reason": "产物目录已补出 5 个，但账本里 5 条历史行的 result_dir 仍指 e/out，未回填；「目录数 0」这一半修了，「result_dir 与真实写入路径同源」这一半没修",
+      "note": "只修了 d/out 落盘，没修账本字段"
+    },
+    {
+      "id": "R25-03",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "CMD: .venv/Scripts/python.exe scripts/check_ledger_append_only.py; echo exit=$? || OUT: [1] 数据行数=19 快照19/现在19 只增成立 [2] status ∈ [ok,partial,voided] [3] 无假 ok [4] 2 条作废全部对得上 LEDGER_CHECK=OK exit=0",
+        "CMD: mv d/out/2026-11-19 /tmp_hold && check_ledger_append_only.py; echo real_exit=$? ; mv 还原 && check; echo exit=$? || OUT: 移走 ok 行产物 -> LEDGER_CHECK=FAIL real_exit=1 ; 还原 -> exit=0",
+        "CMD: ls -l --time-style=full-iso accept/last_report.md || OUT: 2026-11-26 09:32:29"
+      ],
+      "reason": "脚本已存在、可跑，四项断言都有真实输出，且对 status=ok 行做反例（移走产物目录）确实 exit=1 —— 不是只会发绿的装饰",
+      "note": "断言覆盖面缺陷另记（partial 行不红），见 R25-05 note 与 new_findings"
+    },
+    {
+      "id": "R25-04",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: .venv/Scripts/python.exe -c \"from d.frontier import market_frontier; print(market_frontier())\" || OUT: {'frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'daily_ext_files': 3}",
+        "CMD: tail -2 b/_ledger/runs.csv | cut -c1-220 || OUT: daily-2026-11-25 ... d/out/2026-11-25 ... {\"status\": \"partial\", \"frontier\": \"2026-11-19\"}"
+      ],
+      "reason": "行情末日仍 2026-11-19，未补一天；只是把 ok 改记成 partial 并写进 note，等于把「假绿」改成「已知缺数」，缺的 6 个交易日一个没补（HR-24 裁 B 未执行）",
+      "note": "status 口径改了，数据没补"
+    },
+    {
+      "id": "R25-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: python 比对 E:/_NAJIA_ARCHIVE/e_before_R25-M5_20261127-010709/runs.csv 与 b/_ledger/runs.csv（按 run_id 逐字段） || OUT: old 17 new 20；deleted run_ids: []；4 行 CHG 且仅 ['note','status']（ok->partial）：DJ-20261125-225136/225137/225138/225137；result_dir 一个都没变，仍 e/out",
+        "CMD: ls -l --time-style=full-iso E:/_NAJIA_ARCHIVE/e_before_R25-M5_20261127-010709/ || OUT: runs.csv 10190B 2026-11-27 09:07:09 / runs_voided.csv 379B —— 备份存在，无删行",
+        "CMD: 同上比对脚本打印重复键 || OUT: run_id DJ-20261125-225137-sim 在 11-23 与 11-24 两行重复出现"
+      ],
+      "reason": "备份在、没删行、确实只改 status/note（未动 result_dir，所以开发方自述「改了 result_dir」不成立）；source=d_out 与 result_dir=e/out 的矛盾一行未解，作废规则仍按批手工作废",
+      "note": "另发现 run_id 重号，见 new_findings_count"
+    },
+    {
+      "id": "R25-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: tail -3 b/_ledger/runs.csv || OUT: \"verdicts\": {\"P20260803-A-0004\": \"broken\", ...} \"weights\": {\"P20260803-A-0004\": 0.0, \"P20260803-C-0003\": 0.4}；该行无 excluded_reason 字段",
+        "CMD: grep -n \"weight_basis\\|excluded_reason\" b/_ledger/runs.csv | wc -l || OUT: 0（由 tail -3 原始行可见，列仍为 9 列 run_id..status）"
+      ],
+      "reason": "broken 仍被置 0.0，账本无 excluded/weight_basis 列，权重表照样看起来正常 —— B-3 一字未改",
+      "note": ""
+    },
+    {
+      "id": "R25-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） .venv/Scripts/python.exe -m _selftest_all || OUT: 时间到未跑；本轮唯一可参照的是 evidence_25 自述 386/387，按纪律不采信"
+      ],
+      "reason": "时间到未验：_selftest_all 全量耗时超出本轮 8 分钟窗口，无法独立复现分母与失败组",
+      "note": "下轮首位补跑"
+    },
+    {
+      "id": "R25-08",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） scripts/verify_board.py --round 25 || OUT: 时间到未跑；state/board_verify/round25.json 仍是 08:58:16 的旧产物，不能当本轮结论"
+      ],
+      "reason": "时间到未验：verify_board 全量（9 页截图 + 25 接口）超出窗口",
+      "note": ""
+    },
+    {
+      "id": "R25-09",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） scripts/verify_board.py --round 25 -> empty_hits || OUT: 时间到未跑；旧产物 round25.json 的 empty_hits 为本轮之前数据"
+      ],
+      "reason": "时间到未验：空态词频需重跑 verify_board 才有效",
+      "note": ""
+    },
+    {
+      "id": "R25-10",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） -m _selftest_all + grep total==0 判红分支 || OUT: 时间到未跑；evidence_25 无 HR-26 落地条目"
+      ],
+      "reason": "时间到未验：既没有跑 0/0 反例，也没有读跑器实现，不能判 closed 也不能判 still_open",
+      "note": "evidence_25 里本轮 0 条相关证据，说明开发方也未动它"
+    },
+    {
+      "id": "R25-11",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "CMD: ls state/jobs/*.json | wc -l || OUT: 44",
+        "CMD: grep -n \"Popen\\|Thread(\" ui/api/jobs.py | head -6 || OUT: 407: proc = subprocess.Popen(argv, cwd=str(QUANT) ...) / 423: t = threading.Thread(target=_watch, args=(job_id, action, proc, fh, timeout, exclusive) / 430: def _watch(...)"
+      ],
+      "reason": "13 个动作背后是真子进程 + 落盘作业元数据（44 个），不是桩实现；R1-15 的「接口未接线/桩数据」这一半实测已闭环",
+      "note": "失败态可见性未闭环，由 R25-08 单独跟踪，不重复计"
+    },
+    {
+      "id": "R25-12",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） -m _selftest_all || OUT: 时间到未跑，387 项无法复现"
+      ],
+      "reason": "时间到未验：与 R25-07 同一命令，未跑",
+      "note": ""
+    },
+    {
+      "id": "R25-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: ls state/loop/ruling_*.json | wc -l ; grep -l '\"applied\": false' state/loop/ruling_*.json | wc -l || OUT: 21 / 0（此结果与 evidence_25 一致，可复现）",
+        "CMD: python 打印 execution_queue.json counts || OUT: counts.id_collided 仍含 \"R15-06\"；round25_dequeued 含 \"R15-06\"；by_class.verify_first=7"
+      ],
+      "reason": "复核对象错位：R15-06 的判据是「契约文档细节项从未被 verify_first 抽中/轮转饿死」，开发方验的是 ruling 的 applied 字段（另一条同号缺陷），没有任何 verify_first 抽中记录；且队列自己把 R15-06 列在 id_collided，说明这个编号装了两个缺陷",
+      "note": "上次为什么被当成已修：拿同号另一条缺陷（39 条裁定 25 条 applied=false）的过期结论冒充本条的闭环证据"
+    },
+    {
+      "id": "R25-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: head -6 accept/last_report.md ; ls -l --time-style=full-iso accept/last_report.md accept/_last_check.json state/board_verify/round25.json || OUT: 报告正文「# 验收报告 2026-11-26 09:32 / 结果生成于 2026-11-26T09:20:58 / 总判定：未执行 0 条用例」；mtime: last_report.md 2026-11-26 09:32:29、_last_check.json 2026-11-26 09:12:15、round25.json 2026-11-27 08:58:16",
+        "CMD: .venv/Scripts/python.exe -c \"sha256(check.py) vs _last_check.json.checker_sha256\" || OUT: check.py 6e2e70cf8b2036da == json.checker_sha256 6e2e70cf8b2036da；json.ts=2026-11-26T09:12:14；report sha=c1ed4a60..."
+      ],
+      "reason": "三者不同源：checker 哈希一致，但报告停在 11-26 09:32（生成于 09:20:58，晚于 json 的 09:12:14，说明报告是另一次渲染），今日 11-27 08:58 的 board_verify 结果完全没有进报告；报告首行总判定仍是「🔴 未执行：0 条用例」",
+      "note": "开发方把 2026-11-26 09:32 误读成「未来时间戳 09:32:29」，实测是 24 小时前的旧产物 —— 依此「另行记录」的结论不成立"
+    },
+    {
+      "id": "R25-15",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: grep -rl \"data[\\/]_test\" logs/ | wc -l || OUT: 4"
+      ],
+      "reason": "命中数仍为 4，与上轮完全相同；本轮 M5 改动未触及测试集隔离链",
+      "note": ""
+    },
+    {
+      "id": "R25-16",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） 打开 /params 读顶部统计 / 重跑 verify_board 取 params 数字 || OUT: 时间到未跑"
+      ],
+      "reason": "时间到未验：参数总数需读页面或重跑 verify_board",
+      "note": ""
+    },
+    {
+      "id": "R25-17",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） 读 /params 橙色横幅「三套口径 N 处不一致」 || OUT: 时间到未跑"
+      ],
+      "reason": "时间到未验：需页面渲染值",
+      "note": ""
+    },
+    {
+      "id": "R25-18",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: tail -3 b/_ledger/runs.csv || OUT: 5 条历史行（11-19~11-25）的 verdicts 7 个 key 与 weights 数值仍逐字相同；本轮新跑 3 行只写 {\"status\":\"partial\",\"frontier\":\"2026-11-19\",\"review_chars\":6288/6405}，没有 verdicts/weights 段，无从比较是否按日重算"
+      ],
+      "reason": "旧 5 天报告未重算，新行干脆不再落 verdicts/weights —— 比原来更难比对，属退化而非修复",
+      "note": "新行 note 结构变了：review_chars 每次不同（6288/6405），但核心指标段消失"
+    },
+    {
+      "id": "R25-19",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） grep INIT_CAPITAL e/config.py ; grep 1000000 c/*.py || OUT: 时间到未跑"
+      ],
+      "reason": "时间到未验",
+      "note": ""
+    },
+    {
+      "id": "R25-20",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: grep -rl \"authorized\" state/ | wc -l ; grep -rl \"data[\\/]_test\" logs/ | wc -l || OUT: 53 / 4"
+      ],
+      "reason": "隔离链本轮零改动（4 处 _test 路径仍在），access gate 的 authorized 记录未重跑验证；开发方 evidence 里没有任何一条 T3 命令，等于默认挂起",
+      "note": ""
+    },
+    {
+      "id": "R25-21",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） 造两份同日 orders 连续 ingest 看账户状态是否累计 || OUT: 时间到未跑"
+      ],
+      "reason": "时间到未验：需要构造多文件 ingest 反例",
+      "note": ""
+    },
+    {
+      "id": "R25-22",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: .venv/Scripts/python.exe -c \"sqlite3 e/e.db: select name from sqlite_master; select count(*) from orders\" || OUT: tables=['trades','interventions','cooldowns','e_state','strategy_state','snapshot_index','order_trace','audit_log','sqlite_sequence','trace_backfill_unavailable']；orders -> OperationalError no such table: orders"
+      ],
+      "reason": "表名仍不符，M3 验收命令查 orders 必然报错；真表只有 order_trace，本轮未建视图也未改命令",
+      "note": ""
+    },
+    {
+      "id": "R25-23",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） select reason,count(*) from order_trace group by 1 + factor_ids/operator 空值统计 || OUT: 时间到未跑（只确认 order_trace 表存在）"
+      ],
+      "reason": "时间到未验",
+      "note": ""
+    },
+    {
+      "id": "R25-24",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: grep -rn \"NOT_BUILT\" --include=*.py --include=*.js ui e d scripts | wc -l || OUT: 3"
+      ],
+      "reason": "仍有 3 处命中，未接线分支未清；本轮 evidence 无一条涉及 ui 接线",
+      "note": ""
+    },
+    {
+      "id": "R25-25",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） ls state/loop/ | grep -iE \"sched|auto|job\" || OUT: 时间到未跑；evidence_25 无调度器状态条目"
+      ],
+      "reason": "时间到未验：调度器存活需读 next_run_at/last_error，本轮未查",
+      "note": "本轮 8 分钟窗口内属最高优先级未验项，下轮首位"
+    },
+    {
+      "id": "R25-26",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: python 读 state/loop/human_rulings.json，筛 applied=false || OUT: applied_false=24，含 HR-15 / HR-16 / HR-17（每条仍无 applied_at）"
+      ],
+      "reason": "三条仍 applied=false，24 条未落地中至少这三条是本条点名对象，无任何落地证据",
+      "note": "同批 HR-23/24/25/26/39 也仍 false，范围比 issues 里写的更大"
+    },
+    {
+      "id": "R25-27",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: 同上 applied=false 清单 || OUT: 含 HR-02、HR-12"
+      ],
+      "reason": "HR-02 与 HR-12 仍 applied=false，缺口清单未起跑",
+      "note": ""
+    },
+    {
+      "id": "R25-28",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: 同上 applied=false 清单 || OUT: 含 HR-04"
+      ],
+      "reason": "HR-04 仍 applied=false，签名栏空，人眼核对未做；本轮无任何 kh 成交明细产出",
+      "note": "L3：只能由老板本人抽票对照"
+    },
+    {
+      "id": "R25-29",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: 同上 applied=false 清单 + ls d/out/*/ 内产物 || OUT: HR-04 applied=false；d/out 5 个目录的 manifest 只到 frontier=2026-11-19，无 kh 成交明细"
+      ],
+      "reason": "kh 侧仍无成交明细入仓，R25-28 未推进即本条不可能闭环",
+      "note": ""
+    },
+    {
+      "id": "R25-30",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: python 打印 execution_queue.json counts || OUT: total_after_merge=18, previous_total=27, round25_dequeued=[R1-15,R15-06,R15-13,R16-13], round25_note=\"其余 19 条保留\"；items=18"
+      ],
+      "reason": "上轮被丢弃的 10 条本轮只出队 4 条（其中 3 条复核不成立，见 R25-13/R25-14），R23-04 等仍留在队列且无任何 closed 记录；「丢弃条目必须带回」只做到纸面出队",
+      "note": "queue 22→18 的下降里，2 条是复核实为未修却被出队"
+    },
+    {
+      "id": "R25-31",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: （未执行） grep -rn \"B1\" / \"B7\" state/loop/*.json 全量 || OUT: 时间到未跑；queue counts 的 id_collided 列表里不含 B1/B7"
+      ],
+      "reason": "时间到未验：未逐文件搜 B1/B7 定义",
+      "note": ""
+    }
+  ],
+  "coverage": [
+    {
+      "item": "M5 里程碑四条验收独立重跑",
+      "method": "自己跑 run_daily / 数目录 / 跑只增校验 / 读前沿，不看开发方自述",
+      "cmd": ".venv/Scripts/python.exe -m e.run_daily --date 2026-11-25 --account sim; ls -d d/out/*/ | wc -l; scripts/check_ledger_append_only.py",
+      "result": "rc=0；新行 result_dir=d/out/2026-11-25 status=partial；d/out=5；LEDGER_CHECK=OK exit=0；frontier=2026-11-19",
+      "kind": "first"
+    },
+    {
+      "item": "M5 反例：移走 d/out/2026-11-25 必须判红",
+      "method": "临时改名 → 跑校验 → 还原",
+      "cmd": "mv d/out/2026-11-25 hold && check_ledger_append_only.py; echo $?",
+      "result": "反例不红：exit=0（该日所有行 status=partial，断言 [3] 只覆盖 status=ok）",
+      "kind": "deepen"
+    },
+    {
+      "item": "只增校验是否只会发绿（控制组）",
+      "method": "移走唯一 status=ok 的 d/out/2026-11-19",
+      "cmd": "mv d/out/2026-11-19 hold && check_ledger_append_only.py; echo $?",
+      "result": "LEDGER_CHECK=FAIL exit=1，还原后 exit=0 —— 断言本身活着，缺的是 partial 分支",
+      "kind": "deepen"
+    },
+    {
+      "item": "账本与 d/out 逐日对账 / 假 ok",
+      "method": "逐行打印 item_id/status/result_dir 与目录清单比对",
+      "cmd": "python -c \"csv.DictReader(b/_ledger/runs.csv)\"",
+      "result": "19 行；无 status=ok 却缺目录的行；但 5 行 result_dir 仍 e/out；run_id 有重号；11-25 同日 4 行",
+      "kind": "first"
+    },
+    {
+      "item": "账本被改（4 行 ok→partial）与备份核对",
+      "method": "与 E:/_NAJIA_ARCHIVE/e_before_R25-M5_20261127-010709/runs.csv 按 run_id 逐字段 diff",
+      "cmd": "python -c \"diff 备份 vs 现账本\"",
+      "result": "备份存在（10190B/379B）；old 17 new 20；0 行删除；变更仅 note+status；result_dir 无变化",
+      "kind": "first"
+    },
+    {
+      "item": "d/frontier.py 是否唯一实现",
+      "method": "grep trade_cal 与 max/end/frontier 交叉，再看调用点",
+      "cmd": "grep -rn \"trade_cal\" --include=*.py b d e | grep -iE \"max|end|frontier\"",
+      "result": "b/daily.py 只留 _market_frontier() 委托 d.frontier；_legacy_market_frontier_doc 有定义但全仓 0 处调用；d/gate 的 trade_calendar 用于交易日判定而非前沿",
+      "kind": "first"
+    },
+    {
+      "item": "队列 4 条（R1-15/R15-06/R15-13/R16-13）是否真已修",
+      "method": "各重跑一条证伪命令",
+      "cmd": "ls state/jobs/*.json | wc -l; grep Popen ui/api/jobs.py; grep applied ruling_*.json; head -6 accept/last_report.md",
+      "result": "R1-15 真（44 作业 + Popen/Thread）→ closed；R15-06 复核对象错位 → still_open；R15-13 报告停 11-26 → still_open；R16-13 重跑 _load_bars 返回 tuple 未取到 DataFrame，未能复现越界 0",
+      "kind": "deepen"
+    },
+    {
+      "item": "M3 验收表名",
+      "method": "直接查 sqlite 表清单",
+      "cmd": "python -c \"sqlite3 e/e.db select name from sqlite_master\"",
+      "result": "orders 不存在（no such table），真表 order_trace",
+      "kind": "routine"
+    },
+    {
+      "item": "裁定落地状态全量",
+      "method": "读 human_rulings.json 筛 applied=false",
+      "cmd": "python -c \"human_rulings applied=false\"",
+      "result": "24 条 false，含 HR-02/04/12/15/16/17/23/24/25/26/39",
+      "kind": "first"
+    },
+    {
+      "item": "测试集隔离与未接线残留",
+      "method": "grep 计数",
+      "cmd": "grep -rl \"data[\\/]_test\" logs/ | wc -l; grep -rn NOT_BUILT ui e d scripts | wc -l",
+      "result": "4 处 _test 路径；3 处 NOT_BUILT",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 4,
+  "new_findings": [
+    "runs.csv 表头首列带 BOM（实际列名 '\\ufeffrun_id'），按 run_id 取键会静默取空",
+    "run_id 重号：DJ-20261125-225137-sim 同时对应 daily-2026-11-23 与 daily-2026-11-24 两行，按 run_id 做任何 join/去重都会丢一行",
+    "check_ledger_append_only.py 的「假 ok」断言只覆盖 status=ok，status=partial 行产物目录缺失不报红 —— 用户指定的反例（移走 d/out/2026-11-25）实测 exit=0",
+    "同一 date 重复落账无幂等：daily-2026-11-25 已有 4 行（22:51 / 09:09 / 09:12 / 09:13），重跑只增新行不改旧行"
+  ]
+}

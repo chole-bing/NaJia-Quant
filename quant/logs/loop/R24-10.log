@@ -1,0 +1,12 @@
+$ .venv/Scripts/python.exe scripts/fix_kh_plan_window.py
+    c\packages\P20261126-C-0008\kh_plan.json 20231229 → 20231229
+    c\packages\P20261126-C-0009\kh_plan.json 20231229 → 20231229
+扫描 12 份，改动 0 份
+$ .venv/Scripts/python.exe -m accept.check --groups C --modules | grep C2
+PASS  | C2   | 上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；13 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\RUN-001\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\packages\\P20261117-C-0001\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\packages\\P20261117-C-0002\\kh_plan.json: end_time=2023-12-29→2023-12-29']）
+WARN  | MOD-C2 | c/packages 共 12 个，--check 全 PASS 6 个：P20261117-C-0001: PASS pass=14 fail=0; P20261117-C-0002: PASS pass=14 fail=0; P20261117-C-0003: PASS pass=14 fail=0; P20261126-C-0001: FAIL pass=13 fail=1; P20261126-C-0002: PASS pass=14 fail=0; P20261126-C-0003: FAIL pass=13 fail=1; P20261126-C-0004: FAIL pass=13 fail=1; P20261126-C-0005: PASS pass=14 fail=0; P20261126-C-0006: FAIL pass=13 fail=1; P20261126-C-0007: FAIL pass=13 fail=1; P20261126-C-0008: PASS pass=14 fail=0; P20261126-C-0009: FAIL pass=13 fail=1
+
+$ 负向控制组：把 P20261126-C-0001 的 kh_plan.end_time 改回 20241231（临时副本）
+validate_window -> KhWindowError | kh 未启动 | B-4 窗口越界：kh_plan.end_time=20241231 > 切分点 20231229（来源 yaml）；越界窗口会吃到测试段，拒绝出包/起跑
+run_package(起跑路径) -> KhWindowError | kh 未启动 | B-4 窗口越界：kh_plan.end_time=20241231 > 切分点 20231229（来源 yaml）；越界窗口会吃到测试段，拒绝出包/起跑
+临时副本: E:\_NAJIA_TMP\r24_10neg_0f7jkq3o\P20261126-C-0001

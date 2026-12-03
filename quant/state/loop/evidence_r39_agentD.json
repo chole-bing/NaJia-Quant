@@ -1,0 +1,91 @@
+{
+ "route": "D",
+ "round": 39,
+ "finished_at": "2026-12-01T09:55:08.792382+08:00",
+ "agent": "dev-D",
+ "file_domain": "quant/scripts/** (含 scripts/probes/**) + quant/state/loop/** 脚本产出台账；未碰 c/d/e/ui/api/web/accept 源码、未碰协议/闸门/出题脚本本身",
+ "mode": "sweep",
+ "summary": {
+  "closed_items": 4,
+  "by_claim": {"NF74-HR-74": 1, "NF65-HR-65": 1, "NF76-HR-76": 1, "HR-43": 1},
+  "new_probes": ["P10 p10_ruling_honesty.py", "P11 p11_f_dry_expiry.py"],
+  "probe_report": "state/loop/probe_report_39.json（run_probes --round 39 --write 纳入，11 条：RED 2 [P06+P11] / BLOCKED 0 / GREEN 9）",
+  "counterexamples_all_as_expected": true,
+  "judging_criteria_changed": false,
+  "hr64_note": "HR-64 已由编排方回滚 applied=false、boss_answer 改为已拍板 A；P10 当前 GREEN 是如实事实，未为变绿改判据"
+ },
+ "items": [
+  {
+   "id": "NF74-HR-74",
+   "claim": "新建探针 P10：扫 human_rulings.json，boss_answer 含「待老板」却 applied=true → RED 并列出 id/applied_by；三态 0/1/2；正反控制组",
+   "status": "closed",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP=E:\\_NAJIA_TMP TMP=E:\\_NAJIA_TMP TMPDIR=E:\\_NAJIA_TMP .venv/Scripts/python.exe scripts/probes/p10_ruling_honesty.py",
+   "out": "{\"probe\":\"P10\",\"verdict\":\"GREEN\",\"fact\":\"扫描 79 条裁定（阈值 ≥75）；boss_answer 含「待老板」且 applied=true 的违规 0 条\",\"actual\":\"无违规\"}（exit=0）",
+   "exit": 0,
+   "counterexamples": [
+    {"case": "注入一条 boss_answer=【待老板拍板：A/B/C】+ applied=true（NAJIA_RULINGS 指向副本）", "out": "verdict=RED，fact=扫描 80 条违规 1 条，actual=违规：FAKE-P10(applied_by=dev-D反例测试)", "exit": 1, "expected": "RED，列出 id 与 applied_by"},
+    {"case": "同一条 applied 改 false", "out": "verdict=GREEN，fact 违规 0 条", "exit": 0, "expected": "GREEN"}
+   ],
+   "acceptance_check": "扫描 79≥75✓；两条反例 cmd+out 齐全✓；人工抽查 HR-01/03/05 三条 applied=true 的 evidence 均含可重跑 cmd✓；HR-64 实例已回滚佐证✓",
+   "files_changed": ["quant/scripts/probes/p10_ruling_honesty.py"],
+   "note": "判据只针对 boss_answer 字段的「待老板」字样（note/evidence 里的描述性文字不算），防止把历史说明文字误当待拍板事实。HR-64 当前 boss_answer 已是『A（老板勾选 A）』且 applied=false，故真实 GREEN——如实报，未改判据。"
+  },
+  {
+   "id": "NF65-HR-65",
+   "claim": "新建 F 折减超期探针（P09 被占改 P11）：输出 dry 持续交易日数/校准期/超期天数/已压低却未生效天数/若生效会多剔除标的数；真实状态应 RED；三态+反例",
+   "status": "closed",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP=E:\\_NAJIA_TMP TMP=E:\\_NAJIA_TMP TMPDIR=E:\\_NAJIA_TMP .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+   "out": "{\"probe\":\"P11\",\"verdict\":\"RED\",\"fact\":\"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\"actual\":\"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\"}",
+   "exit": 1,
+   "counterexamples": [
+    {"case": "造 200 行 dry 数据（NAJIA_FDAILY 指向副本，>180）", "out": "verdict=RED，dry=200>180，超期 140 交易日", "exit": 1, "expected": "RED"},
+    {"case": "造 30 行 dry 数据（<180）", "out": "verdict=GREEN，dry=30≤180", "exit": 0, "expected": "GREEN"}
+   ],
+   "numbers_source": "校准期 60 与多剔除 20 只均从 HR-65.must_do/decision 真源正则现场提取（校准期(60) / 从 113 只增至 133 只），未写死；dry 300 与 94 天从 f_daily.parquet 现场算",
+   "acceptance_check": "acceptance 要求 fact 含『超期 240 个交易日』类字样✓（原 task_card 写脚本名 p09_，因 P09 被 p09_emit_kh_gates 占用改用 P11，编号冲突已在探针 docstring 说明）；真实状态 RED 未改判据✓；两条反例 cmd+out 齐全✓",
+   "files_changed": ["quant/scripts/probes/p11_f_dry_expiry.py"],
+   "note": "task_card NF65 另要求看板两页显示超期、D3 判据扩容、转正对照——均属 ui/api/accept 域，D 路文件域禁止，如实记 partial 不冒领（见 hr43_audit_39#HR-65）。"
+  },
+  {
+   "id": "NF76-HR-76",
+   "claim": "新建 gen_me_material_check.py：检查每轮 task_card 含且仅含 1 条 ME- 条目，校验 docs/m-e/ 三列表；本轮无 ME- 条目如实记 not_started 不编文档",
+   "status": "closed",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP=E:\\_NAJIA_TMP TMP=E:\\_NAJIA_TMP TMPDIR=E:\\_NAJIA_TMP .venv/Scripts/python.exe scripts/gen_me_material_check.py --round 39",
+   "out": "{\"verdict\":\"BLOCKED\",\"status\":\"not_started\",\"me_count\":0,\"detail\":\"第 39 轮 task_card 无 ME- 条目（0 条）；按 HR-76「每轮匀 1 条」建议下轮补 1 条 ME- 资料条目；本轮不编造资料文档\"}（exit=2）；已写 state/loop/me_material_check_39.json",
+   "exit": 2,
+   "counterexamples": [
+    {"case": "task_card 造 2 条 ME- 条目（NAJIA_TASK_CARD 指向副本）", "out": "verdict=RED，me_count=2，detail=违反「有且仅 1 条」", "exit": 1, "expected": "RED"},
+    {"case": "造 1 条 ME- + docs/m-e/chanlun.md 含三列表（NAJIA_ME_DOCS 指向副本）", "out": "verdict=GREEN，three_columns 三项全 true", "exit": 0, "expected": "GREEN"}
+   ],
+   "files_changed": ["quant/scripts/gen_me_material_check.py", "quant/state/loop/me_material_check_39.json"],
+   "note": "三列=这套方法需要哪些数据/我们现在有哪些/缺什么。本轮 task_card_39.json 实测 0 条 ME-，按裁定如实记 not_started 并建议下轮补，未编造任何 docs/m-e/ 文档。脚本三态可判（0 GREEN/1 RED/2 BLOCKED）。"
+  },
+  {
+   "id": "HR-43",
+   "claim": "读 human_rulings.json 里 applied=false 条目逐条核对本轮推进，产出 hr43_audit_39.json，每条 done/partial/not_done 三选一不留空，重点覆盖 HR-65..77",
+   "status": "closed",
+   "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import json;from collections import Counter;d=json.load(open('state/loop/hr43_audit_39.json',encoding='utf-8'));print(dict(Counter(i['verdict'] for i in d['items'])),len(d['items']))\"",
+   "out": "{'partial': 23, 'not_done': 8, 'done': 3} 34（与文件 counts 声明一致；34 条全覆盖无漏条无多条；每条 verdict∈{done,partial,not_done} 且 evidence_cmd/evidence_exit/note 齐全）",
+   "exit": 0,
+   "files_changed": ["quant/state/loop/hr43_audit_39.json"],
+   "note": "applied=false 34 条：done=3（HR-66 ask selftest 23/23 / HR-71 A 路 c/methods / HR-74 P10）/ partial=23 / not_done=8（HR-25/28/30/31/35/68/70/72）。HR-65..77 这批逐条按本轮实测归类，done 的均带可重跑 cmd 与 exit。本销账只核对推进、不修改 applied 字段。"
+  }
+ ],
+ "cross_route_facts": [
+  {"id": "HR-64-rollback", "fact": "编排方已将 HR-64 回滚 applied=false、boss_answer 改为『A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）』", "verify_cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/human_rulings.json',encoding='utf-8-sig')); r=next(x for x in d['rulings'] if x['id']=='HR-64'); print(r['applied'], r['boss_answer'])\"", "out": "False A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）", "exit": 0, "implication": "P10 当前 GREEN 是真实事实；若 HR-64 仍 applied=true，P10 会 RED。未改判据、未碰 accept/check.py"},
+  {"id": "probe-report-r39", "fact": "run_probes --round 39 --write 后 probe_report_39.json 共 11 条：RED 2（P06 + P11）/ BLOCKED 0 / GREEN 9", "verify_cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 39 --write", "exit": 1, "implication": "P10/P11 已纳入总探针报告；exit=1 因真实 RED（P06 九步历史 + P11 F 超期），如实立账"},
+  {"id": "HR-67-theme-count", "fact": "ui/static/tokens.css 实测 4 组主题（ink/neon/tool/paper），HR-67 裁定要求 5 组", "verify_cmd": "grep -cE '^:root\\[data-theme=' ui/static/tokens.css", "exit": 0, "implication": "HR-67 判 partial，未冒领 ui 域修复"},
+  {"id": "HR-66-selftest", "fact": "ask.py --selftest PASS 18/FAIL 0 + 五反例 PASS 5/FAIL 0", "verify_cmd": ".venv/Scripts/python.exe ui/api/ask.py --selftest", "exit": 0, "implication": "HR-66 判 done（前序轮已改代码，本轮 D 只复核取证）"}
+ ],
+ "files_modified": [
+  "quant/scripts/probes/p10_ruling_honesty.py（新建）",
+  "quant/scripts/probes/p11_f_dry_expiry.py（新建）",
+  "quant/scripts/gen_me_material_check.py（新建）",
+  "quant/state/loop/probe_report_39.json（run_probes --write 产出）",
+  "quant/state/loop/me_material_check_39.json（脚本产出）",
+  "quant/state/loop/hr43_audit_39.json（新建）",
+  "quant/state/loop/evidence_r39_agentD.json（本文件）"
+ ],
+ "not_touched": ["_AGENT-LOOP/00-03 协议文件", "accept/_loop_gate.py 闸门", "scripts/build_task_card.py / run_probes.py / preflight.py 本身", "HR-64 相关 accept/check.py", "c/** d/** e/** ui/** api/** web/** accept/** 源码"],
+ "honesty_note": "四条闭环每条带命令+当场输出+exit+反例；P11 真实 RED 与 P10 真实 GREEN 均按事实报告，未为过闸门或变绿改判据；反例在 E:\\_NAJIA_TMP 副本上跑，生产台账未被反例污染。"
+}

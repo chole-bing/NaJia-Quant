@@ -1,0 +1,51 @@
+{
+  "schema": "njquant.test_isolation_policy/v1",
+  "decided_at": "2026-11-27",
+  "issue": "R1-07",
+  "ruling": "Q08 裁 B+C：默认拒绝（读到即抛错）+ 显式开关放行并留痕",
+  "dir": "data/_test",
+  "deny_by_default": true,
+  "allow_env": "NAJIA_TESTSET_ALLOW",
+  "allow_rule": "只有同时满足 ①环境变量 NAJIA_TESTSET_ALLOW=1 ②调用方传了非空 purpose ③脚本在 allowed_scripts 白名单里，才允许读；其余一律 TestSetAccessError，并且每次访问（含被拒）都追加一行到 logs/loop/test_access.jsonl",
+  "allowed_scripts": {
+    "scripts/p1_5_t6_split.py": "DR7-01=A：测试段唯一读入口，做切分守恒复核",
+    "scripts/t6_restore_archive.py": "把归档里的测试段还原成独立文件，只读校验，不改 _test 内内容",
+    "scripts/t6_verify.py": "T6 守恒复核（只读）"
+  },
+  "forbidden": [
+    "任何 d/e/b/c 生产代码路径直接落到 data/_test/",
+    "给 data/_test/ 内文件做写、改名、删除（迁移仅限人在场，见 02 提示词 §1）",
+    "把测试段路径写进任何 config/default 值里"
+  ],
+  "enforced_by": [
+    "d/test_guard.py::guard_path",
+    "d/testset_guard.py"
+  ],
+  "checker": "scripts/check_test_isolation.py",
+  "evidence_log": "logs/loop/test_access.jsonl",
+  "allowed_mentions": {
+    "accept/check.py": "注释里说明扫描边界（不读任何 _test 文件）",
+    "accept/_test_manifest_check.py": "清单生成器/比对器本身，只对 _test 目录做 sha256 指纹，不读数据内容",
+    "d/data_root.py": "docstring 说明测试段由 _LOCK.json 单独管，本层不提供该路径",
+    "scripts/repro_HR02_daily_gap.py": "docstring 声明不碰测试集",
+    "scripts/audit/check_c_group.py": "注释里引用守卫模块的日志路径",
+    "accept/_drills/20261126_devB_baseline/check_before.py": "演练基线快照（历史证据，不许改）",
+    "ui/api/adapt_runs.py": "看板只读 _LOCK.json 的锁状态与访问日志条数（元数据，不是测试数据本身）"
+  },
+  "allowed_metadata_readers": {
+    "ui/api/adapt_runs.py": "只读 _LOCK.json / _access_log.jsonl，不读 parquet"
+  },
+  "split_contract": {
+    "source_of_truth": "scripts/p1_5_t6_split.py::CUTOFF",
+    "cutoff": "2023-12-31",
+    "train_file": "data/etf_daily.parquet",
+    "test_file": "data/_test/etf_daily_test.parquet",
+    "train_last_trade_date": "2023-12-29",
+    "test_first_trade_date": "2024-01-02",
+    "overlap_calendar_days": 0,
+    "embargo_trading_days": 0,
+    "embargo_note": "训练末交易日 2023-12-29 至测试首交易日 2024-01-02 之间无任何交易日；生产链无 shift(-1)/fwd_ret 前瞻标签（grep 0 命中），故 0 天禁运期不构成泄漏",
+    "measured_at": "2026-11-29T18:24:22+08:00",
+    "measured_by": "dev30/R30"
+  }
+}

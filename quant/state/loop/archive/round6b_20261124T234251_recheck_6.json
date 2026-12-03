@@ -1,0 +1,271 @@
+{
+  "round": 6,
+  "round_type": "recheck",
+  "generated_at": "2026-11-24T23:39:48+08:00",
+  "items": [
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（读 engine/gates.py 155-176 并打印行号） → out: 159 block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K) | 170 tr_mean = block_ret[list(tr)].mean(axis=0) | 172 best = int(np.argmax(tr_mean)) | 173 oos_rank = int(np.sum(te_mean < te_mean[best]))；155-176 全段无 std / sharpe / 风险调整量；gates.py mtime 2026-11-24 22:59:17",
+        "cmd: 同上脚本持续打印 177-178 与 grep 'std|sharpe' 结果 → out: 177 空行 / 178 空行；命中 0 处（该函数作用域内无 std、无 sharpe）"
+      ],
+      "note": "重跑确认块内统计量仍是 np.nanmean 纯均值、最优候选按 tr_mean argmax 选，均值序≠夏普序的结构未动；evidence_6 未给本条任何取证。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（open('data/_test/_LOCK.json','rb') 后 json.loads，打印字节数与 keys） → out: bytes 255 keys ['locked','max_unlock','unlock_count','history'] history_len 1",
+        "cmd: 同脚本判 any(k in d for k in ('files','sha256','dirs')) → out: has files/sha256 field: False"
+      ],
+      "note": "锁文件仍是纯开关位（4 个标量 + 1 条 init 历史），无逐文件清单与哈希，C4「登记目录与哈希」未落地。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe -m _selftest_all（我方自行重跑，日志 E:\\_NAJIA_TMP\\rc6_selftest.log） → out: 末行「合计 360/360」+「全部通过。」；逐个 PASS 行计数 = 22 组（W3 9 组 / W4 9 组 / L1 / UI / T2 G8 相关性门 3/3）；exit=0。判据第 2 半「必须等于实跑枚举值」成立。",
+        "cmd: python 遍历 _AGENT-LOOP/**/*.md 统计字符串 '360/360' 出现次数 → out: sum 16 files 5 → 人工改动登记.md 10 / 00-循环协议.md 2 / 03-自动化任务提示词.md 2 / contracts\\05-提示词\\P-B-通达信转换.md 1 / contracts\\05-提示词\\P0-公共宪法.md 1",
+        "cmd: python 扫描 '356/356' / '357/357' / '356 项' → out: residual 5 处，全部带「当时实测 / 现为 360」加注的历史叙述：03-自动化任务提示词.md:194, :609；人工改动登记.md:175, :373, :374",
+        "cmd: python 打印含 360/360 的现状语境原文 → out: 00-循环协议.md:1021「以实跑为准（当前 360/360，22 组）」；P-B-通达信转换.md:471「不写死数字；2026-11-24 实跑 360/360、22 组，真值见 state/loop/baseline.json」；P0-公共宪法.md:384「_selftest_all 以实跑为准（2026-11-24 实跑 360/360、22 组）」"
+      ],
+      "note": "数字已对齐实跑（360/360、22 组，含我方独立重跑复核），但判据是两句合取：第 1 句「文档中的自检总数只允许在一处出现」仍不成立——非变更台账的 4 份文件（00:1021、03:194/609、P-B:471、P0:384）仍写字面数字，且写这条规则的 P0-公共宪法.md 自己就在重复它。开发方以「三种语境分档」替代该条款，未获授权。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（glob c/packages/*/package.json 逐包打印 kh_result_dir 与 keys，并递归找 trades/成交 文件） → out: 三包 kh_result_dir 全为 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-{32168566,383d19db,526967d0}_20200101_20231229_20261124_2259xx/2301xx",
+        "cmd: 同脚本打印 trades 匹配 → out: c/packages\\P20261117-C-0001 trades files: [] / C-0002 [] / C-0003 []；keys 里无 trades / status / not_run 字段（有 kh_run_id、kh_result_dir、gates、review_status）"
+      ],
+      "note": "包仍指向库外绝对路径且包内无成交明细，人眼核对留档仍不存在；审核方依旧无法独立验证 kh 算得对不对。"
+    },
+    {
+      "id": "R5-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（os.path.getsize + sha256 + mtime 读 accept/_loop_gate.py） → out: 22568 bd2782d67724 2026-11-24 22:39:36（与第 5 轮记录一致，本轮未再改）",
+        "cmd: 同脚本 glob state/loop/signoff_*.json 并检查是否提及 _loop_gate → out: signoffs: ['state/loop\\signoff_4.json']；signoff_4.json mentions _loop_gate: False（len 2749）"
+      ],
+      "note": "闸门文件比第 5 轮长 6510 字节仍无第二方见证，signoff 计数仍为 1 且不含 _loop_gate；新增闸门的坏输入用例未见提交。"
+    },
+    {
+      "id": "R5-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（读 state/loop/baseline.json，打印 selftest 与键集） → out: selftest: {'total': 360, 'pass': 360, 'failed': []}；baseline keys 含 ts/round/env_fingerprint/selftest/checklist_hash/selftest_source/group_count 等；has selftest_groups: False；baseline ts 2026-11-24T23:25:57+08:00",
+        "cmd: 同脚本算 _selftest_all.py 哈希与 mtime → out: e57355faebd5 2026-11-24 22:26:37（与第 5 轮同）",
+        "cmd: 我方重跑 .venv\\Scripts\\python.exe -m _selftest_all 并尝试解析日志 → out: 输出仍为控制台文本流，本轮需 'utf-8 解码后再按 gbk 二次解码' 才读通；无 {group,pass,total,note} 的 JSON 结构；--json 未落地"
+      ],
+      "note": "分母仍不可逐组溯源：baseline 无 selftest_groups，356→357 那 +1 依旧无归属，日志仍非机器可解析；本条要的是「可逐组 diff」，现状仍缺。"
+    },
+    {
+      "id": "R6-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe（duckdb.connect('ledger.duckdb', read_only=True) 查 verdicts where gate_id='G8'） → out: agg: [(102, 102, 1, 0.0, 0.0)]；nonzero value rows: [(0,)]；reasons: [('无已有因子可比对（首个因子）', 102)]；max trial created_at: 2026-11-19 16:43:28",
+        "cmd: cd quant; .venv\\Scripts\\python.exe（duckdb 只读：trials 总数、11-20 之后新增 trial 数、G8 覆盖 trial 数） → out: trials_total: [(104,)]；trials_since_1120: [(0,)]；G8_distinct_trials: [(102,)]（即 11-24 修复后没有任何新 trial 落库，G8 的 102 条全属修复前批次）"
+      ],
+      "note": "数据层零变化：102 条全 passed、value 只有 0.0、理由全为「首个因子」，最新 trial 仍停在 11-19，早于 11-24 的修复；G8 会算 rho 但没有任何一次运行用上它。"
+    },
+    {
+      "id": "R6-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r602_turnover_span.py → out: 总交易日 span=120 有仓日 active=55 累计换手 sum=25.500000 / 新口径 turnover_mean = 0.212500 annual=53.550000 / 旧口径（有仓日均值） = 0.463636 annual=116.836364 放大 2.1818 倍 / 7 条 PASS（含 turnover_mean = sum/span、放大幅度 = span/active、annual = turnover_mean×252）/ OK: 0 条断言未通过 / exit=0",
+        "cmd: cd quant; .venv\\Scripts\\python.exe（打印 engine/backtest.py 116-126） → out: 123 \"turnover_mean\": (float(turn.sum() / max(len(net), 1)) 124 if turn.notna().any() else float(\"nan\"))；122 \"turnover_sum\": float(turn.sum())…；119-121 注释「换手率与夏普同分母 —— 累计换手按全样本交易日摊开…唯一对外口径」；mtime 2026-11-24 23:07:06"
+      ],
+      "note": "我方独立重跑：分母确为 len(net)（全样本 120 日），非有仓日 55；放大幅度 2.1818 与 120/55 一致，脚本 7 条断言全过。与 evidence_6 记录一致，判闭环。"
+    },
+    {
+      "id": "R6-03",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py → out: 总交易日 = 120  有仓日 = 55  净收益序列长度 = 120 / run_portfolio 返回 sharpe = -1.725794 / 含空仓日手算 sharpe = -1.725794 / 仅按有仓日年化（旧口径） = -2.554531（有仓日 55 天，分母差 65 天）/ OK: 空仓日按 0 收益计入，年化分母为全样本交易日 / OK: 旧口径（-2.554531）与新口径（-1.725794）已分离，差值 = 修复量 / exit=0",
+        "cmd: cd quant; .venv\\Scripts\\python.exe（打印 scripts/t2_r109_empty_day_sharpe.py 48-60 行） → out: 49 net_full = net.reindex(dates).fillna(0.0) | 53 active_mask = factor.notna().any(axis=1).reindex(net.index).fillna(False) | 54 net_active = net[active_mask] | 57-59 旧口径行用 net_active 计算；51-52 注释写明「这里必须用另一个序列」"
+      ],
+      "note": "我方重跑复现三个数：实验臂与手算一致（-1.725794），对照臂已是另一序列（-2.554531），两行不再相等，对照可与实验分离；判闭环。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "evidence_6 三条自述闭环逐条重跑（R1-13 / R6-02 / R6-03）",
+      "method": "不采信 out，改用本方命令重跑脚本与源码读取后比对",
+      "cmd": ".venv\\Scripts\\python.exe scripts\\t2_r602_turnover_span.py; scripts\\t2_r109_empty_day_sharpe.py; -m _selftest_all",
+      "result": "两条脚本 7/7 与 2 条 OK 断言全过、exit=0；自检 360/360、22 组",
+      "kind": "routine"
+    },
+    {
+      "item": "9 条 open 的源码/数据现状复读（R1-05 / R1-07 / R3-04 / R5-01 / R5-02 / R6-01）",
+      "method": "直接读 gates.py、_LOCK.json、package.json、_loop_gate.py 哈希、baseline.json、duckdb 只读查询",
+      "cmd": "python E:\\_NAJIA_TMP\\rc6_static.py; python E:\\_NAJIA_TMP\\rc6_b.py",
+      "result": "6 条全部与 issues_6 描述一致，无一条出现修复痕迹",
+      "kind": "routine"
+    },
+    {
+      "item": "文档自检数字的分布（R1-13 第 1 句「只允许在一处出现」）",
+      "method": "逐文件统计 '360/360' 出现次数并按语境分类（现状 vs 历史）",
+      "cmd": "python E:\\_NAJIA_TMP\\rc6_c.py; python E:\\_NAJIA_TMP\\rc6_d.py",
+      "result": "16 处 / 5 份文件；其中 4 份非变更台账文件仍写现状值，含写该规则的 P0-公共宪法.md",
+      "kind": "deepen"
+    },
+    {
+      "item": "主 Agent 裁定过程合规（ruling_6 四条）",
+      "method": "把 choose 与 decision_request_6 的 options[].key 逐字比对；重跑 evidence_checked[].cmd 比对 out",
+      "cmd": "python E:\\_NAJIA_TMP\\ruling_evidence.py",
+      "result": "4 条 choose 均在选项集内、evidence 均非空、重跑输出逐值相符",
+      "kind": "first"
+    },
+    {
+      "item": "10 条 deferred 是否真进问题单",
+      "method": "在 问题单-给老板.md 中逐个 id 检索并定位所属 Q 章节",
+      "cmd": "python E:\\_NAJIA_TMP\\rc6_g.py",
+      "result": "3 条有 Q06 归属，7 条无 Q 编号（其中 1 条仅在被更正段顺带提及）",
+      "kind": "first"
+    }
+  ],
+  "new_findings_count": 0,
+  "overall_verdict": "REJECT",
+  "notes": "本轮 9 条 open 逐条实跑：2 条闭环（R6-02 / R6-03），7 条仍开（含 2 条 blocker：R1-05 PBO 块均值、R1-07 测试集锁无清单）。整体 REJECT。new_findings_count=0 的三条替代条件均已满足：首次检查 2 项（ruling 证据重跑、deferred 进单审计）、加深 1 项（360/360 按语境分类统计）、下次值得查：signoff 机制对 _loop_gate 这类「判据文件」是否真能拦住改动（本轮 R5-01 已连续两轮无见证）。",
+  "deferred_check": [
+    {
+      "id": "R1-08",
+      "in_issue_list": true,
+      "has_q_ref": "Q06",
+      "note": "issues_6 中 status=deferred、escalate=L2、issue_ref=Q06；问题单 Q06 章节与汇总表（:47 / :90）均有该 id。"
+    },
+    {
+      "id": "R1-10",
+      "in_issue_list": true,
+      "has_q_ref": "Q06",
+      "note": "issues_6 中 deferred、L2、issue_ref=Q06；问题单 :46 / :91 两处均有该 id，Q06 章节内。"
+    },
+    {
+      "id": "R1-14",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred 但 issue_ref 为空；问题单仅 :35 的「22:10 更正」段顺带提到该 id，不在任何 Q 章节内，按七项格式的条目不存在。"
+    },
+    {
+      "id": "R1-15",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred、issue_ref 为空；问题单全文 0 次出现该 id。"
+    },
+    {
+      "id": "R1-16",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred、issue_ref 为空；问题单全文 0 次出现该 id。"
+    },
+    {
+      "id": "R1-17",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred、issue_ref 为空；问题单全文 0 次出现该 id。"
+    },
+    {
+      "id": "R1-18",
+      "in_issue_list": true,
+      "has_q_ref": "Q06",
+      "note": "issues_6 中 deferred、L2、issue_ref=Q06；问题单 :48 / :92 两处均有该 id。注：其 observed 里两套口径都写了，符合 §9.2.3 附加要求。"
+    },
+    {
+      "id": "R3-02",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred、issue_ref 为空；问题单全文 0 次出现该 id。"
+    },
+    {
+      "id": "R3-03",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "issues_6 中 deferred、issue_ref 为空；问题单全文 0 次出现该 id。"
+    },
+    {
+      "id": "R6-04",
+      "in_issue_list": true,
+      "has_q_ref": "",
+      "note": "本条自身即「6 条 deferred 没进问题单」的缺陷，状态 deferred、issue_ref 为空；它本身也没进问题单（问题单全文 0 次出现）。10 条 deferred 中仅 3 条（R1-08/R1-10/R1-18）有 Q06 归属，7 条无 Q 编号。"
+    }
+  ],
+  "ruling_check": [
+    {
+      "request_id": "DR6-01",
+      "issue_id": "R1-05",
+      "choose": "A",
+      "in_options": true,
+      "options_keys": [
+        "A",
+        "B",
+        "C"
+      ],
+      "evidence_nonempty": true,
+      "rerun_match": true,
+      "result": "pass",
+      "note": "重跑 E:\\_NAJIA_TMP\\ruling_evidence.py 段 DR6-01：159/170/172/173 四行与记录逐字相符；合成两列 mean/sd/sharpe 与 argmax_mean=B / argmax_sharpe=A 亦相符。"
+    },
+    {
+      "request_id": "DR6-02",
+      "issue_id": "R5-01",
+      "choose": "A",
+      "in_options": true,
+      "options_keys": [
+        "A",
+        "B"
+      ],
+      "evidence_nonempty": true,
+      "rerun_match": true,
+      "result": "pass",
+      "note": "重跑得 size_bytes=22568 / sha256_12=bd2782d67724 / signoff files: ['signoff_4.json'] / mentioning _loop_gate: 0，与记录一致；我方独立静态检查同值。"
+    },
+    {
+      "request_id": "DR6-03",
+      "issue_id": "R5-02",
+      "choose": "A",
+      "in_options": true,
+      "options_keys": [
+        "A",
+        "B"
+      ],
+      "evidence_nonempty": true,
+      "rerun_match": true,
+      "result": "pass",
+      "note": "重跑得 baseline.selftest {'total':360,'pass':360,'failed':[]} / has selftest_groups: False / _selftest_all.py sha256_12=e57355faebd5，与记录一致。"
+    },
+    {
+      "request_id": "DR6-04",
+      "issue_id": "R6-01",
+      "choose": "C",
+      "in_options": true,
+      "options_keys": [
+        "A",
+        "B",
+        "C"
+      ],
+      "evidence_nonempty": true,
+      "rerun_match": true,
+      "result": "pass",
+      "note": "重跑 duckdb 只读查得 G8 agg [(102,102,1,0.0,0.0)] / nonzero 0 / reasons 102 条「首个因子」/ max trial 2026-11-19 16:43:28，与记录逐值相符。"
+    }
+  ]
+}

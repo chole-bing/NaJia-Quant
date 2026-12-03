@@ -1,0 +1,34 @@
+[1/9] probe 数据源连通性 跳过（resume：上次 ok）
+[2/9] flow 资金流落盘 …
+[2/9] flow 资金流落盘 skipped 0.4s rows=None  ← SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。资金流是实时抓取，没有 2026-11-27 的历史快照；强行跑会把今日数据记到别的日期名下。
+[3/9] ingest 事件候选采集 …
+[3/9] ingest 事件候选采集 skipped 0.0s rows=None  ← SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。财联社快讯是实时流，补历史日无从抓取；照跑会让 2026-11-27 的事件混入今日快讯。
+[4/9] events 事件层 E_score 跳过（resume：上次 ok）
+[5/9] breadth 市场广度 跳过（resume：上次 ok）
+[6/9] factors F 因子 跳过（resume：上次 ok）
+[7/9] config 配置闸门 跳过（resume：上次 ok）
+[8/9] chain 九步传导链 …
+    2026-11-27 池内 435 只 / 发单 2 只 / E=1.0000 F_total=1.0
+[8/9] chain 九步传导链 ok 18.1s rows=435
+[9/9] accept 验收 D 组 …
+    PASS | D1 | 9 个源可证间隔合规（每源 ≥2 次可比请求、0 违规）：baidu_gst: 0次可比/最低间隔None/声明1.0, bse: 2次可比/最低间隔1.0/声
+    PASS | D2 | 闸门实装且路径被真实触发（注入 drill）：runs/RUN-001/audit/d2_injection_20261119T164815/evidence.
+    PASS | D3 | f_dry_run=true 共 300 行，f_total 全 1.0；f_raw 有 94 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.
+    PASS | D4 | baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）
+    PASS | D5 | 1 份对账产物交易日数一致；样本 runs/RUN-001/audit/parity_20261119.json a=b=317（archive × tence
+    PASS | D6 | runs/RUN-001/audit/parity_20261119.json 收益差 0.1027pp / MDD 差 0.1191pp（阈值 2pp / 1
+[9/9] accept 验收 D 组 ok 0.7s rows=6
+
+step     status     duration    rows  error
+------------------------------------------------------------------------------
+probe    ok            60.3s      34  
+flow     skipped        0.4s       -  SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。资金流是实时抓取
+ingest   skipped        0.0s       -  SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。财联社快讯是实时
+events   ok             0.1s       0  
+breadth  ok            18.9s     327  
+factors  ok            35.8s     300  
+config   ok             0.0s      54  
+chain    ok            18.1s     435  
+accept   ok             0.7s       6  
+------------------------------------------------------------------------------
+合计 ok=7 failed=0 skipped=2  耗时 19.2s  → state\pipeline\2026-11-27.json

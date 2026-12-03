@@ -1,0 +1,86 @@
+{
+  "round": 10,
+  "round_type": "slow",
+  "generated_at": "2026-11-25T04:55:42+08:00",
+  "source": "issues_10.json",
+  "principle": "只装 status=open 的条目。closed_by_dev（R8-02 / R9-01）与 deferred（R1-08 / R1-10 / R1-18）一律不进本单（01 §9.2.3）。R6-01 是 ruling_8 已裁 DR8-01=C 但未施工，属硬任务。",
+  "order": [
+    "T2",
+    "T1",
+    "T3"
+  ],
+  "tasks": [
+    {
+      "queue_item": "T2",
+      "priority": 1,
+      "issue_ids": [
+        "R6-01"
+      ],
+      "title": "施工 DR8-01=C：G8 首因子落 null + 收尾补真实秩相关",
+      "why_now": "本轮实测 ledger.duckdb 里 G8 仍是 102/102 条 passed=True、value=0.0、理由只有一种，这道门一次都没拦过；裁定已出三轮未落地，是所有因子能否被误判过门的总闸",
+      "done_when": "重跑 select passed,value,count(*) from verdicts where gate_id='G8' 不再只有 (True,0.0,N) 一组；首因子 value 落 null 而非 0.0；收尾阶段至少一条带非零秩相关系数与真实判定",
+      "ask": "不重新出题：按 ruling_8 的 DR8-01=C 原样执行。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 2,
+      "issue_ids": [
+        "R10-01"
+      ],
+      "title": "deferred 条目补齐 issue_ref，并加 schema 断言",
+      "why_now": "本轮把三条豁免的 issue_ref=Q06 补上了，但写盘侧没有断言，下一轮还会漏；G14 直接查这个字段",
+      "done_when": "issues_<NN>.json 写出前跑一条断言：status=deferred 的每条 issue_ref 非空，违者拒绝写盘；重跑本轮 repro 三条均返回 Q06",
+      "ask": "不构成岔路口：00 §2.1 与 01 §9.2.3 已规定，照做即可。",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 3,
+      "issue_ids": [
+        "R1-13"
+      ],
+      "title": "自检数字改单一出处：删除文档字面数字，指向 baseline.json",
+      "why_now": "本轮实测「360 项」21 处、「22 组」39 处命中，「368 项」「23 组」0 命中；只换数字下轮仍会漂，必须把真值收到 baseline.json 一处",
+      "done_when": "跑 issues_10 的 R1-13 repro 命令返回 0；全仓（排除 state/loop、archive、_bak）不再出现「N 项 / N 组」形式的自检总数；文档改写为指向 quant/state/loop/baseline.json 的 selftest.total 与 group_count",
+      "ask": "A) 只替换字面值 360→368、22→23（改动小，下轮仍会漂）；B) 删数字改为引用 baseline.json 并加禁止字面量的自检断言（能关死）。建议 B。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 4,
+      "issue_ids": [
+        "R1-07"
+      ],
+      "title": "测试集越界 693 行 + 锁无逐文件清单（blocker）",
+      "why_now": "唯一 blocker，直接决定回测有没有偷看未来数据；本轮实测 bars.csv 1225 行中 693 行晚于硬边界 2023-12-31",
+      "done_when": "bars 无晚于 2023-12-31 的行；_LOCK.json 有 {path, sha256, bytes} 逐文件清单；kh 链受同一守卫约束；主流程日志仍无 data\\_test 路径",
+      "ask": "已进问题单 Q08，等人选 A（整体移出）/ B（原地 + 读取层硬拦并留痕）；未答前不动手。",
+      "escalate": "L3"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 5,
+      "issue_ids": [
+        "R3-04"
+      ],
+      "title": "kh 成交明细仍无人眼核对留档",
+      "why_now": "本轮实测 quant/reports 文件数 0，三个 C 包也无成交明细；机器无法替代这一步，不做则「kh 算得对不对」永远无法证明",
+      "done_when": "reports/ 下至少一份人核对过的成交明细留档（含买卖日期、代码、价格、数量，并与通达信看图一致的对图记录）",
+      "ask": "已进问题单 Q03，需人做一次；样本选最近一次 C 包随机 5 笔，或专取 2025-11-04~2026-11-13 越界段。",
+      "escalate": "L3"
+    }
+  ],
+  "excluded": {
+    "closed_by_dev": [
+      "R8-02",
+      "R9-01"
+    ],
+    "deferred": [
+      "R1-08",
+      "R1-10",
+      "R1-18"
+    ],
+    "note": "closed_by_dev 不进本单、不写 ask、不进 consecutive_open；deferred 不进本单、不计熔断，但必须在问题单里有对应条目（三条均指 Q06）。"
+  }
+}

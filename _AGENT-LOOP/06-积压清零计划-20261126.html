@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>积压清零计划 · 纳佳量化工作台</title>
+<style>
+  :root {
+    --bg:#f5f6f8; --card:#ffffff; --line:#e5e7eb; --ink:#111827; --ink2:#374151;
+    --mute:#6b7280; --faint:#9ca3af;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink);
+    font-family:"Microsoft YaHei","PingFang SC","Segoe UI",system-ui,sans-serif;
+    line-height:1.65; font-size:14px; }
+  .wrap { max-width:1120px; margin:0 auto; padding:36px 22px 72px; }
+  h1 { font-size:25px; margin:0 0 6px; letter-spacing:-.2px; }
+  .sub { color:var(--mute); font-size:13px; margin-bottom:26px; }
+  .quote { background:#fef3c7; border-left:4px solid #f59e0b; padding:12px 16px;
+    border-radius:0 8px 8px 0; margin:0 0 26px; font-size:13.5px; color:#78350f; }
+  .kpis { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:30px; }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:16px 18px; }
+  .kpi .n { font-size:29px; font-weight:700; letter-spacing:-.5px; line-height:1.15; }
+  .kpi .k { font-size:12px; color:var(--mute); margin-top:3px; }
+  .kpi.rd .n { color:#b91c1c; } .kpi.am .n { color:#b45309; }
+  .kpi.bl .n { color:#1d4ed8; } .kpi.gr .n { color:#047857; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px;
+    padding:24px 24px 20px; margin-bottom:22px; }
+  h2 { font-size:16.5px; margin:0 0 4px; }
+  .h2sub { font-size:12.5px; color:var(--mute); margin:0 0 18px; }
+  .barrow { display:flex; align-items:center; gap:12px; margin-bottom:11px; }
+  .barlabel { width:106px; font-size:12.5px; color:var(--ink2); flex:none; }
+  .bartrack { flex:1; height:20px; background:#f1f3f6; border-radius:6px; overflow:hidden; }
+  .barfill { height:100%; border-radius:6px; }
+  .b-red { background:linear-gradient(90deg,#ef4444,#b91c1c); }
+  .b-amber { background:linear-gradient(90deg,#f59e0b,#b45309); }
+  .b-blue { background:linear-gradient(90deg,#60a5fa,#1d4ed8); }
+  .b-purple { background:linear-gradient(90deg,#c084fc,#7e22ce); }
+  .b-gray { background:linear-gradient(90deg,#cbd5e1,#94a3b8); }
+  .barval { width:32px; text-align:right; font-weight:700; font-size:13px; flex:none; }
+  table { width:100%; border-collapse:collapse; font-size:13px; }
+  th { text-align:left; font-size:12px; color:var(--mute); font-weight:600;
+    padding:9px 10px; border-bottom:2px solid var(--line); white-space:nowrap; }
+  td { padding:10px; border-bottom:1px solid #f1f3f6; vertical-align:top; }
+  tr:last-child td { border-bottom:none; }
+  .mono { font-family:ui-monospace,Consolas,monospace; font-size:12.5px;
+    font-weight:600; white-space:nowrap; }
+  .claim { color:var(--ink2); line-height:1.6; }
+  .sev { font-size:11px; font-weight:700; padding:1px 7px; border-radius:20px; white-space:nowrap; }
+  .s-blocker { background:#fee2e2; color:#b91c1c; }
+  .s-major { background:#fef3c7; color:#b45309; }
+  .s-minor { background:#e5e7eb; color:#4b5563; }
+  .cls { font-size:11px; padding:1px 8px; border-radius:20px; font-weight:600; white-space:nowrap; }
+  .tag { display:inline-block; font-size:10.5px; padding:0 6px; border-radius:4px;
+    background:#eef2ff; color:#3730a3; margin-left:5px; }
+  .tag-warn { background:#fee2e2; color:#b91c1c; }
+  .tag-ok { background:#d1fae5; color:#065f46; }
+  .warnbox { background:#fef2f2; border:1px solid #fecaca; border-radius:10px;
+    padding:16px 18px; margin-bottom:18px; }
+  .warnbox h3 { margin:0 0 8px; font-size:14px; color:#b91c1c; }
+  .warnbox p { margin:0 0 8px; font-size:13px; color:#7f1d1d; }
+  .warnbox p:last-child { margin-bottom:0; }
+  .note { font-size:12.5px; color:var(--mute); margin-top:14px;
+    padding-top:13px; border-top:1px dashed var(--line); }
+  ol,ul { margin:6px 0 0; padding-left:20px; font-size:13px; color:var(--ink2); }
+  li { margin-bottom:6px; }
+  .foot { text-align:center; font-size:12px; color:var(--faint); margin-top:30px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>积压清零计划</h1>
+  <div class="sub">纳佳量化工作台 · 生成于 2026-11-26T07:42:06+0800 · 数据源 <code>quant/state/loop/execution_queue.json</code></div>
+
+  <div class="quote">
+    <strong>老板原话（2026-11-26 07:37）</strong>：「闭环上线增加到12，增加工作量里程碑增加到3；把历史的缺陷全部让自动化任务解决，而不是拖着再等待了」
+  </div>
+
+  <div class="kpis">
+    <div class="kpi rd"><div class="n">27</div><div class="k">待清缺陷（去重合并后）</div></div>
+    <div class="kpi am"><div class="n">4</div><div class="k">其中 blocker 级</div></div>
+    <div class="kpi bl"><div class="n">7</div><div class="k">需先核真相再动手</div></div>
+    <div class="kpi gr"><div class="n">5</div><div class="k">按新规则预计清空轮数</div></div>
+  </div>
+
+  <section>
+    <h2>一、这些缺陷现在分五种处境</h2>
+    <p class="h2sub">不是所有条目都能"直接开干"。混在一起会让人误以为 27 条都是同一难度。</p>
+        <div class="barrow">
+      <div class="barlabel">Blocker 优先</div>
+      <div class="bartrack"><div class="barfill b-red" style="width:12.5%"></div></div>
+      <div class="barval">2</div>
+    </div>
+    <div class="barrow">
+      <div class="barlabel">先核后修</div>
+      <div class="bartrack"><div class="barfill b-amber" style="width:43.8%"></div></div>
+      <div class="barval">7</div>
+    </div>
+    <div class="barrow">
+      <div class="barlabel">可直接做</div>
+      <div class="bartrack"><div class="barfill b-blue" style="width:100.0%"></div></div>
+      <div class="barval">16</div>
+    </div>
+    <div class="barrow">
+      <div class="barlabel">需老板本人</div>
+      <div class="bartrack"><div class="barfill b-purple" style="width:6.2%"></div></div>
+      <div class="barval">1</div>
+    </div>
+    <div class="barrow">
+      <div class="barlabel">等外部资源</div>
+      <div class="bartrack"><div class="barfill b-gray" style="width:6.2%"></div></div>
+      <div class="barval">1</div>
+    </div>
+    <div class="note">
+      <strong>前因</strong>：原规则是「新增缺陷一律进冻结清单」，本意是别让长尾挤掉主干，实际执行成了「什么都不修」——最久的 <code>R1-07</code> 挂了 10 轮。<br>
+      <strong>问题</strong>：清单只记"冻结"，不记"为什么冻结"，于是没人知道哪些是"没空做"、哪些是"做不了"。<br>
+      <strong>后果</strong>：现在按处境分五类。<strong>25 条可进轮次</strong>，1 条需老板本人，1 条等外部数据 —— 后两类不许拿"要人等"当免死金牌，必须写清卡在哪。
+    </div>
+  </section>
+
+  <section>
+    <h2>二、一个比积压本身严重十倍的发现</h2>
+    <p class="h2sub">建队列时挖出来的，不是设计时就知道的。</p>
+    <div class="warnbox">
+      <h3>同一个编号，装了两个不同的缺陷</h3>
+      <p>两份积压文件有 <strong>13 个 id 同时出现，13 条内容全部不同，0 条相同</strong>。这不是"重复登记"，是同一个号被两个人占着。</p>
+      <p><strong>它解释了一件一直查不清的事</strong>：<code>R18-10</code> 原文写着「复核回执把 <code>R16-13</code> 判 closed，但被复核对象一字未改」—— 回执闭掉的是<strong>同号的另一个缺陷</strong>。</p>
+      <p><strong>双向后果</strong>：按 id 闭环 → 修一条关两条；按 id 去重 → 静默丢掉 13 条真缺陷。</p>
+      <p><strong>处理</strong>：10 条经人工读原文确认是同一件事才合并（两侧原文都留），下面这 3 条<strong>两条都保留</strong>，各自独立待修 —— 宁可多留一条待做项，不许悄悄吃一条。</p>
+    </div>
+    <table>
+      <thead><tr><th style="width:110px">编号</th><th>这一侧说的（frozen）</th><th>另一侧说的（backlog）</th></tr></thead>
+      <tbody>
+      <tr>
+        <td class="mono">R15-12</td>
+        <td>看板 T5 相关项连续 5 轮未闭环（与 R1-15 同族）。</td>
+        <td>参数六字段的分母仍是 65，页面自报 66，另有 234 的旧口径：同一批参数三个分母并存</td>
+      </tr>
+      <tr>
+        <td class="mono">R16-03</td>
+        <td>R1-15 作业模型（DR16-03=A），原估 2–3h，自 17:08 裁定后两趟都没起跑。</td>
+        <td>四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml（18 键），d/config.yaml 只有 11 键且 commission 0 命中；参数台 66 行与六字段 65 行两个分母并存</td>
+      </tr>
+      <tr>
+        <td class="mono">R16-04</td>
+        <td>R15-02 逐日补跑（DR16-04=A），原估半天，未起跑。</td>
+        <td>三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威</td>
+      </tr>
+      </tbody>
+    </table>
+    <div class="note">编号归一（一个缺陷一个唯一 id、且永不复用）本身是独立待办，本轮只做到"不再静默丢"。</div>
+  </section>
+
+  <section>
+    <h2>三、全部 27 条清单</h2>
+    <p class="h2sub">按处置优先级排序：Blocker 优先 → 先核后修 → 可直接做 → 需老板 → 等外部。实际执行时按此顺序开吃。</p>
+    <table>
+      <thead><tr><th style="width:96px">编号</th><th style="width:74px">级别</th><th style="width:92px">处置</th><th>问题是什么</th></tr></thead>
+      <tbody>
+      <tr>
+        <td class="mono">R1-15</td>
+        <td><span class="sev s-blocker">blocker</span></td>
+        <td><span class="cls b-red">Blocker 优先</span></td>
+        <td class="claim">13 个动作的作业模型（HR-23 裁 B：引真 job 队列）。M4 已交付 13/13 POST 200，但需核实是否为真异步作业还是同步假实现 —— 先验后修。DR16-03=A 裁定后两趟都没起跑<span class="tag">含 R16-05、R16-03</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-10</td>
+        <td><span class="sev s-blocker">blocker</span></td>
+        <td><span class="cls b-red">Blocker 优先</span></td>
+        <td class="claim">自检 342/343，W3 端到端 0/0 空集仍被算通过、UI 端点接线 6/7；本轮未动，达 blocker 6 轮线</td>
+      </tr>
+      <tr>
+        <td class="mono">R15-09</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">G8 覆盖/分母口径：106 个 trial 只有 2 行有真实秩相关，DR13-03=A（补 106×8 有效矩阵）从第 13 轮起三趟开发都没排上时间。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R15-05</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">HR-12 契约留痕（sha256+diff 双轨）仍只落一半：diff 存档与闸门接线未做，复核仍判 still_open。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-02</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">w_min 钳制 + sources_registry 成对断言只做到 90%，DR16-01/02 的收尾未完成。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-07</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">主表 FAIL 必须映射 issue id，需改闸门规则（L4），开发方无权动，连续 4 轮停在「只能人裁」。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-14</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">HR-35 已裁 B（真页面改坏再还原），可执行未执行<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R15-06</td>
+        <td><span class="sev s-minor">minor</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">minor 长挂：契约/文档细节项连续 5 轮未闭环。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R15-13</td>
+        <td><span class="sev s-minor">minor</span></td>
+        <td><span class="cls b-amber">先核后修</span></td>
+        <td class="claim">验收产物两份不同步：DR16-06=A 本轮已执行（md 重渲染，19:20:39），但仍 partial 70%——md 头 sha 6c7e3155 与 json 9315aa31 不一致（DR16-05 刚改过 check.py）。<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R1-07</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">测试集隔离,Q08 已裁 B+C，需确认锁定清单口径<span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R15-12</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">看板 T5 相关项连续 5 轮未闭环（与 R1-15 同族）。<span class="tag tag-warn">编号冲突</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-13</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">b/batch.py 对拍窗口仍落在测试集（用 _ledger/bars.csv 的 tail(250)）；且 R18-10 已实证上一轮回执把 R16-13 误判 closed 而代码一字未改 —— 修完必须给改前/改后两段证据<span class="tag">含 R18-10</span><span class="tag tag-ok">两侧已合并</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R15-12@backlog</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">分母口径不统一（同一个数存在 65/66/234/38/41/342/343 多个来源）：参数六字段 65 vs 页面 66 vs 旧 234；验收文档写 38 实跑 41；自检 342/343；报告 A 组 11/8 倒挂。要求指定单一分母真源，其余全部改为从它派生<span class="tag">含 R18-07、R18-08、R18-04</span><span class="tag tag-warn">编号冲突</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-03@backlog</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml（18 键），d/config.yaml 只有 11 键且 commission 0 命中；参数台 66 行与六字段 65 行两个分母并存<span class="tag tag-warn">编号冲突</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R16-04@backlog</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威<span class="tag tag-warn">编号冲突</span></td>
+      </tr>
+      <tr>
+        <td class="mono">R17-03</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">首屏 /api/overview 仍是 25 个 GET 里唯一 source=empty，四卡全「今日无数据」；8877/8890/8888 三个端口实测全部无监听，浮层入口不可用</td>
+      </tr>
+      <tr>
+        <td class="mono">R18-02</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">两份健康报告除 date/since 外逐位相同：顶栏 date=2026-11-25 的那份与 11-19 切片同源同值，而输入流水（e.db trades）末日只有 2026-11-19</td>
+      </tr>
+      <tr>
+        <td class="mono">R18-05</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">C 层 kh 回测默认本金 1,000,000，与参数主表「10 万本金」和 e/config.INIT_CAPITAL=100000 差 10 倍；账本里每条 KH 记录的初始资产都是 1,000,000</td>
+      </tr>
+      <tr>
+        <td class="mono">R18-09</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">测试集访问闸 C1 判红：11 条访问记录全部 authorized=false，其中 9 条被判「未登记读取」，来源是自检探针与只读核对脚本，而非主流程——但闸门分不清「合法探针」与「越界读取」</td>
+      </tr>
+      <tr>
+        <td class="mono">R20-05</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">风控账户状态只在单次 simulate 调用内累计；同一交易日的多个 orders 文件分别 ingest 时各自从账本 load_state，同一批成交会被重复计入现金/持仓（重复扣现金或重复加仓）。探针只覆盖单批单文件，未覆盖跨文件续算。</td>
+      </tr>
+      <tr>
+        <td class="mono">R21-B01</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">M3 的验收命令查 orders 表，但 e/e.db 无 orders 表（真表 order_trace）；且『218 笔成交』与实测不符：order_trace place 37 / skip 1305，trades 235（kept 227）</td>
+      </tr>
+      <tr>
+        <td class="mono">R21-B02</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">37 条 place 中 15 条 reason=已发单（人工执行）、factor_ids 为空、无 operator 字段，审计链回答不了『被谁』</td>
+      </tr>
+      <tr>
+        <td class="mono">R22-B01</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">M4 验收命令 grep -rn &quot;NOT_BUILT&quot; --include=*.py --include=*.js . | wc -l 要求 =0，但 .venv/Lib/site-packages/curl_cffi/const.py 有 NOT_BUILT_IN（两处）且 scripts/verify_board.py:319、scripts/make_round_confirm.py:53 自身含该词，即使 13 动作全接完也永远 &gt;0，命令不可满足；同理 actions.txt 未定义谁生成</td>
+      </tr>
+      <tr>
+        <td class="mono">R3-04</td>
+        <td><span class="sev s-major">major</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">khQuant 本身算得对不对，审核方仍无法独立验证：仓内无成交明细入仓，也没有「人眼核对 kh 成交 vs 通达信图」的留档；对拍文件 reviewer 列 36/36 为空</td>
+      </tr>
+      <tr>
+        <td class="mono">R20-06</td>
+        <td><span class="sev s-minor">minor</span></td>
+        <td><span class="cls b-blue">可直接做</span></td>
+        <td class="claim">--control-off 打桩函数签名 (p, qty, symbol) 与真实 check_intent 的关键字调用不匹配，禁用态抛 TypeError，控制组只覆盖 overrun_total/overrun_industry/oversell 三类、未覆盖全部关键字路径；应改为 **kwargs 透传。</td>
+      </tr>
+      <tr>
+        <td class="mono">R15-07</td>
+        <td><span class="sev s-blocker">blocker</span></td>
+        <td><span class="cls b-purple">需老板本人</span></td>
+        <td class="claim">HR-25 已裁 B（三票同批重跑约 6 分钟 + 核验台回执），单次约 6 分钟但需老板本人核对成交明细（HR-04 明确不许系统代判）</td>
+      </tr>
+      <tr>
+        <td class="mono">R15-02</td>
+        <td><span class="sev s-blocker">blocker</span></td>
+        <td><span class="cls b-gray">等外部资源</span></td>
+        <td class="claim">行情数据前沿只到 2026-11-19，11-20~11-25 无数据（HR-24 裁 B：从 11-21 起逐日补）。DR16-04=A 裁定后从未起跑。本轮动作：给出「缺哪天/缺几只/影响哪些指标」清单 + 用现有数据可先做的部分<span class="tag">含 R16-04</span></td>
+      </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>四、每轮怎么吃（防造假的四条设计）</h2>
+    <p class="h2sub">加量最容易发生的事，是把验收也稀释成"跑通就算"。所以量翻 1.5 倍的同时加了四道闸。</p>
+    <ol>
+      <li><strong>12 条里至少 6 条必须来自队列头部</strong>，且队列条数每轮<strong>严格下降</strong>。只做新活、旧账不动 → 直接判 <code>underload</code> 并在报告首段标红。</li>
+      <li><strong>"先核后修"类不算凑数</strong>：7 条怀疑早已修好或曾被误判 closed。核完发现是绿的，只记 <code>already_fixed_at</code>，<strong>不计入 12 条</strong> —— 否则清队列会变成"重跑一遍旧命令就报 7 条闭环"。</li>
+      <li><strong>"需老板/等外部"全队列只准 2 条</strong>，且每条必须写「卡在什么 + 本轮替它做了什么」：<code>R15-07</code> 要把待核清单压到最小可判集并生成核验台；<code>R15-02</code> 要产出缺口清单和用现有数据可先做的部分。</li>
+      <li><strong>时间盒不动</strong>，仍是 42+8=50 分钟。装载量已经翻 1.5 倍，先证明 42 分钟装得满，再谈要不要扩到 55 分钟。</li>
+    </ol>
+    <div class="note">
+      <strong>核算</strong>：25 条可进轮次 ÷ 每轮 6 条 = <strong>5 轮</strong>。同时一轮还要做 3 个里程碑（主营只剩 M5/M6 两个，第 3 个就用队列补）。按每小时一轮，预计 <strong>5 小时内清空</strong> —— 前提是满载判据真被执行，而不是又一次"20 分钟收工"。
+    </div>
+  </section>
+
+  <div class="foot">数据由 <code>scripts/build_execution_queue.py</code> 机械合并，本页由 <code>scripts/gen_queue_report.py</code> 从 JSON 渲染 · 重跑可复现</div>
+
+</div>
+</body>
+</html>

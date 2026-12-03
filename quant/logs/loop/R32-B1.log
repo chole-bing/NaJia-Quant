@@ -1,0 +1,32 @@
+# R32-B1 · DRQ32-11 audit_same_sha_first · 2026-11-30T17:43:38+08:00
+# 目的：只做成因复核（不升 official、不改包内容）
+
+$ cd quant && .venv/Scripts/python.exe scripts/audit_c_pkg_sha.py
+packages=12
+sha_a                distinct=1  {'30f9ee7ac315d353': 12}
+sha_b                distinct=1  {'30f9ee7ac315d353': 12}
+cfg_id               distinct=1  {'7c9599f02617': 12}
+template_id          distinct=1  {'single_timing': 12}
+config_sha256        distinct=1  {'6ebb686045309916': 12}
+strategy_sha256      distinct=1  {'30f9ee7ac315d353': 12}
+n_lines              distinct=1  {308: 12}
+strategy_py_sha256   distinct=1  {'30f9ee7ac315d353': 12}
+----------------------------------------------------------------------------------------------------
+P20261117-C-0001  sha_a=30f9ee7ac315d353 py=30f9ee7ac315d353 cfg=7c9599f02617 created=2026-11-17T11:43:44
+P20261117-C-0002  ... created=2026-11-17T12:03:08
+P20261117-C-0003  ... created=2026-11-17T12:03:30
+P20261126-C-0001  ... created=2026-11-26T05:42:22
+P20261126-C-0002  ... created=2026-11-26T05:42:22
+P20261126-C-0003  ... created=2026-11-26T05:42:22
+P20261126-C-0004  ... created=2026-11-26T05:47:47
+P20261126-C-0005  ... created=2026-11-26T05:47:47
+P20261126-C-0006  ... created=2026-11-26T05:47:47
+P20261126-C-0007  ... created=2026-11-26T05:50:44
+P20261126-C-0008  ... created=2026-11-26T05:50:44
+P20261126-C-0009  ... created=2026-11-26T05:50:44
+----------------------------------------------------------------------------------------------------
+结论：同一份内容被重复导出 12 次（1 份内容 N 个壳），不是 12 个独立候选
+EXIT=0
+
+# 判读：sha_a 与独立重算的 strategy.py 字节 sha256 相同 → sha_a 是"内容指纹"，不是"每次渲染的随机量"；
+# cfg_id / template_id / config_sha256 / n_lines 全同 → 同一配置 single_timing 被 4 批各 3 个重复导出。

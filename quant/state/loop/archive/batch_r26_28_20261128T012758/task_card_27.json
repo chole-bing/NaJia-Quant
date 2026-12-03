@@ -1,0 +1,103 @@
+{
+  "round": 27,
+  "generated_at": "2026-11-27T23:38:00+08:00",
+  "order_rule": "① execution_queue 头部 10 条可执行项（保持原顺序）→ ② 本轮新发现（L4 产物日期、L5 打包动作）→ ③ 队列内两条阻塞项不占槽",
+  "items": [
+    {
+      "slot": 1,
+      "id": "R17-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列 order_rank=0：首屏唯一 source=empty，且账本明明有 11-19 数据；先把 overview 的日期语义定下来（A 严格当日 / B 回落最新），再看浮层入口"
+    },
+    {
+      "slot": 2,
+      "id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 2 条：本轮已把模糊表述改成可判判据（params.html 血缘点击绑定数 0→≥1），开发方按 grep 计数即可自证"
+    },
+    {
+      "slot": 3,
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 3 条、T3 唯一 blocker：bars.csv 693/1225 行越过切分点，实测未变"
+    },
+    {
+      "slot": 4,
+      "id": "R18-09",
+      "queue_item": "T3",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 4 条：两把尺子对同一日志一个判 FAIL 15 条、一个判 PASS，必须先统一口径，否则 T3 永远一红一绿"
+    },
+    {
+      "slot": 5,
+      "id": "R21-B01",
+      "queue_item": "T1",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 5 条：M3 验收命令查不存在的 orders 表，任何人都跑不出结果，属验收体系自伤"
+    },
+    {
+      "slot": 6,
+      "id": "R21-B02",
+      "queue_item": "T2",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 6 条：operator 列已加但 37/37 为空，审计链仍回答不了「谁下的」"
+    },
+    {
+      "slot": 7,
+      "id": "R22-B01",
+      "queue_item": "T1",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 7 条：M4 判据 NOT_BUILT=0 结构性不可满足（命中 3 处全是脚本自身文案）"
+    },
+    {
+      "slot": 8,
+      "id": "R27-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "queue_class": "new",
+      "from_queue": false,
+      "why": "本轮 L4 新发现：health_report.date=11-16 比账本末日 11-19 落后 3 天，产物日期不能代表数据截止日，直接影响首屏口径"
+    },
+    {
+      "slot": 9,
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "queue_class": "new",
+      "from_queue": false,
+      "why": "本轮 L5 新发现：b/package 动作 3 次 exit_code=3，--pkg 传成父目录；13 个动作里唯一真失败的"
+    },
+    {
+      "slot": 10,
+      "id": "R3-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "queue_class": "executable",
+      "from_queue": true,
+      "why": "队列第 9 条：reviewer 0/36，人眼核对仍无留档；需老板 3 票抽样（约 6 分钟）"
+    }
+  ],
+  "skipped_from_queue": [
+    {"id": "R15-07", "class": "needs_boss", "why": "与 R3-04 同一件事，等老板本人核对；本轮未花时间"},
+    {"id": "R15-02", "class": "blocked_external", "why": "上游行情停在 11-19，补数未起跑；不占开发槽"}
+  ],
+  "closed_this_round": ["R20-06", "R18-02"],
+  "not_in_card": "closed_by_dev 的两条不进任务卡；needs_boss/blocked_external 两条只留问题单"
+}

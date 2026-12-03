@@ -1,0 +1,24 @@
+
+>>> 基准K线配置错误（退出码 1）：测试用：文件/path/x.csv；期望 close 存在；实际 缺失字段 ['close']
+>>> 按 HR-09 A_STRICT：停机，不许静默退回默认值继续跑
+[A_file_missing] BarsConfigError:
+    基准 K 线训练集缺失，已按 HR-09 A_STRICT 停机（不静默退回 bars.csv）。缺失文件：E:\_NAJIA_TMP\r1503_A_file_missing_mo8wypjp\ledger\bars_train.csv（exists=False）
+    期望：bars_train.csv 存在且含 date/open/high/low/close/volume
+    实际：不存在
+    同目录 bars.csv exists=True（旧文件含 date>切分点 的测试段行，不许当训练样本）
+    修复：.venv/Scripts/python.exe scripts/make_bars_train.py
+[A_file_missing] 断言 路径=True 字段=True 期望vs实际=True -> PASS
+[B_column_missing] BarsConfigError:
+    基准 K 线训练集字段缺失，已按 HR-09 A_STRICT 停机。文件：E:\_NAJIA_TMP\r1503_B_column_missing_jh7cgcqn\ledger\bars_research.csv
+    期望字段：['close', 'date', 'high', 'low', 'open', 'volume']（6 列，日期 + 开高低收量）
+    实际字段：['date', 'open', 'high', 'low', 'volume']
+    缺失字段：['close']
+    行数：532
+[B_column_missing] 断言 路径=True 字段=True 期望vs实际=True -> PASS
+[C_type_error] BarsConfigError:
+    基准 K 线训练集字段类型错误，已按 HR-09 A_STRICT 停机。文件：E:\_NAJIA_TMP\r1503_C_type_error_fb3jne99\ledger\bars_research.csv
+    期望：open/high/low/close/volume 全部可转 float
+    实际：close 有 1 行非数值（首个实际值='abc'，期望数值型）
+[C_type_error] 断言 路径=True 字段=True 期望vs实际=True -> PASS
+[D_exit_code] main() 返回 1 -> PASS
+RESULT: ALL_PASS

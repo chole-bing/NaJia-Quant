@@ -1,0 +1,63 @@
+R1-13 文档自检数字对齐 · 复核日志
+生成时间: 2026-11-24T23:33:03+08:00
+（第 10 轮追加于文末：把「N 项 / N 组」字面量彻底清零，改法见末节）
+
+===== 第 10 轮（2026-11-25）=====
+判据：对 _AGENT-LOOP / 交付包 / quant/accept 递归跑 360\s*项|368\s*项|22\s*组|23\s*组 → 必须 0
+
+[1] 改前
+cmd: $files | Select-String -Pattern '360\s*项|368\s*项|22\s*组|23\s*组' | Measure-Object
+out: TOTAL HITS: 41（按行）/ 60（按出现）; FILES: 18
+     分布: 人工改动登记.md 9、00-循环协议.md 2、03-自动化任务提示词.md 1、
+           P0-公共宪法.md 2、P-B 1、P-C 2、交付包/00-先看这个.md 3、
+           交付包/W0..W8/01-P0 各 2、交付包/W3-转换/02-P-B 1、交付包/W4-盘感/02-P-C 2
+
+[2] 改法：不换数字，换引用
+  360 / 360/360 -> `quant/state/loop/baseline.json` 的 `selftest.total`
+  22 组         -> `baseline.json` 的 `group_count` 组
+  238（历史教训）一律保留原数字，未动。
+  脚本: E:\_NAJIA_TMP\r10_fix_num.py + r10_fix_num2.py
+  备份: E:\_NAJIA_ARCHIVE\round10_md360\（18 份改前原样 copy2）
+
+[3] 改后
+out: PS 命中数(改后): 0 / python 逐出现计数: 0 / 嵌套错误: 0
+
+[4] 双写一致性
+sha256(_AGENT-LOOP\contracts\05-提示词\P0-公共宪法.md)
+  = FE5B3DC6AC438BAF17CE352EABEA38B5AC61501A41D25C175CE07C3C50286E83
+sha256(交付包\W0-主控\01-P0-公共宪法.md) = 同上 → 逐字节一致
+
+[5] 回归
+cd quant; .venv\Scripts\python.exe -m _selftest_all → exit=0、末行「合计 368/368 全部通过」
+
+[6] 事故与修正（如实记）
+本轮我用 `交付包\_工具-重建脚本.py --verify` 只想校验副本，该脚本没有 --verify 分支，
+直接执行了重建：交付包 11 份被刷回旧数字，命中 0 → 21。随后对 交付包 重跑
+r10_fix_num.py --apply + r10_fix_num2.py --apply，命中回到 0（复核命令同 [1]）。
+根因：交付包 的源是 因子工厂\05-提示词（只读契约原件，02 §1 禁改），它仍有 29 处旧数字。
+结论：只要有人再跑一次重建脚本，R1-13 会重新变红 —— 已写进 result_10.json 的 followups，等裁。
+
+--- 旧日志（第 9 轮）原文保留如下 ---
+生成时间: 2026-11-24T23:33:03+08:00
+
+[1] 先实跑取真值（02 §3.1b 纪律 1）
+cmd: cd quant; .venv\Scripts\python.exe -m _selftest_all
+out: exit=0 / 22 组 / 末行「合计 360/360」/「全部通过。」
+log: E:\_NAJIA_TMP\R6_selftest_utf8.log
+
+[2] 改后全仓残留 356/357 扫描（三处根：_AGENT-LOOP / 交付包 / 因子工厂）
+residual_count=5
+  _AGENT-LOOP/03-自动化任务提示词.md:194  > 为什么加这条：第 1 轮实测 `baseline.json` 写的是 `total=330 / pass=329 / failed=[2 项]`——**330−329=1，却列
+  _AGENT-LOOP/03-自动化任务提示词.md:609  | `baseline.json` 自己算错 + 已过期（当时实测 356/356；现为 360/360） | 第 3 步加自洽校验；T1 第一件事重写 |
+  _AGENT-LOOP/人工改动登记.md:175  5. **没有动 `baseline.json`**。它该由第 2 轮 T1 重写——但**现在已知它是错的**（330/329/2 项，当时实测 356/356；现为 360/3
+  _AGENT-LOOP/人工改动登记.md:373  | `P0-公共宪法.md`（18:50:39） | 238 语境加注「238 是**当时**的基线，现为 **356 项 / 21 组**」（该值为当时真值；2026-11-24
+  _AGENT-LOOP/人工改动登记.md:374  | `P-C-盘感转策略.md`（18:50:48） | 同上加注「当时 238 项，2026-11-24 实测 356 项」（该值为当时真值；现为 360 项，已同步） | R1
+
+[3] 双写源逐字节一致校验（_AGENT-LOOP/contracts/05-提示词 vs 因子工厂/05-提示词）
+P-B-通达信转换.md  9bfa68c3e4ad  9bfa68c3e4ad  OK
+P-C-盘感转策略.md  e108fc5fc3dd  e108fc5fc3dd  OK
+P0-公共宪法.md  5a2359518f64  5a2359518f64  OK
+
+[4] 交付包副本由 _工具-重建脚本.py 生成（手改副本会报红）
+cmd: quant\.venv\Scripts\python.exe 交付包\_工具-重建脚本.py
+out: 两个 BASES 各写 9 个 W 目录，exit=0（W3/02-P-B、W4/02-P-C 均已带上 360/360）

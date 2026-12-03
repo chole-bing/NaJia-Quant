@@ -1,0 +1,183 @@
+{
+  "round": 16,
+  "generated_at": "2026-11-25T16:21:48+08:00",
+  "updated_at": "2026-11-25T16:30:14+08:00",
+  "items": [
+    {
+      "num": 1,
+      "id": "R16-01",
+      "what": "freshness.build() 增加日历体检（calendar_expired / calendar_end / calendar_lag_days），日历过期直接 stale 并给重建命令；overview 顶层 as_of 改取最早 + 新增 as_of_range",
+      "files": [
+        "quant/ui/api/freshness.py（新增 _calendar_health()，build() 三个返回分支均带新字段）",
+        "quant/ui/api/overview_today.py（新增 _note_as_of()，替换 3 处 max()，build_real 末尾生成 as_of_range）"
+      ],
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import freshness;print(freshness.build())\"",
+      "out": "{\"status\": \"stale\", \"last_trade_date\": null, \"latest_available\": null, \"lag_trading_days\": null, \"calendar_source\": \"trade_cal\", \"calendar_end\": \"2026-11-19\", \"calendar_lag_days\": 4, \"calendar_expired\": true, \"message\": \"交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\\\Scripts\\\\python.exe -m d.trade_cal --build\"}",
+      "extra": [
+        {
+          "case": "造过期样本（日历裁到 2026-11-05）",
+          "cmd": "python -c \"...FakeCal(cut=cal.latest_trade_day(today-20d)); freshness._CAL_CACHE['v']=FakeCal; print(freshness.build())\"",
+          "out": "{\"status\": \"stale\", \"calendar_expired\": true, \"calendar_end\": \"2026-11-05\", \"calendar_lag_days\": 14, \"message\": \"交易日历过期（末日 2026-11-05，今天 2026-11-25，已滞后 14 个交易日）…\"}"
+        },
+        {
+          "case": "日历正常时不误伤（末日=今天）",
+          "cmd": "python -c \"...FreshCal(latest=今天); print(freshness.build())\"",
+          "out": "{\"status\": \"ok\", \"lag_trading_days\": 1, \"calendar_expired\": false, \"calendar_lag_days\": 0}"
+        },
+        {
+          "case": "overview 顶层 as_of 取最早 + as_of_range",
+          "cmd": "python -c \"from ui.api import overview_today as o; d=o.build_real(); print(d.get('as_of'), d.get('as_of_range'))\"",
+          "out": "2026-11-18 2026-11-18 ~ 2026-11-24　（块级 as_of：market=2026-11-18；pnl/strategy 当日无产物为 None）"
+        },
+        {
+          "case": "编译",
+          "cmd": ".venv/Scripts/python.exe -m compileall -q ui/api/freshness.py ui/api/overview_today.py",
+          "out": "COMPILE_OK（exit 0）"
+        }
+      ],
+      "log": "quant/logs/loop/R16-01.log",
+      "caveat": "pnl / strategy 两块当日无产物，块级 as_of 为 null；顶层 as_of 因此只由 market 一块决定。as_of 取最早的口径已生效（旧实现会返回 2026-11-18~11-24 中最大的 11-24）。"
+    },
+    {
+      "num": 2,
+      "id": "R16-02",
+      "what": "gate 三处：block_buy / force_liquidate 改读 cfg（成对断言 X≠Y）；levels.enforce_monotone 改为 True 才校验（四组成对断言）",
+      "files": [
+        "quant/d/gate/__init__.py:730-748",
+        "quant/d/gate/__init__.py:176-190（_check_levels 增加 enforce 开关）"
+      ],
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys,copy;sys.path.insert(0,'.');from d.gate import load_config,_watch_state;a=copy.deepcopy(load_config());a['watchlist']['blacklist_force_liquidate']['default']=True;print(_watch_state(a))\"",
+      "out": "TRUE  -> {'block_buy': True, 'force_liquidate': True}\nFALSE -> {'block_buy': False, 'force_liquidate': False}\nPAIR_X_NE_Y: True\nyaml_real_default -> True False",
+      "extra": [
+        {
+          "case": "levels.enforce_monotone 接成真开关（True 才校验，默认 True）",
+          "cmd": "python -c \"from d.gate import load_config,_check_levels;... enforce=True/False × 倒挂=是/否 四组\"",
+          "out": "enforce=True inverted=False -> PASS\nenforce=True inverted=True -> RAISE: W_Lx 倒挂：L1=0.4 < L2=0.95，必须 W_L0 ≥ W_L1…\nenforce=False inverted=False -> PASS\nenforce=False inverted=True -> PASS"
+        },
+        {
+          "case": "下游确实消费该开关（不是只改了个孤立字段）",
+          "cmd": "grep -rn \"force_liquidate\" --include=*.py e/ingest/paper.py",
+          "out": "e/ingest/paper.py:132: if g.get(\"force_liquidate\", \"\").strip().lower() in TRUE_WORDS:\ne/ingest/paper.py:134: reason = \"force_liquidate 只能人工勾选（P-E §6.1），E 不自动记成交\""
+        },
+        {
+          "case": "编译",
+          "cmd": ".venv/Scripts/python.exe -m compileall -q d/gate/__init__.py",
+          "out": "COMPILE_OK（exit 0）"
+        }
+      ],
+      "log": "quant/logs/loop/R16-02.log",
+      "caveat": "完成 3/5：两个黑名单开关 + enforce_monotone。未做：events.w_min（L2，见 decision_request DR16-02）、anomaly.sources_registry（d/f/anomaly.py:39 仍硬编码 d/sources/registry.yaml，该模块不加载 config，改动需引入配置读取链路，本轮未做）。acceptance「设 true 后黑名单标的进清仓清单」仍无法验（watchlist.source=none）。"
+    },
+    {
+      "num": 3,
+      "id": "R15-06",
+      "what": "核 HR-13 协议部分的真实状态（是否可回写 applied=true）",
+      "files": [
+        "_AGENT-LOOP/00-循环协议.md",
+        "quant/scripts/g16_selftest.py",
+        "quant/accept/_loop_gate.py"
+      ],
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/g16_selftest.py",
+      "out": "    (闸门输出里没有 G16 —— 说明 G16 根本没跑，这是一条更严重的错)\n    判定: 不符预期 !!\n[FATAL] 用例B 样本构造失败：L7 行没删掉",
+      "extra": [
+        {
+          "case": "协议版本已升（HR-13 第二半的事实依据）",
+          "cmd": "head -3 _AGENT-LOOP/00-循环协议.md",
+          "out": "> 版本：**v2.8.1**（2026-11-25 · 老板裁定：看板验收由审核 Agent 做，L7 升级为**六维度评分卡**）"
+        }
+      ],
+      "log": "quant/logs/loop/R15-06.log",
+      "caveat": "G16 存在（_loop_gate.py 内 5 处引用）但自检控制组用例 B 失败，所以「协议已落地」只成立一半。HR-13 未回写 applied=true。"
+    },
+    {
+      "num": 4,
+      "id": "R15-03",
+      "what": "HR-09 A_STRICT：b/batch.py _load_bars 在 bars_train.csv 缺失时抛 BarsConfigError 停机，不再打一行 ⚠ 退回 bars.csv 继续跑；训练集过滤失效同样抛错不再吞",
+      "files": [
+        "quant/b/batch.py（新增 BarsConfigError；_legacy 分支改 raise；except 分支改 raise ... from _exc）"
+      ],
+      "cmd": "cd quant && mv b/_ledger/bars_train.csv b/_ledger/bars_train.csv.__hr09_tmp && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from b.batch import _load_bars;_load_bars(250)\"; echo EXIT_CODE=$?; mv 回",
+      "out": "b.batch.BarsConfigError: 基准 K 线训练集缺失，已按 HR-09 A_STRICT 停机（不静默退回 bars.csv）。缺失文件：E:\\...\\quant\b\\_ledger\bars_train.csv（exists=False）；…；修复：.venv/Scripts/python.exe scripts/make_bars_train.py\nEXIT_CODE=1",
+      "extra": [
+        {
+          "case": "正向未误伤（文件在时必须正常返回 250 根）",
+          "cmd": "python -c \"from b.batch import _load_bars;e,_=_load_bars(250);print(len(e['CLOSE']))\"",
+          "out": "POSITIVE len(CLOSE)= 250　（改名测试后已 RESTORED exists= True）"
+        },
+        {
+          "case": "编译",
+          "cmd": ".venv/Scripts/python.exe -m compileall -q b/batch.py",
+          "out": "COMPILE_OK（exit 0）"
+        }
+      ],
+      "log": "quant/logs/loop/R15-03.log",
+      "caveat": "只覆盖 bars_train.csv 缺失与过滤失效两条静默路径；HR-09 acceptance 里「字段缺失/坏数据」的另外两种（列不全、类型错）原本就走 return None 而不是 fallback 到默认值，未改其行为。"
+    },
+    {
+      "num": 5,
+      "id": "R16-01",
+      "what": "第二趟 · 执行裁定 DR16-01=A 的验收复核：确认 ui/api/freshness.py 的 message 末尾真实带只读重建命令（未新增代码，只补可复现证据）",
+      "files": [
+        "quant/ui/api/freshness.py:142（CAL_REBUILD_CMD 常量）",
+        "quant/ui/api/freshness.py:205-207（message 拼接处）"
+      ],
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import freshness;print(freshness.build()['message'])\"",
+      "out": "交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\Scripts\\python.exe -m d.trade_cal --build",
+      "extra": [
+        {
+          "case": "常量本身（与 message 尾部逐字一致）",
+          "cmd": "python -c \"from ui.api import freshness;print(freshness.CAL_REBUILD_CMD)\"",
+          "out": ".venv\\Scripts\\python.exe -m d.trade_cal --build"
+        },
+        {
+          "case": "命令入口可用（driver 16:26 已自跑，本轮复核不改动）",
+          "cmd": ".venv/Scripts/python.exe -m d.trade_cal --info",
+          "out": "driver 记录 exit=0，日历 3612 天 2012-01-04 → 2026-11-19（本趟未重跑，引用 ruling_16.json 的 evidence_checked[0]）"
+        }
+      ],
+      "log": "quant/logs/loop/R16-01.log（第二趟追加段，时间戳 2026-11-25 16:29:09；此前两条无时间的标题行作废）",
+      "caveat": "本轮未改任何代码：该实现 16:20 那趟已落地，本趟仅按裁定补证据。命令是相对路径（.venv\\Scripts\\python.exe），只在 quant/ 下执行有效，属裁定已知风险。"
+    },
+    {
+      "num": 6,
+      "id": "R16-02",
+      "what": "第二趟 · 执行裁定 DR16-02=A：① events.w_min 变成真开关（逐事件 wᵢ = max(wᵢ, w_min)，默认 0.0 时逐位不变）；② anomaly.sources_registry 从 config 读路径（删掉唯一硬编码消费点）",
+      "files": [
+        "quant/d/events/resolve.py（新增 W_MIN_DEFAULT/_w_min()；resolve() 增 w_min 参数并在 eff 计算后钳制；items 增 effective_raw / w_min_clamped；返回值增 w_min）",
+        "quant/d/f/anomaly.py（新增 _sources_reg_path()；load_source_tiers 增 cfg 参数，未显式给 path 时读 config）",
+        "quant/d/gate/__init__.py:945（build_alerts 改传 cfg=cfg，避免重复读盘）"
+      ],
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"...resolve(df,'2026-11-25',w_min=0.0/0.5/缺省)...\"（完整脚本见 logs/loop/R16-02.log 第二趟段）",
+      "out": "config.events.w_min = 0.0\nX(0.0) e_score=0.98819 sum_w=0.029525 level=0.98819\nY(0.5) e_score=0.808 sum_w=0.48 level=0.808\nPAIR_X_NE_Y: True\nDEFAULT_EQ_X: True\nclamped_flag_Y: True raw= 0.029525",
+      "extra": [
+        {
+          "case": "anomaly.sources_registry 成对断言（默认 34 源 vs 指到探测文件 1 源）",
+          "cmd": "python -c \"...cfg=load_config(); A=load_source_tiers(cfg=cfg); c2=deepcopy 并把 anomaly.sources_registry 指到 E:/_NAJIA_TMP/anomaly_reg_probe.yaml; B=load_source_tiers(cfg=c2)\"",
+          "out": "default_path = E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\sources\\registry.yaml\nX(default) n_src=34 probe_src in=False\nswitched_path = E:\\_NAJIA_TMP\\anomaly_reg_probe.yaml\nY(switched) n_src=1 probe_src=60\nPAIR_X_NE_Y: True\nprobe_removed= True"
+        },
+        {
+          "case": "回归 1：事件层自检（原有 10 条断言全部不误伤）",
+          "cmd": ".venv/Scripts/python.exe -m d.events.selftest",
+          "out": "行序无关 E_score=0.8080 ✓；封顶 2.20→0.48 ✓；无事件日 E_score=1.0 ✓；示例过滤 3→0 ✓ …… 自证通过（exit 0）"
+        },
+        {
+          "case": "回归 2：f 层自检",
+          "cmd": ".venv/Scripts/python.exe -m d.f.selftest",
+          "out": "f_daily 300 行；dry f_total 全 1.0 ✓；关闭因子 13 个全 NULL ✓；手算 0.90 == 落盘 0.90 ✓；自证通过（exit 0）"
+        },
+        {
+          "case": "回归 3：gate 全量自检（含 build_alerts 走 load_source_tiers(cfg)）",
+          "cmd": ".venv/Scripts/python.exe -m d.gate.selftest",
+          "out": "共 43 项，PASS 43，FAIL 0；金标准 F2/F3/F4/F5 全 PASS；anomaly types=['cusum','drift','single'] tier=3（exit 0）"
+        },
+        {
+          "case": "编译",
+          "cmd": ".venv/Scripts/python.exe -m compileall -q d/events/resolve.py d/f/anomaly.py d/gate/__init__.py",
+          "out": "COMPILE_EXIT=0"
+        }
+      ],
+      "log": "quant/logs/loop/R16-02.log（第二趟段，时间戳 2026-11-25 16:29:14）",
+      "caveat": "5 个孤参数已全部变成真开关（本轮补完第 4、5 个）。但 HR-15 的 acceptance 末句「blacklist_force_liquidate 设 True 后黑名单标的真进清仓清单」仍未验成：d/gate/__init__.py 的 _watch_state() 在 watchlist.source != none 时直接 NotImplementedError，一期没有观察名单产物，造不出清仓清单。故 R16-02 记 partial 90%，不写 closed。"
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+== A) 遗留 running 回收（11-28 里塞一条 running，跑 --only config）==
+injected running -> [('flow', 'ok'), ('ingest', 'running')]
+回收上次遗留 running → failed：ingest
+[1/1] config 配置闸门 …
+[1/1] config 配置闸门 ok 0.6s rows=54
+
+step    status     duration    rows  error
+after -> [('config', 'ok', None)]
+
+== B) 看门狗：PIPELINE_STEP_TIMEOUT=3 跑 probe（实测需 60s）==
+[1/1] probe 数据源连通性 …
+EXIT=0
+watchdog -> [('probe', 'failed', '步骤超时（>3s）：看门狗判 failed 并终止进程')]

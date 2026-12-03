@@ -1,0 +1,48 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:05:00+08:00",
+  "source_issues": "state/loop/issues_6.json",
+  "ordering_rule": "按 00 循环协议 §五 的 T0→T6 顺序；T 项内再按「离钱远近」排；status=closed_by_dev 与 status=deferred 的条目不进本卡",
+  "excluded": [
+    {"id": "R1-09", "reason": "status=closed_by_dev（本轮亲手重跑复核成立）"},
+    {"id": "R4-01", "reason": "status=closed_by_dev（SO4-01 signoff 在案，审核方判 approve）"},
+    {"id": "R1-08", "reason": "已按熔断豁免转问题单 Q06，不重复出题"},
+    {"id": "R1-10", "reason": "已按熔断豁免转问题单 Q06，不重复出题"},
+    {"id": "R1-18", "reason": "已按熔断豁免转问题单 Q06，不重复出题"},
+    {"id": "R1-14", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"},
+    {"id": "R1-15", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"},
+    {"id": "R1-16", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"},
+    {"id": "R1-17", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"},
+    {"id": "R3-02", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"},
+    {"id": "R3-03", "reason": "第 5 轮 status=deferred，已进问题单，不重复出题"}
+  ],
+  "items": [
+    {
+      "t_id": "T1",
+      "priority": 1,
+      "task": "尺子定版：闸门脚本改动补见证（R5-01）、自检分母落 JSON 可逐组 diff（R5-02）、文档自检总数改由实跑生成（R1-13）",
+      "completion_criterion": "accept/_loop_gate.py 的每次改动都有对应 signoff 且新增闸门各有一个必然红的输入用例；自检输出落机器可读 JSON，baseline 直接引用它、跨轮可 diff；全仓「自检项数」只剩一处且等于当轮实跑",
+      "blocking_issues": ["R5-01", "R5-02", "R1-13"],
+      "why_first": "尺子又在无见证下长了 6.5KB，而本轮全部结论都建立在它和 check.py 之上；分母还需人肉猜编码才能解析，diff 不出来就等于没有基线",
+      "current_state": "未达标：_loop_gate.py 22:39:36 改到 22568 字节，signoff 里只有针对 check.py 的 SO4-01；分母 357→360 本轮可归因（新增 T2 G8 组 3 项）但 356→357 仍无归属，日志格式 utf-16/GBK 混用；文档 4 处仍写 356"
+    },
+    {
+      "t_id": "T2",
+      "priority": 2,
+      "task": "五条红线收口 + 同族口径泄漏：G5 方差项（R1-04）、PBO 块内均值（R1-05）、promote 缺门必抛（R1-03）、kh 默认窗口越界（R1-06）、G8 数据层验证（R6-01）、换手年化分母（R6-02）、R1-09 复现脚本对照臂（R6-03）",
+      "completion_criterion": "G5 在线与 regrade 逐值一致且 var_sr 非 0；PBO 块内用风险调整量且排序与 Sharpe 同向；promote 在 verdict!=PASS 时抛 ContractGap；默认窗口 end ≤ 2023-12-29；verdicts 里出现非 0 的 G8 系数或 RETIRED；年化换手按全区间交易日摊；复现脚本新旧口径给出两个不同数字",
+      "blocking_issues": ["R1-04", "R1-05", "R1-03", "R1-06", "R6-01", "R6-02", "R6-03"],
+      "why_first": "这七条直接决定「哪些因子能进库、成本算高算低」：var_sr=0 让多试几次几乎不影响判定；promote 零校验让 draft 一条命令变 official；换手年化高报 2.18 倍会把成本结论带偏",
+      "current_state": "未达标：R1-04/05/06 三条一字未动（runner.py:150 不传 trial_sharpes、gates.py:159 nanmean、batch.py:986+emit_kh.py:698 默认 20241231）；R1-03 只修了字段名（三包 has_package_rank=False，写读同为 rank），门校验仍 0 次调用；R6-01 是 R3-01 的数据层缺口（verdicts 102 条 G8 全 0.0/首个因子，无修复后批次）；R6-02/R6-03 是本轮新发现的口径泄漏与坏对照"
+    },
+    {
+      "t_id": "T3",
+      "priority": 3,
+      "task": "测试集隔离与 C 包可迁移性（需人在场）：锁文件补逐文件哈希（R1-07）、kh 成交人工核对一次并留档 + 包路径相对化（R3-04）",
+      "completion_criterion": "锁文件含 files[] 与 sha256 且 C4 做双向比对（少文件也红）；至少一份 kh 成交明细被人眼核过并留档；kh_result_dir 换台机器仍成立或显式标 not_run",
+      "blocking_issues": ["R1-07", "R3-04"],
+      "why_first": "对拍一致率的样本来自测试段，kh 本身算得对不对又从未被人眼核过——两条一起决定「一致率」能不能当证据；但它不动算钱口径，排在 T2 之后",
+      "current_state": "未达标：_LOCK.json 仍 255 字节、四个开关字段；C-0003 的 kh_result_dir 指向 C:\\Users\\14997\\AppData\\Local\\khQuant\\… 库外绝对路径，C-0001/C-0002 为 null，包内无成交明细"
+    }
+  ]
+}

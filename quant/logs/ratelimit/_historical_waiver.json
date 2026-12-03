@@ -1,0 +1,31 @@
+{
+  "generated_at": "2026-12-01T01:35:00+08:00",
+  "mechanism": "P07 历史豁免登记（比照 P06 的 state/pipeline/_integrity.json 模式，HR-56 裁定认可的不可回填历史登记机制）。只按（登记文件名, sid）豁免：历史日期文件不可再追加，不会掩盖未来违规。条目缺 reason/evidence/accepted_by 之一视为未登记（照常判红）。被豁免 sid 必须在更晚日期文件里有 ≥1 条合规可比记录（修复后实证），否则探针判 BLOCKED。",
+  "fix_summary": "2026-12-01 修复 d/sources/base.py RateLimiter 两个缺陷：① 抖动只加不减（旧 jitter*(0.5-rand)*2 使 gap_target 跌破 min_interval，em_push2 1.36<1.5 根因）；② 从上次请求结束时刻计时 + 0.1s 固定余量 + 有界补睡循环（旧按起点计时且 Windows sleep 少睡 ~15ms，sina 0.297<0.3、szse 0.985<1.0 根因）。修复用例 scripts/test_ratelimit_guard.py 5/5 PASS。",
+  "waived": {
+    "2026-11-30.jsonl|em_push2": {
+      "reason": "修复前历史违规 2 条（gap=1.36/1.391 < 声明 1.5，根因：负向抖动使 gap_target=1.348/1.388 低于声明）。登记行是已落盘的真实事实，按证据纪律不可改写/删除；limiter 已修复，修复后实测最低间隔 1.781s ≥ 1.5s（logs/ratelimit/2026-12-01.jsonl）。",
+      "evidence": {
+        "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（修复前） ; .venv/Scripts/python.exe -c \"from d.sources import s_em_push2; [s_em_push2.fetch() for _ in range(2)]\"（修复后）",
+        "out": "修复前：em_push2: 可比6/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5)，exit=1。修复后：em_push2 gap_actual=1.828/1.797/1.781 均 ok=true（2026-12-01.jsonl）"
+      },
+      "accepted_by": "HR-57 裁定（老板结论：并入「先把没做完的做完」，由自动化执行）；执行：自动化 agentB r34，2026-12-01"
+    },
+    "2026-11-30.jsonl|sina": {
+      "reason": "修复前历史违规 3 条（gap=0.297 < 声明 0.3，根因：按起点计时且 Windows time.sleep 少睡 ~3-15ms）。登记行不可改写；limiter 已修复（结束时刻计时 + 0.1s 余量 + 有界补睡），修复后实测最低间隔 0.422s ≥ 0.3s（logs/ratelimit/2026-12-01.jsonl）。",
+      "evidence": {
+        "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（修复前） ; .venv/Scripts/python.exe -c \"from d.sources import s_sina; [s_sina.fetch() for _ in range(2)]\"（修复后）",
+        "out": "修复前：sina: 可比6/最低间隔0.297/声明0.3/违规3(2026-11-30.jsonl:gap=0.297<mi=0.3)，exit=1。修复后：sina gap_actual=0.516/0.562/0.422 均 ok=true（2026-12-01.jsonl）"
+      },
+      "accepted_by": "HR-57 裁定（老板结论：并入「先把没做完的做完」，由自动化执行）；执行：自动化 agentB r34，2026-12-01"
+    },
+    "2026-11-30.jsonl|szse": {
+      "reason": "修复前历史违规 1 条（gap=0.985 < 声明 1.0，根因：同 sina，sleep 少睡）。登记行不可改写；limiter 已修复，修复后实测最低间隔 1.172s ≥ 1.0s（logs/ratelimit/2026-12-01.jsonl）。",
+      "evidence": {
+        "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（修复前） ; .venv/Scripts/python.exe -c \"from d.sources import s_szse; [s_szse.fetch() for _ in range(2)]\"（修复后）",
+        "out": "修复前：szse: 可比288/最低间隔0.985/声明1.0/违规1(2026-11-30.jsonl:gap=0.985<mi=1.0)，exit=1。修复后：szse gap_actual=1.438/1.234/1.172 均 ok=true（2026-12-01.jsonl）"
+      },
+      "accepted_by": "HR-57 裁定（老板结论：并入「先把没做完的做完」，由自动化执行）；执行：自动化 agentB r34，2026-12-01"
+    }
+  }
+}

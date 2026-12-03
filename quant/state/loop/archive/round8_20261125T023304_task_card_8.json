@@ -1,0 +1,105 @@
+{
+  "round": 8,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T02:20:00+08:00",
+  "source": "issues_8.json",
+  "principle": "只收 status=open；closed_by_dev 与 deferred 一律不进本单（00 §9.2.3）。顺序按 00 §五 T0→T6，同 T 内 blocker 先于 major。",
+  "order": ["T0", "T2", "T3", "T1"],
+  "tasks": [
+    {
+      "queue_item": "T0",
+      "priority": 1,
+      "issue_ids": ["R8-01"],
+      "title": "自检临时库别再写进仓库",
+      "why_now": "最便宜、可当天闭环，且 00 §七 已有明文，不需要任何口径决定",
+      "done_when": "e/_selftest_tmp 与 e/_probe*/ 下 *.db 归零，自检改走 E:\\_NAJIA_TMP",
+      "ask": "不构成岔路口，照 00 §七 做",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T2",
+      "priority": 2,
+      "issue_ids": ["R6-01"],
+      "title": "G8 相关性门在账本里全是 passed=1 / value=0.0",
+      "why_now": "这是「门是不是装饰」的问题，直接影响所有因子能否被误判为过门",
+      "done_when": "账本里至少一条 G8 带真实 spearman 且有实际判定；或首个因子落 RETIRED 不计入通过率",
+      "ask": "A 批次收尾时用本轮已有因子集合做真实跨因子秩相关后重算；B 首个因子一律 RETIRED/passed=null。二选一由主 Agent 裁。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 3,
+      "issue_ids": ["R1-07"],
+      "title": "测试集与训练数据同目录，bars 已漏 693 行（blocker）",
+      "why_now": "唯一 blocker；已进问题单 Q08，等人选 A/B，机器不擅自动",
+      "done_when": "主流程日志无 data\\_test 路径；bars 无晚于 2023-12-29 的行；锁有逐文件清单",
+      "ask": "见 Q08：A 整体移出工作区（不可逆）；B 原地保留 + 读取层硬拦记日志",
+      "escalate": "L3"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 4,
+      "issue_ids": ["R7-01"],
+      "title": "C1 测试集守卫恒绿（无日志＝没读过）",
+      "why_now": "ruling_7 已裁 A，执行即可；不做则 R1-07 的 B 路线也没有证据基础",
+      "done_when": "存在唯一读入口包装 + _access_log.jsonl 有真实写入；C1 以该日志为证据，塞一条违规读取会红",
+      "ask": "不构成岔路口，按 DR7-01=A 执行",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 5,
+      "issue_ids": ["R8-02"],
+      "title": "运行账本 result_dir 全是本机绝对路径",
+      "why_now": "与 R1-18 同源，但账本是另一个消费方，改动小、不影响判据",
+      "done_when": "runs.csv 7 行可换机解析（相对路径或根变量）",
+      "ask": "A 只存相对路径（历史 7 行回填）；B 存根变量名+相对目录（保留多根能力）。二选一由主 Agent 裁。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 6,
+      "issue_ids": ["R3-04"],
+      "title": "kh 成交明细仍无人眼核对留档",
+      "why_now": "只能人在终端前做，机器无法替代；已进 Q03",
+      "done_when": "至少一份人核对过的成交明细留档（reports/ 非空）",
+      "ask": "不构成岔路口，需人做一次",
+      "escalate": "L3"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 7,
+      "issue_ids": ["R7-A1"],
+      "title": "signoff_6 缺七项必填键、auditor_decision 仍是 pending",
+      "why_now": "本轮已出 approve_with_conditions，缺的只是落盘形式；补齐后才算第二方见证完整",
+      "done_when": "七项齐全 + auditor_decision=approve_with_conditions + decided_at/auditor_note 回写",
+      "ask": "不构成岔路口，照 00 §2.3 填",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 8,
+      "issue_ids": ["R7-A3"],
+      "title": "last_report 已重生成但 _last_check.json 仍停在 18:53",
+      "why_now": "两份验收产物不同步，会让「报告覆盖当前代码」无法自证",
+      "done_when": "两份产物同一次运行写出，时间戳相差不超过一次运行",
+      "ask": "不构成岔路口，T1 ⑤ 已规定必须对齐",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 9,
+      "issue_ids": ["R1-13"],
+      "title": "自检数字仍散在 8 份文件 30 处，且已过期（写 360，实跑 368）",
+      "why_now": "每次加断言都会再漂一次；本轮 baseline 已按 368 重定版，文档必须同步",
+      "done_when": "该数字只在一处出现，且与实跑一致",
+      "ask": "A 全部改成「以实跑为准（不写数字）」；B 保留数字但强制从 baseline.json 单一出处读。二选一由主 Agent 裁。",
+      "escalate": "L2"
+    }
+  ],
+  "excluded": {
+    "closed_by_dev": ["R1-05", "R5-01", "R5-02", "R6-04", "R7-02", "R7-A2", "R7-A4"],
+    "deferred": ["R1-08", "R1-10", "R1-18", "R1-14", "R1-15", "R1-16", "R1-17", "R3-02", "R3-03"],
+    "note": "closed_by_dev 不进本单、不写 ask、不进 consecutive_open；deferred 不进本单、不计熔断，但必须在问题单（Q06/Q07）里有对应条目。"
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "round": 12,
+  "executed": true,
+  "executed_at": "2026-11-25T09:33:08",
+  "executed_note": "DR12-01=A 已执行：accept/report.py 默认行为改为先跑 check.py --all --modules 再渲染（新增 --no-run 保留只重渲染），耗时 >60 秒时报告首行打印告警并写明条数；改前已把旧 _last_check.json 与 last_report.md 备份到 E:\\_NAJIA_ARCHIVE\\round12_report\\；新默认真跑一次，report 首行 09:32、generated_at 2026-11-25T09:32:44，38 条 → PASS 33/WARN 4/FAIL 1/BLOCKED 0。",
+  "decided_by": "driver(main agent)",
+  "rulings": [
+    {
+      "request_id": "DR12-01",
+      "issue_id": "R12-02",
+      "choose": "A",
+      "why": "evidence_checked 第 3 条（我实跑 check.py --groups A,B 耗时 3.1 秒）+ 第 1 条（_last_check.json 仍停在 02:25:14）说明 A 的代价被高估：全量重跑成本是秒级，而第 4 条显示 02:25 之后已有 37 个被检文件变动、报告里的 A1 分母 104 与现库 106 已不符——B 只会把「旧」印在首行，报告仍不能当验收凭证。老板 2026-11-25 要求「后期校验也容易」，A 让报告本身就是一次真验收。",
+      "evidence_checked": [
+        {
+          "cmd": "Get-Item accept\\_last_check.json | Select-Object LastWriteTime",
+          "out": "2026/11/25 2:25:14",
+          "supports": "A"
+        },
+        {
+          "cmd": "Get-Content accept\\last_report.md -TotalCount 3",
+          "out": "# 验收报告 2026-11-25 06:24 / 检查器：accept/check.py sha256 db3a92d530feeb6c... / 结果生成于：2026-11-25T02:25:14",
+          "supports": "A"
+        },
+        {
+          "cmd": "$t0=Get-Date; .venv\\Scripts\\python.exe accept\\check.py --groups A,B --json E:\\_NAJIA_TMP\\chk_ab12.json; ELAPSED",
+          "out": "合计 16 条 -> {PASS: 12, WARN: 3, FAIL: 1, BLOCKED: 0}；耗时 2.9s；ELAPSED_SEC=3.1",
+          "supports": "A"
+        },
+        {
+          "cmd": "python -c 扫 _last_check.generated_at 之后变动的被检文件（engine/d/b/c/ui/accept/scripts + ledger.duckdb）",
+          "out": "generated_at: 2026-11-25T02:25:14；changed_after_generated: 37；末 4 个：c/packages/P20261117-C-0002/package.json 09:23:40、C-0003 09:23:40、scripts/build_params_lineage.py 09:28:53、scripts/export_kh_fills.py 09:29:52",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "改前必须把现行 _last_check.json 与 last_report.md Copy 到 E:\\_NAJIA_ARCHIVE\\round12_report\\（A 会覆盖 _last_check.json，旧对照物不许就地消失）",
+        "必须保留 --no-run 显式开关给「只想重渲染」的场景，默认行为改为先跑 check",
+        "出报告若总耗时 > 60 秒，必须在报告首行打印告警并说明跑了多少条"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T09:31:06+08:00"
+    }
+  ]
+}

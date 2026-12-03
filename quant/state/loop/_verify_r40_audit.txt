@@ -1,0 +1,35 @@
+=== 看板验收（第 40 轮）===
+动作失败登记（HR-62）：2 个动作失败
+   - a/run        [business] chain    failed         5.2s       -  RuntimeError: 盘后包 20261201 不可用：status=404 ｜ accept   skipped        0.0s       -  依赖未完成：chain（job=a-run-20261201-075503-d037）
+   - b/package    [business] >>> 契约冲突（退出码 3）：P20261130-B-0001 已是 official，不许二次升级（job=b-package-20261201-043419-0cf3）
+   分类说明：business=业务原因（上游无合格项/阈值未过，只登记不判红）；code=代码原因（已进 hard_fail 判红）。
+   "actions_failed": ["a/run", "b/package"]
+
+  页面可达   : 9 / 9
+  接口真数据 : 25 / 25（桩 0）
+  契约缺口   : 0（后端注册 55 / 前端调用 54）
+  POST 键对账: 错位 0（适配器键 28 / POST 路由 28）
+  插件三页账 : 后端 10 / dsh 浮层 10 / 看板导航 10
+      运行时前置 : 已执行（status 探通，status 200，契约字段 4/4）
+  探活自检   : 通过（端口被占时判否）
+  动作作业   : 已建作业系统
+      a/task         success
+      a/run          failed
+      a/stop         success
+      a/finalize     success
+      b/parse        success
+      b/translate    success
+      b/verify       success
+      b/package      failed
+      c/mode         success
+      c/answer       success
+      c/draft        success
+      c/finalize     success
+      d/liquidate    success
+  动作真接线 : 通过（8/8）
+  空态词频   : 48 处
+  截图       : 9 / 9  -> E:\Deepseek Harness Project\纳佳量化工作台\quant\state\board_shots\round40
+
+无硬失败：可进入审核方六维评分（美学/布局/易用/信息清晰度/简单易学/参数说明）
+
+产物： E:\Deepseek Harness Project\纳佳量化工作台\quant\state\board_verify\round40.json

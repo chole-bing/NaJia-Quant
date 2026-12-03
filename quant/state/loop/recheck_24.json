@@ -1,0 +1,235 @@
+{
+  "round": 24,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R24-01",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -8",
+        "合计 386/387；自洽校验：通过 386 + 失败/未执行 1 = 387 → OK；失败组：['UI 端点接线']",
+        "grep -n \"0/0\\|ERROR\" /e/_NAJIA_TMP/st24.txt  → 无 0/0、无 ERROR 组；『W3 端到端  PASS  28/28』",
+        "cd quant && .venv/Scripts/python.exe -m accept.endpoints_selftest 2>&1 | tail -3",
+        "FAIL | /api/runs 给运行进度 + C 组逐条 + 访问日志 | C 组逐条不全或乱序：[] ；末行 7/8 PASS"
+      ],
+      "note": "空集红线已消：W3 端到端从 ERROR 0/0 变成 28/28，分母 387 与 pass+failed 自洽，无任何 0/0 组；总览四指标也由 FAIL 转 PASS（诚实空态+控制组）。但本条 claim 点名的第二处『/api/runs C 组逐条=[]』仍逐字复现（endpoints_selftest 7/8），故只闭环一半，判 still_open。若判 closed，这条仍红的主表条目将无人认领。"
+    },
+    {
+      "id": "R24-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8-sig'));g=d['g8'];print(g['n_trials_available'],g['n_trials_expected'],g['n_trials_gap'],g['n_rows_written']);print(g['gap_note'])\"",
+        "98 106 8 784\n现存 run 的 trial 数即实算上限；缺口不补齐——补齐等于伪造 trial。要 106 条需先有产出 106 条 trial 的运行。",
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8-sig'));g=d['g8'];print(list(g.keys()),len(g['rows']),g['g8_verdicts'])\"",
+        "['trials_available'…'rows'…] rows_len=98 g8_verdicts={'passed': 98, 'failed': 0, 'null': 0, 'no_baseline_released': 98}",
+        "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(d['total'],d['stat'],len(d['rows']))\"",
+        "65 {'basis': '65/65', 'range': '62/65', 'default': '65/65', 'unit': '52/65', 'impact': '65/65', 'tier': '65/65'} 65"
+      ],
+      "note": "g8 段存在且不是空壳：98 trial × 8 门 = 784 行、8×8 spearman（49 格中 25 格有值、其余写明零方差原因）、pairwise_n 全 98；缺口 8 条由 gap_note 写明并未伪造。参数表分母已与 total 对齐（65/65），不再是 63。按本轮裁定 A_prime 的结构判据成立。"
+    },
+    {
+      "id": "R24-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && sha256sum accept/check.py && cat accept/_check_baseline.sha256",
+        "6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b *accept/check.py / 基线文件同为 6e2e70cf…2724b（逐字节相同）",
+        "cd quant && ls -R accept/_drills/",
+        "accept/_drills/：20261126_devB_baseline/（NOTE.md、check.py.diff(71 行)、check_before.py、check_before.sha256(6c7e3155…)、check_after.sha256(6e2e70cf…)、old_baseline.sha256.txt(db3a92d5…)）+ tamper_20261117.md"
+      ],
+      "note": "指纹已对齐（基线=当前 check.py），且旧基线 db3a92d5 → 改前 6c7e3155 → 改后 6e2e70cf 三值留痕，71 行 diff 存档到位；尺子被改可被追溯。"
+    },
+    {
+      "id": "R24-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -rn \"w_min\\|sources_registry\\|blacklist_force_liquidate\" accept/*.py | wc -l",
+        "27",
+        "grep -n \"def _w_min_pair\\|def _sources\\|blacklist_force_liquidate\" accept/params_pair_selftest.py",
+        "accept/params_pair_selftest.py:67 def _w_min_pair()（0.0 vs 0.5 行为对 + default=1.5 越界必 ConfigError）；:88 sources_registry（34 源 vs 1 源 vs 不存在必 ConfigError）；:105 blacklist_force_liquidate（false/true 行为对 + \"yes\" 越界）",
+        "cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | grep 参数成对断言",
+        "参数成对断言（R24-04）  PASS      6/6    w_min / sources_registry / blackli"
+      ],
+      "note": "从 0 处变 27 处，且是成对断言（每个参数两条：合法值行为可观测 / 越界必 ConfigError），并在全量自检里真跑 6/6，不是只写不跑。"
+    },
+    {
+      "id": "R24-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -c \"G18\" accept/_loop_gate.py",
+        "5（488 注释 / 509、567、571、574 四处 add(\"G18\",…)，FAIL/WARN/PASS 三分支齐全，映射键=验收集条目 id）",
+        "cd quant && .venv/Scripts/python.exe -m accept._loop_gate --round 24 | grep G18",
+        "[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）… 主表红条 6 条，已认领 5 条",
+        "负向控制组（临时 state-dir，未写真账本）：造 issues_99 让 C1 被 R99-01/R99-02 两个队列键同时认领 → .venv/Scripts/python.exe -m accept._loop_gate --round 99 --state-dir /e/_NAJIA_TMP/g18ctl",
+        "[FAIL] G18 … 已认领 1 条；一条红条被拆成两个队列键：[\"C1:['R99-01', 'R99-02']\"]"
+      ],
+      "note": "不只是『关键字出现』：塞坏输入（同一红条两个队列键）确实转红并点名，正常输入下给 WARN 并列出 6 条主表红条里谁没被认领——门是真在判，不是装饰。"
+    },
+    {
+      "id": "R24-06",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && ls -la accept/board_negcontrol.py",
+        "-rw-r--r-- 1 14997 197609 4934 Nov 26 09:07 accept/board_negcontrol.py",
+        "cd quant && .venv/Scripts/python.exe accept/board_negcontrol.py 2>&1 | tail -10",
+        "① 备份 help.html → E:/_NAJIA_ARCHIVE/negctrl_20261126-092227/help.html ② 改坏（165 字节 < 2000 门槛） 改坏后 verify_board rc=1 并点名该页 ③ 已还原（字节一致=True） ④ 还原后 rc=0（转绿） | 页面可达 8/9；硬失败 - 页面 /help 不通 | NEGCTRL: PASS"
+      ],
+      "note": "一条命令跑完『改坏→报红→还原→转绿』闭环，且退出码可机器判（rc=1/0）+ 有备份与字节一致性校验；反向控制组不再是 0 条。它打的是 01 §4.1『第 0 步 rc≠0 直接判看板不通过』这一道闸，即六维打分之前必须红的那一跳。"
+    },
+    {
+      "id": "R24-07",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');cols=[r[1] for r in c.execute('pragma table_info(trades)')];print(len(cols),cols);print(list(c.execute('select order_id_source,count(*) from trades group by 1')));print(list(c.execute('select count(*) from trades')))\"",
+        "21 列，含 order_id_source；分布 [('backfill_unavailable', 235)]；rows 235",
+        "cd quant && .venv/Scripts/python.exe scripts/verify_R24-07_order_id_source.py（脚本自述用 e/e.db 临时副本，TEMP=E:/_NAJIA_TMP）",
+        "① 迁移：改前列存在=True（21 列） 行数 235→235 run1={'added': [], 'backfilled': 0} run2 同 → 幂等=True；② 正控制组 guard={'checked': 5, 'missing_hard': 0, 'missing_soft': 0} 落库 contract=5/5；③ 负控制组 soft 4 笔 → 落库 unavailable=4 且 warnings=4；④ 硬失败 raised=TraceContractError，行数 244→244（未写入） ALL_OK=True；最终分布 {'backfill_unavailable': 235, 'contract': 5, 'unavailable': 4}",
+        "cd quant && .venv/Scripts/python.exe scripts/dryrun_guard_new_trades.py 2>&1 | tail -2",
+        "[反事实 since=1900-01-01] checked=235 missing_hard=223 missing_soft=12 / [控制组：全带 order_id → 必须全放行] {'expected_checked': 15, 'checked': 15, 'missing_hard': 0, 'ok': true}"
+      ],
+      "note": "真库确实有这一列且 235 行全部有取值（历史行为 backfill_unavailable，不是 NULL 也不是编的 contract）；正/负/硬失败三组控制组齐全且逻辑自洽（负控制组标 unavailable 仍落库、硬失败抛异常且行数不变），不是只加了一列的空壳。"
+    },
+    {
+      "id": "R24-08",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -4",
+        "[PASS] P0 §4.3-22 真实输入语义级自证 …；11/11 PASS；临时目录已清理：E:\\_NAJIA_TMP\\najia_e_selftest_…",
+        "grep 该组通过行（详细输出含清算表分支）",
+        "D 真实 orders 列名映射（不写死路径）：orders_20261126_liquidate.csv → 14 行，trade_date=2026-11-26，date_source=filename 已进 trace；既无列也无文件名日期 → ValueError 不猜"
+      ],
+      "note": "由 10/11（ValueError 缺 trade_date）转 11/11，且缺日期时显式 ValueError 而不是静默兜底；这是命令输出直接判的，不是采信自述。"
+    },
+    {
+      "id": "R24-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import inspect;from d.gate import limits as L;print(inspect.signature(L.cap_weight));print(L.load_limits())\"",
+        "(w, *, industry, total_used, industry_used, limits) / {'max_total_pos': 1.0, 'max_industry_pos': 0.4}",
+        "cd quant && .venv/Scripts/python.exe -c \"from d.gate.limits import cap_weight,load_limits;L=load_limits();[print(t,cap_weight(0.10,industry='股票',total_used=t,industry_used=t,limits=L)) for t in (0.35,0.75,0.95)]\"",
+        "0.35 (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.45}) / 0.75 (0.0, {'gate': 'max_industry_pos', 'expected': 0.4, 'actual': 0.85}) / 0.95 (0.0, {'gate': 'max_total_pos', 'expected': 1.0, 'actual': 1.05})"
+      ],
+      "note": "逐字复现：industry 门在 0.45 就先拒，组合总敞口有效上限仍是 40%，max_total_pos=1.0 依旧是永远打不开的死门；参数语义与参数值本轮均未改动，也无 decision_request/裁定落痕。这是 L2 岔路口，仍等口径裁定，判 still_open。"
+    },
+    {
+      "id": "R24-10",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m accept.check --groups C --modules 2>&1 | grep -E \"C2\"",
+        "PASS  | C2 | 上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection','_fixture') 负向夹具）；越界 end_date 0 处；13 处终点经规范化"
+      ],
+      "note": "9 处越界（含 3 个 20261126 新包）全部归零，且验收集自己报 0 处；扫描面从 12 份扩到 59 个文件说明不是靠缩小扫描范围换来的绿。"
+    },
+    {
+      "id": "R24-11",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m accept.check --groups C --modules 2>&1 | grep -E \"C1\"",
+        "FAIL  | C1 | 未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=…logs/loop/test_access.jsonl"
+      ],
+      "note": "与出题轮逐字相同：9 条未登记读取仍在，日志层照记不拦；既没补登记也没把 deny 下沉到文件层，判 still_open。"
+    },
+    {
+      "id": "R24-12",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m accept.check --modules 2>&1 | grep MOD-D6",
+        "PASS  | MOD-D6 | d/out/orders_20261126_liquidate.csv: (14, 9)；原因列=reason；已发单 14 行、未发单 0 行；原因分布={'': 14}"
+      ],
+      "note": "判据改为认 reason 列后，14 行被正确判为已发单（不再是 0 行），理由里给的是真实发单行数 14 而非 0；假红消失且没有把清算表整份排除掉。"
+    }
+  ],
+  "ruling_check": {
+    "ok": true,
+    "checks": [
+      {
+        "item": "choose 逐字等于某个 options[].key",
+        "result": "通过：ruling_24.rulings[0].choose='A_prime'，decision_request_24.json 的 DR24-A02 options[].key ∈ {'A_prime','B_retired'}，逐字相等（非自创方案）"
+      },
+      {
+        "item": "evidence_checked 非空",
+        "result": "通过：3 条 evidence_checked，每条都有 cmd + out"
+      },
+      {
+        "item": "重跑 evidence_checked[].cmd 与记录 out 是否相符",
+        "result": "三条全部逐字相符：① '98 106 8 784' + gap_note 原文一致；② 'nonnull 25 total 49' + pairwise_n G1=98 一致；③ spearman_null_reasons 前 200 字一致"
+      }
+    ],
+    "problems": [],
+    "non_blocking_observation": "accept/_loop_gate.py 的 G05 本轮实测 FAIL，原因不是上面三条判据，而是 ruling 记录只给了 dr_ref='decision_request_24.json'，缺 request_id='DR24-A02'，闸门无法把裁定绑到具体某一条 request 上（本轮只有 1 条 request，实际无歧义）。判据 1–3 全过，故 ruling_check.ok=true；建议下一轮在 ruling 里补 request_id，让 G05 能直接对上。"
+  },
+  "coverage": [
+    {
+      "item": "R24-01 自检分母/空集",
+      "method": "全量自检 + 全文搜 0/0 与 ERROR 组 + 端点接线自检",
+      "cmd": "python -m _selftest_all; python -m accept.endpoints_selftest",
+      "result": "合计 386/387 自洽、无 0/0，W3 端到端 28/28；endpoints_selftest 7/8，/api/runs 仍红",
+      "kind": "deepen"
+    },
+    {
+      "item": "R24-07 落库这一跳（列 + 三组控制组）",
+      "method": "真库 pragma/group by + 副本上的正/负/硬失败三段验证 + 反事实 guard",
+      "cmd": "sqlite3 pragma table_info(trades); scripts/verify_R24-07_order_id_source.py; scripts/dryrun_guard_new_trades.py",
+      "result": "21 列含 order_id_source，235 行全有值；正 5 放行/负 4 标 unavailable/硬失败抛异常且行数不变",
+      "kind": "deepen"
+    },
+    {
+      "item": "R24-02 g8 段结构与缺口",
+      "method": "读 gate_report.json g8 的 trials/gap/rows/spearman/pairwise_n 与参数表分母",
+      "cmd": "python -c 读 state/gate_report.json.g8 与 state/params_six_fields.json",
+      "result": "98/106/gap 8/784 行；spearman 49 格 25 格有值；参数表 65/65",
+      "kind": "deepen"
+    },
+    {
+      "item": "R24-05 G18 负向控制组",
+      "method": "在临时 state-dir 造『同一红条两个队列键』的坏输入，看闸门是否转红",
+      "cmd": "python -m accept._loop_gate --round 99 --state-dir /e/_NAJIA_TMP/g18ctl",
+      "result": "转红并点名 C1:['R99-01','R99-02']，正常输入下为 WARN 且列出未认领红条",
+      "kind": "first"
+    },
+    {
+      "item": "R24-06 看板反向控制组一键跑",
+      "method": "执行 board_negcontrol.py，看改坏/还原两端退出码",
+      "cmd": "python accept/board_negcontrol.py",
+      "result": "坏 rc=1 点名 /help、还原字节一致、好 rc=0，NEGCTRL: PASS",
+      "kind": "first"
+    },
+    {
+      "item": "ruling_24 合规性（choose/evidence/重跑）",
+      "method": "逐条比对 options[].key，重跑 3 条 evidence_checked 命令",
+      "cmd": "python -c 读 gate_report g8 三项；python -m accept._loop_gate --round 24",
+      "result": "三条判据全过；另发现 G05 FAIL 因缺 request_id，属非阻塞形式缺陷",
+      "kind": "first"
+    }
+  ],
+  "new_findings_count": 1,
+  "verdict_summary": {
+    "closed": 9,
+    "still_open": 3,
+    "unverifiable": 0,
+    "rejected_by_dev": 0
+  }
+}

@@ -1,0 +1,51 @@
+[CASE] overrun_total: fill_status=suppressed_max_total_pos gate=max_total_pos expected=1.0 actual=1.01001
+[CASE] overrun_industry: fill_status=suppressed_max_industry_pos gate=max_industry_pos expected=0.4 actual=0.414162
+[CASE] cash_short: fill_status=suppressed_max_industry_pos gate=max_industry_pos expected=0.4 actual=0.996016
+[CASE] oversell: fill_status=suppressed_oversell gate=oversell expected=0.0 actual=800.0
+[CASE] normal_buy: 成交 1 笔（应 1），现金=98994.0 持仓={'sh510300': 1000.0}
+[CASE] sell_after_buy: 成交 2 笔（应 2），现金=99788.2 持仓={'sh510300': 200.0}
+{
+  "failures": [],
+  "control_off": {
+    "names": [
+      "overrun_total",
+      "overrun_industry",
+      "oversell"
+    ],
+    "leaked": [
+      "overrun_total",
+      "overrun_industry",
+      "oversell"
+    ],
+    "all_leaked": true,
+    "fills": {
+      "overrun_total": 1,
+      "overrun_industry": 1,
+      "oversell": 1
+    }
+  },
+  "cash_branch_probe": {
+    "gate": "cash_negative",
+    "expected": 0.0,
+    "actual": -1.0,
+    "ok": true
+  },
+  "bypass_guard": {
+    "disabled_args": [],
+    "call_sites": [
+      {
+        "file": "e/run_daily.py",
+        "production_call": true
+      },
+      {
+        "file": "e/ingest/paper.py",
+        "check_intent_called": true
+      }
+    ],
+    "ok": true
+  }
+}
+[OK] 关闸：越界单被放行（['overrun_total', 'overrun_industry', 'oversell']）→ 拦单确实来自 check_intent
+[OK] 旁路守卫：生产调用点无 enforce_risk=False，check_intent 仍在生产路径上
+[OK] 现金门分支可独立触发：gate=cash_negative expected=0.0 actual=-1.0
+[OK] 生产路径风控：4 类越界全拦=True 关闸全放=True 无旁路=True 现金门=True

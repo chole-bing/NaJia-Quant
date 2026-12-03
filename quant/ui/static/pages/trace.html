@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>运行追踪 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<style>
+.tr__sel{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tr__sel select{min-width:220px}
+.tr__empty{padding:26px 18px;text-align:center;color:var(--t2);line-height:1.7}
+.tr__empty b{color:var(--sem-warn)}
+.tr__steps{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.tr__steps th,.tr__steps td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.tr__steps th{color:var(--t3);font-weight:600;white-space:nowrap}
+.tr__mono{font-family:var(--mono,monospace);font-size:var(--fs-xs)}
+.tr__diff{color:var(--sem-warn);font-weight:600}
+.tr__src{display:inline-block;padding:1px 7px;border-radius:9px;font-size:var(--fs-xs)}
+.tr__src--yaml_default{background:var(--ok-a12,rgba(80,200,120,.12));color:var(--sem-ok,#4CC38A)}
+.tr__src--override{background:var(--warn-a10);color:var(--sem-warn)}
+.tr__src--hardcoded{background:var(--danger-a10);color:var(--sem-danger)}
+.tr__focus{margin-top:14px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2,transparent)}
+.tr__focus h3{margin:0 0 8px;font-size:var(--fs-md)}
+.tr__kv{color:var(--t3);font-size:var(--fs-xs)}
+/* r36：非法值反例 run 标红（verdict=red 只由 D 路判定，页面只显式呈现，不判不改） */
+.tr__verdict{margin-top:8px;padding:8px 12px;border-radius:8px;font-size:var(--fs-sm);line-height:1.6}
+.tr__verdict--red{background:var(--danger-a10);color:var(--sem-danger);border:1px solid var(--danger-a30,var(--sem-danger))}
+.tr__verdict--green{background:var(--ok-a12,rgba(80,200,120,.12));color:var(--sem-ok)}
+</style>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">PT 运行追踪 · HR-44 · 只读 state/run_trace/**</div>
+      <h1>运行追踪</h1>
+      <p>一次运行里每一步**实际用走的参数**：参数路径 → 取值 → 来源（yaml 默认 / 覆盖 / 写死）→ 调用点。无记录就明说，不画假图。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="tag tag--line">数据源 D 路 run_trace</span>
+      <span class="tag tag--line" id="trMeta">未加载</span>
+    </div>
+  </header>
+
+  <div class="stack">
+    <article class="card">
+      <div class="card__head"><h2>选择运行</h2>
+        <div class="card__head-right">run 清单来自 /api/trace/runs</div></div>
+      <div class="card__body">
+        <div class="tr__sel">
+          <label for="runSel">run_id：</label>
+          <select id="runSel"><option value="">— 加载中 —</option></select>
+          <label for="paramQ">参数反查（可选）：</label>
+          <input id="paramQ" class="input" type="text" placeholder="如 chain.t_low" style="min-width:180px">
+          <button class="btn" id="goBtn" type="button">查看</button>
+        </div>
+        <div id="selNote" class="tr__kv" style="margin-top:8px"></div>
+        <div id="verdictBox" hidden></div>
+      </div>
+    </article>
+
+    <article class="card" id="emptyCard" hidden>
+      <div class="card__body tr__empty" id="emptyBody"></div>
+    </article>
+
+    <article class="card" id="stepsCard" hidden>
+      <div class="card__head"><h2>运行步骤</h2><div class="card__head-right" id="stepsCount"></div></div>
+      <div class="card__body">
+        <div class="table-wrap"><table class="tr__steps" id="stepsTable">
+          <thead><tr><th>#</th><th>步骤名</th><th>调用点</th><th>用到的参数</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </article>
+
+    <article class="card" id="paramsCard" hidden>
+      <div class="card__head"><h2>生效参数与默认值差异</h2>
+        <div class="card__head-right">来源：yaml_default = 台账默认 · override = 覆盖 · hardcoded = 代码写死</div></div>
+      <div class="card__body">
+        <div class="table-wrap"><table class="tr__steps" id="paramsTable">
+          <thead><tr><th>参数路径</th><th>本次取值</th><th>yaml 默认</th><th>来源</th><th>调用点</th></tr></thead>
+          <tbody></tbody>
+        </table></div>
+      </div>
+    </article>
+
+    <article class="card" id="focusCard" hidden>
+      <div class="card__body tr__focus" id="focusBody"></div>
+    </article>
+  </div>
+</main>
+
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function dash(v) { return (v === null || v === undefined || v === '') ? '暂无' : esc(v); }
+  function api(path) {
+    // presenter 会把适配器返回包一层 {ok, endpoint, source, ts, data:{...}}；
+    // 兼容裸返回（无 data 字段）两种形态。
+    return fetch(path).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    }).then(function (j) { return (j && j.data) ? j.data : j; });
+  }
+  function srcBadge(src) {
+    var cls = 'tr__src tr__src--' + esc(src);
+    var txt = src === 'yaml_default' ? 'yaml 默认' : (src === 'override' ? '覆盖' : (src === 'hardcoded' ? '代码写死' : esc(src || '未记录')));
+    return '<span class="' + cls + '">' + txt + '</span>';
+  }
+
+  function showEmpty(msg) {
+    $('emptyCard').hidden = false;
+    $('emptyBody').innerHTML = '<b>本次运行未记录</b><br>' + esc(msg);
+    $('stepsCard').hidden = true;
+    $('paramsCard').hidden = true;
+    $('focusCard').hidden = true;
+    renderVerdict({});
+  }
+
+  function renderVerdict(doc) {
+    /* r36：非法值反例 run 标红。verdict 由 D 路写进 run_trace，页面只如实呈现。 */
+    var vb = $('verdictBox');
+    var v = doc.verdict;
+    if (v === 'red') {
+      var why = (doc.invalid_reasons || []).join('；');
+      vb.hidden = false;
+      vb.innerHTML = '<div class="tr__verdict tr__verdict--red"><b>标红 run</b>：' +
+        esc(doc.run_id) + ' · verdict=red（本次运行含非法参数值，已记为 override，禁止静默回默认值）' +
+        (why ? '<br>原因：' + esc(why) : '') + '</div>';
+    } else if (v === 'green') {
+      vb.hidden = false;
+      vb.innerHTML = '<div class="tr__verdict tr__verdict--green">本次运行判定合法（verdict=green）。</div>';
+    } else {
+      vb.hidden = true;
+      vb.innerHTML = '';
+    }
+  }
+
+  function render(doc) {
+    if (!doc.recorded) { showEmpty(doc.message || '本次运行未记录'); $('trMeta').textContent = '无记录'; renderVerdict({}); return; }
+    $('emptyCard').hidden = true;
+    $('trMeta').textContent = 'run ' + esc(doc.run_id) + (doc.generated_at ? ' · ' + esc(doc.generated_at) : '') +
+      (doc.verdict === 'red' ? ' · 标红（verdict=red）' : '');
+    renderVerdict(doc);
+
+    // 步骤
+    var steps = doc.steps || [];
+    if (!steps.length) {
+      $('stepsCard').hidden = false;
+      $('stepsTable').querySelector('tbody').innerHTML =
+        '<tr><td colspan="4">本次运行未记录任何步骤（steps 为空——D 路未下发，不编造）。</td></tr>';
+      $('stepsCount').textContent = '0 步';
+    } else {
+      var sh = '';
+      steps.forEach(function (s, i) {
+        var pu = s.params_read != null ? s.params_read : s.params_used;
+        var names = Array.isArray(pu) ? pu : (pu ? [pu] : []);
+        sh += '<tr><td>' + esc(s.seq != null ? s.seq : i + 1) + '</td><td>' + dash(s.name) +
+          '</td><td class="tr__mono">' + dash(s.callsite) + '</td><td class="tr__mono">' +
+          (names.length ? names.map(esc).join('、') : '<span style="color:var(--t3)">本次运行未记录该步参数明细</span>') +
+          '</td></tr>';
+      });
+      $('stepsTable').querySelector('tbody').innerHTML = sh;
+      $('stepsCount').textContent = steps.length + ' 步';
+      $('stepsCard').hidden = false;
+    }
+
+    // 生效参数
+    var eps = doc.effective_params || [];
+    if (!eps.length) {
+      $('paramsCard').hidden = false;
+      $('paramsTable').querySelector('tbody').innerHTML =
+        '<tr><td colspan="5">本次运行未记录生效参数明细（effective_params 为空——如实标注，不推断）。</td></tr>';
+    } else {
+      var ph = '';
+      eps.forEach(function (ep) {
+        var diff = ep.differs_from_default
+          ? ' <span class="tr__diff">≠ 默认</span>' : '';
+        ph += '<tr><td class="tr__mono">' + esc(ep.path) + '</td>' +
+          '<td class="tr__mono">' + dash(ep.value) + diff + '</td>' +
+          '<td class="tr__mono">' + (ep.yaml_default === null || ep.yaml_default === undefined ? '台账无此参数' : esc(ep.yaml_default)) + '</td>' +
+          '<td>' + srcBadge(ep.source) + '</td>' +
+          '<td class="tr__mono">' + dash(ep.callsite) + '</td></tr>';
+      });
+      $('paramsTable').querySelector('tbody').innerHTML = ph;
+      $('paramsCard').hidden = false;
+    }
+
+    // 反查
+    var f = doc.focused;
+    if (f) {
+      var fh = '<h3>参数反查：<code>' + esc(f.path) + '</code></h3>';
+      if (!f.recorded) {
+        fh += '<div class="tr__empty" style="padding:10px 0;text-align:left"><b>本次运行未记录</b>该参数（effective_params 与 steps 里都没有它）——不推断它「应该」被谁用走。</div>';
+      } else {
+        var rt = (f.run_time_default === null || f.run_time_default === undefined)
+          ? '运行记录未带默认值' : esc(f.run_time_default);
+        var yn = (f.yaml_default_now === null || f.yaml_default_now === undefined)
+          ? '台账无此参数' : esc(f.yaml_default_now);
+        fh += '<div class="tr__kv">运行时默认值：' + rt + ' · 当前 yaml 默认值：' + yn +
+          ' · 本次取值' + (f.differs_from_default
+            ? '<span class="tr__diff">与运行时默认值不同</span>'
+            : '等于运行时默认值（这并不代表等于当前 yaml）') + '</div>';
+        if (f.yaml_changed_since_run) {
+          fh += '<div class="tr__verdict tr__verdict--red" style="margin-top:6px">' +
+            esc(f.note || '该参数在本次运行后被改过：不能拿当前 yaml 解释那次运行。') + '</div>';
+        }
+        fh += '<div class="table-wrap" style="margin-top:8px"><table class="tr__steps"><thead><tr><th>来源</th><th>本次取值</th><th>调用点</th></tr></thead><tbody>';
+        (f.entries || []).forEach(function (e) {
+          fh += '<tr><td>' + srcBadge(e.source) + '</td><td class="tr__mono">' + dash(e.value) +
+            '</td><td class="tr__mono">' + dash(e.callsite) + '</td></tr>';
+        });
+        fh += '</tbody></table></div>';
+        fh += '<div class="tr__kv" style="margin-top:8px">被这些步骤用走：' +
+          ((f.used_in_steps || []).length
+            ? f.used_in_steps.map(function (u) { return esc('#' + (u.seq != null ? u.seq : u.step) + ' ' + (u.name || '')); }).join('、')
+            : '本次运行未记录（steps 未标注参数使用）') + '</div>';
+      }
+      $('focusBody').innerHTML = fh;
+      $('focusCard').hidden = false;
+    } else {
+      $('focusCard').hidden = true;
+    }
+  }
+
+  function loadRuns() {
+    api('/api/trace/runs').then(function (d) {
+      var runs = d.runs || [];
+      var sel = $('runSel');
+      if (!runs.length) {
+        sel.innerHTML = '<option value="">（无记录）</option>';
+        $('selNote').textContent = d.note || '尚无运行追踪记录。';
+        showEmpty('state/run_trace/ 里还没有任何 run 记录。D 路生成 run_trace 后，这里会自动列出。本次运行未记录——页面只做空态提示，不画假图。');
+        return;
+      }
+      sel.innerHTML = runs.map(function (r) {
+        return '<option value="' + esc(r.run_id) + '">' + esc(r.run_id) +
+          (r.verdict === 'red' ? '【标红】' : '') +
+          (r.generated_at ? '（' + esc(r.generated_at) + '）' : '') + '</option>';
+      }).join('');
+      var nRed = (runs || []).filter(function (r) { return r.verdict === 'red'; }).length;
+      $('selNote').textContent = '共 ' + d.count + ' 条记录。' +
+        (nRed ? '其中 ' + nRed + ' 条标红（非法值反例，verdict=red）。' : '');
+
+      // r49 修：原来这里写死 load($('runSel').value, '') —— URL 上的 run_id 与 p
+      // 全被丢弃，永远只加载列表第一条。这页的用途就是「把链接发给别人看某次运行
+      // 的某个参数」，丢掉 URL 等于发出去的链接都指向错的东西。
+      var qs = new URLSearchParams(location.search);
+      var wantRun = qs.get('run_id') || '';
+      var wantParam = qs.get('p') || qs.get('param') || '';
+      if (wantRun && runs.some(function (r) { return r.run_id === wantRun; })) {
+        sel.value = wantRun;
+      } else if (wantRun) {
+        $('selNote').textContent += '（链接里的 run_id「' + wantRun + '」不在记录中，已回落到最新一条）';
+      }
+      if (wantParam) { $('paramQ').value = wantParam; }
+      load(sel.value, wantParam);
+    }).catch(function (e) {
+      showEmpty('run 清单加载失败：' + e.message);
+    });
+  }
+
+  function load(runId, param) {
+    if (!runId) { showEmpty('先选一个 run_id'); return; }
+    var q = '?run_id=' + encodeURIComponent(runId) + (param ? '&p=' + encodeURIComponent(param) : '');
+    api('/api/trace' + q).then(render).catch(function (e) {
+      showEmpty('加载失败：' + e.message);
+    });
+  }
+
+  $('goBtn').addEventListener('click', function () {
+    load($('runSel').value, $('paramQ').value.trim());
+  });
+  $('runSel').addEventListener('change', function () {
+    load($('runSel').value, $('paramQ').value.trim());
+  });
+
+  loadRuns();
+})();
+</script>
+</body>
+</html>

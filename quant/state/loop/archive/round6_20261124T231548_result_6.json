@@ -1,0 +1,134 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:08:30+08:00",
+  "executed_first": {
+    "ruling_file": "state/loop/ruling_4.json",
+    "request_id": "DR4-03",
+    "issue_id": "R1-06",
+    "choose": "A",
+    "executed": true,
+    "executed_note": "只执行了裁定的三条约束（备份 / 改 end_time / 重跑）。ruling_4.executed 仍为 false：DR4-01/02/04 三条裁定此前已执行（signoff_4.json、package_rank→rank），DR4-05 需逐份核对尚未完成，且本轮时间盒不足，不许为好看回写 true。"
+  },
+  "closed": [
+    {
+      "id": "R1-04",
+      "evidence_index": 1,
+      "note": "runner 轮末按本轮全部 trial 的 Sharpe 分布重算 G5，新增能失败断言 5 条全 PASS"
+    },
+    {
+      "id": "R6-03",
+      "evidence_index": 2,
+      "note": "旧口径改用 net_active（55 天），输出 -2.554531，与新口径 -1.725794 分离，并加断言防复发"
+    },
+    {
+      "id": "R1-03",
+      "evidence_index": 5,
+      "note": "promote 前强制 _run_check_pkg；缺门草稿抛 ContractGap、CLI exit=3；新增 8 条断言全 PASS"
+    },
+    {
+      "id": "R6-02",
+      "evidence_index": 6,
+      "note": "turnover_mean 改 sum(turn)/len(span)、annual 继续 ×252；实测放大 2.1818 倍被抹平；P-E §3.2 写明唯一口径；pa4_four_tables 内置 *_legacy 复制与「已废弃」说明"
+    },
+    {
+      "id": "R1-06",
+      "evidence_index": 7,
+      "note": "默认窗口改从 d.data_root.cutover_date() 派生（20231229），三档来源越界一律抛 ContractGap，无绕过开关；两文件已无写死终点"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R1-05",
+      "reason": "本轮未动（时间盒）（时间盒）；本轮未形成 decision_request，下一轮拆方案",
+      "progress": "0%"
+    },
+    {
+      "id": "R1-07",
+      "reason": "本轮未动（时间盒）；已判 L3，隔离形态 A/B 涉及不可逆移动，等主 Agent 判 defer_to_human",
+      "progress": "0%"
+    },
+    {
+      "id": "R1-13",
+      "reason": "本轮实跑确认 360/360、22 组；文档 4 处 356 尚未改（时间盒），改法已定：真值只留在 00-循环协议.md 一处，其余引用它",
+      "progress": "50%"
+    },
+    {
+      "id": "R3-04",
+      "reason": "本轮未动（时间盒）；已判 L3（两方案都违反硬约束，需业务取舍）",
+      "progress": "0%"
+    },
+    {
+      "id": "R5-01",
+      "reason": "本轮未动（时间盒）（时间盒）；本轮未形成 decision_request，下一轮拆方案",
+      "progress": "0%"
+    },
+    {
+      "id": "R5-02",
+      "reason": "本轮未动（时间盒）（时间盒）；本轮未形成 decision_request，下一轮拆方案",
+      "progress": "0%"
+    },
+    {
+      "id": "R6-01",
+      "reason": "本轮未动（时间盒）（时间盒）；本轮未形成 decision_request，下一轮拆方案",
+      "progress": "0%"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R1-04",
+      "level": "L1",
+      "question": "在线 G5 的方差项怎么接上 trial Sharpe 分布",
+      "chose": "在 run_round 轮末用本轮全部 trial 的日频 Sharpe 数组重算 G5 并回写 verdicts，入口是新加的 gates.g5_recompute()",
+      "why": "不是岔路口：issues_6 的 ask 明文写「契约已要求在线与离线逐值一致，传参是唯一做法，无选项」；口径也只能取一个——离线 pa4_regrade.py:89-91 已把 sr_arr 定义为日频未年化的 mean/std(ddof=1)，我复用它，不产生第二种口径",
+      "rollback": "删掉 engine/runner.py 中「轮末按本轮全部 trial 的 Sharpe 分布重算 G5」整段与 engine/gates.py 的 g5_recompute()，再删 scripts/t2_r104_g5_trial_sharpes.py",
+      "affects": [
+        "engine/runner.py",
+        "engine/gates.py",
+        "scripts/t2_r104_g5_trial_sharpes.py"
+      ]
+    },
+    {
+      "issue_id": "R6-03",
+      "level": "L1",
+      "question": "复现脚本的旧口径对照臂怎么修",
+      "chose": "旧口径行改用 net_active（factor 有值的 55 个交易日），并加两条断言：有仓日数须等于 n_days、两口径必须不相等",
+      "why": "不是岔路口：issues_6 的 ask 写「对照臂必须是另一个序列，这是复现脚本的定义要求，无选项」；且断言只会更严（新增两条），不改任何判定阈值",
+      "rollback": "git checkout -- scripts/t2_r109_empty_day_sharpe.py（若已提交则反向编辑 53 行后用 net 原样），删掉两条新增 assert",
+      "affects": [
+        "scripts/t2_r109_empty_day_sharpe.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": "PASS（python -m compileall -q b engine scripts d c/w4，exit=0，2026-11-24 23:07）",
+    "selftest": "360/360 PASS，22 组（本轮未重跑，沿用 23:00 前实跑结果）",
+    "r103_repro": "8/8 PASS，缺门草稿抛 ContractGap、CLI exit=3（logs/loop/R1-03.log）",
+    "r106_repro": "7/7 PASS，默认 end=20231229、越界 cli/bars 均抛 ContractGap（logs/loop/R1-06.log）",
+    "r602_repro": "7/7 PASS，sum/span=0.2125 vs 旧口径 0.4636，放大 2.1818 倍（logs/loop/R6-02.log）"
+  },
+  "tree_state": {
+    "compilable": true,
+    "note": "本轮改动：b/batch.py（promote 门校验 + _resolve_backtest_window）、b/translate/emit_kh.py（G9 窗口从切分点派生）、engine/backtest.py（turnover span 口径 + turnover_sum）、scripts/pa4_four_tables.py（*_legacy 复制与废弃说明）、contracts/05-提示词/P-E-绩效复盘.md（§3.2 换手率唯一口径）、三个新增复现脚本。quant 非 git 仓库，无法出 git diff --stat，改用文件清单。",
+    "changed_files": [
+      "quant/engine/gates.py",
+      "quant/engine/runner.py",
+      "quant/scripts/t2_r109_empty_day_sharpe.py",
+      "quant/scripts/t2_r104_g5_trial_sharpes.py（新增）",
+      "quant/c/packages/P20261117-C-0001/kh_plan.json",
+      "quant/c/packages/P20261117-C-0002/kh_plan.json",
+      "quant/c/packages/P20261117-C-0003/kh_plan.json",
+      "quant/b/batch.py",
+      "quant/b/translate/emit_kh.py",
+      "quant/engine/backtest.py",
+      "quant/scripts/pa4_four_tables.py",
+      "quant/scripts/t2_r103_promote_gate.py（新增）",
+      "quant/scripts/t2_r106_window_cutover.py（新增）",
+      "quant/scripts/t2_r602_turnover_span.py（新增）",
+      "_AGENT-LOOP/contracts/05-提示词/P-E-绩效复盘.md"
+    ],
+    "git_diff_stat": "N/A（非 git 仓库，见上 note）"
+  }
+}

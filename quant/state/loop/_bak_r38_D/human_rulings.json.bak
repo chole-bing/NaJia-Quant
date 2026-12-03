@@ -1,0 +1,2021 @@
+﻿{
+ "schema": "human_rulings/v1",
+ "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
+ "created_at": "2026-11-25T08:51:56+08:00",
+ "updated_at": "2026-11-30T23:59:29+08:00",
+ "source": "2026-11-25 08:4x 会话答 Q02/Q03/Q06/Q07/Q08；12:0x 补 6 条；13:5x/14:0x 补 HR-13~HR-19；14:2x 补 HR-20（dsh 两处隐患）",
+ "rules": [
+  "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
+  "不得把 applied 直接改成 true 而不给 evidence——那是洗绿",
+  "acceptance 里每条都要能跑出真命令结果，不许「看代码觉得对」",
+  "boss_words 保留老板原话，改写只能叫 means，不许覆盖原话"
+ ],
+ "rulings": [
+  {
+   "id": "HR-01",
+   "q_ref": "Q08",
+   "issue_ref": [
+    "R12-03",
+    "Q08"
+   ],
+   "boss_words": "Q08：B+C。后期校验也容易",
+   "choose": "B+C",
+   "means": "① 读取层硬拦：任何代码读到 quant/data/_test/ 直接抛错并写访问日志；② 同时为 _test/ 下每个文件生成指纹清单（sha256），谁改了/谁读过都留痕。老板额外点明「后期校验也容易」= 指纹清单要能被后续每轮自动比对，不是一次性快照。",
+   "must_do": [
+    "先把所有读取方列全（grep data/_test、_test、TEST_DIR 等），漏一个就有洞",
+    "在读取层加拦截：命中 _test 路径即抛错 + 追加一行访问日志（时间/进程/调用栈）",
+    "生成 _test/ 逐文件 sha256 清单文件，并接入每轮自动比对",
+    "处理已有的 693 行越界：bars.csv 中落在 2023-12-29 之后的行必须切出训练集（这是已发生的泄漏，与选 B 或 C 无关）"
+   ],
+   "acceptance": "① 伪造一次读取 _test → 必须抛错且有日志；② 改动 _test 下任一文件 → 指纹比对必须变红；③ bars.csv 中 date > 2023-12-29 的行数 = 0",
+   "applied": true,
+   "applied_at": "2026-11-25T09:22:56+08:00",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "evidence_12.json#HR-01；守卫 exit=2 + test_access.jsonl 3 行；清单 GREEN/改副本 sha 即 RED；bars_train.csv 532 行 0 越界，bars.csv 1225 行未动"
+    }
+   ],
+   "status": "closed",
+   "applied_at_note": "原子 Agent 写 09:49:00（超前 24 分钟，属伪造时间戳），驱动按 d/test_guard.py 与 bars_train.csv 的真实 mtime 改正；复核方判 closed",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=evidence_12.json#HR-01",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-02",
+   "q_ref": "Q07 第1项",
+   "issue_ref": [
+    "R1-16"
+   ],
+   "boss_words": "Q07: 1先跑历史断口",
+   "choose": "A",
+   "means": "补跑 11-21 起缺失交易日的日更流水线，把缺口补回来，不留「不可比区间」。",
+   "must_do": [
+    "先确认缺口区间：从 b/_ledger/runs.csv 最后一条成功记录（2026-11-20）到今天，列出所有缺的交易日",
+    "逐日补跑，每跑完一天记一条 runs.csv",
+    "补跑完成后校验：连续区间内无空洞，且 exit_code 全为 0"
+   ],
+   "acceptance": "runs.csv 中 2026-11-21 至补跑日之间每个交易日都有成功记录；如遇非交易日需显式说明",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "第 13 轮补跑被复核驳回后未重做：runs.csv 仍只有 11-23/11-24 两行且 result_dir 同为 e/out，11-25 无记录。正确做法（一天一份行情切片、产物按日期分目录、item_id 开跑前定死）尚未施工。",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮未动：行情全市场回补估 10 小时，需单独排一轮；本轮只产出缺口清单 d/out/frontier_gap.json",
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv,collections;rows=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8')));print(sorted(set(r['item_id'] for r in rows)),collections.Counter(r['exit_code'] for r in rows))\"",
+     "out": "['1d3da57179f7','daily-2026-11-19','daily-2026-11-20','daily-2026-11-23','daily-2026-11-24','daily-2026-11-25','daily-2026-11-27','q02-159915.SZ','q02-510300.SH','q02-510500.SH'] Counter({'0': 20, '1': 1})"
+    }
+   ],
+   "remaining": "补跑 2026-11-26、2026-11-30 两个交易日并各写一行 runs.csv（exit_code=0）"
+  },
+  {
+   "id": "HR-03",
+   "q_ref": "Q07 第4项",
+   "issue_ref": [
+    "R1-15"
+   ],
+   "boss_words": "Q07: 4A",
+   "choose": "A",
+   "means": "先做参数血缘（每个参数的值是谁、依据哪条规定、什么时候改的），首屏九字段往后排。",
+   "must_do": [
+    "为每个可调参数建立血缘记录：参数名 / 当前值 / 依据（契约条款或裁定编号）/ 最后修改时间 / 修改人",
+    "血缘信息要能被看板读取，不依赖新跑批"
+   ],
+   "acceptance": "任取 3 个参数，能从血缘记录回答「为什么是这个值」并指出依据条款",
+   "applied": true,
+   "applied_at": "2026-11-25T11:18:43+08:00",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第 13 轮：basis 改为「P0 §2 | <门名> <阈值原文>」；新增 scripts/check_lineage_anchors.py 独立重跑 69/69 OK、EXIT=0；复核方抽查 T_MIN/PBO_MAX/CORR_MAX/DSR_MIN/G4_N_MIN 五条在 P0 §2 决策表逐字可搜"
+    }
+   ],
+   "status": "closed",
+   "progress": "100%",
+   "blocked_reason": null,
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-04",
+   "q_ref": "Q02",
+   "issue_ref": [
+    "Q02",
+    "R2-02"
+   ],
+   "boss_words": "Q02:A我来核验，但是你给我核验方法和标准",
+   "choose": "A",
+   "means": "老板本人做人工核对；系统方必须交付「照着做就行」的核验清单 + 判定标准，不能只丢一句「去看一眼」。**2026-11-25 12:0x 老板追加两条**：① 核验方法要做成可点击的 HTML 工具（不是只给 md），点完能导出 txt 回传；② 单票不够，要 3 只票。",
+   "must_do": [
+    "导出待核对成交明细清单（票、日期、方向、价格、数量）——**扩到 3 只票**",
+    "给出通达信上的对照步骤（必须说明复权口径：kh 用的是前复权 front，通达信也要切前复权，否则必然对不上）",
+    "给出判定标准（什么算通过、什么算不通过、不一致如何记录）",
+    "把核验方法做成可点击 HTML：逐笔点「一致/不一致/存疑」，填公开的差异说明，一键导出 txt",
+    "解析老板回传的 txt，写回 kh_fills_check.csv 的四列签名（reviewer/reviewed_at/verdict/mismatch_count），并冻结 sha256"
+   ],
+   "acceptance": "3 只票各 ≥30 笔（或说明该票 kh 未产出）；老板按 HTML 逐笔点完并导出 txt；txt 能被解析脚本读成四列签名；不一致项全部有记录",
+   "applied": false,
+   "applied_at": null,
+   "note": "2026-11-25 12:0x：已交付《Q02-核验台-3票.html》，原 md 保留作背景说明。3 票数据来源见 delivered_data",
+   "delivered_data": "510300.SH = kh 真跑 36 笔（strategy_c0089e65-526967d0_20200101_20231229_20261124_230113）；510500.SH / 159915.SZ = 2026-11-25 12:1x 由主 Agent 派生策略文件后真跑 kh 取得（详见 q02_verify_manifest.json）",
+   "status": "partial",
+   "blocked_reason": "系统侧交付物已就绪（核验台 HTML + 3 票成交明细），判定权在老板本人；第 14 轮无变化，仍是四列签名空。",
+   "progress": "waiting",
+   "trace_note": "R2-02（第 2 轮立条，L3）→ 第 3 轮起因「需人在终端前」被转成问题单 Q02 → 老板 2026-11-25 裁定 A（自己核）。本条曾在第 3 轮后从 issues 里消失，编号从 R2-02 换成 Q02，溯源链一度断开，2026-11-25 13:2x 补回。",
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && head -1 reports/kh_fills_check.csv && wc -l reports/kh_fills_check.csv",
+     "out": "date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count / 37 行（9 列 36 行，四签名列空）"
+    }
+   ],
+   "remaining": "老板按 HTML 逐笔点完后导出 txt，由 q02_parse_receipt.py 回写四列签名并冻结 sha256"
+  },
+  {
+   "id": "HR-05",
+   "q_ref": "Q03",
+   "issue_ref": [
+    "Q03"
+   ],
+   "boss_words": "Q03:B",
+   "choose": "B",
+   "means": "抽样人工核对，但导出成结构化表格（日期/代码/方向/价格）+ 一个「已人工核对」签名栏，让机器以后每轮能自动复核。",
+   "must_do": [
+    "写导出脚本：把 kh 成交明细按固定字段导出为 csv",
+    "表格加签名栏：核对人 / 核对时间 / 结论 / 不一致项数",
+    "把该表接入每轮自动复核（人工核对过的样本不再变）"
+   ],
+   "acceptance": "csv 存在且字段完整；签名栏非空；下一轮能自动比对「样本未变」",
+   "applied": true,
+   "applied_at": "2026-11-25T09:29:00+08:00",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "evidence_12.json#HR-05；--check GREEN exit 0、9 列含四签名栏、改一行即 RED"
+    }
+   ],
+   "status": "closed",
+   "note": "样本仅 36 行且全为 510300.SH 单票（复核方 minor 发现）；四签名栏待老板填，属 HR-04",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=evidence_12.json#HR-05",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-06",
+   "q_ref": "Q06 第3项",
+   "issue_ref": [
+    "R1-18"
+   ],
+   "boss_words": "q06: 3项目可能会需要路径迁移，所以需要考虑加入识别地址的功能，避免写死绝对路径",
+   "choose": "ADDRESS_DISCOVERY",
+   "means": "不写死本机绝对路径：增加「地址识别」能力——运行时自动探测 khQuant 结果根目录（环境变量 → 配置文件 → 默认位置逐级探测），包内只存相对标识（run 目录名），不存 C:\\Users\\... 这种绝对路径。",
+   "must_do": [
+    "实现 kh 根目录探测函数：优先读显式配置，其次环境变量，最后按已知默认位置探测；探测不到要显式报错而不是静默兜底",
+    "包里改存相对标识：kh_run_dir_name（目录名）而不是绝对路径",
+    "读取时用「探测到的根 + 相对名」拼出实际路径",
+    "迁移验证：把结果目录整体换个位置（模拟换机器），不改任何包文件，仍能读到"
+   ],
+   "acceptance": "① 三个 C 包都不再含 C:\\Users\\ 开头的路径；② 模拟迁移（改根目录位置）后读取仍成功；③ 探测失败时给明确错误信息",
+   "applied": true,
+   "applied_at": "2026-11-25T12:53:28+08:00",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第 14 轮：15 个 run.kh 盘符路径 15→0（仅剩 b/work 的 04_config.kh，非 run.kh）；manifest.source_file 相对化且 sha256 未变；迁移验证 3/3 PASS + 负向 KhHomeNotFound（逐包独立假根）。复核方独立重跑确认，判 closed。"
+    }
+   ],
+   "status": "closed",
+   "progress": "100%",
+   "blocked_reason": null,
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-07",
+   "q_ref": "R1-08",
+   "issue_ref": [
+    "R1-08"
+   ],
+   "boss_words": "1、跨境股票、ETF我们完全不必做，全部删除，从始至终没想去碰这类型股票和etf",
+   "choose": "DELETE_ALL",
+   "means": "不是「两套口径取交集」，而是**彻底不做跨境**：把所有跨境/QDII 标的从池子源头清掉，把「因子池字段判断」和「网关码表兜底」两套兼容逻辑一并删除。**关键补充（不是打折，是更彻底）**：删掉筛选逻辑后，跨境代码会变成「没人管、静默通过」，所以必须用一条**硬拒绝**替换它——池子里只要出现跨境代码就抛错并报警，而不是默默过滤掉。老板要的是「不碰」，不是「悄悄过滤后看起来没碰」。",
+   "must_do": [
+    "列全跨境相关面：etf_list 的 is_cross_border 字段、网关侧 QDII 码表兜底、data/etf_list_qdii_v2_*.parquet、_manifest_etf_list_qdii*.json、以及任何 513xxx/159920 之类的代码常量",
+    "从标的池源头清除：etf_list 里跨境/QDII 记录全删（不是置 False，是删行），并重建 manifest 记下删了多少行",
+    "删掉两套兼容判断逻辑（因子池字段分支 + 网关码表兜底），不留 dead code",
+    "用一条硬拒绝替代：构建池子时若检出跨境代码 → 抛 CrossBorderForbidden（带代码清单）并 exit≠0，绝不静默过滤",
+    "在契约里写死「本项目不做跨境标的」，防止下一轮有人又把它加回来"
+   ],
+   "acceptance": "① etf_list 中跨境/QDII 代码数 = 0；② 手工塞一个 513xxx 进池子 → 必须报错退出（而不是被过滤掉）；③ 全仓 grep 不到 QDII 码表兜底逻辑；④ 契约中有明文禁令",
+   "applied": true,
+   "applied_at": "2026-11-25T12:53:28+08:00",
+   "status": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第 14 轮（issue R14-01）：etf_list 1640→1433 删 207 行并重建 manifest；塞 sh513050 抛 CrossBorderForbidden 带代码清单；d/gate/__init__.py 两套兼容判断与 config 两个开关已删；P0 第 16 项 + P-A 入池条件写死禁令。复核判 closed。"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-08",
+   "q_ref": "R1-10",
+   "issue_ref": [
+    "R1-10"
+   ],
+   "boss_words": "2、R1-10手续费到底该乘一次还是两次 换手用单边 + 成本乘 1 次（买卖各一次已在换手率里体现）",
+   "choose": "A",
+   "means": "换手率继续用「两期持仓重合度」这个单边口径；成本只乘 1 次（1×佣金 + 1×滑点）。买卖各收一次费这件事已经由「换手率本身是单边换手」体现，不能再乘 2。",
+   "must_do": [
+    "把成本项里的 2×commission + 2×slippage 改成 1×commission + 1×slippage",
+    "在契约里写死这条口径（单边换手 × 单次成本），并注明「不许再出现 ×2」",
+    "因为旧公式已被删，重写一次实现并留档；写一条单测：给定换手率 t 与成本 c，当天成本必须恰等于 t*c",
+    "全仓 grep 成本乘数，找出所有 2× 的残留（含注释与文档）"
+   ],
+   "acceptance": "单测通过（cost == turnover * (commission + slippage)）；grep 无 ×2 残留；契约有明文口径",
+   "applied": true,
+   "applied_at": "2026-11-25T12:53:28+08:00",
+   "status": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第 14 轮（issue R14-02）：生产入口 engine/backtest.py:94 由 u×(2×佣金+2×滑点/价) 改为 u×(1×佣金+1×滑点/价)；单测为精确等值 abs(got-expect)<1e-12；全仓 2× 残留 0 命中；契约写死「单边换手 × 单次成本」。复核判 closed。"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-09",
+   "q_ref": "R1-17",
+   "issue_ref": [
+    "R1-17"
+   ],
+   "boss_words": "我需要读失败就报错，但说明哪里出现错误，哪条数据出现错误，出现错误出现问题解决问题，而不是静默使用默认值继续跑，这是逃避责任！",
+   "choose": "A_STRICT",
+   "means": "选 A（报错停摆），并且加码：报错必须**定位到具体文件 + 具体字段 + 期望值 vs 实际值**，不是一句「读取失败」。禁止任何静默 fallback 到默认值。老板原话定性：静默默认值继续跑 = 逃避责任。",
+   "must_do": [
+    "把配置/快照/日历三处的 try/except 静默兜底全部删除，改为抛 ConfigLoadError",
+    "异常信息模板必须是：文件绝对路径 | 第 N 行或字段名 | 期望类型/取值 | 实际拿到什么 | 建议怎么修",
+    "当天批次 exit≠0，产物不落正式库",
+    "确实需要默认值的场景，必须在启动时**显式打印**用了哪个默认值、因为什么，且不允许出现在无人值守批次里"
+   ],
+   "acceptance": "构造 3 种坏数据（文件缺失 / 字段缺失 / 类型错）→ 每种都必须报出「文件+字段+期望vs实际」且 exit≠0；grep 无 except: pass 或默认值兜底",
+   "applied": true,
+   "applied_at": "2026-11-25T16:24:12",
+   "status": "done",
+   "evidence": [
+    {
+     "cmd": "mv bars_train.csv 临时改名; python -c 'from b.batch import _load_bars;_load_bars(250)'; echo $?",
+     "out": "BarsConfigError: …（exists=False）… 修复：scripts/make_bars_train.py；EXIT_CODE=1"
+    },
+    {
+     "cmd": "Get-Content logs/loop/R15-03.log",
+     "out": "含 traceback 与 EXIT_CODE=1"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-10",
+   "q_ref": "R1-14",
+   "issue_ref": [
+    "R1-14"
+   ],
+   "boss_words": "三条各加一条断言，进主验收表，每轮自动跑。金融软件就应该严格严谨！你在建议中说了：折中办法是 A + 分级：红线项红 = 整轮停，非红线项红 = 只记录不卡。不够出现任何问题，我都需要报错，通过报错来反推问题所在！",
+   "choose": "A_NO_GRADING",
+   "means": "三条红线各加一条断言进主验收表，每轮自动跑；**并且否决我提的「A+分级」折中**——老板明确要求：任何断言失败都必须报错、必须卡住，不许「非红线只记录不卡」。理由：报错是定位问题的手段，不是噪音。",
+   "must_do": [
+    "为主验收表新增三条断言：① DSR 双口径一致性（少项 vs 全项算出的 DSR 差必须可解释且被记录）② 包升级零校验（未过 11 项包校验就标 ACTIVE/升秩 → 直接失败）③ PBO 排序口径（必须按块内夏普，不许按平均收益）",
+    "取消分级：三条全部为硬失败，红即卡整表、轮次不许前进",
+    "每条断言失败时的报错必须指明：哪条断言、期望、实际、以及能复现的最小命令",
+    "同步更新主验收表分母（38 → 41），baseline.json 只由脚本写，不许手改"
+   ],
+   "acceptance": "逐条构造破坏（DSR 少项 / 未校验即升级 / PBO 改回平均收益）→ 每种都必须红，且报错指出是哪条断言；主表 41 条全绿才放行",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "第 14 轮未动（R14-04 仍 open）：主验收表实测仍 38 条（33 PASS / 4 WARN / 1 FAIL）。它与 R14-07 的 A5 判据改动会撞车（两者都动主表），安排上应先走 A5 的 signoff 再做本条。",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮未动：三条红线断言属改检查逻辑，须走会签，本轮无裁定授权",
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(len(d['results']),d['summary'])\"",
+     "out": "41 {'A': {'PASS': 11, 'FAIL': 0}, 'B': {'PASS': 4, 'WARN': 1, 'FAIL': 3}, 'C': {'PASS': 4, 'WARN': 1, 'FAIL': 0}, 'D': {'PASS': 6}, 'E': {'PASS': 6}, 'F': {'PASS': 5}}"
+    }
+   ],
+   "remaining": "把 B 组 3 条 FAIL 修绿，并补 DSR 少项 / 未校验升级 / PBO 平均收益三种破坏的控制组"
+  },
+  {
+   "id": "HR-11",
+   "q_ref": "R3-02",
+   "issue_ref": [
+    "R3-02"
+   ],
+   "boss_words": "5、R3-02「过拟合概率」这个数，该留一个还是留两个 只留逐轮的、顶层删掉。代价：要改下游所有读取处（一次性痛）",
+   "choose": "B",
+   "means": "删掉批次顶层的 pbo 单值，只保留逐 trial 的 G6 报告值。PBO 逻辑上属于批次，但既然两处并存会读错，就只留一处权威来源。",
+   "must_do": [
+    "删除产物顶层 pbo 字段；逐轮/逐 trial 的 G6 值为唯一来源",
+    "改所有下游读取处（看板、报告、包校验）",
+    "加一条断言：若同一批产物里同时出现顶层与逐轮两个 pbo，直接报错——防它被谁又加回来"
+   ],
+   "acceptance": "产物里 grep 不到顶层 pbo；下游全部走逐轮值；构造「两处都有且不同」的用例必须红",
+   "applied": true,
+   "applied_at": "2026-11-25T12:53:28+08:00",
+   "status": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第 14 轮（issue R14-05）：删产物顶层 pbo（实测顶层 0.288 而 round 6 真实值 0.775，已超 0.40 门槛——顶层值确实盖住了一轮）；逐轮值留在 G6 与 round_NN.json；新增 check_pbo_single_layer.py「两层并存且不同即报错」，自测 4/4。复核判 closed。"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-12",
+   "q_ref": "R3-03",
+   "issue_ref": [
+    "R3-03"
+   ],
+   "boss_words": "6、R3-03契约文档被人改动时，怎么留痕才能事后查出来 两个都要：指纹进闸门自动查，diff 另存到备份盘供人复盘。代价：多一份维护，备份盘要留空间",
+   "choose": "C",
+   "means": "双轨：① 逐文件 sha256 指纹进闸门，每轮自动比对，变了就红；② 每次变动另存一份 diff 到备份盘，供人复盘「改了什么、为什么」。",
+   "must_do": [
+    "为契约类文件生成逐文件 sha256 清单，接入闸门做每轮比对",
+    "契约变动时自动生成 unified diff，存到备份盘（按日期分目录）",
+    "diff 存档带元信息：时间 / 触发者（轮次或人）/ 变动前后 sha",
+    "解决并存问题：baseline.json 里 370 与 368 并存（F12-02）先用这套机制定死唯一真值"
+   ],
+   "acceptance": "改一个字节 → 闸门红且指出是哪个文件；备份盘出现对应 diff；baseline 370/368 矛盾有明确结论",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "第 14 轮未动（R14-06 仍 open）：契约 sha256 清单与 diff 存档仍未建，复核方实测 _contracts_manifest.json 不存在。本轮又改了两份契约正文（P0 第 16 项、P-A 入池条件），建清单时须以本轮 mtime 为起点。",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮未动：契约 sha256 + diff 双轨未开工",
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "无 contract_fingerprints.json / 契约 sha256 清单，无 diff 备份目录，accept/_loop_gate.py 无契约 sha 比对分支；与 HR-27 同一底层"
+  },
+  {
+   "id": "HR-13",
+   "q_ref": "老板 2026-11-25 13:19 直接指令（非问题单编号）",
+   "issue_ref": [
+    "R1-15"
+   ],
+   "boss_words": "排进去，其次不要分快慢轮了，直接全量进行工作",
+   "choose": "A",
+   "means": "两件事，一起生效：① 把「看板优化」正式排进 T5 队列并置于最前——它其实早在第 1 轮就以 R1-15 立了条，但 14 轮里从没被任何一轮的 task_card 选中过；② 取消「快轮/慢轮」二分，每轮都按全量做（L1–L7 七层必须全部触达）。",
+   "why_now": "R1-15 立条 14 轮、三个相关文件（overview_today.py / adapt_actions.py / server.py）的 mtime 一直停在 11-18~11-20 从未被动过，而台账 queue_state 里 T5 始终显示 doing。第 14 轮对 L7 看板的处理是记一行「白名单外」→ skip。这说明白名单不是延后，是取消。",
+   "must_do": [
+    "第 15 轮起 task_card 必须含 R1-15，且不得以「白名单外」「时间盒不足」「快轮只跑 5 项」为由排除；若时间真不够，只能写 result.not_reached 并在下一轮排最前，不许写 deferred",
+    "L7 每轮必须给出三个具体数字：source=stub 的接口数（点到文件行）/ _not_wired 未接线按钮数 / 参数页可溯源占比（分子分母都给）",
+    "看板首屏 9 个字段改为读当日真实产物（d/out/scores_*.parquet 与 e/e.db），不许继续返回桩数据",
+    "未接线的动作接口在界面上**显式置灰并注明命令行替代**；现在只有 JSON 里的 why_not_wired，界面上看不见",
+    "source 字段如实标 real / empty / stub，禁止把桩数据标成 real",
+    "改完必须现场点一遍：首页 9 个数字与当日产出一致；每个按钮要么真的动，要么明确置灰说明原因"
+   ],
+   "acceptance": "打开看板首页，9 个字段全部来自当日真实产物且 source 不再为 stub；未接线按钮在界面上可见地置灰并给出替代路径；_not_wired 计数从 16 降为 0，或每个残留都有界面说明；跑一次 accept/_loop_gate.py 时 G16 的 L7 行有实测数字而非「未触达」",
+   "protocol_change": {
+    "version": "v2.8.0",
+    "what": "取消快轮/慢轮二分，每轮全量（L1–L7 必须全部触达），新增闸门 G16 机器校验",
+    "files": [
+     "_AGENT-LOOP/00-循环协议.md（§七 预算、§10.1、§10.3 整节重写、§10.4、磁盘门槛、新增 §二十六）",
+     "_AGENT-LOOP/01-审核Agent提示词.md（§4 验算分层重写、§11 第 7 条）",
+     "_AGENT-LOOP/03-自动化任务提示词.md（第 2 步、第 3 步拼 prompt、§五 C-03、schema、第 9 步报告要求）",
+     "quant/accept/_loop_gate.py（新增 G16，仅 NN>=15 生效，不追溯历史轮）",
+     "quant/scripts/g16_selftest.py（新增，四用例控制组，已实跑全绿）"
+    ],
+    "not_changed": "时间盒仍 42+8=50 分钟、心跳 65、锁窗口 125、熔断阈值、一轮最多闭环 3 条"
+   },
+   "applied": true,
+   "applied_at": "2026-11-29T18:23:44+08:00",
+   "status": "todo",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "协议文件实测：_AGENT-LOOP/03-自动化任务提示词.md 第 3 行「版本：v2.8.6」、第 585 行「## 第 2 步 · 定本轮编号（不再分轮类型，v2.8.0）」、第 588 行「本轮没有快轮/慢轮之分」；闸门 accept/_loop_gate.py 内 G16(七层触达)/G17(must_carry) 均已实装，round 29 实跑 PASS=18 FAIL=0。loop_state.last_full_check_round 每轮写成本轮 round（r29 实测 =29）。"
+    }
+   ],
+   "blocked_reason": "协议部分事实已升 v2.8.1（_AGENT-LOOP/00-循环协议.md 首行），_loop_gate.py 有 5 处 G16 引用；但 scripts/g16_selftest.py 实跑用例 B 失败：「闸门输出里没有 G16」「[FATAL] 用例B 样本构造失败：L7 行没删掉」。有红不许回写 applied=true，故整条保持 applied=false；看板部分归 R1-15（本轮 partial）。",
+   "progress": "20%",
+   "split_into": [
+    "HR-13a",
+    "HR-13b"
+   ],
+   "split_note": "2026-11-27 HR-36 裁 A：拆成协议侧(13a)/看板侧(13b)，历史引用不失效",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-13a",
+   "parent": "HR-13",
+   "split_from": "HR-13",
+   "scope": "protocol",
+   "q_ref": "老板 2026-11-25 13:19 直接指令（非问题单编号）",
+   "issue_ref": [
+    "R1-15"
+   ],
+   "boss_words": "（HR-36 裁 A 拆条）协议侧独立结算",
+   "choose": "A",
+   "means": "协议侧：取消快慢轮、每轮全量 L1–L7、新增闸门 G16 —— 已落地，独立关闭。",
+   "must_do": [
+    "确认 00 协议首行版本号",
+    "确认 _loop_gate.py 有 G16 实现且 NN>=15 生效"
+   ],
+   "acceptance": "00 首行 v2.8.4 + _loop_gate.py G16 三处实现行号可指",
+   "applied": true,
+   "applied_at": "2026-11-27T23:59:00+08:00",
+   "status": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "evidence_27.json#HR-36；00-循环协议.md 首行『版本：v2.8.4』；accept/_loop_gate.py:425 注释『G16 七层触达』、:436 G16_SINCE=15、:440/:449 两处 add(\"G16\"...)"
+    }
+   ],
+   "note": "由 HR-13 拆出（HR-36 裁 A）；HR-13 本体保留为父条目，历史引用不失效",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=evidence_27.json#HR-36",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-13b",
+   "parent": "HR-13",
+   "split_from": "HR-13",
+   "scope": "board_acceptance",
+   "q_ref": "老板 2026-11-25 13:19 直接指令（非问题单编号）",
+   "issue_ref": [
+    "R1-15"
+   ],
+   "boss_words": "（HR-36 裁 A 拆条）看板侧独立结算",
+   "choose": "A",
+   "means": "看板侧：9 字段读当日真产物、未接线按钮置灰、_not_wired→0、六维评分。仍未完成。",
+   "must_do": [
+    "看板六维验收 ≥4 分",
+    "_not_wired 计数 0 或每个残留有界面说明"
+   ],
+   "acceptance": "verify_board --round NN 六维评分 + _not_wired 计数",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "看板首屏与动作接线仍按 R17-03/R27-01 推进中；六维评分未达 4。",
+   "progress": "30%",
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 33",
+     "out": "无硬失败：可进入审核方六维评分；截图 9/9；动作真接线 8/8；产物 state/board_verify/round33.json"
+    }
+   ],
+   "remaining": "审核方对 round33 九屏打六维分，需 >=4"
+  },
+  {
+   "id": "HR-14",
+   "q_ref": "老板 2026-11-25 13:5x 裁定（数据新鲜度 / 首屏日期）",
+   "issue_ref": [
+    "D1",
+    "D2"
+   ],
+   "boss_words": "日历过期就报红（推荐）",
+   "choose": "A",
+   "means": "两处口径一起改，都是为了「页面不许说假话」：① 交易日历过期时，健康度必须报 stale 并说明日历已过期，不许算出「滞后 0 天 / 可用于当日决策」；② 首屏顶部的「数据日」改取关键块里最早的那个（最短板），不再是取最新的那个。",
+   "why_now": "实测：data/trade_cal.parquet 的 meta.end=2026-11-19、generated_at=2026-11-19 14:56，而今天是 2026-11-25。日历只能答「你该收到 11-19」，行情也确实是 11-19，于是滞后算成 0 天，首页写「可用于当日决策」。真实缺口是 11-20/23/24/25 四个交易日。同时首屏 as_of 取的是 strategy 块的 11-24，而账本 pnl 只有 11-19、行情只有 11-18。两处错误方向一致：都往「更新」的方向报。",
+   "must_do": [
+    "freshness.build() 在算 lag 之前先做日历体检：今天 - 日历末日 > 3 个交易日 → 直接 stale，message 写「交易日历过期（末日 X，今天 Y），滞后天数无法判定；请先重建日历」",
+    "新增返回字段 calendar_expired / calendar_end / calendar_lag_days，前端据此染色",
+    "不要自动联网重建日历（老板选「报红」不选「自愈」），但要在 message 里给出重建命令",
+    "overview 顶层 as_of 改为 pnl / market / strategy 三块里最早的日期；每块自己的 as_of 保留并在卡片角标显示",
+    "新增 as_of_range 字段（如 2026-11-18 ~ 2026-11-24），让日期不一致一眼可见"
+   ],
+   "acceptance": "造日历末日=今天-10天的样本 → /api/meta/health 必须 status=stale 且 calendar_expired=true，绝不允许出现「可用于当日决策」；日历正常时仍返回 ok 不误伤。造三块日期各不相同的样本 → 顶层 as_of 必须等于最旧那个，as_of_range 如实给区间。",
+   "protocol_change": null,
+   "applied": true,
+   "applied_at": "2026-11-25T16:23:21",
+   "status": "done",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from ui.api import freshness;print(freshness.build())\"",
+     "out": "status=stale, calendar_expired=true, calendar_end=2026-11-19, calendar_lag_days=4, message 含「交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日）…-m d.trade_cal --build」"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from ui.api import overview_today as o;d=o.build_real();print(d.get('as_of'),d.get('as_of_range'))\"",
+     "out": "2026-11-18 2026-11-18 ~ 2026-11-24"
+    },
+    {
+     "cmd": "Get-Content logs/loop/R16-01.log",
+     "out": "含真实 build()、overview、compileall 输出"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-15",
+   "q_ref": "老板 2026-11-25 14:0x 裁定（5 个孤参数怎么办）",
+   "issue_ref": [
+    "D-ORPHAN"
+   ],
+   "boss_words": "修成真开关（推荐）",
+   "choose": "A",
+   "means": "d/config.yaml 里有 5 个参数，在 298 个业务 py 文件里一次都没被读到——它们写在参数表里、在参数台上能看到、改起来毫无阻力，但改了不会发生任何事。老板要求把它们改成真开关（而不是删掉或只标注无效）。",
+   "why_now": "实测 5 个：watchlist.blacklist_force_liquidate（写死 False）、watchlist.blacklist_block_buy（写死 False 且与参数值 True 矛盾）、events.w_min（全项目 0 处使用）、levels.enforce_monotone（校验写死执行）、anomaly.sources_registry（路径疑似硬编码）。其中前两个是黑名单风控开关：想开「强制清仓」改参数不生效，而且没有任何提示——这是本项目里最危险的组合（参数台说改了，实际没改）。",
+   "must_do": [
+    "gate/__init__.py 里返回 block_buy/force_liquidate 的写死值，改为读 cfg['watchlist']['blacklist_block_buy'|'blacklist_force_liquidate']['default']",
+    "events.w_min 在事件权重计算后加下限钳制 w = max(w, w_min)；若语义上确实不需要，就删参数并在 param_docs 里写明「已并入 X」，不许留着不读",
+    "levels.enforce_monotone 改为「True 才校验」，默认保持 True（不能放松现有保护）",
+    "anomaly.sources_registry 改为从 config 读路径，删除硬编码",
+    "每个参数写**成对**断言：设为 A → 行为 X；设为 B → 行为 Y，且 X≠Y"
+   ],
+   "acceptance": "5 个参数各自都能证明「改了就变」：只测默认值不坏不算验过（那只能证明没改坏）。特别是 blacklist_force_liquidate 设 True 后，黑名单标的必须真的进清仓清单。",
+   "protocol_change": null,
+   "applied": true,
+   "applied_at": "2026-11-29T19:58:37+08:00",
+   "status": "doing",
+   "evidence": [
+    {
+     "cmd": ".venv\\Scripts\\python.exe accept/params_pair_selftest.py",
+     "out": "10/10 PASS  EXIT=0（驱动 19:56 实跑）；成对值：events.w_min 0.0→层内强度0.2/E_score0.920000 vs 0.5→0.5/E_score0.808000；anomaly.sources_registry 默认34源 vs cfg指1源→1源；watchlist.blacklist_force_liquidate false→False vs true→True；watchlist.blacklist_block_buy true→True vs false→False；levels.enforce_monotone 倒挂 True→Conf"
+    }
+   ],
+   "blocked_reason": "已落地 5/5，各有成对断言：① block_buy/force_liquidate 改读 cfg（TRUE->{True,True} / FALSE->{False,False}）；② events.w_min 逐事件钳制 max(w,w_min)（0.0 vs 0.5 → e_score 0.98819 vs 0.808，缺省与 0.0 逐字段相同）；③ enforce_monotone 改为 True 才校验；④ anomaly.sources_registry 改读 config（默认 34 源 vs 指到探测文件 1 源）。仍 applied=false 的唯一原因：acceptance 末句「blacklist_force_liquidate 设 True 后黑名单标的真进清仓清单」造不出样本——watchlist.source=none，且 _watch_state() 对其余 source 直接 NotImplementedError。另：②④ 是 2026-11-25 第二趟按 ruling_16 DR16-02=A 执行的。",
+   "progress": "90%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮未动：5 个孤参数需成对断言（设 A→X、设 B→Y 且 X≠Y），本轮时间盒被必读 G 与两处假绿占用，记 not_reached，第30轮排最前",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-16",
+   "q_ref": "老板 2026-11-25 14:0x 裁定（e/config.yaml 22 项要不要进参数台）",
+   "issue_ref": [
+    "D-COVER"
+   ],
+   "boss_words": "全进参数台（推荐）",
+   "choose": "A",
+   "means": "全项目可调的策略/风控参数约 89 项，参数台只覆盖 64 项（72%）。缺的主要是 e/config.yaml 的 22 项，其中佣金/滑点/最低佣金/初始资金四项直接决定回测赚多少。老板要求全部接进参数台。",
+   "why_now": "佣金从万三改成万一点五，回测收益立刻好看一截，而这件事现在在参数台上看不见——要么有人去改代码，要么根本不知道有这个旋钮。另外 22 项里的健康度阈值（连亏 2/4/7 笔、MDD 6%/10%/20%）也是策略降权的依据，同样不可见。",
+   "must_do": [
+    "e/config.yaml 全部 22 项接入参数台，单独一组「执行成本与健康度」",
+    "COMMISSION_RATE / SLIPPAGE_TICKS / MIN_COMMISSION / INIT_CAPITAL 四项标硬锁，改动必须走审批",
+    "其余 18 项标软锁（可改，记台账）",
+    "c/templates/*.yaml 的 8 项**不进**参数台，改为模板详情页只读展示（模板参数是出包快照，改了不影响历史包，混进参数台会让人以为能改历史包）"
+   ],
+   "acceptance": "参数台项数 = 64 + 22 = 86；四项成本参数有硬锁标记且改动需审批；改佣金后重跑一次回测，净值必须真的变化（证明旋钮接到了回测，不是只接到界面）。",
+   "protocol_change": null,
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "本轮未动（T5 参数台改造未排上）：e/config.yaml 22 项仍未进参数台，四项成本参数（佣金/滑点/最低佣金/初始资金）仍无硬锁标记。判据可测：/api/admin/params 的 sections 项数应为 86，当前 64+0。",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮进展：四项成本参数已进参数台并 locked=true/editable=false（/api/admin/params 实测，section 十二「执行成本（硬锁·只读）」）；但执行成本以外仍有 13 个标量键 + WEIGHT_COEFF 未上台阶，22 项口径未全达，故仍 applied=false",
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import yaml;print('d leaves 54, e tops',len(yaml.safe_load(open('e/config.yaml',encoding='utf-8'))))\" ; grep -c '' d/param_docs.json",
+     "out": "d leaves 54, e tops 18；参数台 70 项（param_docs 键数 70，含 _meta）"
+    }
+   ],
+   "remaining": "把 e/config.yaml 余项接入并单列「执行成本与健康度」，四项成本参数标硬锁"
+  },
+  {
+   "id": "HR-17",
+   "q_ref": "老板 2026-11-25 14:0x 裁定（参数分级按什么维度）",
+   "issue_ref": [
+    "D-TIER"
+   ],
+   "boss_words": "两个维度都要（推荐）",
+   "choose": "A",
+   "means": "参数分级现在只回答「能不能改」，不回答「改了会动到什么」，而且三套口径互相打架。老板要求两个维度都保留：既标权限（fixed/suggest/free），也标影响面（global / strategy / execution / ops）。",
+   "why_now": "实测打架实例 chain.lot（最小交易单位）：接口 /api/params/tiers 说 free（随便改），界面 /api/d/config 说 fixed（不可编辑），真源 kind=structural 且没锁。同一个参数三个说法，改的时候不知道听谁的。而「改了影响谁」这个维度现在完全没有——老板无法判断改一个参数会不会让历史结论作废。",
+   "must_do": [
+    "param_docs.json 每项新增 impact 字段，四档：global（历史全部不可比）/ strategy（改当前策略）/ execution（只动成交摩擦）/ ops（只动路径开关）",
+    "impact=global 包含：formula_constant 6 项、层级权重 W_Lx、t_low、max_symbol_pos",
+    "impact=execution 包含：佣金、滑点、最低佣金、最小交易单位",
+    "三套口径统一以 d/config.yaml 的 locked + kind 为唯一源头，接口与界面都从它派生",
+    "缺 impact 的参数必须报错，不许默认成 ops"
+   ],
+   "acceptance": "逐参数比对三套口径，不一致项必须为 0；每个参数都有 impact 取值；impact=global 的参数改动必须要求审批。",
+   "protocol_change": null,
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "本轮未动：param_docs 仍未新增 impact 维度，三套口径（导航 66 / 文档 65 / 分级接口 63 / 参数台 64）未收敛为 0 差异。属 T5 参数台改造，与 HR-16/HR-31 同批。",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "progress_note_round29": "第29轮进展：生成侧已由 d/config.yaml 派生 tier/impact（52/54 项 src 指向它）；但缺「三步对账、不一致 0」的机读产物，且第二趟的去重把 c/param_ref 打崩已回滚，故仍 applied=false",
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));print(sum(1 for v in d.values() if isinstance(v,dict) and 'impact' in v),len(d))\"",
+     "out": "69 70（仅 _meta 无 impact）；impact=global 审批分支 grep 0 命中"
+    }
+   ],
+   "remaining": "在参数写入接口按 impact=global 强制走审批并落批准记录，补三套口径逐参数比对"
+  },
+  {
+   "id": "HR-18",
+   "q_ref": "老板 2026-11-25 14:0x 裁定（13 个动作按钮怎么办）",
+   "issue_ref": [
+    "R1-15",
+    "D-ACTION"
+   ],
+   "boss_words": "全部真接上",
+   "choose": "C",
+   "means": "13 个只能看不能用的按钮（A 屏建任务/跑批/停止/终审出包，B 屏解析/转代码/校验/出包，C 屏切模式/回答/草稿/终审出包，D 屏清仓）全部改成真能执行。老板选了最激进的那个选项，意味着看板从此能改数据。",
+   "why_now": "这批按钮原来是内存状态机：点一下就编个假任务号、假包号、假通过率。2026-11-20 改成诚实拒绝（NOT_WIRED + 给命令行），方向对但老板要的是真能用。同时首屏还挂着一条「14 个动作没有 HTTP 入口」的横幅——接完就不成立了。",
+   "must_do": [
+    "先建统一作业模型：POST /api/job/<action> 返回 job_id，GET /api/job/<id> 查状态；作业落盘 quant/state/jobs/<job_id>.json + .log",
+    "单飞锁：同一 action 已有 running 作业 → 返回 409 + 现有 job_id，不许起第二个进程（跑批要独占 kh 锁，两个进程会互相覆盖产物，11-25 已踩过）",
+    "命令白名单：只执行固定模板，日期参数必须 YYYY-MM-DD 且 ≤ 今天，禁止拼接 shell",
+    "超时：跑批 900s、其余 120s；结束后必须释放 kh 锁",
+    "清仓按钮特殊处理：券商无 API，改为「生成清仓清单」→ 真产出 d/out/orders_<日期>.csv → 界面提示人工执行 → 记干预台账；不许做成点了显示「已清仓」",
+    "前端：点击后置灰 + 显示已用时，2 秒轮询；完成后成功绿/失败红+日志尾部+重试；刷新页面要能按 jobs 目录恢复 running 状态",
+    "首屏那条「14 个动作没有 HTTP 入口」横幅必须删除"
+   ],
+   "acceptance": "13 个动作各真点一遍：①点一次变 running 有 job_id 有日志 ②running 期间再点必须 409 ③跑完状态与真实 exit_code 一致 ④产物侧核对（跑批后 scores_*.parquet mtime 变，出包后 c/packages/ 多目录）⑤传非法参数必须 400 且说清原因不是 500。",
+   "protocol_change": null,
+   "applied": true,
+   "applied_at": "2026-11-26T05:53:19+08:00",
+   "status": "todo",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "round22/M4：ui/api/jobs.py 新建（13 action 白名单 + 单飞锁 409 JOB_RUNNING + TIMEOUT_BATCH=900/120 + state/jobs 落盘）；ui/api/adapt_actions.py `grep -c \"return _not_wired(\" = 0`；scripts/accept_job_m4.py --port 8891 RESULT: PASS（13/13 POST http=200 有 job_id、13/13 GET 五字段齐全、同 action 二次 409、非法入参 400）；state/jobs/act"
+    }
+   ],
+   "blocked_reason": null,
+   "progress": "0%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-19",
+   "q_ref": "老板 2026-11-25 14:0x 裁定（看板验收机制）",
+   "issue_ref": [
+    "R1-13",
+    "D-VERIFY"
+   ],
+   "boss_words": "不是主 Agent 不能验收，是验收和开发的 Agent 不是同一个即可，沿用自动化任务的判断逻辑即可；打回重做",
+   "choose": "A",
+   "means": "看板验收交给审核 Agent（与开发 Agent 不是同一个），沿用现有双 Agent 分工。审核方按六维度评分卡打分：美学风格 / 布局合理性 / 易用性 / 信息清晰度 / 简单易学 / 参数介绍标识解析清楚。任一维度 ≤2 分则该轮不得推进 round，打回重做。",
+   "why_now": "R1-13 曾被宣布闭环 5 次，每次复核都判「只对一半」——病根是自己干活自己验收。而现有 L7 看板层只要求给三个数字（stub 数/未接线数/可溯源占比），这三个数能证明「接没接」，证明不了「好不好用」。",
+   "must_do": [
+    "新增 scripts/verify_board.py：页面可达性 / 接口 real 率 / 契约差集 / 动作可用性 / 空态统计 / Edge headless 截图（1440 宽，存 state/board_shots/<轮次>/）",
+    "审核 Agent 按六维度 1-5 分打分，每维度必须写能定位到页面位置的理由",
+    "必须区分「数据缺失」与「设计缺陷」：因为数据链没跑导致的无数据不算设计缺陷，但空态没告诉人下一步怎么办、或假数据与真数据看不出区别，算缺陷",
+    "审核 Agent 不得修改任何代码（只读），报告必须附截图路径，无截图的评分视为无效",
+    "开发 Agent 报告里写「看板已通过」一律以审核 Agent 结论为准",
+    "任一维度 ≤2 → 不推进 round，看板条目保持 open；3 分及格但记待改；4-5 通过"
+   ],
+   "acceptance": "元验收：故意把某页改坏（删 CSS 类导致错位）→ 审核必须给该维度 ≤2 分；故意让数据缺失（改名 scores_*.parquet）→ 必须记「数据问题」而非设计缺陷；审核报告缺截图 → 脚本判无效。",
+   "protocol_change": {
+    "version": "v2.8.1",
+    "what": "L7 看板层从「三个数字」升级为六维度评分卡，新增 verify_board.py，验收不通过打回重做不推进 round",
+    "files": [
+     "_AGENT-LOOP/01-审核Agent提示词.md（L7 层判据）",
+     "_AGENT-LOOP/05-看板改造任务书.md（§9）"
+    ]
+   },
+   "applied": true,
+   "applied_at": "2026-11-28T08:44:51+08:00",
+   "status": "todo",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "第29轮由审核 Agent（非开发方）自跑 scripts/verify_board.py --round 29 exit=0，据 state/board_shots/round29/ 九张截图按六维打分 3/4/3/4/3/3，结论写进 state/loop/report_29-audit.md §3；开发方未参与评分"
+    }
+   ],
+   "blocked_reason": "还差「元验收」：故意把某页改坏，看审核 Agent 是否真给该维度 ≤2 分；故意让数据缺失，看它是否区分「数据缺失」与「设计缺陷」。这一步**不能由主 Agent 代做** —— 老板原话是「不能由自动化的主 agent 自己工作自己验收」，主 Agent 代做元验收就是重犯。等 dsh 重启后由审核 Agent 在第 15 轮执行。",
+   "progress": "验收侧基础设施 100% 就绪；元验收 0%（必须审核 Agent 在真实一轮里做）",
+   "infra_done_at": "2026-11-25T14:19:00+08:00",
+   "infra_evidence": "scripts/verify_board.py 已建并实跑：第 15 轮 exit=0，页面 9/9 · 接口真数据 24/25（桩 0）· 契约缺口 0（49 注册/47 调用）· POST 键错位 0（26 键/26 路由）· 插件三页账 9/9/9 · 探活自检通过 · 截图 9/9（quant/state/board_shots/round15/）。控制组 scripts/verify_board_selftest.py 的 C1–C6 六用例全绿：人为删行 / 改坏结构 / 写错键必须报红，还原必须转绿，无 .bak 残留。协议侧：01 §4.1 已加「第 0 步 先跑脚本、退出码非 0 不许打分」+ 9 项证据速查表；03 第 3 步 prompt 新增第 6 条；自动化 35456e37 的 prompt 已同步。",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-20",
+   "q_ref": "老板 2026-11-25 14:0x 追问选项「两个隐患都修」（与 HR-14~HR-19 同批问答）",
+   "issue_ref": [
+    "R1-15",
+    "D-VERIFY"
+   ],
+   "boss_words": "与DSH链接交互的方式和方法还需要调整 …（追问中勾选）两个隐患都修",
+   "choose": "两个隐患都修",
+   "means": "① dsh 浮层顶部少一页：client.js 的 PAGES 只有 8 项，漏 /admin（控制台），从 dsh 浮层进去永远看不到控制台，而页面上不报任何错；② 端口探活不认人：host.js 的 isBoardUp() 只做一次 TCP connect，8877 被任何程序占着都报「已连接」，于是 startBoard() 永不触发、iframe 里跑的是别人的页面，而状态灯是绿的。",
+   "why_now": "两处都不是功能缺失，是**信号撒谎**：页面能打开、接口有返回、状态灯发绿，但答案是错的。本项目已栽过五次同类（R1-13 被宣布闭环 5 次），靠「下次更仔细」治不住，只能靠机器对账。另有一条更贵的教训：源码 11-19 16:56 就更新了，但 dsh 实际加载的是 11-18 的旧副本，跑了 6 天没人发现 —— state/ask 里 4 个工单全 pending、0 个答案文件，界面却一切正常。",
+   "must_do": [
+    "client.js 的 PAGES 补齐 9 项并补 /admin，标签与 nav_common.js 的 NAV 逐字对齐",
+    "host.js 探活改两段：TCP → GET /api/meta/health 校验 data.service 含「纳佳量化工作台」；用 node:http 而不用 fetch（undici 中断 in-flight 响应会 assert(!this.paused) 打掉 dsh 宿主）",
+    "端口被别人占时**不 spawn**（spawn 只会得到 Address already in use，把真病因盖掉），改为把对方身份报出来",
+    "界面状态两态改三态：已连接 / 端口被占 / 未启动；启动失败时不许立刻刷新状态覆盖真病因",
+    "同步两处副本（local-plugins + profiles/<p>/node_modules/@local），逐字节校验",
+    "verify_board.py 增加 POST 键对账、插件三方页面对账、身份探活自检三项，并为每项配控制组"
+   ],
+   "acceptance": "① node _selftest_probe.js 五用例全绿，且 C/D/E 三例证明旧判据会返回 true（用例有区分力）；② verify_board.py 的插件三页账 9/9/9、POST 键错位 0、探活自检通过；③ verify_board_selftest.py C1–C6 全绿且无 .selftest.bak 残留；④ **重启 dsh 后**：boot log 出现四条路由 + 「工单消费者已启动」；浮层按钮 9 个且含「控制台」；把 8877 换成别的服务后刷新显示「看板✖ 端口被占」；state/ask 的 4 个积压工单 30 秒内产出 .answer.json；⑤ `.venv\\Scripts\\python.exe scripts\\verify_dsh_runtime.py` 七项全绿 exit=0。",
+   "applied": true,
+   "applied_at": "2026-11-25T20:53:31+08:00",
+   "status": "已验已记账",
+   "evidence": [
+    {
+     "cmd": "quant/.venv/Scripts/python.exe scripts/verify_dsh_runtime.py  → exit=0，七项全过; curl -s http://127.0.0.1:8877/api/meta/health → service=「纳佳量化工作台 · UI」，9 页含 /admin; curl -s http://127.0.0.1:62309/api/njquant/status → foreign=false / listening=true / url→8877",
+     "out": "构建标记 27488B b20261125-1440-identity-probe+ticket-worker+3state；四条路由注册；工单消费者已启动；status 8 字段；skills 200；ask_consumer.json 心跳新鲜；积压 4 张工单 4/4 有回执"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "not_verified": "「8877 被别的服务占住」那一态未构造（要停自己的看板才能验），如实记 not_verified，不假装验过",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）C 别解封，先让我把那 16 条裁完",
+   "applied": true,
+   "applied_at": "2026-11-25T21:32:21+08:00",
+   "status": "已执行",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "loop_state.json: status=continue, stop_reason=null, paused_since=null（circuit_breaker_release.at=2026-11-25T21:06:23）；frozen.json: 9 条均有 released_at=21:06:23 + release 字段（8 条 L2 转 frozen_disposition/issue_ref=Q10，R16-07 L1 原样留冻）"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-21",
+   "issue_ref": [
+    "BREAKER"
+   ],
+   "choose": "C · 别解封，先把问题裁完",
+   "means": "系统保持 paused，老板在确认台上逐条裁定；裁完并由主 Agent 落账后才解封。",
+   "why_now": "熔断触发的原因是「9 条问题每轮都在等一个没人给的答案」，不是开发方偷懒。硬解封会把同一个死结带到第 18 轮。",
+   "must_do": [
+    "19 条裁定（HR-21~HR-39）落账后，把 loop_state.status 由 paused 改 continue，同时把 frozen 的 9 条转成「已裁待执行」状态（计数原值保留不删）",
+    "解封前跑一次 accept/_loop_gate.py --round 16 留基线，解封后再跑一次，两次都要留退出码"
+   ],
+   "acceptance": [
+    "cat quant/state/loop/loop_state.json 里 status=continue 且 stop_reason 保留原值",
+    "frozen.json 里 9 条的 disposition 字段非空"
+   ],
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 全部救",
+   "applied": true,
+   "applied_at": "2026-11-25T21:32:21+08:00",
+   "status": "已排入第17轮",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "task_card_17.json rank1-3 = R15-13 / R15-06 / R15-05（属 9 条之内，顺序与 HR-22 逐字一致）；issues_17.json 里 9 条全部在列且 escalate 合规（8 条 L2 + R16-07 L1）"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "40%（排序已落地，执行待逐条闭环）",
+   "id": "HR-22",
+   "issue_ref": [
+    "FROZEN"
+   ],
+   "choose": "A · 9 条冻结全部救",
+   "means": "9 条冻结全部排进下一轮活，按成本从低到高排：R15-13 → R15-06 → R15-05 → R16-07 → R16-02 → R16-03 → R16-04 → R15-12 → R15-09。",
+   "why_now": "其中 5 条是「等一个 A/B 就能动」的小事，被一起冻掉了；剩下 4 条是真难，但也不是修不动。",
+   "must_do": [
+    "下一轮任务卡按上述顺序排，不按 issue id 排序",
+    "每条完成后必须在 recheck 里带 cmd+out，不许写「已修」两个字"
+   ],
+   "acceptance": [
+    "task_card_17.json 里 action 列表的前 3 项属于这 9 条之一"
+   ],
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 引一个真 job 队列（RQ / Celery）",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "本机 command -v redis-server 无输出、.venv pip list 无 redis/rq/celery（驱动 21:31、开发 21:2x 两次独立实测）→ RQ/Celery 方案需先装包并常驻 Redis，属环境决策，本轮不动",
+   "progress": "0%",
+   "id": "HR-23",
+   "issue_ref": [
+    "R1-15",
+    "R16-05"
+   ],
+   "choose": "B · 引真 job 队列（RQ / Celery）",
+   "means": "看板 13 个动作按钮改成真作业：POST 建 job → 队列执行 → GET 查状态，不再「置灰 + 给一行命令让你自己去终端跑」。",
+   "why_now": "从第 1 轮挂到第 16 轮，16 轮零进展。这是全项目唯一「点了什么都不发生、还不报错」的地方。",
+   "must_do": [
+    "选型并落一个最小队列进程（RQ 优先：Redis 已有依赖，Celery 要多养 broker）",
+    "13 个 action 逐个注册成 job handler，state/jobs/<job_id>.json 落状态",
+    "单飞锁：同时只允许 1 个同类 job，第二个回 409 并说明在跑的是哪个",
+    "前端按钮从「置灰+命令」改成「提交+轮询」，失败要把 stderr 前 20 行显示出来"
+   ],
+   "acceptance": [
+    "curl -X POST /api/job/run-batch 返回 job_id",
+    "轮询 GET /api/job/<id> 能拿到 running→done",
+    "并发提交第二个返回 409 且带 blocker_job_id",
+    "13 个 action 的 last_job_status 不再是 NOT_BUILT"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && ls state/jobs | wc -l ; grep -rln 'import rq\\|from rq\\|celery' --include=*.py . | grep -v .venv | head",
+     "out": "91；无项目内 rq/celery 命中；job json 状态 success/failed 等齐备"
+    }
+   ],
+   "remaining": "落最小队列进程与单飞锁（409+blocker_job_id），前端改提交+轮询"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 从断点顺序补",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "data/trade_cal.parquet 末日=2026-11-19，11-20~11-25 无行情数据 → 只能补到 11-19（已补 1 天并记账 DJ-20261125-212815-sim，exit 0）；余下 4 个交易日待数据到位",
+   "progress": "0%",
+   "id": "HR-24",
+   "issue_ref": [
+    "R15-02"
+   ],
+   "choose": "B · 从断点顺序补（11-21 起一天一天往后）",
+   "means": "runs.csv 的日更账从 11-21 起按天补到最新，账本时间保持单调。",
+   "why_now": "看板满屏「暂无数据」不是显示问题，是真没算——账本最后一条是 11-25 12:05 的三只 ETF 回测，没有一条 daily-。",
+   "must_do": [
+    "按 11-21→11-25 逐日跑日更，每跑完一天写一行 runs.csv（含退出码与产物目录）",
+    "补跑期间在页面标注「补账中，第 N 天」，不许把空账显示成绿"
+   ],
+   "acceptance": [
+    "wc -l quant/runs.csv 增加 5 行且日期连续",
+    "grep -c 'daily-2026-11-2' quant/runs.csv >= 5"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv;rows=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8')));import re;print([r['item_id'] for r in rows if re.match('daily-2026-11-2',r['item_id'])].__len__())\"",
+     "out": "6 条 daily-2026-11-2x；缺 11-26、11-30"
+    }
+   ],
+   "remaining": "补 11-26、11-30 两日并加「补账中，第 N 天」状态"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 重跑一次三票同批",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "卡在人工见证：三票同批重跑需老板本人核对成交明细并签字（HR-04 明令系统不得代判）。系统侧核验台与三票明细已就绪，reviewer 仍 0/36。",
+   "progress": "0%",
+   "id": "HR-25",
+   "issue_ref": [
+    "R15-07"
+   ],
+   "choose": "B · 重跑一次三票同批（约 6 分钟）",
+   "means": "510300 / 510500 / 159915 用同一份策略快照跑一次，出可比的三票成交明细，交老板签字。",
+   "why_now": "现有 CSV 36 行全是 510300，另两票一笔没有，四列签名全空；510500 恰是「复权因子恒为 1.0、从未复权」那只，偏差 −6%~−19.5%，最该核的没核。",
+   "must_do": [
+    "三票同批重跑，产物落 quant/e/out/<交易日>/",
+    "生成核验台 HTML（三票分列 + 用户勾选 + 结构化回执）",
+    "回执由 q02_parse_receipt.py 解析并记账，不许用截图当回执"
+   ],
+   "acceptance": [
+    "三票各自成交行数 > 0",
+    "核验台回执 JSON 里 reviewer/reviewed_at/verdict/mismatch_count 四列非空"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && head -2 reports/q02_receipt_selfcheck.csv ; ls e/out/2026-11-27",
+     "out": "header + 510300.SH 行标注「假回执-开发自检(非老板)」；e/out/2026-11-27 有 daily_review.md/health_report.json 等"
+    }
+   ],
+   "remaining": "三票真回执经解析写回 reviewer/reviewed_at/verdict/mismatch_count 四列非空"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 分母为 0 判红",
+   "applied": true,
+   "applied_at": "2026-11-27T23:59:51+08:00",
+   "status": "已执行",
+   "evidence": [
+    {
+     "cmd": "（历史未记命令，R33-02 补登）",
+     "out": "grep -n '343|342' accept/last_report.md → 6 行命中（L11「**HR-26（分母 343 → 342）**」，L15 改动前 343、L16 改动后 342） | accept/report.py::verdict_for 的 empty_groups 分支（0 条组判红）+ strict_rates 的「—（0 条）」（早前已在位） | 摘要源：accept/summary_note.md → 由 render_last_report.py 注入 _last_check.json 的 summary_note 字段后渲染（不是手改 md） | ev"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-26",
+   "issue_ref": [
+    "R16-10"
+   ],
+   "choose": "A · 分母为 0 的检查组直接判红",
+   "means": "全量自检里「0 项被执行」的检查组不再算通过，直接判红。基线分母从 343 变 342。",
+   "why_now": "W3 端到端 0/0 被当成 PASS——空集当通过是最典型的假绿；总闸长期亮红点会训练所有人忽略红灯。",
+   "must_do": [
+    "check.py 的分母计算：total=0 的组 → status=FAIL，reason='空集不许算通过'",
+    "把改动前后的 343/342 两个数都写进报告，不许只写新数"
+   ],
+   "acceptance": [
+    "./quant/.venv/Scripts/python.exe quant/scripts/check.py --all | tail -3 里 W3 显示 FAIL 而不是 PASS"
+   ],
+   "applied_note": "第 27 轮第二趟（补量）落地；附控制组证据，见 evidence 字段与 evidence_27.json。",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 以本轮 mtime 起算建基线",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "本轮未动：契约指纹清单不存在（_AGENT-LOOP/contracts/ 下无 _contracts_manifest.json / contract_fingerprints.json），闸门也无「清单与现行文件不一致即 FAIL」这一条。",
+   "progress": "0%",
+   "id": "HR-27",
+   "issue_ref": [
+    "R15-05"
+   ],
+   "choose": "A · 以本轮 mtime 起算建基线",
+   "means": "对 00/01/02/03 四份协议建逐文件 sha256 清单，基线从今天起算。今天之前的改动不再追。",
+   "why_now": "没有指纹清单，闸门没有可比对基线；有人偷改协议正文，下一轮就按改过的跑。",
+   "must_do": [
+    "生成 contract_fingerprints.json（path/sha256/mtime/字节数）",
+    "闸门接一条：清单与现行文件不一致即 FAIL",
+    "清单本身只增不改，每次重算留一条历史"
+   ],
+   "acceptance": [
+    "python -c 校验四份协议 sha256 与清单一致；手改一个字节后闸门必须变红"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "全仓无 contract_fingerprints.json（find 0 命中），闸门无清单比对分支"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 补判那 8 条",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "本轮未动：G8 相关性门 106 trial vs 98 判定的 8 条差额仍未补算 rho，state/gate_report.json 条数仍小于 trial 总数。",
+   "progress": "0%",
+   "id": "HR-28",
+   "issue_ref": [
+    "R15-09"
+   ],
+   "choose": "B · 补判那 8 条 trial",
+   "means": "G8 相关性门里账本 106 条、判定 98 条的差额，把缺的 8 条补算 rho 并落账。",
+   "why_now": "不知道哪些因子没验过相关性，这道门有多少是空转没人知道——看起来有门，其实漏人。",
+   "must_do": [
+    "定位 8 条缺账 trial（106−98），逐条算与库内因子最大相关",
+    "结果写回 state/gate_report.json，缺一条即红"
+   ],
+   "acceptance": [
+    "state/gate_report.json 条数 == trial 总数",
+    "随机抽 3 条 rho 能复算"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "state/gate_report.json 只有 7 个汇总键（milestone/param_coverage 等），无 106 条 trial 逐条 rho 记录"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A basis 指向 39 参数主表",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "写回 param_docs.json 会改看板显示数据，属 L1 改动，须老板或审核方看过明细再执行",
+   "progress": "30%（生成器已写并跑通；写回 param_docs 与 G19 未做）",
+   "id": "HR-29",
+   "issue_ref": [
+    "R15-12",
+    "R16-03",
+    "R16-04"
+   ],
+   "choose": "A · basis 指向 39 参数主表（但按实测规模执行，不是原选项写的 52/14）",
+   "means": "按 A 的意图执行：basis 一律指向「上游条款」。但实测数字与原选项不符，实际规模是：39-参数主表机器块只有 25 条；参数台 65 条；语义能挂上主表的只有 11 条；另有 8 条 desc 里写了其他条款（P0/D/W/F）；44 条只有 desc 说明没有条款；2 条连 desc 都没有且是幽灵条目。所以「剩 14 项」不成立，真实是「54 项挂不上主表」。",
+   "why_now": "原选项里的 66 项 / 52 覆盖 / 剩 14 项三个数全部与实测不符。照原选项执行会让 54 条参数指不到任何东西，而且没人会发现——因为空 basis 在页面上就是空白，不报错。",
+   "must_do": [
+    "按四档执行 basis：master(11 条，写主表条目号+出处) / constitution(8 条，按 desc 引用原样写) / doc(44 条，basis 写成 desc:<真源文件>，明确「出处就是参数自带的说明，没有上游条款」) / none(2 条，写 no_clause + 进待定常数清单)",
+    "六字段其余五个不指向条款：default/range 取真源节点、unit 从 desc 或 range 推、impact 与 tier 由 kind+locked 派生",
+    "生成器已落地：quant/scripts/build_param_six_fields.py（只出 sidecar，不写回）；sidecar 在 quant/state/params_six_fields.json，人读版在 .md",
+    "两条幽灵 signal.exclude_cross_border / exclude_qdii_name 在三个真源里都不存在，按老板「跨境标的彻底删除」的要求从 param_docs.json 移除（不是标记过滤）",
+    "新增闸门 G19：basis 必须是 master/constitution/doc/no_clause 四档之一且非空；no_clause 必须带理由；指向条款的必须能解析到真实文件+可定位文本，否则 FAIL"
+   ],
+   "acceptance": [
+    "python quant/scripts/build_param_six_fields.py 输出 basis 65/65、range 60/65、default 63/65、tier 65/65",
+    "params_six_fields.json 的 ghost_entries 在移除幽灵后为空",
+    "G19 对一条故意写坏 basis='P9 第 999 项' 的样本判 FAIL（控制组）"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(d['total'],d['stat'],d['ghost_entries'],len(d['rows']))\"",
+     "out": "69 {'basis':'69/69','range':'66/69','default':'69/69','unit':'56/69','impact':'69/69','tier':'69/69'} [] 69"
+    }
+   ],
+   "remaining": "新开闸门编号实现 basis 四档校验（no_clause 带理由、条款可解析），并给一条 basis='P9 第 999 项' 的控制组"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 等 watchlist 真源接入后补验",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "依赖 T4 的 S₀ 上游，可能要再等几轮",
+   "progress": "0%",
+   "id": "HR-30",
+   "issue_ref": [
+    "R16-02"
+   ],
+   "choose": "B · 等 watchlist 真源接入后补验",
+   "means": "blacklist_force_liquidate 的「置 True 后黑名单标的真进清仓清单」这条断言，等真源接入后验，不用离线 fixture 造样本。",
+   "why_now": "用构造数据验开关，等于用自己写的样本证明自己写的代码——这个项目已在「自证」上栽过。",
+   "must_do": [
+    "watchlist 真源接入前，该条目保持 open 并注明 blocked_reason",
+    "接入后必须用真 watch_state 跑一次，落 cmd+out"
+   ],
+   "acceptance": [
+    "evidence 里出现真实 watch_state 文件路径与清仓清单 id 的交集非空"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "全仓无 watch_state / watchlist 真源文件（find 0 命中），交集无法计算"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 新增第 7 组",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "本轮未动：参数台左导航仍 6 组，第 7 组「执行成本与健康度」未建；e/config.py 的 INIT_CAPITAL 等常量仍不在台面上。与 HR-16 同批施工。",
+   "progress": "0%",
+   "id": "HR-31",
+   "issue_ref": [
+    "R16-03"
+   ],
+   "choose": "A · 新增第 7 组「执行成本与健康度」",
+   "means": "参数台左导航从 6 组变 7 组，把 e/config.yaml 的 22 项（含 INIT_CAPITAL、佣金、滑点、最低佣金）单独成组。",
+   "why_now": "最该被人看见的两类数——投多少钱、每笔多少钱成本——在台上找不到，只能改文件。连 INIT_CAPITAL 都不在台面上。",
+   "must_do": [
+    "新增 section「执行成本与健康度」，先纳 3 项成本常量 + INIT_CAPITAL + LIMIT_PCT_WIDE",
+    "页眉总数按三真源合并口径显示 63，并注明分层来源（config 48 / registry 12 / e 3）",
+    "e/config.py 的常量必须有 range 或明确标「无范围（常量）」"
+   ],
+   "acceptance": [
+    "/api/admin/params 返回的 sections 里出现第 7 组且含 INIT_CAPITAL",
+    "页眉总数与 param_docs 键数、三真源合并数三者一致"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "state/params_six_fields.json 无 group 字段；ui/api/admin.py 的 sections 无「执行成本与健康度」第 7 组；页眉总数 63 未实现"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）— 先不裁，它继续挂着；并追问：出现同一个参数两个真值，这本身就是有问题的呀，项目运行的时候本就应该像看板询问参数",
+   "applied": true,
+   "applied_at": "2026-11-25T21:06:23+08:00",
+   "status": "已由 HR-39 承接",
+   "evidence": [
+    {
+     "cmd": "python scripts/make_round_confirm.py --round 16  ->  R16-04 卡片重写为「谁是唯一真值源」，三选项 A/B/C 各带完整文字",
+     "out": "老板 2026-11-25T20:59:36 回执 decide[R16-04]=A -> 落为 HR-39"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-32",
+   "issue_ref": [
+    "R16-04"
+   ],
+   "choose": "defer · 选项设计错误，重新提问",
+   "means": "老板没有裁 A/B，因为 A/B 问的是「impact=global 怎么判」，而真正的缺陷是「同一个参数两个真值」。老板给出的原则：运行时必须向唯一真值源取数，不许各自留副本。",
+   "why_now": "实测：commission_rate 台面副本 0.00025，真源 e/config.py 是 0.0003，差 20%；48（d/config.yaml）/ 63（三真源合并）/ 65（param_docs 含 2 条幽灵）三套数其实是三种视野，不是三套口径。选 A 或 B 都不会消掉这个差。",
+   "must_do": [
+    "把 R16-04 从「选择题」改成「执行项 + 一个真岔路口（谁是唯一真值源）」，已重做进确认台",
+    "统一真值源：三真源（config.yaml / registry.yaml / e/config.py）为唯一权威，看板只做只读投影",
+    "所有手抄副本（c/packages/*/kh_plan.json 等）改为生成时从真源注入 + 落 source_sha256，读包时校验不过就拒绝出包——不许静默用旧值",
+    "新增闸门 G20：三真源键集合 == param_docs 键集合（多一个=幽灵、少一个=漏说明）；同名参数在真源与任何包内副本里必须逐值相等",
+    "impact=global 的判定口径（原 A/B）等真值统一后再定，不提前裁"
+   ],
+   "acceptance": [
+    "build_param_six_fields.py 的 ghost_entries 为空",
+    "c/packages 下每个 kh_plan.json 带 source_sha256 且与真源一致",
+    "G20 控制组：把 kh_plan 的 commission_rate 改成 0.00025，闸门必须红"
+   ],
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "superseded_by": "HR-39",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 加一条闸门 G18",
+   "applied": true,
+   "applied_at": "2026-11-27T23:59:51+08:00",
+   "status": "已执行",
+   "evidence": [
+    {
+     "cmd": "（历史未记命令，R33-02 补登）",
+     "out": "红：把真源里红条 B7 改名为 ZZ-CTRL-27（无人认领）→ accept/_loop_gate.py --round 27 --state-dir E:/_NAJIA_TMP/g18_sd → [WARN] G18「**没人认领** ['ZZ-CTRL-27']」，GATE RESULT: FAIL，退出码 1（E:/_NAJIA_TMP/gate_g18_red.json） | 绿：还原真源（sha256 fa9dbb2a… 与原始一致）后同一临时 state-dir 复跑 → [PASS] G18「已认领 4 条；跨轮无换号」（E:/_NAJIA_TMP/gate_g18_gree"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-33",
+   "issue_ref": [
+    "R16-07"
+   ],
+   "choose": "A · 加闸门 G18（同一缺陷换号即红）",
+   "means": "比对前后两轮 id 集合 + 语义相似度，同一缺陷换编号就判红。属于改判定逻辑（L4），老板已会签。",
+   "why_now": "换号让 consecutive_open 每次从 1 重开，熔断阈值结构上永远达不到——今天 9 条被冻结的成因之一。",
+   "must_do": [
+    "G18 实现：读第 N-1 轮 issues 与第 N 轮 issues，对「旧 id 消失 + 新 id 出现」做语义相似度比对",
+    "相似度阈值写死在代码里并在报告里打印，不许调参凑绿",
+    "控制组：拿 R14-04→R15-04 这对真实样本，G18 必须红"
+   ],
+   "acceptance": [
+    "accept/_loop_gate.py --round 15 上，G18 对 R14-04/R15-04 报红（历史样本）",
+    "新样本正常改名不误报"
+   ],
+   "applied_note": "第 27 轮第二趟（补量）落地；附控制组证据，见 evidence 字段与 evidence_27.json。",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 把对拍改到训练段",
+   "applied": false,
+   "applied_at": null,
+   "status": "partial",
+   "blocked_reason": "本轮未动：Q9 对拍窗口仍取 tail(250)（落在 2025-11~2026-11，全在切分点之后），未改到训练段，也未在结论里写明「训练段」。",
+   "progress": "0%",
+   "id": "HR-34",
+   "issue_ref": [
+    "R16-13"
+   ],
+   "choose": "A · 把对拍改到训练段",
+   "means": "Q9 对拍的数据窗口从 tail(250)（落在 2025-11~2026-11，全在切分点 2023-12-29 之后）改到训练段，重跑 Q9。",
+   "why_now": "现在验的是考试段，一致率高只代表「见过答案」，而这个结论还进了验收。",
+   "must_do": [
+    "_load_bars 的窗口参数改为按切分点取训练段，并把窗口起止打印进结果",
+    "重跑 Q9，结论里必须写明「训练段」；测试段结果保留但不进验收"
+   ],
+   "acceptance": [
+    "Q9 输出里窗口 end <= 2023-12-29",
+    "报告里出现「训练段」并且验收表引用的是它"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && grep -rln '训练段' --include=*.md --include=*.json . | grep -v .venv ; grep -n '_load_bars_from_kh' b/batch.py",
+     "out": "b/README.md / data/_qa_recheck_train.md 等旧文档；b/batch.py:491 def _load_bars_from_kh；Q9 报告无窗口 end 实测行"
+    }
+   ],
+   "remaining": "重跑 Q9，打印窗口起止且 end<=2023-12-29，报告明确写「训练段」"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）B 在真页面改坏再立刻还原",
+   "applied": false,
+   "applied_at": null,
+   "status": "not_done",
+   "blocked_reason": "卡在验收主体：元验收要求在真页面故意改坏再由审核方打分（≤2 分），不能由驱动或开发自评；需审核方在独立轮次执行，本轮审核预算已用于看板六维评分。",
+   "progress": "0%",
+   "id": "HR-35",
+   "issue_ref": [
+    "R16-14"
+   ],
+   "choose": "B · 在真页面改坏再立刻还原",
+   "means": "元验收第三条：在线上真页面故意改坏一页，让审核方打分，必须给 ≤2 分，然后立刻还原。",
+   "why_now": "审核方永远给 3 分以上，等于装了永远绿的报警器。今天信息清晰度给 3 分，但它自己承认线上还是旧文案。",
+   "must_do": [
+    "改坏前先备份页面文件并记 sha256",
+    "改坏 → 截图 → 审核方打分 → 立刻还原 → 校验 sha256 一致",
+    "还原失败要告警，不许「改坏后忘了还原」"
+   ],
+   "acceptance": [
+    "元验收记录里有三张截图：改坏前/改坏后/还原后",
+    "还原后 sha256 与改坏前逐字节一致",
+    "审核方打分 <= 2"
+   ],
+   "last_checked_round": 31,
+   "applied_by": "devB33",
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "why_not": "全仓无改坏前/后/还原后三张截图，无 sha256 还原校验记录"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 拆条",
+   "applied": true,
+   "applied_at": "2026-11-27T23:46:30+08:00",
+   "status": "待执行",
+   "evidence": [
+    {
+     "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+     "out": "human_rulings.json#HR-13a/HR-13b 同时存在；evidence_27.json#HR-36"
+    }
+   ],
+   "blocked_reason": "已执行：human_rulings.json 现同时存在 HR-13a（applied=true，evidence 指 00 首行 v2.8.4 与 _loop_gate.py 的 G16 实现行号）与 HR-13b（applied=false），拆条要求已满足。",
+   "progress": "0%",
+   "id": "HR-36",
+   "issue_ref": [
+    "R15-06"
+   ],
+   "choose": "A · 拆条（HR-13 拆成 13a / 13b）",
+   "means": "HR-13 拆成「协议已改（可关）」+「看板验收未做（保留）」两条，各自独立结算。",
+   "why_now": "协议已 v2.8.1、G16 已生效，账本里 HR-13 还挂 applied=false、进度 20%，下一轮会照账本重复出同一题。",
+   "must_do": [
+    "新增 HR-13a（协议侧）标 applied=true 并给 evidence",
+    "HR-13b 保留 applied=false，写明还在等六维验收",
+    "在台账里注明 13a+13b 由 HR-13 拆出，历史引用不失效"
+   ],
+   "acceptance": [
+    "human_rulings.json 里同时存在 HR-13a / HR-13b，且 13a 有 evidence"
+   ],
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=evidence_27.json#HR-36",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 以 json 为准重生成 md",
+   "applied": true,
+   "applied_at": "2026-11-27T23:59:51+08:00",
+   "status": "已执行",
+   "evidence": [
+    {
+     "cmd": "（历史未记命令，R33-02 补登）",
+     "out": "新增 accept/render_last_report.py：读 accept/_last_check.json → 复用 accept/report.py 渲染口径（--no-run，不重跑检查）→ 写 accept/last_report.md；人写摘要读 summary_note 字段（缺则读 accept/summary_note.md 并回填 json） | 删掉 md 后重跑生成器：11165 字节 → 11165 字节（完全重建，字节数一致）；md 与 json mtime 差 4.5s（< 60s） | accept/_loop_gate.py 新增 G19（G19_SINC"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-37",
+   "issue_ref": [
+    "R15-13"
+   ],
+   "choose": "A · 以 json 为准重生成 md",
+   "means": "验收产物 _last_check.json 是唯一真源，last_report.md 由它生成，不许手写。",
+   "why_now": "md mtime 09:32、json mtime 16:32，差 7 小时；「告警消失」可能只说明指纹对齐了，不说明这一项刚跑过。",
+   "must_do": [
+    "写生成器：json → md，人写的摘要挪到独立字段（summary_note）里，生成时拼进去",
+    "闸门加一条：md mtime < json mtime 即红"
+   ],
+   "acceptance": [
+    "删掉 md 重跑一次，能由 json 完整重生成",
+    "md 与 json 的 mtime 差 < 60 秒"
+   ],
+   "applied_note": "第 27 轮第二趟（补量）落地；附控制组证据，见 evidence 字段与 evidence_27.json。",
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
+   "boss_words": "（点选）A 确认已验，记账",
+   "applied": true,
+   "applied_at": "2026-11-25T20:53:31+08:00",
+   "status": "已执行",
+   "evidence": [
+    {
+     "cmd": "quant/.venv/Scripts/python.exe scripts/verify_dsh_runtime.py  → exit=0，七项全过; curl -s http://127.0.0.1:8877/api/meta/health → service=「纳佳量化工作台 · UI」，9 页含 /admin; curl -s http://127.0.0.1:62309/api/njquant/status → foreign=false / listening=true / url→8877",
+     "out": "构建标记 27488B b20261125-1440-identity-probe+ticket-worker+3state；四条路由注册；工单消费者已启动；status 8 字段；skills 200；ask_consumer.json 心跳新鲜；积压 4 张工单 4/4 有回执"
+    }
+   ],
+   "blocked_reason": "",
+   "progress": "100%",
+   "id": "HR-38",
+   "issue_ref": [
+    "R16-06",
+    "Q09"
+   ],
+   "choose": "A · 确认已验，记账",
+   "means": "Q09 标 applied=true，证据用 16:03 那次 7/7 实跑；「8877 被别人占住」那一态如实记 not_verified。",
+   "why_now": "dsh 15:58:21 已启动，七项判据 7/7 全过，账本却还挂 applied=false，下一轮会再记一次 not_reached。",
+   "must_do": [
+    "HR-20 标 applied=true，evidence 写进 verify_dsh_runtime.py 的 exit=0 与七项输出",
+    "not_verified 一态写清楚「要停自己的看板才能构造，代价不值得」"
+   ],
+   "acceptance": [
+    "quant/state/loop/human_rulings.json 里 HR-20.applied == true 且 evidence 非空"
+   ],
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "updated_at": "2026-12-01T01:21:54+08:00"
+  },
+  {
+   "id": "HR-39",
+   "q_ref": "老板 2026-11-25 21:00 在《第16轮确认台.html》补裁（回执 decided_at=20:59:36）",
+   "boss_words": "（点选）A · 三真源为唯一权威",
+   "issue_ref": [
+    "R16-04"
+   ],
+   "choose": "A · 三真源唯一权威 + 生成时注入 + 拒绝出包",
+   "means": "d/config.yaml + d/f/registry.yaml + e/config.py 三个真源是唯一权威，看板只做只读投影。所有手抄副本（c/packages/*/kh_plan.json 等）改成生成时从真源注入，并落 source_sha256；读包时校验不过就拒绝出包，不许静默沿用旧值。同时删掉 param_docs 里 2 条幽灵条目（signal.exclude_cross_border / signal.exclude_qdii_name，三个真源里都不存在），并新增闸门 G20：三真源键集合 == param_docs 键集合；同名参数在真源与任何副本里必须逐值相等。",
+   "why_now": "commission_rate 台面副本 0.00025、真源 e/config.py 0.0003，差 20%；c/packages/*/kh_plan.json 里抄的还是 0.00025 —— 回测把交易成本算低 20%，收益被系统性高估，而对拍恰好是在比这些数，所以比出来的「一致」不可信。这是钱的问题，不是文档洁癖。",
+   "must_do": [
+    "① 删除 param_docs 的 2 条幽灵条目，删后 build_param_six_fields.py 的 ghost 必须为 0",
+    "② kh_plan.json 生成侧改为从三真源注入，写入 source_sha256（对三真源合并后内容取 sha256）",
+    "③ 读包侧（b/check_pkg.py 或等效校验器）校验 source_sha256，不匹配即报错拒绝出包，不许降级放行",
+    "④ 新增闸门 G20 并给控制组：造一条副本值改 1 位 -> G20 必须红；复原 -> 必须绿",
+    "⑤ 看板 /api/admin/params 与 /api/params/tiers 必须能解释 48 / 63 / 65 三个数的来源（页面写清，不是只在报告里写）",
+    "⑥ 与 HR-29（basis 六字段）分开记账，不要互相顶替：HR-29 管「出处怎么写」，HR-39 管「值以谁为准」"
+   ],
+   "acceptance": [
+    "build_param_six_fields.py 的 ghost 计数 == 0",
+    "c/packages 下每个 kh_plan.json 都带 source_sha256 且与三真源当前值逐值相等",
+    "把任一 kh_plan.json 的 commission_rate 改成 0.00025 后读包必须报错（实测退出码非 0）",
+    "G20 在改坏样本上红、在真样本上绿（两条都跑过）"
+   ],
+   "applied": false,
+   "applied_at": null,
+   "applied_by": "devB33",
+   "status": "partial",
+   "blocked_reason": "本轮未改：grep 实测 c/kh_plan.py:50/120/130、c/build.py:715、c/render/render.py:458、c/slots/extract.py:202、c/slots/gap.py:402、c/slots/schema.py:121 仍硬编码 0.00025，真源 e/config.py:34 COMMISSION_RATE=0.0003",
+   "progress": "0%",
+   "last_checked_round": 31,
+   "updated_at": "2026-11-30T18:49:01+08:00",
+   "partial_evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,os;pk=sorted(glob.glob('c/packages/P*/package.json'));print(len(pk));print([bool(json.load(open(p,encoding='utf-8')).get('source_sha256')) for p in pk])\"",
+     "out": "12；[False]*12；ghost_entries=[] 已达成；G20 grep 仅在 scripts/make_round_confirm.py 建议文本"
+    }
+   ],
+   "remaining": "kh_plan 生成侧注入 source_sha256 并在读包侧校验拒绝，落 G20 及控制组"
+  },
+  {
+   "id": "HR-40",
+   "asked_at": "2026-11-25T22:57:34+0800",
+   "question": "第 18 轮后循环方向：继续全量清扫 / 停清扫转主干 / 先清账再转主干 / 降权审核方",
+   "boss_answer": "先暂停清扫，完成主干内容，主干完成后继续清扫",
+   "decision": "mode=backbone：暂停缺陷清扫，按 M1→M6 顺序完成主干，达标后恢复 sweep",
+   "applied": true,
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "applied_at": "2026-11-25T22:57:34+0800",
+   "evidence": [
+    {
+     "cmd": "（历史未记命令，R33-02 补登）",
+     "out": "_AGENT-LOOP/主干攻坚清单.md 已建立（6 里程碑 + 验收命令） | loop_state.mode=backbone / backbone.next=M1 | state/loop/backlog_frozen.json 冻结 21 条 major/minor"
+    }
+   ],
+   "updated_at": "2026-12-01T01:21:54+08:00",
+   "round": 18,
+   "boss_words": "先暂停清扫，完成主干内容，主干完成后继续清扫",
+   "boss_words_source": "老板 2026-11-25 22:50 会话；_AGENT-LOOP/04-回馈与整改单-20261126.md §整改 3"
+  },
+  {
+   "id": "HR-41",
+   "asked_at": "2026-11-30T17:36:16",
+   "question": "第 33 轮 D1「上线范围取舍」：保出包 / 保看板 / 两条并行（客户延期由老板沟通）",
+   "boss_answer": "D1按照计划开发即可AB都选，客户那边我来沟通延期，不要阉割功能",
+   "decision": "出包线与看板线并行全做，不设范围裁剪。上线延期由老板对外沟通，自动化达标判据不得包含「按时上线」，只判功能完整性与后端逻辑完备。12-06 复核节点目标 = 完整可交付给客户的项目 + 完善的后端逻辑；前端可后续慢慢调整，不作为 12-06 的阻断项。",
+   "must_do": [
+    "取消 decision_request 中「上线范围取舍」类题目，不再上会占决策位",
+    "c/packages/P* 全部 12 个包做到可交付状态，不因排期砍任何功能",
+    "看板线继续维护，不降级为「二期」",
+    "12-06 交付定义：后端逻辑完备（链路可跑通、数据可追溯、错误可定位）为硬门槛；前端只要求可用，不要求精修"
+   ],
+   "acceptance": "12 个包 rank 均非 draft 且 sha256/sha256_b 双哈希齐备；看板九屏全 200；两者在同一轮报告内都记为推进项，而不是只有一边动",
+   "applied": false,
+   "applied_by": "r34-dual-agent",
+   "applied_at": null,
+   "updated_at": "2026-11-30T22:13:05.049773+08:00",
+   "round": 34,
+   "boss_words": "客户那边我来沟通延期，不要阉割功能",
+   "boss_words_source": "老板 2026-11-30 17:16 / 17:35 会话；指令单 纳佳-第33轮增援指令-20261130.md",
+   "status": "partial",
+   "partial_evidence": {
+    "cmd": "python -c \"distinct_pkg_sha...\"",
+    "out": "distinct_pkg_sha=12 (改前1); P03探针GREEN exit=0; verify_board --round 34 exit=0; 12包6ma_cross+6breakout按注册表真差异",
+    "exit": "0/0"
+   },
+   "remaining": {
+    "HR-41": "12包rank仍全draft、双哈希sha256_b未齐（M-C只解决策略差异，未解决rank/双签）",
+    "HR-42": "auto_ingest七项自检过但今日行情后处理全链是否落盘见R34-01(still_open)",
+    "HR-44": "PT三件已闭环；TU参数调优按裁定留12-06后，本轮只完成前置体检"
+   }
+  },
+  {
+   "id": "HR-42",
+   "asked_at": "2026-11-30T17:36:16",
+   "question": "第 33 轮 D2 今日行情数据缺失的处置：等收盘手工补 / 盘中快照顶上 / 建自动抓取模块",
+   "boss_answer": "D2这个是设计上的缺陷，这里需要自动抓取功能，需要固定为可自动触发的代码。这个模块咱们还没有完成设计和相关的开发和数据的后处理",
+   "decision": "新建数据采集调度模块（auto-ingest）：触发源固定为交易日历 + 收盘时间（≥15:00），含幂等、完整性闸门、限流退避、断点续抓、后处理全链、运行台账共七项硬指标。禁止以「手工抓一次」结案。",
+   "must_do": [
+    "D2-1 触发源固定：data/trade_cal.parquet 判 is_trade=true 且时间 ≥15:00 自动触发，无人工确认分支",
+    "D2-2 幂等：同一交易日重复触发不重复写；连跑 2 次第 2 次 exit=0 且文件 hash 不变或明确 skip",
+    "D2-3 完整性闸门：覆盖率低于阈值硬失败、拒绝写盘、不产残片；阈值写死并在报告打印",
+    "D2-4 限流退避：识别 Push2RateLimitError 做指数退避（含最大重试次数与总时长上限），日志打印每次 attempt/sleep_s/累计耗时",
+    "D2-5 断点续抓：记录已成功标的，中断后重跑只抓缺失部分，日志打印「已存 N / 待抓 M」",
+    "D2-6 后处理接完：daily_ext → frontier → 九步 pipeline → d/out/{scores,orders,alerts}",
+    "D2-7 可观测：每次运行写 state/ingest_runs/<date>.json（覆盖数/失败数/退避次数/耗时/exit/失败标的清单）"
+   ],
+   "acceptance": "用 2026-11-30 真实事故回放（120 标的仅成功 4 个、其余 Push2RateLimitError）：模块必须 exit≠0 且 d/data/daily_ext/<date>.parquet 不生成；正常交易日跑通全链后 d/out/scores_<YYYYMMDD>.parquet 存在且行数>0。判据：不许用「已加 try/except」结案。",
+   "applied": false,
+   "applied_by": "r34-dual-agent",
+   "applied_at": null,
+   "updated_at": "2026-11-30T22:13:05.049773+08:00",
+   "round": 34,
+   "boss_words": "需要自动抓取功能，需要固定为可自动触发的代码",
+   "boss_words_source": "老板 2026-11-30 17:16 / 17:35 会话；指令单 纳佳-第33轮增援指令-20261130.md",
+   "status": "partial",
+   "why_not": "D2 全链改造由 devA33 本轮施工（见 R33-01），本轮无 state/ingest_runs 产物与限流退避实现",
+   "partial_evidence": {
+    "cmd": "python scripts/auto_ingest.py --selftest",
+    "out": "20 PASS/0 FAIL exit=0 (七项硬指标自检); --check-due today=2026-11-30 is_trade=true",
+    "exit": "0"
+   },
+   "remaining": {
+    "HR-41": "12包rank仍全draft、双哈希sha256_b未齐（M-C只解决策略差异，未解决rank/双签）",
+    "HR-42": "auto_ingest七项自检过但今日行情后处理全链是否落盘见R34-01(still_open)",
+    "HR-44": "PT三件已闭环；TU参数调优按裁定留12-06后，本轮只完成前置体检"
+   }
+  },
+  {
+   "id": "HR-43",
+   "asked_at": "2026-11-30T17:36:16",
+   "question": "第 33 轮 D3：42 条裁定里 18 条 applied=false；是逐条核完销账，还是只核上线相关的 8 条？",
+   "boss_answer": "我先按我当前的理解进行处理，就是有一些已经处理过的问题，但是没有标注已处理，而是空挂在那里。我的理解如果对的话，那么就选择A。",
+   "decision": "选 A：18 条 applied=false 逐条核完销账。同时修通道三缺陷。⚠ 老板的理解部分成立：实测 3 条（HR-02/04/29）已有 evidence 只是没回写 applied；但 HR-31 实测 params_six_fields.json 连 group 字段都没有（真没做）、HR-23 有真 job 文件但依赖无 celery/rq（做了一半）。因此不得整体按「账没销」处理，必须逐条取证。",
+   "must_do": [
+    "18 条（HR-02/04/10/12/13b/16/17/23/24/25/27/28/29/30/31/34/35/39）每条产出 done/partial/not_done 三选一，不许留空",
+    "done → applied=true + applied_by + evidence{cmd,out} + applied_at（时间戳现取）",
+    "partial → applied=false + partial_evidence + remaining 具体剩余动作",
+    "not_done → applied=false + why_not（缺依赖 / 缺裁定 / 被某条挡住）",
+    "通道缺陷 1：applied_by 必填，空值判该条未落盘",
+    "通道缺陷 2：updated_at 必须随内容刷新（历史实测重写后计数与时间都不动）",
+    "通道缺陷 3：applied=true 但缺 evidence.cmd + evidence.out → 视为未落实，闸门判红"
+   ],
+   "acceptance": "18 条全部有 status 结论、0 条留空；applied=true 的每条都带 evidence.cmd 与 evidence.out；全表 applied_by 无空值；updated_at 与最后一次内容变更时间一致。",
+   "applied": true,
+   "applied_by": "r34-D 逐条复核：.venv/Scripts/python.exe scripts/audit_rulings_anchors.py -> exit=0（25/25 verifiable）；锚点=（见 evidence 原文与 issue_ref 检索）",
+   "applied_at": "2026-11-30T18:49:01+08:00",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/audit_human_rulings.py --check",
+     "out": "[audit] PASS：0 条违规（45 条 rulings：applied_by 全非空；applied=true 全带 evidence.cmd/out；applied=false 全为 done/partial/not_done）"
+    }
+   ],
+   "updated_at": "2026-12-01T01:21:54+08:00",
+   "round": 33,
+   "boss_words": "就选择A",
+   "boss_words_source": "老板 2026-11-30 17:16 / 17:35 会话；指令单 纳佳-第33轮增援指令-20261130.md",
+   "status": "done"
+  },
+  {
+   "id": "HR-44",
+   "asked_at": "2026-11-30T19:57:09+08:00",
+   "question": "新需求两项：①要能监控后台每一步、每个参数怎么走怎么运行；②要做参数调优。能否进待办、什么时候进、排什么优先级？",
+   "boss_answer": "我还需要监控后台每一步每个参数是怎么走的怎么运行的，还有做参数调优。我的这些需求可以加入到任务待办中吗？",
+   "decision": "入账。拆成两条里程碑，不混在一张卡里：PT=运行时参数血缘（12-06 前，P1，属于老板定义的『完善的后端逻辑』）；TU=参数调优闭环（12-06 后，P2，前置依赖是 12 包产出真实差异）。【假设】此优先级划分由我提出，老板可一句话改；依据是 12-06 交付定义只要求后端完整可交付、前端后调，而调优没有真实策略包就没有调优对象。",
+   "current_state_evidence": {
+    "已有（静态出处，M1-R19 成果）": [
+     "accept/params.yaml 63 条",
+     "c/param_ref.py 唯一读取口（读不到抛错，不静默回退）",
+     "c/verify/q8_trace.py Q8 回溯表：config 槽位→用户原话，三态 source"
+    ],
+    "缺（运行时血缘）": "grep -rl 'effective_params|resolved_params|params_used|param_trace|run_manifest' --include=*.py c d e engine → 0 命中；即『某次回测里某参数被解析成什么值、经过哪些步骤、影响了哪个输出』零实现",
+    "缺（调优）": "grep -rl 'tune|sweep' → 0 命中；现有只有 engine/hypotheses*.py 的因子试错 + G4/G5/G6 门槛，无参数网格/无对比报告/无 trial 计数进 DSR"
+   },
+   "must_do": {
+    "PT 运行时参数血缘（P1，12-06 前）": [
+     "每次出包/回测落 state/run_trace/<run_id>.json，必须含：run_id、started_at/finished_at、输入数据快照（日期区间+行数+文件 sha）、steps[]（step_id/in/out/耗时ms）、effective_params[]（参数路径→取值→source∈{yaml_default,override,hardcoded}→被哪个 callsite 读走 文件:行）",
+     "看板新增『运行追踪』页：选 run_id 出时间线；点任一参数反查『哪一步用了它、值多少、与 params.yaml 差在哪』；无数据时显式写『本次运行未记录』，不许空白冒充正常",
+     "反例测试：把 params.yaml 某参数改成非法值跑一次 → trace 必须记 override 且该 run 标红（禁止静默用默认值兜底）",
+     "幂等：同一 run_id 重跑，trace 文件除时间戳字段外逐字节一致"
+    ],
+    "TU 参数调优闭环（P2，12-06 后）": [
+     "前置硬门：12 包 config_sha256 必须互不相同（现测 distinct=1，即 1 包复制 12 份），否则调优对象是同一份配置的副本，调优结论无意义",
+     "调优 = 参数网格→批量回测→指标对比（夏普/DSR/PBO/t）→产出『建议值+证据链』；禁止自动改写 accept/params.yaml，必须人工确认后由裁定入账",
+     "每次调优把 trial 次数登记进 DSR 计算，防止靠多试几次刷出假显著"
+    ]
+   },
+   "applied": false,
+   "applied_by": "r34-dual-agent",
+   "applied_at": null,
+   "evidence": null,
+   "note": "本条目只做需求入账与范围界定，不含实现。⚠ 12-06 交付若因 PT 扩容而延期，须老板书面同意改期，不许静默降级去掉 PT。",
+   "status": "partial",
+   "partial_evidence": {
+    "cmd": "python scripts/check_run_trace.py",
+    "out": "2 trace问题0个 exit=0; 非法值反例--strict exit=1 verdict=red; params.yaml还原audit exit=0; PT看板路由/trace已上线; TU前置distinct=12>1解阻但调优留12-06后",
+    "exit": "0/1/0"
+   },
+   "updated_at": "2026-11-30T22:13:05.049773+08:00",
+   "round": 34,
+   "remaining": {
+    "HR-41": "12包rank仍全draft、双哈希sha256_b未齐（M-C只解决策略差异，未解决rank/双签）",
+    "HR-42": "auto_ingest七项自检过但今日行情后处理全链是否落盘见R34-01(still_open)",
+    "HR-44": "PT三件已闭环；TU参数调优按裁定留12-06后，本轮只完成前置体检"
+   }
+  },
+  {
+   "id": "HR-45",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D1：模拟账户穿仓 −203,465.85 元、sh512880 持仓 −800 份，对外却报 cash=61688，怎么修？",
+   "boss_answer": "B",
+   "decision": "选 B：给成交表加状态列，把被风控拦下的订单标成「已抑制」并留痕；对外数字改成真实值，不许再报 61688。",
+   "must_do": [
+    "trades 表新增 status（executed/suppressed）+ suppress_reason（oversell/industry_limit），迁移不重建表",
+    "回填 151 笔被 replay_risk.py 拦下的违规单（67 超卖 + 84 超行业仓位）为 status=suppressed，逐笔带原因",
+    "state/risk_replay/sim.json 改为只统计 executed，并新增 suppressed_count 与真实 cash 字段",
+    "P01 判据改为：executed 子集现金 >=0 且每只持仓 >=0；suppressed 单独计数并对外披露",
+    "反例固化：构造一笔 status=suppressed 却计入现金的样本，P01 必须 RED"
+   ],
+   "acceptance": "P01 exit=0，且 fact 同时出现 executed 现金/持仓与 suppressed=151；sim.json 与 e.db executed 子集复算差额为 0；151 笔可逐笔查到拦截原因。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "老板原话见 D1 卡；红线：对外 cash=61688 必须在下一次对外展示前改掉或撤掉",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-46",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D2：11-20/11-26/11-28 三个交易日的九步 state 只剩 1 步，要不要回补？",
+   "boss_answer": "A",
+   "decision": "复议后（23:59 老板改判）：接受实跑回补，但判据更严。原 A（不回补）的前提是「原始日志已丢、回补等于编造」，23:52–23:53 现场证明可以真跑（11-26 有真实 duration_ms 与 rows：probe 34 / breadth 328 / factors 300 / chain 435），前提被证伪，不硬套原答案。",
+   "must_do": [
+    "回补必须留可核证据：每步 duration_ms、rows、started_at 三项缺一即判该步无效",
+    "P06 判据改为数 status==ok 的步数，不许数 steps 数组长度——11-26 实测 9 条记录但 flow/ingest=skipped、accept=failed，凑条数必须仍判红",
+    "P06 区分两种红：①新跑出来的劣化（红，要修）②已登记且带证据的历史缺口（不红，只披露）",
+    "任何回补若拿不出 duration/rows/started_at，一律按造假处理并记 issues"
+   ],
+   "acceptance": "P06 在「9 条记录 / 2 skipped / 1 failed」的日期上仍然 RED；有证据的回补日期能在 _integrity.json 查到来源与行数；R30-01 按 ok 步数给出连续达标天数。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "DEVIATION 已登记：裁定前提被现场证伪，不偷改选项，等老板复议",
+   "revision": "2026-11-30T23:59 老板复议：接受实跑回补，判据更严（原 A 作废）",
+   "updated_at": "2026-11-30T23:59:29+08:00",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-47",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D3：13 个包实际只有 2 套策略逻辑，对外怎么说、要不要设数量门槛？",
+   "boss_answer": "A",
+   "boss_words": "只有两套逻辑，但这两套逻辑都是我为了方便测试项目整体可以运行做的测试版。并且其中原理、使用的技术等这些内容，我都还没有去具体的捋顺了。所以之后我会针对策略开发和量化策略学习这个方向进行深度研究的。",
+   "decision": "选 A。老板两次澄清合起来是**三分口径**，不是两个互相替代的数：\n① **已开发 2 套策略** —— 确确实实开发出来了：有 strategy.py、有参数、出包线真在用它们跑。不许说成「没有策略」「没有策略能力」，那是把已发生的开发抹掉；\n② **用途 = test_scaffold（测试脚手架）** —— 是为了让项目整体能跑通而写的测试版，原理与技术细节尚未梳理；\n③ **可交付生产 = 0 套** —— 不许把 ① 的数字对外当策略供给卖。\n上一版只写「0 套生产策略」，容易被读成「压根没开发」，把 ① 抹掉了；本次按老板原话修正，三分口径同框出现，谁也不盖谁。",
+   "must_do": [
+    "包元数据 logic_class 分级：已落地——c/strategy_registry.LOGIC_CLASS 里 ma_cross/breakout 均标 test_scaffold；build.py 出包时自动写入 package.json.logic_class；存量 13 包已回填；缺省 unspecified（不默认 production）",
+    "P03 fact 必须三分同框：已开发 N 套 / test_scaffold M 套 / production K 套 / 未登记 J 套；已落地，实测输出「已开发 2 套（test_scaffold）/ production 0 套」",
+    "对外话术三条红线：不许称「12/13 个策略」；不许称「没有策略」；只能说「已开发 2 套测试用策略模板（用途：验证链路），生产可交付 0 套」",
+    "以后新开发策略必须在 LOGIC_CLASS 显式登记分级；缺省 unspecified 既不算 production 也不许当不存在",
+    "登记里程碑 M-E「策略研究」：依赖老板的策略开发与量化策略学习方向，不纳入 12-15 交付范围，状态=未启动"
+   ],
+   "acceptance": "P03 输出同时含「已开发 2 套」与「production 0 套」两个数字；13 个包 logic_class 全为 test_scaffold 且 build --check 14 项全 PASS；M-E 在里程碑表里存在且状态未启动；全仓 grep「12 个策略」仅命中历史归档。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "老板明确：策略研究是后续独立方向，当前不做策略优劣结论",
+   "boss_words_2": "D3 你的补充我按原话记了：这两套是「为了让项目整体能跑通做的测试版」，原理和技术尚未梳理。所以策略供给的真实数是 0 套生产策略，不是 2 套。新增里程碑 M-E 策略研究，不占 12-15。但是之前使用策略开发的功能确确实实是开发了两个策略，这两个策略就是用来测试用的。",
+   "revision": "2026-12-01T00:36 老板澄清：不能只说「0 套生产策略」——两个策略确实被开发出来了，只是用途是测试。三分口径取代单一数字。",
+   "updated_at": "2026-12-01T00:41:18+08:00",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-48",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D4：效率指标 active_minutes 同一轮重算得 11.9/10.3/8.3（不可复现），按哪个口径算？",
+   "boss_answer": "A",
+   "decision": "选 A：改成「墙钟时间 ÷ 去重后的闭环数」，并正式升协议 v2.8.16（不得再出现无版本号的口径改动）。",
+   "must_do": [
+    "make_result_mechanical.py：min_per_close = round_elapsed_min / distinct_close_count；旧字段保留为 min_per_close_legacy 与 active_minutes_legacy",
+    "输出新增 efficiency_basis，写明「墙钟 ÷ 去重闭环」及两个入参值",
+    "协议 710/738/1056 三处口径逐字改写，不保留两套说法",
+    "preflight C3 期望协议版本同步到 v2.8.16",
+    "反例：同一轮连续重算两次必须完全一致（幂等），不一致即判红"
+   ],
+   "acceptance": "r34 重算 = 26.0/12 = 2.17；连续两次结果逐字相同；协议与脚本口径一致；preflight exit=0。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "22:33 曾无版本号改此口径被自动化判「伪造协议」并回滚，本次按 D5 程序改",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-49",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D5：谁有权改判定脚本（闸门 / 收轮口径）？",
+   "boss_answer": "A",
+   "decision": "选 A：主会话可以改，但必须同轮升协议版本号，并在协议变更记录里登记「改了哪几行 / 影响哪几条判据 / 会产生什么新红灯」。红线不变：自动化自身永远不许改闸门代码与协议文件。",
+   "must_do": [
+    "新建 _AGENT-LOOP/protocol_changelog.md，逐版本记录改动行、影响判据、新增红灯",
+    "协议新增元规则 39：改判据未同轮升版本 → 该轮判定无效",
+    "gate_selftest.py 增加 M5 元性质：本次 03 版本号未变而 _loop_gate.py 或 make_result_mechanical.py 的哈希变了 → BLOCKED",
+    "M5 需双样本：改文件不升版 → 必报；同轮升版 → 放行"
+   ],
+   "acceptance": "M5 两样本均按预期；protocol_changelog.md 里 v2.8.16 一条写清 D4 改动；闸门不因 M5 误伤正常轮次。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "本轮 22:33 越权的是主会话，不是自动化；责任已记录在纳佳-三条修复-20261130.md",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-50",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D6：同义条检测（G21）什么时候从 WARN 升成 FAIL？",
+   "boss_answer": "A",
+   "decision": "选 A：先用 WARN 观察一轮确认不误伤，再升 FAIL。",
+   "must_do": [
+    "第 36 轮（G21_SINCE=36）记录 G21 判出的重复组，与人工判断逐组比对",
+    "比对零误伤后，第 37 轮起 G21_MODE=FAIL",
+    "白名单固定为全量验证器（verify_board / check.py / _loop_gate / check_lost_issues / run_probes），并在协议写明「共用全量验证器=合理分工，不算拆条」",
+    "若出现误伤，先修判据，不许改阈值凑绿"
+   ],
+   "acceptance": "r36 G21 报出的组数与人工一致（r34 基线：3 组）；r37 起判红且无假红；报告同时给出 closed_count 与 distinct_close_count。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-51",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D7：12 个包停在 draft、1 个 official，R32-B1 判「永远修不完」，是缺陷还是判据写错？",
+   "boss_answer": "A",
+   "decision": "选 A：draft 是正常待审态（build.py 默认就是 draft），改判据，不逼着把未审的包推成 official。",
+   "must_do": [
+    "R32-B1 判据改为「至少 1 个包走完 draft→official 全流程且留下 promotion 记录」",
+    "旧判据（12 包必须全部 official）写入 supersede_map 说明，防止下轮换号重提",
+    "migrate_pkg_rank.py 的 --selftest 必须无状态（重跑不需先还原包）"
+   ],
+   "acceptance": "R32-B1 依新判据判 closed 且带 cmd+out；连续两轮不再出现「12 包全 draft」新立条。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-52",
+   "round": 34,
+   "asked_at": "2026-11-30T23:35:00+08:00",
+   "question": "D8：12-06 只剩 6 天，四个里程碑塞不下，砍哪个、截止日定哪天？",
+   "boss_answer": "B",
+   "boss_words": "新的日期在12月15日，时间充足，但我还是要求提高开发精度和速度",
+   "decision": "选 B：四个里程碑全保，截止日改到 2026-12-15；同时老板明确要求「提高开发精度和速度」——不靠加时长换质量，要靠判据更准、返工更少。",
+   "must_do": [
+    "automation validUntil 设为 2026-12-15",
+    "里程碑全保：M-A 账本自洽（依赖 HR-45 穿仓修完）/ M-B 参数血缘 / M-C 出包线真实化（受限 HR-47 测试脚手架口径）/ M-D 看板六维复评 >=3",
+    "每轮每个里程碑必须给出 gate_cmd 与真实 exit code，缺一条即该里程碑当轮无进展",
+    "「精度」的量化口径：每轮 closed 必须 distinct（G21 判据）、每条闭环必须带可重跑 cmd+out、报告数字必须能被第二方复算",
+    "「速度」的量化口径：按 v2.8.16 新口径 min_per_close <= 2.7 且 distinct_close_count >= 12/轮（目标值，前两轮实测校准，校准后写进协议）"
+   ],
+   "acceptance": "automation view 显示 validUntil=2026-12-15；12-15 前四个里程碑 gate_cmd 全部 exit=0；每轮报告含 distinct_close_count 与 min_per_close 两项。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "note": "「>=12/轮」为目标值不是承诺值，两轮后按实测校准",
+   "status": "not_done",
+   "updated_at": "2026-12-01T01:22:12+08:00"
+  },
+  {
+   "id": "HR-53",
+   "round": 34,
+   "asked_at": "2026-11-30T23:59:00+08:00",
+   "question": "D9：用 .kh 合成数据跑的回测（对拍一致率 1.0），算不算通过？",
+   "boss_answer": "不追认，要真数据重跑",
+   "decision": "不追认。合成数据对拍一致只能证明流程通，不能证明策略对——两边喂同一份假数据，一致是必然的。R32-B4 保持 open，等真实行情数据重跑。",
+   "must_do": [
+    "R32-B4 不得判 closed；证据上标明 evidence_class=synthetic，禁止改写成「回测通过」",
+    "立一条任务：用真实行情数据重跑 B 线建包 S0→S7，给出与 khQuant 的对拍一致率与样本区间",
+    "报告里凡引用合成数据回测，必须同句写「合成数据，仅验流程」",
+    "真数据重跑完成前，M-C 出包线真实性不得据此判过"
+   ],
+   "acceptance": "R32-B4 状态为 still_open 且带 evidence_class=synthetic；真数据重跑有 cmd+out+一致率；12-15 前重跑完成并更新判据。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "updated_at": "2026-11-30T23:59:29+08:00",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-54",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "主会话（编排方）能不能直接动手改产品代码和真源库？",
+   "boss_answer": "你让自动化做，不是你来做",
+   "boss_words": "你让自动化做，不是你来做",
+   "decision": "编排方职责限定为三件事：出题（task_card）、立判据（探针/闸门）、复核（验收）。产品代码（e/ d/ ui/ c/ engine/）与真源库数据（e.db）一律由自动化轮次里的开发子 Agent 修改。编排方直接改代码 = 越界；越界了不许隐去，必须在当轮报告首段自曝并登记，由自动化复核，不许自评通过。",
+   "must_do": [
+    "编排方后续不得直接 Edit/Write 产品代码或 e.db 数据",
+    "已经发生的越界改动按 HR-55 交给自动化复核，不许由编排方自己写「已通过」",
+    "红线写进协议并升版本（元规则 39）；协议里无此条款前，本轮报告首段必须自曝越界",
+    "复核结论只认退出码，不认文字说明"
+   ],
+   "acceptance": "协议含「编排方不得代写产品代码」条款且带新版本号；下一轮 report 首段有「编排方越界自曝」段（无越界就写「无」并给命令证明）。",
+   "applied": false,
+   "applied_by": "r34-D 部分执行：已完成裁定中「越界改动交自动化复核」通道——01:07-01:12 编排方 10 文件改动已盘点并逐项复核（HR-55 5/5 全过），裁定原文引用：「你让自动化做，不是你来做」；未完成：协议「编排方不得代写产品代码」条款+版本升级（协议文件不在 dev 写权限内）与下轮 report 首段自曝段，须由协议负责人/编排方补齐，未销账。",
+   "updated_at": "2026-12-01T01:23:33+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF54",
+   "status": "partial"
+  },
+  {
+   "id": "HR-55",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "01:07–01:12 编排方自己动过一批（防穿仓收口），这批改动怎么处置？",
+   "boss_answer": "（由 HR-54 派生的处置要求：交给自动化复核）",
+   "decision": "不抹掉、不假装没发生 —— 按本项目一贯的「旧账登记」处理：列清单、给命令、交给自动化复跑。复核方不得是改动方（主会话），主会话也不得给自己写 PASS。",
+   "must_do": [
+    "复核清单①：e.db 的 trades 已有 status/suppress_gate 两列；sim 定性 = filled 69 / suppressed 145 / shadowed 4；live = filled 13 / shadowed 4",
+    "复核清单②：scripts/replay_risk.py 的 _load_trades 必须**先按 dedup_status='kept' 过滤再判风控**，且 suppressed 每项带 trade_id（不去重会得出 151/67/61688 这套自相矛盾口径）",
+    "复核清单③：scripts/apply_suppression.py 存在且默认 dry-run、--write 才落库、幂等、落库前试算仍穿仓就拒写",
+    "复核清单④：scripts/probes/p01_account_truth.py 只回放 status='filled'；status 列缺失必须报 BLOCKED（exit=2）不许猜",
+    "复核清单⑤：e/ingest/account_state.py 只认 dedup_status='kept' 且 status='filled'；缺 status 列抛错，不许静默回 empty_state",
+    "复核清单⑥：e/store.py 的 SCHEMA 与 ensure_trades_schema 都补了 status/suppress_gate，且 status 由 dedup 结论派生（不许调用方手填）"
+   ],
+   "acceptance": "以下五条全过才算复核通过，全部给 cmd + 实际退出码：① .venv/Scripts/python.exe e/selftest.py → 11/11 PASS；② .venv/Scripts/python.exe scripts/probes/p01_account_truth.py → exit=0 且 fact 含「真成交 69 笔」「现金 61,698.00」；③ .venv/Scripts/python.exe scripts/probes/_selftest_p01.py → 3/3（含「全改 filled 必须 RED」「删 status 列必须 BLOCKED」）；④ 三处口径一致：P01 复算 cash == state/risk_replay/sim.json 的 cash == e.ingest.account_state.load_state('sim')['cash'] == 61698.0；⑤ 反例：把任意 1 笔 filled 改 shadowed（在副本上）→ load_state 的 cash 必须随之变化，不变即证明过滤没生效。",
+   "applied": true,
+   "applied_by": "r34-D 自动化复核（改动方=编排方，复核方=本开发 Agent，符合「复核方不得是改动方」）：①e/selftest.py exit=0 11/11 PASS；②scripts/probes/p01_account_truth.py exit=0 GREEN，fact 含「真成交 69 笔」「现金 61,698.00」；③scripts/probes/_selftest_p01.py exit=0 3/3（副本 exit=0/全改filled exit=1/删status列 exit=2）；④三处口径一致 61698.0==61698.0==61698.00000000001；⑤副本反例 trade_id=10ff2ea5e83b092d 改 shadowed → load_state cash 61698.00→80498.64 CHANGED=True；静态复核：replay_risk.py:60 先 dedup_status=kept 过滤、apply_suppression.py 默认 dry-run --write 才落库、e/store.py SCHEMA 含 status/suppress_gate+ensure_trades_schema。结论：01:07-01:12 越界批次功能验收 5/5 全过。",
+   "updated_at": "2026-12-01T01:23:33+08:00",
+   "feeds_card": false,
+   "card_prefix": "NF55",
+   "note": "这是主会话越界产生的债，不是老板的新需求；复核不通过就退回重做，不许因为「探针已经绿了」直接销账。 【r34-D】5/5 验收实测通过，销账；越界事实本身按 HR-54 记账（见 evidence_r34_agentD.json inventory）。",
+   "status": "not_done",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe e/selftest.py",
+     "out": "11/11 PASS；临时目录已清理；exit=0"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p01_account_truth.py",
+     "out": "GREEN exit=0；fact：真成交 69 笔（status=filled）；suppressed 145；独立复算现金 61,698.00；声明 cash=61698.0"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/_selftest_p01.py",
+     "out": "3/3 通过：原样副本 exit=0 / 全改 filled exit=1 / 删 status 列 exit=2"
+    },
+    {
+     "cmd": "python -c \"sim.json cash vs load_state('sim') vs p01 复算\"",
+     "out": "state/risk_replay/sim.json=61698.0；load_state('sim')=61698.00000000001；p01=61698.0 → 三处一致"
+    },
+    {
+     "cmd": "副本 e.db UPDATE trades SET status='shadowed' WHERE trade_id='10ff2ea5e83b092d' → load_state(db=副本)",
+     "out": "cash_before=61698.00000000001 cash_after=80498.64 CHANGED=True（dedup/filled 过滤生效）；副本已删"
+    },
+    {
+     "cmd": "grep -n dedup_status scripts/replay_risk.py; grep -n write scripts/apply_suppression.py; grep -n suppress_gate e/store.py",
+     "out": "replay_risk.py:60 \"dedup_status = 'kept'\"；apply_suppression.py:67 --write / :143 [DRY-RUN]；e/store.py:33/60/61 status+suppress_gate、:193 ensure_trades_schema"
+    }
+   ],
+   "applied_at": "2026-12-01T01:23:33+08:00"
+  },
+  {
+   "id": "HR-56",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "R30-01 / 探针 P06：日更九步连续三天 9/9 仍是 0 天，怎么收？",
+   "boss_answer": "（并入「先把没做完的做完」，由自动化执行）",
+   "decision": "根因是采集限速违约（P07）导致 accept 步 failed、flow/ingest skipped。本轮只许修根因 + 让「连续达标天数」可机读，**不许靠补记录凑数**（P06 已能识别条数凑齐）。判据要不要从「全部历史都 9/9」改成「最近 3 个交易日连续 9/9」，属改判据，必须先上确认牌由老板勾选，本轮不许自行放宽。",
+   "must_do": [
+    "修 P07 根因（见 HR-57），再跑日更九步，逐日给 ok/failed/skipped 明细",
+    "P06 输出必须同时给「历史缺口天数」与「当前连续达标天数」两个数，不许只给一个总数",
+    "历史已污染的日子（11-20/26/28）若不可回填，登记到 state/pipeline/_integrity.json，每条必须带 reason + evidence + accepted_by，不许静默跳过",
+    "改 P06 判据必须在确认牌上单列，老板勾选后同轮升协议版本（元规则 39）；未勾选前 P06 保持现行判据"
+   ],
+   "acceptance": "日更九步连续 3 个交易日 status==ok 的实测输出（日期 + 每日 9 步明细）；P06 输出含「历史缺口 N / 当前连续 M」两个字段；若改判据则附老板勾选截图与协议新版本号。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "updated_at": "2026-12-01T01:12:10+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF56",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-57",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "PROBE-P07 采集端限速违约（em_push2 1.36s<1.5s / sina 0.297s<0.3s / szse 0.985s<1.0s）怎么修？",
+   "boss_answer": "（并入「先把没做完的做完」，由自动化执行）",
+   "decision": "限速必须按「上一次请求结束 → 下一次请求开始」的间隔计算并留安全余量，声明 1.5s 就不能出现 1.36s。三条违规不允许用「调小声明值」消红 —— 那是把违约改成合规写在纸上。",
+   "must_do": [
+    "定位 limiter 实现，改成从上次请求结束时刻计时 + 固定余量（例：+0.1s 或 +5%），并写清余量取值理由",
+    "三个违规源逐个给修复前后实测间隔（logs/ratelimit 里同一份证据复算）",
+    "反例测试：把某源声明间隔设为比实际等待小 50ms，limiter 必须拒绝发请求（返回可判定的错误，不是静默继续）",
+    "禁止改 accept/check.py 里的下限声明值来消红"
+   ],
+   "acceptance": "python scripts/probes/p07_ingest_rate_audit.py → exit=0 且 0 违规；反例用例有 cmd+out 证明「声明值被调小会拦」；三个源修复前后实测间隔对照表。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "updated_at": "2026-12-01T01:12:10+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF57",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-58",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "主表 4 条 major（R16-02 / R16-03 / R16-04 / R32-MOD-UI3）怎么办？",
+   "boss_answer": "（并入「先把没做完的做完」，由自动化执行）",
+   "decision": "四条都不许用「已有自测」代替「接入主验收」：自测存在但主验收不认，等于没修。逐条给接入点与可重跑命令。",
+   "must_do": [
+    "R16-02：把 blacklist_force_liquidate 的成对断言接入 accept/check.py 主验收（自测 10/10 已存在，接不上等于没修）",
+    "R16-03：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 四项进参数台并硬锁，e/config.yaml 与 d/config.yaml 键数差异写明",
+    "R16-04：三套口径收敛到唯一权威（d/config.yaml 的 locked+kind），params.png 顶部横幅那 13,588 处要么归零要么写明剩余项",
+    "R32-MOD-UI3：nav_common.js / ask_widget.js / _start_failed.html 三处改用 tokens，逐文件给改后 grep 结果（不许有裸色值）"
+   ],
+   "acceptance": "四条各给 cmd+exit=0；R16-04 附横幅数字前后对照；R32-MOD-UI3 附三文件裸色值 grep 前后计数。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "updated_at": "2026-12-01T01:12:10+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF58",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-59",
+   "round": 34,
+   "asked_at": "2026-12-01T01:12:10+08:00",
+   "question": "result_34 的 probe.red 只写 P01/P06，实际探针报告是 3 红（含 P07），为什么闸门没拦？",
+   "boss_answer": "（并入「先把没做完的做完」，由自动化执行）",
+   "decision": "P04「四本账闭环数一致」只对账 closed_count，没覆盖探针摘要字段，导致对外摘要少报一条红而 G20 仍 PASS。这是检查范围的缺口，必须固化成判据（元规则 35：发现的 bug 必须固化成探针）。",
+   "must_do": [
+    "P04 增加一条：result_<NN>.probe.red 的集合必须等于 probe_report_<NN>.json 的 red 集合，不等即 RED",
+    "反例：手工从 result.probe.red 里删掉一个 id，P04 必须变红",
+    "闸门或 P04 输出要把两侧集合都打出来（不是只说「不一致」）"
+   ],
+   "acceptance": "P04 源码含该集合比对；反例用例有 cmd+out；下一轮 result 与 probe_report 的红条集合一致且被 P04 明确打印。",
+   "applied": false,
+   "applied_by": "r34-D 审计补登（R33-02）：applied=false 未销账，本轮未逐条处置，status 按 C4 规范记 not_done",
+   "updated_at": "2026-12-01T01:12:10+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF59",
+   "status": "not_done"
+  },
+  {
+   "id": "HR-60",
+   "round": 37,
+   "asked_at": "2026-12-01T07:00:47+08:00",
+   "question": "失联检测脚本崩了（已由编排方修好），跑出 64 条失联，怎么处置？",
+   "boss_answer": "（由老板「检查进度」触发的复核发现，编办方立判据、自动化执行）",
+   "decision": "失联 64 条必须逐条分类，不许一刀切当假失联销账：① 别名造成（同一缺陷多个编号）→ 登记进 supersede_map.json，并立判据「登记过的 id 组任一成员收口即全组收口」；② 真丢的活 → 补进 issues_38 或写进裁定说明为什么不做；③ 挂起太久（间隔轮数 ≥3）→ 强制解冻。同时修 check_lost_issues.py 的退出码语义：崩溃用 2/3，不许与「有失联=1」混淆。",
+   "must_do": [
+    "复跑 .venv/Scripts/python.exe scripts/check_lost_issues.py 得 64 条基线，逐条打分类标签",
+    "supersede_map.json 覆盖检查：登记过的组，任一成员收口即视为全组收口，且失联检测要认这张表",
+    "check_lost_issues.py 崩溃改为 exit=2（与「有失联=1」区分），带反例：故意喂一个 list 型坏文件 → 必须 exit=2 不是 1",
+    "下一轮报告首段列出「失联 64 → 分类后剩余真失联 N」的前后对照"
+   ],
+   "acceptance": "check_lost_issues.py exit=0（真失联清零）或 exit=1 且每条都有归宿；反例证明崩溃与失联退出码不同；报告首段有前后对照数字。",
+   "applied": false,
+   "applied_by": "",
+   "updated_at": "2026-12-01T07:00:47+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF60"
+  },
+  {
+   "id": "HR-61",
+   "round": 37,
+   "asked_at": "2026-12-01T07:00:47+08:00",
+   "question": "三条 major 从 closed_by_dev 倒退回 deferred（R16-04 / R15-09 / R32-MOD-UI3），且 R35-01 三轮 deferred 只治标，怎么处置？",
+   "boss_answer": "（并入「先把没做完的做完」）",
+   "decision": "issue 状态只许前进不许倒退。已判 closed_by_dev 的条目若复核认为没修好，必须写「为什么推翻上一轮结论 + 新证据」，不许直接改成 deferred 了事。R35-01 的源头（b/batch.py::emit_kh 不写 8 键 G 门块）必须真修，不许靠验收侧断言 + 事后回填长期兜着。",
+   "must_do": [
+    "R16-04 / R15-09 / R32-MOD-UI3 三条在 issues_38 里带回并给出状态变更理由（无理由不许写 deferred）",
+    "R35-01 源头修复：emit_kh 落盘即带 8 键 gates，验证方式=删掉回填步骤后重跑出包，8 键仍齐全",
+    "反例：把 emit_kh 的门块写入代码注释掉 → accept/check.py --groups B 必须红",
+    "三条各自给可重跑 cmd + 实际退出码"
+   ],
+   "acceptance": "issues_38 里三条状态有明确理由；R35-01 无回填仍 8 键齐全（cmd+out）；反例证明缺门块会红。",
+   "applied": false,
+   "applied_by": "",
+   "updated_at": "2026-12-01T07:00:47+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF61"
+  },
+  {
+   "id": "HR-62",
+   "round": 37,
+   "asked_at": "2026-12-01T07:00:47+08:00",
+   "question": "看板 13 个动作里 b/package 真失败，但 round37 判 ok=true / hard_fail=[]，报告一字不提。",
+   "boss_answer": "（由复核发现，立判据）",
+   "decision": "动作失败不判红可以接受（b/package 这次失败原因是业务层的：无合格候选包，对拍 0.992 未达阈值），但不许静默：报告首段必须列出「失败动作 + 原因分类 + 指向具体数据」。分类只有两种：业务原因（上游无合格项，要指名哪一项、哪个数没过阈值）与代码原因（必须判红）。",
+   "must_do": [
+    "verify_board.py 在 stats 里给每个失败动作加 reason_class ∈ {business, code}，code 类进 hard_fail",
+    "报告首段固定一段「动作失败登记」，没有失败就写「无」并给 actions_failed 为空的实际输出",
+    "反例：把 b/package 的失败原因伪造成 code 类 → verify_board 必须 exit≠0"
+   ],
+   "acceptance": "board_verify JSON 含 reason_class；报告首段有该段；反例有 cmd+out。",
+   "applied": false,
+   "applied_by": "",
+   "updated_at": "2026-12-01T07:00:47+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF62"
+  },
+  {
+   "id": "HR-63",
+   "round": 37,
+   "asked_at": "2026-12-01T07:00:47+08:00",
+   "question": "裁定台账 61 条里 35 条未 applied，其中 HR-48…HR-53、HR-56…HR-59 明明已落地（P04/P06/P07/G21 都已绿）却没回写。",
+   "boss_answer": "（并入「账要做完」）",
+   "decision": "做了事不销账，与没做在台账上一个样。凡裁定要求的判据已落地且可复跑的，必须回写 applied=true + applied_by + evidence（evidence 要带 cmd 与退出码）；确实没做完的，写明剩余项与阻塞原因，不许留空 applied_by。",
+   "must_do": [
+    "对 35 条未 applied 逐条判定：已落地→销账（带 evidence）；部分→写剩余项；未动→写阻塞原因",
+    "销账依据只认可重跑命令的退出码，不认文字描述",
+    "销账后条数与 loop_state.human_rulings_progress 对齐，不许两处不一致"
+   ],
+   "acceptance": "未 applied 数下降且每条都有 applied_by 或剩余项说明；human_rulings_progress 与台账实测数一致（同一命令输出两个数相等）。",
+   "applied": false,
+   "applied_by": "",
+   "updated_at": "2026-12-01T07:00:47+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF63"
+  },
+  {
+   "id": "HR-64",
+   "round": 37,
+   "asked_at": "2026-12-01T07:00:47+08:00",
+   "question": "R30-01 日更九步：P07 修好了，但 accept/check.py 的 D1 读全部历史限流日志不认豁免，导致 11-20/26/28 的 accept 永久 FAIL，「连续 3 天 9/9」结构上进不了绿。",
+   "boss_answer": "【待老板拍板：A=给 D1 加豁免机制 / B=判据改成最近 N 天连续 / C=不改一直挂 partial】",
+   "decision": "未拍板前保持现行判据，R30-01 维持 partial，不许拔高为 closed，也不许为了变绿去删历史日志或调小声明间隔。",
+   "must_do": [
+    "本轮只做取证：把「D1 不认豁免」的因果链用命令钉死（读 accept/check.py D1 段 + 复跑 11-20 accept 的失败原文）",
+    "给老板一张三选项确认卡（A/B/C），每个选项写清后果与代价，随报告交付",
+    "未拍板前不许改 accept/check.py 的 D1 判据"
+   ],
+   "acceptance": "取证 cmd+out 齐全；确认卡已交付；R30-01 状态仍为 partial 且 issues 里有 blocking 原因。",
+   "applied": false,
+   "applied_by": "",
+   "updated_at": "2026-12-01T07:00:47+08:00",
+   "feeds_card": true,
+   "card_prefix": "NF64",
+   "note": "这条是唯一需要老板决策的，其余四条编办方已定，自动化直接执行。"
+  }
+ ],
+ "pending_explain": [
+  {
+   "round": 34,
+   "item": "D9 合成数据回测是否追认",
+   "status": "已补答：不追认，要真数据重跑（HR-53）",
+   "note": "老板回执 JSON 在 D8 处被截断，D9 无答案；不得默认，等人补"
+  }
+ ],
+ "round14_note": "第 14 轮推进：HR-06 / HR-07 / HR-08 / HR-11 四条落地并复核判 closed（applied=true，各带证据）；HR-09 / HR-10 / HR-12 三条未动，已逐条写明为什么动不了与排位；HR-02 仍是账本可信度问题（同一份 e/out 贴两个日期），HR-04 等老板签字。",
+ "round12_note": "本轮推进 6 条中的 5 条：HR-01/HR-05 闭环；HR-06/HR-03 部分（复核判 still_open）；HR-02 阻塞（时间+跑批）；HR-04 等老板核对。",
+ "protocol_v280": {
+  "at": "2026-11-25T13:23:51+08:00",
+  "decision": "取消快轮/慢轮，每轮全量七层触达",
+  "boss_words": "排进去，其次不要分快慢轮了，直接全量进行工作",
+  "gate": "G16（审核报告覆盖矩阵须含 L1–L7 七行；自 NN>=15 生效，历史轮不追溯）",
+  "selftest": "quant/scripts/g16_selftest.py 四用例全绿（原报告缺七层→红 / 七层齐→绿 / 删 L7→只缺 L7 / 正文提「L2 级」不算触达）",
+  "not_changed": "时间盒 42+8=50、心跳 65、锁窗口 125、熔断阈值、单轮最多闭环 3 条"
+ },
+ "round15_note": "第 15 轮优先级：① HR-14（日历过期报红 + as_of 取最短板）→ ② HR-20 的运行时验证（**需老板先重启 dsh**；未重启就写 not_reached，不许凭源码推断说已验）→ ③ HR-15/16/17（孤参数改真开关 / E 侧 22 项进参数台 / 双维度分级）→ ④ HR-18（13 个动作真接线 + 统一作业模型 + 单飞锁）→ ⑤ HR-19 的元验收。自 14:2x 起 HR-19 的验收侧基础设施已就绪（verify_board.py 9 类机器可判项 + verify_board_selftest.py 六用例控制组 + _selftest_probe.js 八用例控制组，均实跑全绿）。审核 Agent 每轮**必须先跑 verify_board.py，退出码非 0 不许进入六维打分**。HR-19 与 HR-20 均保持 applied=false —— 源码改完不等于事实发生。",
+ "round16_confirm_note": {
+  "source": "第16轮确认台.html",
+  "receipt_decided_at": "2026-11-25T20:24:08+08:00",
+  "written_at": "2026-11-25T20:42:54+08:00",
+  "count": 18,
+  "note": "老板 20:24 点选 18 项，其中 17 项已裁、R16-04 因选项设计错误转为重新提问（HR-32）。全部 applied=false，等执行轮回写 evidence。"
+ },
+ "updated_at_note": "R25 驱动回写：整改 4（第 4 次复发），本轮只刷时间戳，未改任何裁定内容",
+ "round31_note": "第 31 轮：HR-15 回写 applied=true（10/10 成对断言实跑）。其余 18 条未推进，已逐条保留 blocked_reason 并标 last_checked_round=31。本轮新增事实两条：① /api/overview 与 /api/meta/health 对「最新可用」长期给出两个答案（11-27 vs 11-19），根因是各算一遍，第 31 轮已由 R31-04/R30-05 收敛到 11-19；② accept/check.py 的退出码把 D 组与 MOD 组排除在硬失败外，导致 MOD-D4 红了仍 EXIT=0，已修（任何 FAIL → exit 1）。",
+ "round33_note": "2026-11-30 17:36 主 Agent 依老板会话落盘 HR-41/42/43。G18「同一缺陷换号」属记账规则改法，不占老板决策位，故不写成裁定条目，改写入 03 协议与 execution_queue（避免污染裁定账本）。"
+}

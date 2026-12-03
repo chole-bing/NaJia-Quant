@@ -1,0 +1,121 @@
+{
+ "round": 48,
+ "generated_at": "2026-12-02T09:55:19+08:00",
+ "agent": "driver",
+ "items": [
+  {
+   "id": "NF87-HR-87",
+   "claim": "accept/_loop_gate.py 新增 G27：非交付条目不许进 closed（说明类 / REG-MC 前缀 / 审计镜像 / evidence 早于任务卡 / closed_count 手写放大 五类）",
+   "cmd": "python scripts/gate_g27_selftest.py → 7/7 控制组全过（5 反例必红 + 2 正例必绿）",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "NF92-HR-92",
+   "claim": "accept/_loop_gate.py 新增 G28：闸门通过后再改产物必须复跑并写 regate（HR-92 原文叫 G23，编号已被等效交付门槛占用，故落 G28）",
+   "cmd": "python accept/_loop_gate.py --round 48 输出含 G28 检查项",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "TU-调优前置体检",
+   "claim": "新增 scripts/tu_precheck.py：调优前置体检，distinct_pkg_sha>1 才允许开参数网格",
+   "cmd": "python scripts/tu_precheck.py → distinct_pkg_sha=12，exit=0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "F-OBS-LEDGER",
+   "claim": "新增 scripts/build_f_obs_ledger.py：F 折减观察期台账 + 影响对照材料（HR-75），并从真数据算出「折减生效会掉出 t_low 12 只」",
+   "cmd": "python scripts/build_f_obs_ledger.py --write → status=observing，12-01 掉出 12 票",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PROBE-P06-TWO-NUMBERS",
+   "claim": "P06 输出补「历史缺口 N / 当前连续 M」两字段 + facts 结构化数（HR-56 判据）",
+   "cmd": "python scripts/probes/p06_pipeline_state_integrity.py → gap_days=4, consecutive_ok_days=2",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "NF95-HR-95",
+   "claim": "build_task_card.py 增 --promote / --check-formal：正式卡缺失必须以 missing_card 停轮（HR-95 待做项）",
+   "cmd": "--check-formal 缺卡 exit=1 并打印 stop_reason=missing_card；--promote 后 exit=0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-POOL-EXPAND",
+   "claim": "新增 c/expand_pool.py + 注册表扩池 13..16（MC-PKG-POOL：扩池必须是新配置而非复制），含「配置撞车即拒」「重复目录自清」「终局 distinct 断言」三道护栏",
+   "cmd": "python -m c.expand_pool --from 13 --to 16 → 新增 5 份非基线配置，exit=0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-13",
+   "claim": "13 号包（ma_cross 3/15）四步交付",
+   "cmd": "python c/verify_pkg.py --index 13 → 4/4 PASS",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-14",
+   "claim": "14 号包（ma_cross 12/48）四步交付",
+   "cmd": "python c/verify_pkg.py --index 14 → 4/4 PASS",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-15",
+   "claim": "15 号包（ma_cross 7/50）四步交付",
+   "cmd": "python c/verify_pkg.py --index 15 → 4/4 PASS",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-16",
+   "claim": "16 号包（ma_cross 15/45）四步交付",
+   "cmd": "python c/verify_pkg.py --index 16 → 4/4 PASS",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "VERIFY-PKG-MAP-FIX",
+   "claim": "c/verify_pkg.py 的包号→目录映射写死 P20261130 前缀，扩池后 --index 13..16 指到别的包，STEP4 假红（看着像包坏了，实则验收器指错目录）→ 改读 state/pkg_pool_map.json",
+   "cmd": "修前 --index 13 = 3/4 FAIL；修后 4/4 PASS（同一份包）",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PARAM-DOCS-COVERAGE",
+   "claim": "gen_params_doc.py 说明文字原来只从产物自身回读（循环，永远补不上空说明）→ 改优先认真源 accept/params.yaml；为 6 个成本/仓位参数补白话说明",
+   "cmd": "check_param_docs_coverage.py → 覆盖 54/54，meaning 为空 0，exit=0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "EXIT-CONTRACT-GUARD",
+   "claim": "新增 scripts/check_exit_contract.py：跑一批 check_*.py，断言「打印 FAIL 必须非 0 退出」（HR-81）",
+   "cmd": "全跑 7 个脚本 0 不一致；反例造「说 FAIL 却 exit=0」→ BAD 且 exit=1",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PT-运行追踪最小闭环",
+   "claim": "已修复核（r42 建、本轮独立复验）：state/run_trace/<run_id>.json 落 steps[]+effective_params[]，看板运行追踪页可选 run_id；反例 run 标红",
+   "cmd": "python scripts/check_run_trace.py → 5 个 trace，问题 0 个，exit=0（其中 3 个 red 反例）",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "HEALTH-FALSE-NEGATIVE",
+   "claim": "看板健康表把「需要必填参数的端点」误判为不可用（params/explain 被标 available:False）→ server._adapters_status_uncached 区分「缺参数」与「真不可用」",
+   "cmd": "修前 37/38 可用；修后 38/38。反例：抛 RuntimeError / 返回 _unavailable 的适配器仍判 False",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "CONTRACT-DUAL-TRACK",
+   "claim": "契约双轨第 2 轨（UNFREEZE-R15-05）：scripts/contract_dual_track.py 建备份盘 + 清单，--verify 同时校「工作区 drift」与「副本完整性」",
+   "cmd": "18 个契约文件快照；--verify exit=0。反例：篡改副本一个字节 → FAIL exit=1；还原 → 0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "PKG-POOL-INTEGRITY",
+   "claim": "新增 scripts/check_pkg_pool_integrity.py：扩池包与存量撞配置判红，存量重复只报 WARN 并强制「20 包 / 16 份配置」口径",
+   "cmd": "python scripts/check_pkg_pool_integrity.py → 扩池包 0 重复，存量 1 组重复 WARN，exit=0",
+   "out": "见 report_48-driver.md 同 id 段"
+  },
+  {
+   "id": "NF89-HR-89",
+   "claim": "HR-89 回填：result_42/43 补 equivalent_closed + basis + 幂等 cmd，非交付 10 条挪进 milestone",
+   "cmd": "python scripts/backfill_equiv_42_43.py --check → 10 / 6 与 HR-89 基线一致",
+   "out": "见 report_48-driver.md 同 id 段"
+  }
+ ]
+}

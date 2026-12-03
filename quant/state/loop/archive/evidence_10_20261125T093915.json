@@ -1,0 +1,79 @@
+{
+  "round": 10,
+  "generated_at": "2026-11-25T05:03:00+08:00",
+  "env": {
+    "python": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe",
+    "temp": "E:\\_NAJIA_TMP",
+    "note": "所有命令均在 cd quant 下执行，PYTHONIOENCODING=utf-8 / PYTHONUTF8=1 内联设置"
+  },
+  "items": [
+    {
+      "n": 1,
+      "issue_id": "R6-01",
+      "ruling": "ruling_8 DR8-01 = C",
+      "repro": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe scripts\\round10_g8_backfill.py",
+          "out": "BEFORE g8 (passed,value,count) = [(True, 0.0, 102)]\ntarget rows (reason='无已有因子可比对（首个因子）') = 102\nupdated 102 rows\nAFTER  g8 (status,passed,value,count) = [('RETIRED', None, None, 102)]\ndup trial_id with >1 G8 row = 0 []\nfake-green G8 rows (passed=true, value=0.0) = 0\ng8 total = 102"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe scripts\\round10_g8_probe.py",
+          "out": "run_id=R10G8-20261125T045904 codes=200\npanel: dates=727 codes=200\nrun_round: n_trials=2 n_g8_filled=2\nG8 rows:\n   ('T-b1d321947066', 'ACTIVE', True, 0.7373576524116219, '与已有因子最大相关 0.737（ts_rank(close, 20)）')\n   ('T-a584ba37a787', 'ACTIVE', True, 0.7373576524116219, '与已有因子最大相关 0.737（ts_delta(close, 5)）')\nreal-rho rows (value not null and != 0.0) = 2\ndup = []"
+        },
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\verify_g8.py（duckdb read_only）",
+          "out": "A) G8 (status,passed,value,count): [('RETIRED', None, None, 102), ('ACTIVE', True, 0.7373576524116219, 2)]\nB) G8 非零真实rho 行: 2\nC) 同 trial 两条 G8: 0\nD) G8 全表行数: 104\nE) trials 总数: 106"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -m engine.gates_selftest",
+          "out": "PASS G8 有库时给真实 rho（非 None、非 0.0 常量）且 status=ACTIVE  [status=ACTIVE value=0.0159...]\nPASS G8 与自身比对时 rho≈1 → passed=False（门确实在拦）  [value=0.9999999999999998 passed=False]\nPASS G8 无库时 RETIRED 且 passed=None（不得记 0.0、不得算通过）  [status=RETIRED value=None passed=None]\nexit=0"
+        }
+      ],
+      "code_changes": [
+        "engine/gates.py: 新增 g8_recompute(factor_values, others)",
+        "engine/ledger.py: verdicts 表补 status 列；write_verdicts 保留 passed=None（原 bool(None) 会落成 False）",
+        "engine/runner.py: TrialOutcome.factor_values；run_round 末尾补算 G8 并回写，返回 n_g8_filled"
+      ],
+      "backup": "E:\\_NAJIA_ARCHIVE\\round8_g8\\{gates.py,ledger.py,runner.py}",
+      "log": "quant/logs/loop/R6-01.log"
+    },
+    {
+      "n": 2,
+      "issue_id": "R1-13",
+      "repro": [
+        {
+          "cmd": "$files | Select-String -Pattern '360\\s*项|368\\s*项|22\\s*组|23\\s*组' | Measure-Object   （$files = _AGENT-LOOP + 交付包 + quant\\accept 递归，排除 state\\loop|archive|_bak）",
+          "out_before": "TOTAL HITS: 41（按行）/ 60（按出现）; FILES: 18",
+          "out_after": "0"
+        },
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r10_fix_num.py --apply 后自检",
+          "out": "hits_after(all files) = 0\nPS命中数(改后): 0\n嵌套检查: 0"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"import json,io;b=json.load(io.open('state/loop/baseline.json',encoding='utf-8-sig'));print(b['selftest']['total'], b.get('group_count'))\"",
+          "out": "368 23"
+        },
+        {
+          "cmd": "Get-FileHash _AGENT-LOOP\\contracts\\05-提示词\\P0-公共宪法.md, 交付包\\W0-主控\\01-P0-公共宪法.md",
+          "out": "两边均为 FE5B3DC6AC438BAF17CE352EABEA38B5AC61501A41D25C175CE07C3C50286E83 → 逐字节一致"
+        }
+      ],
+      "backup": "E:\\_NAJIA_ARCHIVE\\round10_md360\\（18 份改前原样）",
+      "log": "quant/logs/loop/R1-13.log"
+    },
+    {
+      "n": 3,
+      "issue_id": "R10-01",
+      "repro": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe scripts\\validate_issues.py state\\loop\\issues_9.json state\\loop\\issues_10.json",
+          "out": "[FAIL] state\\loop\\issues_9.json  issues=21\n   - R1-08: status=deferred 但 issue_ref 为空（01 §9.2.3 / G14）\n   - R1-10: 同上\n   - R1-18: 同上\n   - R1-14/R1-15/R1-16/R1-17/R3-02/R3-03: 同上\n[PASS] state\\loop\\issues_10.json  issues=10"
+        }
+      ],
+      "code_changes": ["quant/scripts/validate_issues.py（新增独立断言器，不改 accept/check.py 与 scripts/audit/* 判定逻辑）"],
+      "note": "issues_9 是审核方不可变快照（00 §2.8），开发方不回改；断言器交付后，下一份 issues 若不满足即 exit=2",
+      "log": "quant/logs/loop/R10-01.log"
+    }
+  ]
+}

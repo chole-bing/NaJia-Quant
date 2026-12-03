@@ -1,0 +1,68 @@
+{
+  "round": 28,
+  "round_type": "slow",
+  "mode": "sweep",
+  "generated_at": "2026-11-28T01:31:00+08:00",
+  "order_rule": "按 00 §五 T0→T6 排优先级；同一 T 内按离钱远近（资金/成本/止损 > 信号正确性 > 可复现性 > 文档）",
+  "items": [
+    {
+      "rank": 1,
+      "queue_item": "T0",
+      "issue_ids": ["R28-09"],
+      "title": "dsh 宿主进程收口（3/7 → 7/7）",
+      "why": "浮层是参数页与动作的唯一入口；D/E/F 三项 ConnectionRefused + 心跳过期 16 小时，HR-20 不得标 applied",
+      "done_criteria": "verify_dsh_runtime.py 7/7 通过，status 返回 8 字段、skills 返回 5 个技能、ask_consumer.json mtime < 5 分钟",
+      "blocked_by": "需老板重启 eac-cli.js --profile web-desktop（环境阻塞，不计 FAIL）"
+    },
+    {
+      "rank": 2,
+      "queue_item": "T1",
+      "issue_ids": ["R28-17", "R28-07", "R28-06", "R28-13", "R28-14", "R28-11", "R28-15"],
+      "title": "验收体系自审：两把尺子同源、分母单一、账本留痕",
+      "why": "自检 377/379 红而看板全绿；报告内 342/343/387 三分母并存；round 27 缺 started 行；健康报告日期落后 3 天；清单仍写 218 笔",
+      "done_criteria": "_selftest_all 与 verify_board 对同一动作结论一致；accept 报告正文只出现 1 个分母；skip_log 每轮 started+ok 成对；health_report.date == max(trades.trade_date)；攻坚清单成交口径唯一（37/235）",
+      "blocked_by": ""
+    },
+    {
+      "rank": 3,
+      "queue_item": "T2",
+      "issue_ids": ["R28-01", "R28-02", "R28-10"],
+      "title": "出包与升级链的三道缺口（主表 B1/B7 + C13）",
+      "why": "gates 键数 10≠8、G2 全 None；official 包扩展算子无金标准；C13 有 3 个 assumed 未核对仍标 official",
+      "done_criteria": "c/build --check 全部包结论 PASS；gates 恰 8 键且 G2=RETIRED；accept/golden_case_ext_*.json 覆盖 official 算子；assumed_review 无 PENDING",
+      "blocked_by": ""
+    },
+    {
+      "rank": 4,
+      "queue_item": "T5",
+      "issue_ids": ["R27-01", "R28-05", "R28-03", "R28-04", "R28-12", "R28-16"],
+      "title": "看板：动作可干活 + 首屏不用空态撑场 + 参数可解释",
+      "why": "b/packages 空导致 b/package failed；overview 19 处空态；血缘 0 绑定；参数 0 处「改了会怎样」；pages 2 处硬编码色、1 个 button",
+      "done_criteria": "13 动作全 success；overview 空态 ≤5 且每处写缺哪天+补齐命令；血缘可点出决策出处；特殊档参数有敏感度说明；pages/ 0 处 #RRGGBB、overview 控件数 0",
+      "blocked_by": "R27-01 需先 b/translate 出包"
+    },
+    {
+      "rank": 5,
+      "queue_item": "T3",
+      "issue_ids": ["R28-08"],
+      "title": "测试集隔离：bars.csv 越界 693 行（人在场）",
+      "why": "对拍输入吃了 2023-12-29 之后的测试段，一致率结论可在测试段自证",
+      "done_criteria": "bars.csv 切分点后行数 = 0，或数据层硬截断并留痕；C3 WARN 消失",
+      "blocked_by": "需重导 bars 并重跑对拍（人在场）"
+    }
+  ],
+  "not_in_scope": [
+    {
+      "id": "R3-04",
+      "reason": "L3 人工核对（老板本人看 kh 成交 vs 通达信），系统不可代判；本轮只在报告给出最小可判集建议，不排进开发任务"
+    },
+    {
+      "id": "R15-07",
+      "reason": "needs_boss，与 R3-04 同源；已压缩到 3 票抽样"
+    },
+    {
+      "id": "R15-02",
+      "reason": "blocked_external，卡在上游行情源；缺数清单见报告"
+    }
+  ]
+}

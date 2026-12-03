@@ -1,0 +1,17 @@
+# R15-10 复现与验证日志（2026-11-25 13:42 CST）
+# 复现：两处日志路径不一致，C1 只读 data/_test/_access_log.jsonl（不存在）
+Select-String quant\d\testset_guard.py -Pattern "_access_log|test_access"
+# 改前: VIOLATION_LOG = TEST_DIR / "_access_log.jsonl"
+# 改前: d/test_guard.py LOG_PATH = logs/loop/test_access.jsonl
+Get-Content quant\logs\loop\test_access.jsonl -Tail 3
+# 3 条 authorized=false（09:23:03 / 09:34:51 / 12:24:21）
+
+# 改后：单一真源 + C1 读 authorized=false 才判 FAIL
+.venv\Scripts\python.exe scripts\audit\check_c_group.py --quant .
+FAIL | C1 | 未登记读取 5 条（共 5 条日志）；首条 ts=2026-11-25T09:23:03+08:00
+      file=etf_daily_test.parquet script=d/test_guard.py 源=...\quant\logs\loop\test_access.jsonl
+
+# 全表复核（改前 C1=PASS 假绿 → 改后 C1=FAIL 真红）
+.venv\Scripts\python.exe -m accept.check --all --json E:\_NAJIA_TMP\chk15.json
+合计 38 条 → {'PASS': 32, 'WARN': 4, 'FAIL': 2, 'BLOCKED': 0}   耗时 14.2s
+FAIL 明细：A5（原有）/ C1（本轮由假绿转真红）

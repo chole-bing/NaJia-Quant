@@ -1,0 +1,76 @@
+{
+ "round": 26,
+ "pass": 1,
+ "mode": "dev",
+ "status": "done",
+ "generated_at": "2026-11-27T22:41:00+08:00",
+ "milestone": {
+  "M6": "四条验收命令三绿：report rc=0、六组条数非 0、0/0=0、算术断言通过；一键脚本 accept/run_m6_accept.py 已就位并有负例（rc=1）"
+ },
+ "closed": [
+  {"id": "R25-12", "evidence": "#5", "note": "_selftest_all 实跑 387/387；UI 端点接线 8/8（连跑 3 次）——原 7/8 已不再复现，非回归、非新失败，是 20:52 那次的偶发红"},
+  {"id": "R25-07", "evidence": "#10", "note": "基线由唯一写入者 scripts/write_baseline.py 重定版：386/387 → 387/387，failed=[]，分母仍 387 未漂"},
+  {"id": "R25-10", "evidence": "#8", "note": "0/0 空集：verdict_for 负例判红（F 组 0 条 → 🔴 未执行），报告内 0/0 命中 0 处；六组分项和 == 条数写成硬断言"},
+  {"id": "R16-04@backlog", "evidence": "#6", "note": "audit_consistency.py rc=0：65 条、value/source/locked 与源一致、path 双向一致、无幽灵、指纹未过期 → 三套口径不一致 = 0"},
+  {"id": "R18-05", "evidence": "#7", "note": "C 层 .py 活代码 1_000_000/1000000 命中 0 处；余 27 处全在 c/w4/_ledger/runs.csv 历史账本（非代码、按铁律不许改）"}
+ ],
+ "partial": [
+  {"id": "R17-03", "progress": "50%", "reason": "端口侧已核死：8877/8890/8888 全部 connect_ex=10061 无监听；/api/overview 仍 source=empty——空态要逐卡写「缺哪天的哪份产物 + 补齐命令」，属改口径（B 方案），本轮时间盒到点未动"},
+  {"id": "R16-03@backlog", "progress": "30%", "reason": "三项成本参数（COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION）在 65 项表内但 tier=free、locked=false；第四项 INIT_CAPITAL 在 e/config.py:31 = 100_000 却不在 65 项表内。accept/params.yaml 开头写「自动生成，禁止手改」，而生成器 build_params_yaml.py 的 path 清单来源未定位到 → 直接手改会与指纹校验打架，停在这里"},
+  {"id": "R16-10", "progress": "70%", "pending_ruling": true, "reason": "自检红已消（387/387），但本条 L2 的另一半是「W3 端到端 0/0 空集仍被算通过」的口径裁定，需 ruling 后执行"},
+  {"id": "R1-07", "progress": "0%", "reason": "本轮未动（时间盒用尽在 M6 与 selftest）"},
+  {"id": "R15-12", "progress": "0%", "reason": "本轮未动"},
+  {"id": "R15-12@backlog", "progress": "0%", "reason": "本轮未动（分母多来源 65/66/234/38/41/342/343）"},
+  {"id": "R20-05", "progress": "0%", "reason": "本轮未动（同交易日多订单文件各自 load_state 重复计现金）"}
+ ],
+ "deferred": [],
+ "already_fixed": [
+  {"id": "R16-04@backlog", "evidence": "#6", "note": "已在位，本轮只是复核（见 closed 同条）"}
+ ],
+ "decision": [
+  {"issue_id": "M6-①口径", "level": "L1", "question": "表头 8/8 会被读成「8 条全过」，怎么改",
+   "chose": "条数列只写「8 条」，另加「严格通过率 5/8」列，报告头第 5 行写明口径",
+   "why": "R26 任务书已指定两种可选写法之二，且 P-Z 只要求不改判定、不改分母口径；删掉 n/n 只是消除歧义，任何一条检查的红绿都不变",
+   "rollback": "git 不可用 → 用 accept/report.py 里本轮的 STRICT_NOTE / strict_rates 两处改动回退，重跑 accept/report.py --no-run 即回到旧的 8/8 表头",
+   "affects": ["accept/report.py", "accept/last_report.md"]},
+  {"issue_id": "M6-②清单路径", "level": "L1", "question": "主干攻坚清单第 309 行 state/baseline.json 不存在",
+   "chose": "改成 state/loop/baseline.json（真实文件），判据一字未动",
+   "why": "清单原文指向的文件在仓内从未存在，原命令 100% FileNotFoundError（已实测），不可能产出任何判定；这是路径笔误不是判据变更",
+   "rollback": "cp _bak/主干攻坚清单.md.bak_r26_state_path_20261127_220900 _AGENT-LOOP/主干攻坚清单.md",
+   "affects": ["_AGENT-LOOP/主干攻坚清单.md"]},
+  {"issue_id": "R25-07", "level": "L1", "question": "基线 386/387 未重定版",
+   "chose": "跑 scripts/write_baseline.py（唯一写入者）重写 baseline.json",
+   "why": "scripts/write_baseline.py 自己带 387/387 才肯写的闸门（pass!=total 直接 REFUSE），且它是 DR13-05 裁定的唯一写入者；手改才有问题，脚本重跑是照做",
+   "rollback": "cp _bak 里无该文件 → 手工把 selftest 改回 {total:387,pass:386,failed:['UI 端点接线']}（不推荐：那会把已消失的偶发红固化成现状）",
+   "affects": ["state/loop/baseline.json"]}
+ ],
+ "regression": [],
+ "signoff_requests": [],
+ "tree_state": {"compileall": "rc=0（accept/report.py、accept/run_m6_accept.py）", "git": "非 git 仓库，以 compileall + 实跑为准"},
+ "backup": ["_bak/主干攻坚清单.md.bak_r26_state_path_20261127_220900"],
+ "queue_before": {"items": 18, "by_class": {"blocker_pending": 0, "verify_first": 7, "executable": 16, "needs_boss": 1, "blocked_external": 1}, "note": "issues_25 记录 18 条；execution_queue.json 当前 counts.total_after_merge=17、items=17"},
+ "queue_after": {"items": 17, "closed_from_head": ["R18-05", "R16-04@backlog"], "note": "closed 两条都在队列头部 verify_first 段；未跑 build_execution_queue.py --write，故 items 数未减少（手工出队留给下一轮，避免回填到 27 的已知结构缺陷）"},
+ "underload_reason": "本轮 12 条配额只用 5 条闭环：M6 里程碑（任务书列最高优先，占掉前 26 分钟）+ selftest 全量 387 运行（4 分钟）+ 基线重定版。22:36 到点收尾，队列余 5 条记 partial 并写明卡点，未硬凑",
+ "changed_files": [
+  "accept/report.py（表头去 n/n、加严格通过率列、STRICT_NOTE 口径行、check_arithmetic 显式四项求和、stdout 打印六组通过率）",
+  "accept/run_m6_accept.py（新增，M6 四条验收一键跑，任一不过 rc≠0）",
+  "state/loop/baseline.json（脚本重定版 387/387）",
+  "_AGENT-LOOP/主干攻坚清单.md（第 309 行路径 state/baseline.json → state/loop/baseline.json）"
+ ],
+ "automation_plan": [],
+ "decision_request": null,
+ "milestone_evidence": {
+  "report_rc": 0,
+  "groups_nonzero": {"A": 11, "B": 8, "C": 5, "D": 6, "E": 6, "F": 5},
+  "zero_over_zero": 0,
+  "arithmetic": "六组 PASS+WARN+FAIL+BLOCKED == 该组条数（OK ×6）；合计严格通过率 36/41",
+  "one_key": "accept/run_m6_accept.py rc=0；负例（移走 baseline.json）rc=1"
+ },
+ "prior_round_ids": ["issues_25.json 全部 id"],
+ "discovered": {
+  "D26-01": "scripts/check_m1_acceptance.py 有 2 处会永久判假红：① scan() 把 c/w4/_ledger/runs.csv 当「活代码」，该 CSV 27 行命中 → live=27 报 FAIL（CSV 是历史账本，按铁律不许改，只能从扫描集排除）；② 第 78 行 cov_ok 写死 resolved==63，而 state/gate_report.json 现为 covered=65/resolved=65/ghost=0 → 恒 FAIL。两处都属于「改判定口径」，本轮未动，需人裁",
+  "D26-02": "accept/params.yaml 头部写「自动生成，禁止手改」，但 e.config.INIT_CAPITAL（e/config.py:31 = 100_000.0）不在 65 项表内，而另外三项 e.config 成本参数在。生成器 scripts/build_params_yaml.py 的 path 清单来源未定位（第 80-84 行只做 resolve），故 R16-03 的「四项进参数台」无法通过重跑生成器达成",
+  "D26-03": "state/loop/execution_queue.json 的 counts.by_class 合计 0+7+16+1+1=25 ≠ total_after_merge=17 ≠ items=17，三个数不同源（与 R25-39 同族，本轮未修）",
+  "D26-04": "同一件事两套判据并存：accept/endpoints_selftest.py 把 /api/overview 无产物判「诚实空态 PASS」（8/8），而 issues R17-03/R25-01 要求「逐卡写明缺哪天 + 给补齐命令」才算过。两套判据在同一个仓库里给出相反结论，需统一"
+ }
+}

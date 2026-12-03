@@ -1,0 +1,76 @@
+
+======================================================================
+A. runs.csv 现状（HR-02）
+======================================================================
+rows=9
+  KH-20261120-123241-1d3da57179f7    2026-11-20T12:33:41+08:00 exit=0 exec=b.verify.run_kh
+  DJ-20261125-110622-sim             2026-11-25T11:06:22+08:00 exit=0 exec=e.run_daily
+  DJ-20261125-110643-sim             2026-11-25T11:06:43+08:00 exit=0 exec=e.run_daily
+executors= ['b.verify.run_kh', 'e.run_daily']
+daily_rows=2 dates=['2026-11-25', '2026-11-25']
+
+======================================================================
+B. HR-06 包内绝对路径
+======================================================================
+run.kh with abs path = 30
+  c\packages\P20261117-C-0001\run.kh
+    "userdata_path": "E:\\Quant\\khQuant\\data"
+    "strategy_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\packages\\P20261117-C-0001\\strategy.py",
+  c\packages\P20261117-C-0001\run.kh
+    "userdata_path": "E:\\Quant\\khQuant\\data"
+    "strategy_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\packages\\P20261117-C-0001\\strategy.py",
+  c\packages\P20261117-C-0002\run.kh
+    "userdata_path": "E:\\Quant\\khQuant\\data"
+    "strategy_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\packages\\P20261117-C-0002\\strategy.py",
+  c\packages\P20261117-C-0002\run.kh
+    "userdata_path": "E:\\Quant\\khQuant\\data"
+    "strategy_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\packages\\P20261117-C-0002\\strategy.py",
+manifest.source_file= C:\Users\14997\AppData\Local\khQuant\backtest_results\strategy_c0089e65-526967d0_20200101_20231229_20261124_230113\trades.csv
+
+======================================================================
+C. HR-03 参数血缘 6 条 basis
+======================================================================
+  gates.CORR_MAX               P0 §2 决策6（G8 相关性）
+  gates.DSR_MIN                P0 §2 决策4（G5 DSR）
+  gates.G4_N_MIN               P0 §2 决策5（G4 有效天数下限，D29 从 G2 并入）
+  gates.PBO_MAX                P0 §2 决策3（G6 PBO）
+  gates.SEGMENT_MIN_RATIO      P0 §2 决策2（G7 分段一致 3/4 季度）
+  gates.T_MIN                  P0 §2 决策5（G4 朴素 t 阈值）+ engine/gates.py 头部口径
+
+======================================================================
+D. P0 §2 决策表行号
+======================================================================
+  L43: | 2 | `gate_t` t 统计量 | **> 3.5** | 从严，补 DSR 放宽后的质量缺口；**且有效天数 ≥ 120**（2026-11-16 由裁撤的 G2 并入，防「IC 集中在少数日子」，见 D29
+  L44: | 3 | `gate_dsr` | **> 0.95** | 生产策略立场；定夺与理由见附录 A |
+  L45: | 4 | `gate_pbo` | **< 0.40** | |
+  L46: | 5 | `gate_corr` 与已有因子相关 | **< 0.75** | |
+  L47: | 6 | `gate_segment` 分段一致性 | **≥ 3/4 季度同号** | 一期按季度，不按年 |
+  L244: | 原值 | `gate_dsr > 0.99`（`03-决策记录.md` D14：**接受全杀**，宁杀勿放） |
+  L253: > ✅ **已定夺（用户，2026-11-16）**：本项目定位为**生产策略**，`gate_dsr > 0.95` 生效，`gate_t > 3.5` 一并保留用于补质量缺口。
+
+======================================================================
+E. R11-02 / R13-02 账本门覆盖与同值
+======================================================================
+[('G1', 104), ('G2', 104), ('G3', 104), ('G4', 104), ('G5', 104), ('G6', 104), ('G7', 104), ('G8', 106)]
+  ('T-a584ba37a787', 'G5', 4.696267269294811e-05, None)
+  ('T-a584ba37a787', 'G6', 0.893, None)
+  ('T-a584ba37a787', 'G7', 0.5833333333333334, None)
+  ('T-a584ba37a787', 'G8', 0.7373576524116219, None)
+  ('T-b1d321947066', 'G5', 0.00016238661858490524, None)
+  ('T-b1d321947066', 'G6', 0.893, None)
+  ('T-b1d321947066', 'G7', 0.5833333333333334, None)
+  ('T-b1d321947066', 'G8', 0.7373576524116219, None)
+
+======================================================================
+F. R13-01 baseline
+======================================================================
+selftest= {'total': 370, 'pass': 370, 'failed': []}
+selftest_source= 第 13 轮审核方亲手实跑（慢轮，全量）：$env:KH_DATA_ROOT='E:\Quant\khQuant\data'; Set-Location quant; .\venv
+self_check= pass(370) + len(failed)(0) == total(370) → 自洽
+baseline_shift= {'happened': True, 'why': '本轮实测分母 total=370，而第 12 轮 baseline.json 的 selftest.total 写 370、selftest_source 与 self_check 却写 368（同一文件三处矛盾）。本轮 checklist_hash 四项与第 12 轮逐字相同、env_fingerprint 票数未变（SH3280/SZ3686/BJ0）、pass 无下降（370/370），因此不存在删断言的证据；判定为「历史登记数字抄错 + 分母变动未按 00 §2.2 登记」，单独立 R13-01 跟踪，不判 blocker。若下一轮出现 hash 不变而 total 再变，则按 §2.2 表升级为 blocker。'}
+
+======================================================================
+G. R13-03 核对样本
+======================================================================
+n=36 codes=Counter({'510300.SH': 36})
+side=Counter({'buy': 18, 'sell': 18})

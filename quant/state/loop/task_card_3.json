@@ -1,0 +1,71 @@
+{
+  "round": 3,
+  "generated_at": "2026-11-24T20:33:00+08:00",
+  "source_issues": "state/loop/issues_3.json",
+  "ordering_rule": "按 00 循环协议 §五 的 T0→T6 顺序，前一项未闭环不跳入下一项",
+  "items": [
+    {
+      "t_id": "T0",
+      "priority": 1,
+      "task": "环境收口（剩余项）：日更流水线恢复 + 缺跑告警。路径单一来源已于第 1 轮闭环、第 3 轮复跑仍成立",
+      "completion_criterion": "python -c \"from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT.exists(),KH_EXE.exists())\" 输出 True True；state/pipeline 每个交易日有产物；缺跑写 ALERT",
+      "blocking_issues": ["R1-16"],
+      "why_first": "日更停了 6 个交易日，T1~T5 的复核对象全部冻结在 11-18 的旧产物上；不恢复日更，后面修好的东西没有新数据可验",
+      "current_state": "未达标：state/pipeline 仅 2026-11-18 两份；logs 最新 pipeline_20261118.log（mtime 11-19 14:54）；本轮 11-24 复测无新增、无告警"
+    },
+    {
+      "t_id": "T1",
+      "priority": 2,
+      "task": "验收体系自审收尾：baseline 补 26 项来源点名、238→实跑值、补三条能抓 B-1/B-2/B-5 的检查项、轮外改动补登记",
+      "completion_criterion": "baseline 内点名 26 项来源且标最近干净实跑轮次；文档数字与实跑一致且只在一处出现；三条新检查项对坏输入会红；轮外改动有登记",
+      "blocking_issues": ["R1-13", "R1-14", "R2-01", "R3-03"],
+      "why_first": "基线是后面所有判定的标尺；文档数字还在报 238（实测 356），三个红线缺陷在验收里仍 0 命中，标尺本身不圆",
+      "current_state": "部分完成：36→38、九份→十份已改（R1-11/R1-12 本轮实测对齐）；238 仍 3 处；accept/check.py 里 promote=0、PBO=0；baseline 已由本轮改写为 round3 实测 356/356，但 26 项来源未点名"
+    },
+    {
+      "t_id": "T2",
+      "priority": 3,
+      "task": "五条红线与同族口径：G5 双口径、promote 零校验、PBO 块内均值、kh 默认窗口、空仓日年化、换手率、配置静默兜底，外加本轮新增的 G8 恒真门与顶层 pbo 陈旧",
+      "completion_criterion": "G5 在线与 regrade 逐值一致；promote 缺门必抛；PBO 排名与夏普一致；默认窗口 ≤ 切分点；G8 至少能出现一次 False 或显式 RETIRED；顶层 pbo 与逐条同口径",
+      "blocking_issues": ["R1-03", "R1-04", "R1-05", "R1-06", "R1-09", "R1-10", "R1-17", "R3-01", "R3-02"],
+      "why_first": "这九条直接决定哪些因子能进库：G5 var_sr 恒 0 让试验次数对结论零影响，PBO 块均值能让排名整体反转，G8 恒真让相关性门从不拦人，顶层 pbo 用旧值撑住「达标」结论",
+      "current_state": "全部未达标：本轮逐条复跑确认 runner 仍不传 trial_sharpes、gates 156/167-170 仍为块内均值、三包 end_time 仍 20241231、G8 98/98 恒 True、顶层 pbo=0.288 与最新 20 条 0.775 并存"
+    },
+    {
+      "t_id": "T3",
+      "priority": 4,
+      "task": "测试集隔离收口（需人在场）：bars 裁剪或读取层 deny、C 三包重跑、包产物路径相对化、kh 成交明细人工核对一次并留档",
+      "completion_criterion": "主流程日志无 data\\_test；bars 不覆盖测试段；3 个 C 包区间合规；包产物路径换台机器仍成立；至少一份 kh 成交明细被人眼核过并留样本",
+      "blocking_issues": ["R1-07", "R1-18", "R3-04"],
+      "why_first": "对拍一致率现在整段取自测试段（693 行越界），这个数不能当证据；而 kh 本身算得对不对从未被人眼核过——两条一起决定「一致率」能不能用",
+      "current_state": "未达标：bars 末行 2026-11-13、锁文件仍无目录清单、C-0003 存本机绝对路径、kh 成交从未人工核对（R3-04 判 L3，需老板拍板留档形态）"
+    },
+    {
+      "t_id": "T4",
+      "priority": 5,
+      "task": "上游标的池口径：把 QDII 从挖掘池排除并重跑池快照",
+      "completion_criterion": "s0_source 不是替身；池内 QDII 计数 0；校准可追溯",
+      "blocking_issues": ["R1-08"],
+      "why_first": "池里 2 只 QDII 交易日历与 A 股不同，会污染截面统计；相比前四项只影响边际",
+      "current_state": "未达标：独立复算仍得 143 只中 2 只 is_qdii 为真，pool.py 仍不读该列"
+    },
+    {
+      "t_id": "T5",
+      "priority": 6,
+      "task": "看板：首屏九字段接真实产物、未接线动作置灰并给命令行、参数血缘可点出",
+      "completion_criterion": "能点出任一参数的决策出处；特殊档有二次确认；首屏 source 不是 stub",
+      "blocking_issues": ["R1-15"],
+      "why_first": "看板不影响算得对不对，只影响看得见看不见；且九字段接线依赖 T0 有新产物",
+      "current_state": "未达标：source 仍出现 shell/demo 两处桩，_not_wired 15 处（较上轮 16 减 1）"
+    },
+    {
+      "t_id": "T6",
+      "priority": 7,
+      "task": "A 线突破 G4（最贵，最后）",
+      "completion_criterion": "至少 1 条过 G4，或给出当前族不可达的证据链",
+      "blocking_issues": [],
+      "why_first": "依赖 T2 的门值与统计口径全部修好才有意义；本轮 98 条 G4 全部 False（最高 t=1.45 vs 阈值 3.5）",
+      "current_state": "未开始；本轮未触碰（快轮白名单外，记 deferred）"
+    }
+  ]
+}

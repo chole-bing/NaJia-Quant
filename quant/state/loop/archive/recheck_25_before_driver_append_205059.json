@@ -1,0 +1,730 @@
+{
+ "round": 25,
+ "round_type": "recheck",
+ "items": [
+  {
+   "id": "R25-01",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-02",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "ls -d d/out/*/ ; python: isdir(result_dir) 逐行",
+    "d/out 日期目录 ['2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25']；5 行 daily result_dir 全指 d/out/<date>，isdir 全 True；runs.csv 仍 20 行",
+    "ls d/out/2026-11-25",
+    "daily_review.md health_report.json interventions.json manifest.json",
+    ".venv/Scripts/python.exe -m e.run_daily --date 2026-11-25 --account sim; echo rc=$?",
+    "rc=0；status=partial；d_out=E:\\...\\quant\\d\\out\\2026-11-25"
+   ],
+   "note": "M5-2/M5-3 落实；partial 无显式 reason 字段，只从 source_frontier=2026-11-19 推断（另记 R25-35）"
+  },
+  {
+   "id": "R25-04",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    ".venv/Scripts/python.exe -c \"from d.frontier import market_frontier;print(market_frontier())\"",
+    "frontier='2026-11-19', daily_ext_files=3；今天 2026-11-27，缺 11-20/23/24/25/26/27 六个交易日"
+   ],
+   "note": "末日未推进"
+  },
+  {
+   "id": "R25-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cat d/out/2026-11-25/manifest.json",
+    "run JSON source='d_out'，manifest.source_dir='E:\\\\...\\\\e\\\\out\\\\2026-11-25'（e/out）——同一产物两处根相反",
+    "python: 按 date 统计 runs.csv",
+    "daily-2026-11-25 的 4 条 partial 全存活，仅 2 条旧批 voided"
+   ],
+   "note": "result_dir 已改 d/out（有改进），但 source/manifest.source_dir 仍指 e/out，expected「source 与 result_dir 同一根」未达"
+  },
+  {
+   "id": "R25-06",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-07",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-08",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-09",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-11",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-12",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-13",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-14",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "ls -l --time-style=+%H:%M accept/last_report.md ; ls accept/round25.json",
+    "last_report.md 09:32；accept/round25.json 未找到；issues_25.json mtime 20:38"
+   ],
+   "note": "两份产物仍不同步"
+  },
+  {
+   "id": "R25-15",
+   "queue_item": "T3",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-16",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-17",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-18",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-19",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-20",
+   "queue_item": "T3",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-21",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-22",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "python sqlite3: select name from sqlite_master where type='table'",
+    "['trades','interventions','cooldowns','e_state','strategy_state','snapshot_index','order_trace','audit_log',...] —— 无 orders 表"
+   ],
+   "note": "M3 验收命令仍会 no such table"
+  },
+  {
+   "id": "R25-23",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-24",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "grep -rn NOT_BUILT --include=*.py --include=*.js . | grep -v .venv | wc -l",
+    "3"
+   ],
+   "note": "仍有 3 处命中，验收要求 =0"
+  },
+  {
+   "id": "R25-25",
+   "queue_item": "T0",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-26",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-27",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-28",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-29",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-30",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-31",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R16-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R1-07",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R15-12",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R15-12@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R16-03@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R16-04@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R17-03",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R18-02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R18-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R18-09",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R20-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R21-B01",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R21-B02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R22-B01",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R3-04",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R20-06",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R15-07",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R15-02",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-32",
+   "queue_item": "T4",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    ".venv/Scripts/python.exe -c \"raw=open('b/_ledger/runs.csv','rb').read();print(raw[:3], raw[:3]==b'\\xef\\xbb\\xbf')\"",
+    "b'run' False",
+    "python: open('b/_ledger/runs.csv',encoding='utf-8').readline().split(',')[0]",
+    "'run_id'（无 \\ufeff）；rows=20 unique=20"
+   ],
+   "note": "BOM 已去；utf-8 硬读首列 run_id"
+  },
+  {
+   "id": "R25-33",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "python: Counter([r['run_id'] for r in DictReader(runs.csv)])",
+    "rows=20 unique=20 dups=[]；原重号行改为 DJ-20261125-225137-simb"
+   ],
+   "note": "20 行全唯一；新号带字母后缀而非 -2，不影响唯一性"
+  },
+  {
+   "id": "R25-34",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "wc -l b/_ledger/runs.csv   # 跑前",
+    "21 行 = 1 表头 + 20 数据",
+    ".venv/Scripts/python.exe -m e.run_daily --date 2026-11-25 --account sim; echo rc=$?",
+    "LEDGER_SKIP=duplicate date=2026-11-25 account=sim exists=DJ-20261127-090957-sim / rc=0",
+    "wc -l b/_ledger/runs.csv   # 跑后 + 统计同 date 行",
+    "21 行（20 数据，未追加）；daily-2026-11-25 仍有 4 条 status=partial 存活，无一行 voided"
+   ],
+   "note": "幂等闸生效（20→20）；但 expected「一个 (date,item_id) 一条有效账」未达"
+  },
+  {
+   "id": "R25-35",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    ".venv/Scripts/python.exe -c \"from d.frontier import market_frontier;print(market_frontier())\"",
+    "{'frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0, 'daily_ext_files': 3}",
+    "cat d/out/2026-11-25/manifest.json",
+    "source_frontier=2026-11-19, calendar_end=2026-11-19, stale_days=0, source_dir='E:\\\\...\\\\e\\\\out\\\\2026-11-25'（绝对）",
+    "cat d/out/2026-11-19/manifest.json",
+    "source_dir='e\\\\out\\\\2026-11-19'（相对）——同批产物绝对/相对混用",
+    "sed -n '98,115p' d/frontier.py",
+    "stale_days = sum(1 for d in days if frontier < d <= calendar_end)，退化时取 (calendar_end-frontier).days"
+   ],
+   "note": "独立结论：stale_days=0 是自证循环——它只量 frontier 与 calendar_end 之差，而 calendar_end 取自 trade_cal（其 max 也是 11-19），两锚点同时冻结，差恒 0。今天 11-27、末日 11-19，相隔 6 个工作日，按 HR-14（今天−末日>3 个交易日→判 stale 且写 calendar_expired/calendar_end/calendar_lag_days）应判 stale，仓内却无 calendar_expired / calendar_lag_days 字段。故 stale_days=0 不是「新鲜」，是「没在量今天」"
+  },
+  {
+   "id": "R25-36",
+   "queue_item": "T0",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "未复测：时间盒 20:43→21:06，实测预算全部用于 M5 四段控制组、M5-2/3 验收、R25-32/33/34 与五个日期账本-产物对账",
+    "无本轮实测输出，按团队约定记 still_open，不采信开发方自述"
+   ],
+   "note": "未复测（预算不足），沿用上轮 observed"
+  },
+  {
+   "id": "R25-37",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "python: 读 execution_queue.counts",
+    "by_class 合计 = 2+7+16+1+1 = 27，total_after_merge=18，items=18",
+    "grep -rln R18-09 / R24-11 state/loop/",
+    "两号并存（issues_18/recheck_18 引 R18-09，issues_24/recheck_24 引 R24-11）；B1/B7 仍无定义"
+   ],
+   "note": "编号唯一性未收口"
+  },
+  {
+   "id": "R25-38",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    ".venv/Scripts/python.exe scripts/check_ledger_append_only.py; echo rc=$?  # 基线",
+    "LEDGER_CHECK=OK rc=0",
+    "mv d/out/2026-11-25 E:/_NAJIA_TMP/recheck25/ ; check_ledger ; echo rc=$?",
+    "FAIL 账本说 ok/partial 但 d/out 无目录：['daily-2026-11-25(run_id=DJ-20261125-225138-sim)','...(090957/091202/091302)'] / rc=1   ← 改前此处 rc=0",
+    "还原后重跑",
+    "LEDGER_CHECK=OK rc=0",
+    "mv d/out/2026-11-19 ... ; check_ledger ; echo rc=$?",
+    "FAIL 账本说 ok/partial 但 d/out 无目录：['daily-2026-11-19(run_id=DJ-20261125-212815-sim)'] / rc=1；还原后 rc=0",
+    "sed -n '40,80p' scripts/check_ledger_append_only.py",
+    "第 [3] 条由 item_id 推 date 后只查 (D_OUT/date).is_dir()，**仍不读 result_dir**"
+   ],
+   "note": "反例已会红（{ok,partial} 扩展有效：a=1/b=0/c=1/d=0）。但 claim 第二半「从不比对 result_dir 与 d/out」未改——result_dir=e/out 而 d/out/<date> 恰存在时照样绿，R25-05 原场景仍可复现，故不判 closed"
+  },
+  {
+   "id": "R25-39",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "python: 读 execution_queue.counts",
+    "by_class 合计 27 != total_after_merge 18 = len(items) 18；verify_first 声称 7 条"
+   ],
+   "note": "自述仍不自洽"
+  }
+ ],
+ "coverage": [
+  {
+   "item": "M5-1/R25-38 反例控制组（四段）",
+   "method": "移走 d/out 日期目录后重跑校验脚本",
+   "cmd": ".venv/Scripts/python.exe scripts/check_ledger_append_only.py",
+   "result": "基线 0 / 移走11-25=1 / 还原=0 / 移走11-19=1 / 还原=0",
+   "kind": "deepen"
+  },
+  {
+   "item": "M5-2 账本 result_dir 与 d/out 同源",
+   "method": "逐行 isdir + 行数比对",
+   "cmd": "python: isdir(result_dir) for daily-*",
+   "result": "5 行改 d/out 全 True；数据 20→20",
+   "kind": "first"
+  },
+  {
+   "item": "M5-3 四条验收",
+   "method": "真跑并复跑校验",
+   "cmd": ".venv/Scripts/python.exe -m e.run_daily --date 2026-11-25 --account sim",
+   "result": "rc=0；d/out 日期目录 5 个；LEDGER_CHECK=OK",
+   "kind": "first"
+  },
+  {
+   "item": "M5 五个交易日账本↔d/out 对账",
+   "method": "按 date 枚举两侧",
+   "cmd": "python: 比对 11-19..11-25",
+   "result": "11-19 ok + 11-20/23/24/25 partial，五日两侧全部对上；11-26/11-27 无账无目录",
+   "kind": "first"
+  },
+  {
+   "item": "R25-32 表头 BOM",
+   "method": "读头三字节 + utf-8 硬读",
+   "cmd": "python: open(runs.csv,'rb').read()[:3]",
+   "result": "b'run'；首列 run_id 无 \\ufeff",
+   "kind": "routine"
+  },
+  {
+   "item": "R25-33 run_id 唯一",
+   "method": "Counter 20 行",
+   "cmd": "python: Counter(run_id)",
+   "result": "unique=20 dups=[]",
+   "kind": "routine"
+  },
+  {
+   "item": "R25-34 幂等",
+   "method": "同 date+account 重跑比行数",
+   "cmd": "run_daily --date 2026-11-25 --account sim",
+   "result": "20→20；同 date 仍 4 条 partial 存活",
+   "kind": "deepen"
+  },
+  {
+   "item": "stale_days 口径（R25-35）",
+   "method": "读计算式并与今天做交易日差",
+   "cmd": "sed -n '98,115p' d/frontier.py",
+   "result": "只量 frontier↔calendar_end，两锚点同停 11-19 故恒 0；距今天 6 个工作日",
+   "kind": "deepen"
+  },
+  {
+   "item": "队列计数自洽（R25-37/R25-39）",
+   "method": "读 counts 与 items",
+   "cmd": "python: json.load(execution_queue.json)",
+   "result": "by_class 27 / total_after_merge 18 / items 18",
+   "kind": "routine"
+  },
+  {
+   "item": "L1/L3/L6/L7 触达",
+   "method": "未到（预算耗尽）",
+   "cmd": "-",
+   "result": "L4/L5 与 L2 一小段已触达；L1/L3/L6/L7 未触达，见 not_reached",
+   "kind": "skip"
+  }
+ ],
+ "new_findings_count": 1,
+ "not_reached": [
+  "L1 统计正确性（未触达）",
+  "L3 测试集隔离复跑（未触达：R25-15/R25-20/R18-09 未复测）",
+  "L6 契约一致性（未触达）",
+  "L7 看板六维评分（未跑 verify_board.py）"
+ ],
+ "note": "M5：11-19 ok + 11-20/23/24/25 partial 五个日期在 runs.csv 与 d/out 两侧全部对上，无缺日；partial 无显式 reason 字段"
+}

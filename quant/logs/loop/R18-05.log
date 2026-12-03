@@ -1,0 +1,23 @@
+# R18-05 · kh 回测默认本金统一（1,000,000 -> 100000）
+# 2026-11-25 round19 · 命令与输出均为实跑
+
+$ grep -rn '1000000\|1_000_000' c/ | wc -l
+68          # 审核方上轮测 75；本轮实测 68，差值为本轮前已完成的真代码改动
+
+$ grep -rn '1000000\|1_000_000' c/ --include=*.py | grep -v _backup | wc -l
+0           # 真代码 0 处
+
+$ grep -rn '1000000\|1_000_000' c/ --include=*.py
+c/w4/_backup/20261117-115334/run_kh_c.py:216:                kline_period: str = "1d", init_capital: float = 1_000_000.0,
+            # 历史快照，不改
+
+$ .venv/Scripts/python.exe -c "from c.param_ref import INIT_CAPITAL, get; print(INIT_CAPITAL, get('chain.total_asset'))"
+100000.0 100000      # 实跑从 accept/params.yaml 读到新值
+
+$ .venv/Scripts/python.exe -c "from c.kh_plan import from_slots; cfg={'strategy_type':'ma_cross','slots':{'universe':{'value':'510300.SH'},'timeframe':{'value':'1d'},'costs':{'value':{}},'entry':{},'exit':{},'sizing':{},'direction':{},'filters':{}}}; print(from_slots(cfg)['backtest']['init_capital'])"
+100000.0      # kh 计划实际算出的回测本金
+
+$ grep -rn '1000000\|1_000_000' c/ | grep -v '/packages' | grep -v '_backup' | grep -v '/work/' | grep -v '/plain/' | grep -v '/runs/' | grep -v '__pycache__' | grep -v '/verify/' | cut -d: -f1 | sed 's/.*\.//' | sort | uniq -c
+     27 csv
+            # 全部是 c/w4/_ledger/runs.csv 历史台账（append-only，不改）；
+            # 其余 41 处在 c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs、c/verify/__pycache__ 历史产物内。

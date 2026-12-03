@@ -1,0 +1,84 @@
+{
+ "round": 19,
+ "requests": [
+  {
+   "id": "DR19-01",
+   "issue_id": "R19-01",
+   "question": "审计口径三选一：是否扩 audit_consistency.py 扫 c/？以 params.yaml 为真源、历史产物是否需要维护排除清单？",
+   "options": [
+    {
+     "key": "A_extend_audit_scan_c",
+     "title": "扩审计器第 5 判据：扫 c/ 真代码，命中写死值即 exit=1",
+     "plan": "在 scripts/audit_consistency.py 增加第 5 判据：扫 c/ 下 .py 运行代码（排除 c/w4/_backup 历史快照），禁止出现 0.00025 / 1000000 / 1_000_000 字面量；命中即列出文件:行并 exit=1。历史产物（c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs、c/w4/cases、c/w4/_ledger、*.md、*.json、*.csv、__pycache__）不纳入扫描，排除清单写成常量并注明理由。",
+     "evidence": [
+      {
+       "cmd": "grep -rn '0.00025' c/ --include=*.py | grep -v _backup | wc -l",
+       "out": "0"
+      },
+      {
+       "cmd": "grep -rn '1000000\\|1_000_000' c/ --include=*.py | grep -v _backup | wc -l",
+       "out": "0"
+      },
+      {
+       "cmd": ".venv/Scripts/python.exe scripts/audit_consistency.py",
+       "out": "[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期"
+      }
+     ],
+     "cost": "新增约 30 行扫描逻辑 + 一份排除清单常量；每次新增出包目录需核对排除清单是否覆盖。",
+     "risk": "排除清单漏写会把历史产物误报红；清单写太宽则新 .py 里再写死 0.00025 不会被抓到——成本口径差 16.7% 会重现，高频策略一年 50 次换手足以把正收益打成负的。",
+     "rollback": "删掉 audit_consistency.py 第 5 判据代码块与排除清单常量，恢复为原 4 判据；无需改数据或产物。",
+     "if_nobody_decides": "采用本方案：真代码已是 0 处，扩审计器只是把现状固化，改动最小、可立刻防复发。",
+     "do": "在 scripts/audit_consistency.py 增加第 5 判据：扫 c/ 下 .py 运行代码（排除 c/w4/_backup 历史快照），禁止出现 0.00025 / 1000000 / 1_000_000 字面量；命中即列出文件:行并 exit=1。历史产物（c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs、c/w4/cases、c/w4/_ledger、*.md、*.json、*.csv、__pycache__）不纳入扫描，排除清单写成常量并注明理由。",
+     "reversible": true
+    },
+    {
+     "key": "B_sha_generate_chain",
+     "title": "根治：改生成链，从 params.yaml 注入 c/ 副本并对生成物做 sha 校验",
+     "plan": "由 gen/build 侧从 params.yaml 重新生成 c/packages/*/kh_plan.json 与 config.json 的佣金/本金字段并写 source_sha256；读包时校验包内值与 params.yaml 一致，不一致 exit=1。历史包标记为只读留档、不重写。",
+     "evidence": [
+      {
+       "cmd": "grep -rn 'params.yaml' c/ --include=*.py | grep -v _backup",
+       "out": "c/param_ref.py:2/20/32/35 —— 运行代码唯一读取口为 c/param_ref.py"
+      },
+      {
+       "cmd": ".venv/Scripts/python.exe -c \"from c.kh_plan import cost_from_slot; print(cost_from_slot({})['commission_rate'])\"",
+       "out": "0.0003"
+      }
+     ],
+     "cost": "要改出包链 build.py / kh_plan.py / render.py，并为 12 份历史包加豁免标记；工作量大于方案 A。",
+     "risk": "历史包佣金 0.00025 与真源 0.0003 不同，若校验误覆盖历史包会全部报红、出包流水线停摆；若豁免写太宽则副本再次漂移无人发现，同样回到 16.7% 成本差。",
+     "rollback": "回退 build.py / kh_plan.py / render.py 的注入与校验逻辑，保留历史包原样；c/param_ref.py 作为读取口不动。",
+     "do": "由 gen/build 侧从 params.yaml 重新生成 c/packages/*/kh_plan.json 与 config.json 的佣金/本金字段并写 source_sha256；读包时校验包内值与 params.yaml 一致，不一致 exit=1。历史包标记为只读留档、不重写。",
+     "reversible": true
+    },
+    {
+     "key": "C_single_reader_status_quo",
+     "title": "维持现状：单一读取口 + 台账登记排除口径，不扩审计器",
+     "plan": "不改 audit_consistency.py。依赖 c/param_ref.py 作为唯一读取口 + gen_params_doc.py --check 的产物 sha 校验防复发；在 gate_report.json 登记'c/ 真代码 0 处硬编码、全量 90/68 处为历史留档不改'的口径说明。",
+     "evidence": [
+      {
+       "cmd": ".venv/Scripts/python.exe -c \"from c.param_ref import COMMISSION_RATE, INIT_CAPITAL; print(COMMISSION_RATE, INIT_CAPITAL)\"",
+       "out": "0.0003 100000.0"
+      },
+      {
+       "cmd": ".venv/Scripts/python.exe scripts/audit_consistency.py; echo rc=$?",
+       "out": "[OK] 四条判据全部通过 / rc=0"
+      }
+     ],
+     "cost": "几乎为零（只加一段 gate_report 说明文字）。",
+     "risk": "靠人守纪律，无法机判防复发：一旦有人在新的 .py 里写死 0.00025，审计器不会发现，'审计全绿 + 真值漂移'会再次出现，审核方下一轮仍会重提本条。",
+     "rollback": "无需回滚；改为采用 A 或 B 即可。",
+     "do": "不改 audit_consistency.py。依赖 c/param_ref.py 作为唯一读取口 + gen_params_doc.py --check 的产物 sha 校验防复发；在 gate_report.json 登记'c/ 真代码 0 处硬编码、全量 90/68 处为历史留档不改'的口径说明。",
+     "reversible": true
+    }
+   ],
+   "dev_lean": "A_extend_audit_scan_c",
+   "dev_lean_why": "真代码已是 0 处，扩审计器只是把现状固化，改动最小、可立刻防复发。",
+   "if_nobody_decides": "采用 A_extend_audit_scan_c",
+   "context": "现状实测：scripts/audit_consistency.py exit=0（63 条四判据全过），但 grep -rn '0.00025' c/ e/ d/ | grep -v params.yaml | wc -l = 90、grep -rn '1000000\\|1_000_000' c/ | wc -l = 68。审计器只比对 params.yaml 与生成它的同一组 locator，path 集合来自二手 state/params_six_fields.json，不扫 c/，所以'审计全绿'与'全仓存在历史副本'并存。真代码 .py 非 _backup 里两者均为 0 处（本轮已验证佣金 0.0003 / 本金 100000.0 实跑读到新值），残余全部是历史出包产物。",
+   "original_note": "dev_lean 是超时兜底默认动作，不是本 Agent 的自决；按 02 §2.7.2 本条在 result 记 partial + pending_ruling=true，等 ruling 后再执行，不许本轮自行拍板。"
+  }
+ ],
+ "structure_fixed_at": "2026-11-25T23:46:18+08:00",
+ "structure_note": "开发方原写扁平对象（无 requests/id），闸门 G05 读不到 options；驱动按 00 §2.9 包成 requests[]，内容逐字保留。"
+}

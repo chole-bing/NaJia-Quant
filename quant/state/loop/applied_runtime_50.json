@@ -1,0 +1,705 @@
+{
+  "generated_at": "2026-12-03T10:23:20+08:00",
+  "source": "state/loop/human_rulings.json",
+  "timeout_sec": 60,
+  "stats": {
+    "rerun-no-verify": 10,
+    "no-cmd": 23,
+    "skipped-side-effect": 10,
+    "reproduced": 21,
+    "timeout": 2,
+    "mismatch": 3
+  },
+  "rows": [
+    {
+      "id": "HR-01",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-03",
+      "tier": "narrative",
+      "cmd": "第 13 轮：basis 改为「P0 §2 | <门名> <阈值原文>」；新增 scripts/check_lineage_anchors.py 独立重跑 69/69 OK、EXIT=0；复核方抽查 T_MIN/PBO_MAX/CORR_MAX/DSR_MIN/G4_N_MIN 五条在 P0 §2 决策表逐字可搜",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "空命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-05",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-06",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-07",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-08",
+      "tier": "weak",
+      "cmd": "cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": 0,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-09",
+      "tier": "narrative",
+      "cmd": "mv bars_train.csv 临时改名; python -c 'from b.batch import _load_bars;_load_bars(250)'; echo $?",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "命中写盘动词：'mv'",
+      "out_head": ""
+    },
+    {
+      "id": "HR-10",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "[BASELINE] round=33 exit=1 PASS=20 WARN=3 FAIL=4 | 闸门条数=27 ⏎  ⏎ ============================================================================== ⏎ [  ok  ] M3   元性质   同一 fixture 连跑两次判定序列一致 ⏎ [  ok  ] M1   元性质  "
+    },
+    {
+      "id": "HR-11",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-12",
+      "tier": "runtime",
+      "cmd": "ls state/loop/_bak | wc -l ; grep -c v2.8.19 ../_AGENT-LOOP/protocol_changelog.md",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "8 ⏎ 2"
+    },
+    {
+      "id": "HR-13",
+      "tier": "narrative",
+      "cmd": "协议文件实测：_AGENT-LOOP/03-自动化任务提示词.md 第 3 行「版本：v2.8.6」、第 585 行「## 第 2 步 · 定本轮编号（不再分轮类型，v2.8.0）」、第 588 行「本轮没有快轮/慢轮之分」；闸门 accept/_loop_gate.py 内 G16(七层触达)/G17(must_carry) 均已实装，round 29 实跑 PASS=18 FAIL=0。loop_state.last_full_check_round 每轮写成本轮 round（r29 实测 =29）。",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "空命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-13a",
+      "tier": "narrative",
+      "cmd": "evidence_27.json#HR-36；00-循环协议.md 首行『版本：v2.8.4』；accept/_loop_gate.py:425 注释『G16 七层触达』、:436 G16_SINCE=15、:440/:449 两处 add(\"G16\"...)",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-14",
+      "tier": "narrative",
+      "cmd": ".venv/Scripts/python.exe -c \"from ui.api import freshness;print(freshness.build())\"",
+      "recorded_exit": null,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0（台账未记退出码）",
+      "out_head": "{'status': 'ok', 'last_trade_date': '2026-12-01', 'latest_available': '2026-12-02', 'lag_trading_days': 0, 'sla_hours': 17, 'calendar_source': 'trade_cal', 'evidence': {'daily_ext': '2026-12-02', 'sco"
+    },
+    {
+      "id": "HR-15",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe accept/params_pair_selftest.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "PASS w_min 行为成对（0.0 vs 0.5 改变层内强度与 E_score）  [w_min=0.0 → 层内有效强度 0.2、E_score 0.920000；w_min=0.5 → 0.5（w_min_clamped=True）、E_score 0.808000] ⏎ PASS w_min 越界拦截（default=1.5 ∉ [0,1] 必须 ConfigError）  [events"
+    },
+    {
+      "id": "HR-18",
+      "tier": "narrative",
+      "cmd": "round22/M4：ui/api/jobs.py 新建（13 action 白名单 + 单飞锁 409 JOB_RUNNING + TIMEOUT_BATCH=900/120 + state/jobs 落盘）；ui/api/adapt_actions.py `grep -c \"return _not_wired(\" = 0`；scripts/accept_job_m4.py --port 8891 RESULT: PASS（13/13 POST http=200 有 job_id、13/13 GET 五字段齐全、同 action 二次 409、非法入参 400）；state/jobs/act",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "空命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-19",
+      "tier": "narrative",
+      "cmd": "第29轮由审核 Agent（非开发方）自跑 scripts/verify_board.py --round 29 exit=0，据 state/board_shots/round29/ 九张截图按六维打分 3/4/3/4/3/3，结论写进 state/loop/report_29-audit.md §3；开发方未参与评分",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "空命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-20",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "=== dsh 运行时验收（HR-20）=== ⏎   [通过] A 启动日志带当前构建标记与路径                   2026-12-02T01:13:47.584Z [pid 28164] [27488B b20261125-1440-identity-probe+ticket-worker+3state] 模块已被 import  路径=C:/Users/14997/AppDat"
+    },
+    {
+      "id": "HR-21",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-22",
+      "tier": "weak",
+      "cmd": "cd quant && cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-23",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 37",
+      "recorded_exit": 0,
+      "verdict": "timeout",
+      "actual_exit": null,
+      "note": "未能取到退出码：TIMEOUT>60s",
+      "out_head": "TIMEOUT>60s"
+    },
+    {
+      "id": "HR-26",
+      "tier": "weak",
+      "cmd": "（历史未记命令，R33-02 补登）",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "台账自述未记命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-32",
+      "tier": "empty",
+      "cmd": "python scripts/make_round_confirm.py --round 16  ->  R16-04 卡片重写为「谁是唯一真值源」，三选项 A/B/C 各带完整文字",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-33",
+      "tier": "weak",
+      "cmd": "（历史未记命令，R33-02 补登）",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "台账自述未记命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-36",
+      "tier": "weak",
+      "cmd": "cat state/loop/human_rulings.json  # 历史证据原文",
+      "recorded_exit": 0,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "{ ⏎   \"schema\": \"human_rulings/v1\", ⏎   \"purpose\": \"老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。\", ⏎   \"created_at\": \"2"
+    },
+    {
+      "id": "HR-37",
+      "tier": "empty",
+      "cmd": "（历史未记命令，R33-02 补登）",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "台账自述未记命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-38",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "=== dsh 运行时验收（HR-20）=== ⏎   [通过] A 启动日志带当前构建标记与路径                   2026-12-02T01:13:47.584Z [pid 28164] [27488B b20261125-1440-identity-probe+ticket-worker+3state] 模块已被 import  路径=C:/Users/14997/AppDat"
+    },
+    {
+      "id": "HR-40",
+      "tier": "weak",
+      "cmd": "（历史未记命令，R33-02 补登）",
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "台账自述未记命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-41",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe -c \"json.load(open('state/loop/task_card_draft_38.json',encoding='utf-8-sig'))['count']\"",
+      "recorded_exit": 0,
+      "verdict": "mismatch",
+      "actual_exit": 1,
+      "note": "台账记 exit=0，本次=1",
+      "out_head": "Traceback (most recent call last): ⏎   File \"<string>\", line 1, in <module> ⏎ NameError: name 'json' is not defined. Did you forget to import 'json'?"
+    },
+    {
+      "id": "HR-43",
+      "tier": "narrative",
+      "cmd": ".venv/Scripts/python.exe scripts/audit_human_rulings.py --check",
+      "recorded_exit": null,
+      "verdict": "mismatch",
+      "actual_exit": 1,
+      "note": "台账未记退出码，本次 exit=1（非 0 不算跑通）",
+      "out_head": "[audit] FAIL：85 条违规 ⏎   - HR-23 C2 updated_at(2026-11-30T18:49:01+08:00) 早于 applied_at(2026-12-01T08:10:27+08:00) ⏎   - HR-23 C3 applied=true 但 evidence 不是非空列表 ⏎   - HR-41 C2 updated_at(2026-11-30T22:13:05."
+    },
+    {
+      "id": "HR-44",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py ; .venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5 ⏎ PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5 ⏎ PASS PT-R45-001-override-total-asset.json verdict=red steps=5 eff=5 ⏎ PASS PT-R"
+    },
+    {
+      "id": "HR-45",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p01_account_truth.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "{ ⏎  \"probe\": \"P01\", ⏎  \"verdict\": \"GREEN\", ⏎  \"title\": \"模拟账户真值自洽\", ⏎  \"fact\": \"本金 100,000.00；真成交 69 笔（status=filled）；台账中被风控拦掉 145 笔（status=suppressed，不参与回放）；独立复算现金 61,698.00；负持仓 无；对外声明 cash=61698.0 negative_"
+    },
+    {
+      "id": "HR-46",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "{ ⏎  \"probe\": \"P06\", ⏎  \"verdict\": \"GREEN\", ⏎  \"title\": \"日更九步 state 历史完整性\", ⏎  \"fact\": \"检查 8 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 fa"
+    },
+    {
+      "id": "HR-47",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "{ ⏎  \"probe\": \"P03\", ⏎  \"verdict\": \"GREEN\", ⏎  \"title\": \"20 个包 = 已开发 2 套策略（用途 test_scaffold 测试脚手架），可交付生产 0 套\", ⏎  \"fact\": \"包 20 个 → 已开发 **2 套策略**（strategy_type 2 种：{'ma_cross': 14, 'breakout': 6}）；用途分级：test_s"
+    },
+    {
+      "id": "HR-48",
+      "tier": "runtime",
+      "cmd": "grep -c min_per_close scripts/make_result_mechanical.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "4"
+    },
+    {
+      "id": "HR-49",
+      "tier": "runtime",
+      "cmd": "grep -c v2.8.19 ../_AGENT-LOOP/protocol_changelog.md",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "2"
+    },
+    {
+      "id": "HR-50",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe accept/_loop_gate_selftest.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "PASS 干净 input 下 G11–G15 均不 FAIL（用例不是永远红）  [G11=PASS G12=WARN G13=PASS G14=PASS G15=PASS] ⏎ PASS G11 坏输入（terminal 无前轮史证）必须 FAIL  [G11=FAIL] ⏎ PASS G12 坏输入（still_open 未计入熔断计数）必须 FAIL  [G12=FAIL] ⏎ PASS G13 坏输"
+    },
+    {
+      "id": "HR-54",
+      "tier": "runtime",
+      "cmd": "grep -c \"元规则 40\" ../_AGENT-LOOP/03-自动化任务提示词.md",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "1"
+    },
+    {
+      "id": "HR-55",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe e/selftest.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "E 自检 · TMP=C:\\Users\\14997\\AppData\\Roaming\\WorkDaddy\\client-tmp\\workbuddy-cn\\najia_e_selftest__mnfc6c8 ⏎ ------------------------------------------------------------------------------ ⏎ [PASS] P-E §九-1 三通道"
+    },
+    {
+      "id": "HR-57",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py ; .venv/Scripts/python.exe scripts/test_ratelimit_guard.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "{ ⏎  \"probe\": \"P07\", ⏎  \"verdict\": \"GREEN\", ⏎  \"title\": \"采集端限速审计（实际间隔 ≥ min_interval）\", ⏎  \"fact\": \"解析 10 个登记文件 1964 条记录（坏行跳过 0），31 个真源、1355 条可比间隔：baidu_gst: 可比0/最低间隔None/声明1.0, bse: 可比13/最低间隔1.0/声明1.0, cctv:"
+    },
+    {
+      "id": "HR-58",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe accept/check.py --groups B ; .venv/Scripts/python.exe scripts/verify_cost_params.py ; .venv/Scripts/python.exe scripts/check_denominators.py ; grep -oE \"rgba?\\(|#[0-9a-fA-F]{3,8}\\b\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -vc \"var(--\"",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "== P-Z 验收检查 · 2026-12-03T10:21:45 == ⏎ 工作根：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant ⏎  ⏎ --- B 组 · 闸门是否真执行 --- ⏎ PASS  | B1   | 16 个 official 包 gates 均 8 键且 G2=RETIRED/null ⏎ PASS  | B2   | runs/RUN-001/gate_r"
+    },
+    {
+      "id": "HR-59",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "{ ⏎  \"probe\": \"P04\", ⏎  \"verdict\": \"GREEN\", ⏎  \"title\": \"四本账闭环数一致且 probe.red 集合一致\", ⏎  \"fact\": \"第 49 轮：recheck 判 closed 17 条；其中 1 条按 G27 同一判据剔除（非交付/审计镜像条）：['AUDIT-MIRROR-OUT']，可交付闭环 16 条；result.closed_count ="
+    },
+    {
+      "id": "HR-60",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/check_lost_issues.py",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "当前轮 round=50 | issues 快照 50 份 | 历史 id 630 个 ⏎   已收口 434 / 仍活跃 196 / **失联 0** ⏎  ⏎ 没有失联条目。"
+    },
+    {
+      "id": "HR-62",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board_selftest.py ; .venv/Scripts/python.exe scripts/verify_board.py --round 38",
+      "recorded_exit": 0,
+      "verdict": "timeout",
+      "actual_exit": null,
+      "note": "未能取到退出码：TIMEOUT>60s",
+      "out_head": "TIMEOUT>60s"
+    },
+    {
+      "id": "HR-63",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe -c \"import json,io;a=json.load(io.open('state/loop/hr43_audit_38.json',encoding='utf-8-sig'));print(len(a['items']),a['counts'])\"",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "40 {'done': 19, 'partial': 16, 'not_done': 5}"
+    },
+    {
+      "id": "HR-64",
+      "tier": "empty",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "抽不出命令（empty 档）",
+      "out_head": ""
+    },
+    {
+      "id": "HR-65",
+      "tier": "empty",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "抽不出命令（empty 档）",
+      "out_head": ""
+    },
+    {
+      "id": "HR-73",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-77",
+      "tier": "weak",
+      "cmd": "python -c \"import urllib.request;[print(p, all(w in urllib.request.urlopen(\"http://127.0.0.1:8911\"+p).read().decode(\"utf-8\",\"replace\") for w in (\"已开发\",\"test_scaffold\",\"可交付生产\"))) for p in (\"/\",\"/c\")]\"  # r49 实测输出：/ True True True ；/c True True True",
+      "recorded_exit": null,
+      "verdict": "mismatch",
+      "actual_exit": 1,
+      "note": "台账未记退出码，本次 exit=1（非 0 不算跑通）",
+      "out_head": "File \"<string>\", line 1 ⏎     import urllib.request;[print(p, all(w in urllib.request.urlopen(http://127.0.0.1:8911+p).read().decode(utf-8,replace) for w in (已开发,test_scaffold,可交付生产))) for p in (/,/c)] ⏎ "
+    },
+    {
+      "id": "HR-90",
+      "tier": "runtime",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_task_card.py --round 999 --write",
+      "recorded_exit": 0,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "命中写盘动词：'build_task_card'",
+      "out_head": ""
+    },
+    {
+      "id": "HR-93",
+      "tier": "narrative",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/_ctl_g17.py  (等价：_stage_g17_ctl_1201.py)",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-94",
+      "tier": "narrative",
+      "cmd": "cd quant && .venv/Scripts/python.exe _stage_g22_ctl_1201.py",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-96",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-97",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-98",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-99",
+      "tier": "runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/build_task_card.py --round 48",
+      "recorded_exit": 0,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "命中写盘动词：'build_task_card'",
+      "out_head": ""
+    },
+    {
+      "id": "HR-100",
+      "tier": "weak",
+      "cmd": "grep -n '105' _AGENT-LOOP/03-自动化任务提示词.md",
+      "recorded_exit": null,
+      "verdict": "rerun-no-verify",
+      "actual_exit": 0,
+      "note": "跑通 exit=0，但该命令只回显不证伪",
+      "out_head": "10:> 上一版：**v2.8.26**（2026-12-02 09:20 · 老板回执「D1=A 全量上卡 / D2=A 保持 105 盒+2 小时 / D3=B 按真交付降门槛 + 半步单独计数」：**① 卡片改全量队列 + 两层结构**——原 P1 段有 `if len(items) >= CAP - 4: break`，卡永远只有 40–56 条，46 条裁定 / 26 条冻结项 / 48"
+    },
+    {
+      "id": "HR-101",
+      "tier": "weak",
+      "cmd": "_stage_g26_ctl_1202.py",
+      "recorded_exit": 0,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-102",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-106",
+      "tier": "empty",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-107",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-108",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-109",
+      "tier": "empty",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-110",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-111",
+      "tier": "narrative",
+      "cmd": ".venv/Scripts/python.exe -m d.f.compute --dry false --end 2026-12-02",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-112",
+      "tier": "narrative",
+      "cmd": ".venv/Scripts/python.exe _stage_tunable_ctl_1202.py",
+      "recorded_exit": null,
+      "verdict": "skipped-side-effect",
+      "actual_exit": null,
+      "note": "无只读白名单特征，保守跳过",
+      "out_head": ""
+    },
+    {
+      "id": "HR-113",
+      "tier": "weak",
+      "cmd": "python -c \"import json;d=json.load(open('state/loop/equiv_rules_48.json'));print(len(d))\"",
+      "recorded_exit": 0,
+      "verdict": "reproduced",
+      "actual_exit": 0,
+      "note": "跑通 exit=0",
+      "out_head": "13"
+    },
+    {
+      "id": "HR-114",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-115",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    },
+    {
+      "id": "HR-116",
+      "tier": "weak",
+      "cmd": null,
+      "recorded_exit": null,
+      "verdict": "no-cmd",
+      "actual_exit": null,
+      "note": "候选中无命令",
+      "out_head": ""
+    }
+  ]
+}

@@ -1,0 +1,234 @@
+{
+ "round": 32,
+ "created_at": "2026-11-30T13:28:10+08:00",
+ "decider": "driver(team-lead)",
+ "protocol_version": "v2.8.6",
+ "rulings": [
+  {
+   "issue_id": "R30-01",
+   "decision_id": "DRQ32-01",
+   "request_id": "DRQ32-01",
+   "level": "L2",
+   "question": "日更九步『全终态』是否把 skipped 计入终态？",
+   "options_seen": [
+    "skipped_counts_as_terminal",
+    "nine_steps_all_ok"
+   ],
+   "choose": "nine_steps_all_ok",
+   "dev_lean": "dev_lean=nine_steps_all_ok（严格口径）",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && python -c \"glob state/pipeline/2026-11-2*.json，打印步数与 status 计数\"",
+     "out": "2026-11-20.json 1 Counter({'failed':1}) / 2026-11-26.json 1 Counter({'running':1}) / 2026-11-27.json 9 Counter({'ok':7,'skipped':2}) / 2026-11-28.json 1 Counter({'ok':1}) / 2026-11-27.acceptD.json 0 steps",
+     "what": "驱动 13:27 亲跑，确认只有 11-27 有 9 步且含 2 个 skipped"
+    }
+   ],
+   "why": "实测 state/pipeline 里唯一有 9 步的是 2026-11-27.json，且它是 7 ok / 2 skipped。若把 skipped 计为终态，'全终态'就会在只有 7 步真跑通的日子成立——这正是上一轮裁定 wait_natural_consecutive 明确否决过的'skipped 冒充 ok'。宁可 R30-01 继续挂着，也不放宽判据。",
+   "rollback": "撤回该裁定、改回 skipped 计入终态即可；不改任何代码"
+  },
+  {
+   "issue_id": "R32-01",
+   "decision_id": "DRQ32-02",
+   "request_id": "DRQ32-02",
+   "level": "L2",
+   "question": "看板探活 1.3~2.2s 超 dsh 1.2s 探活窗口，缓存加在哪一层？",
+   "options_seen": [
+    "server_side_ttl_cache",
+    "merge_into_health_cache"
+   ],
+   "choose": "server_side_ttl_cache",
+   "dev_lean": "dev_lean=server_side_ttl_cache",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && for i in 1 2 3; do curl -s -o /dev/null -w \"%{time_total}\\n\" http://127.0.0.1:8877/api/meta/health; done",
+     "out": "2.251274 / 1.364704 / 0.404531（阈值 1.2s，3 次里 2 次超）",
+     "what": "驱动 13:27 亲跑"
+    },
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:62309/api/njquant/status",
+     "out": "{\"ok\":true,\"running\":false,\"listening\":true,\"foreign\":true,\"service\":\"\",\"reason\":\"foreign-timeout\"}",
+     "what": "dsh 此刻把自家看板判成外来进程"
+    }
+   ],
+   "why": "实测连测 3 次 2.251s / 1.365s / 0.405s——同一个接口在三次里差 5 倍，说明慢的是 adapters_status 那条全量扫描路径，不是固定开销。方案 A 只动 server.py 一处（给 adapters_status 加 TTL + 后台刷新 + 启动预热），回滚是删一个装饰器；方案 B 要把 adapters 塞进 _HEALTH_CACHE，跨 adapt_overview 与 server 两个文件，而这个缓存上一轮刚刚被证明是好的、不该再动。取改动面最小的那个。",
+   "rollback": "删掉 adapters_status 上的缓存装饰器、重启 8877，即回到当前行为（会重新出现 foreign:true）"
+  },
+  {
+   "issue_id": "R32-02",
+   "decision_id": "DRQ32-03",
+   "request_id": "DRQ32-03",
+   "level": "L2",
+   "question": "出包自证红条：先补 1 个正式包，还是先补 promote 门负例？",
+   "options_seen": [
+    "one_official_package",
+    "promote_negative_first"
+   ],
+   "choose": "one_official_package",
+   "dev_lean": "dev_lean=one_official_package",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && python -c \"统计 c/packages 与 b/packages 的 rank 与 sha256/sha256_b\"",
+     "out": "pkg_json 48 {'draft': 12} dual_sha 0",
+     "what": "驱动 13:27 亲跑"
+    }
+   ],
+   "why": "实测 48 个包 json、rank 全为 draft（12 个）、双 sha 0 个——升级路径根本不存在，此时讨论'门的负例'等于给一扇没装的门配锁。先把 1 个包真升到 official 且双 sha 齐备，让红条有真实绿灯可对；负例作为该条验收的一部分一并跑，不单独吃掉本轮时间。",
+   "rollback": "撤回该包升档（rank 改回 draft）即可；不删文件"
+  },
+  {
+   "issue_id": "R32-04",
+   "decision_id": "DRQ32-04",
+   "request_id": "DRQ32-04",
+   "level": "L2",
+   "question": "参数血缘 69 条全补还是先补 hard 档 18 条？",
+   "options_seen": [
+    "all_69",
+    "hard_18_only"
+   ],
+   "choose": "hard_18_only",
+   "dev_lean": "dev_lean=hard_18_only",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/provenance | python -c \"读 total/fresh/stale\"",
+     "out": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)——接口没返回 JSON，命令跑不动",
+     "what": "驱动 13:29 亲跑，失败"
+    },
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/params/tiers | python -c \"读 counts\"",
+     "out": "同上 JSONDecodeError，命令跑不动",
+     "what": "驱动 13:29 亲跑，失败"
+    }
+   ],
+   "why": "两个方案的证据命令都没跑通（/api/provenance 与 /api/params/tiers 返回的不是 JSON，解析直接抛 JSONDecodeError），所以它们的 out 都不可信——这条只按'能定位的最小集合'裁。开发方自测血缘总数只有 6 条，69/18 这两个分母本身就可疑；先补 hard 档，逼出真实分母，再谈全量。",
+   "rollback": "补全范围缩小/扩大只影响 issue 的 done_when，不改代码"
+  },
+  {
+   "issue_id": "R31-21",
+   "decision_id": "DRQ32-05",
+   "request_id": "DRQ32-05",
+   "level": "L2",
+   "question": "evidence_checked[].out 是『执行前快照』还是『执行后现状』？",
+   "options_seen": [
+    "snapshot_with_ts",
+    "strict_expiry_violation"
+   ],
+   "choose": "snapshot_with_ts",
+   "dev_lean": "dev_lean=snapshot_with_ts",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json",
+     "out": "101: \"g18_mapping\": {102: \"B1\": \"R31-13\", 103: \"B4\": \"R31-14\", 104: \"B7\": \"R31-14\", 105: \"MOD-E0\", 106: \"MOD-UI3\", 107: note...}——6 行里 0 个时点字段",
+     "what": "驱动 13:28 亲跑，实证缺时点"
+    }
+   ],
+   "why": "上一轮的证据块里没有任何时点字段（g18_mapping 那 6 行原文只有映射键值 + note），事后无法区分它是执行前还是执行后拍的。裁定采用'快照 + 时点'：保留裁定、给每条 out 补 snapshot_ts，判据改成'快照时点必须早于 executed_at'。一律判违规会把已执行的裁定全打成 red，误伤面太大。",
+   "rollback": "撤回该条裁定、六条按 strict 全量重开"
+  },
+  {
+   "issue_id": "R31-22",
+   "decision_id": "DRQ32-06",
+   "request_id": "DRQ32-06",
+   "level": "L2",
+   "question": "同一条 g18_mapping 输出已过期：只更新快照保留裁定，还是重开裁定？",
+   "options_seen": [
+    "resnapshot_keep_ruling",
+    "reopen_ruling"
+   ],
+   "choose": "resnapshot_keep_ruling",
+   "dev_lean": "dev_lean=resnapshot_keep_ruling",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && grep -n 'B5\\|B7' state/loop/task_card_31.json state/loop/task_card_32.json",
+     "out": "task_card_31.json:104 \"B7\": \"R31-14\"；task_card_32.json:135 \"B5\": \"R32-02\"——映射确已改变",
+     "what": "驱动 13:28 亲跑"
+    }
+   ],
+   "why": "本轮 task_card_32 已把队列键写成 B5→R32-02，上一轮写的是 B7→R31-14，映射确实变了——但变的是'这一轮谁认领'，不是'上一轮裁定对不对'。重开裁定等于让开发方再拆一遍同样的两个方案、我再裁一次同一个路口，成本整轮。更新快照 + 补时点即可。",
+   "rollback": "改回 reopen_ruling，重走 5.5 决断"
+  },
+  {
+   "issue_id": "R31-23",
+   "decision_id": "DRQ32-07",
+   "request_id": "DRQ32-07",
+   "level": "L2",
+   "question": "tail -3 证据随条目顺序漂移：换 grep，还是保留 tail 每轮回写？",
+   "options_seen": [
+    "grep_key_lines",
+    "keep_tail3_rewrite"
+   ],
+   "choose": "grep_key_lines",
+   "dev_lean": "dev_lean=grep_key_lines",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && python -m d.gate.selftest | tail -3",
+     "out": "  anomaly: types=['cusum','drift','single'] tier=3 / orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2} / PASS",
+     "what": "驱动 13:29 亲跑"
+    }
+   ],
+   "why": "实测 d.gate.selftest 输出末三行是 anomaly/orders/PASS，换个检查项顺序就会换内容——证据会随无关改动漂移，这种'证据'证明不了任何东西。改成按关键行 grep（anomaly/orders/PASS 各一条），与顺序解耦；每轮回写是把症状当治法。",
+   "rollback": "改回 keep_tail3_rewrite"
+  },
+  {
+   "issue_id": "R31-24",
+   "decision_id": "DRQ32-08",
+   "request_id": "DRQ32-08",
+   "level": "L2",
+   "question": "DR32-06 自身证据没带时点：保留 state_change_aware 并补 snapshot_ts，还是废掉改回 strict？",
+   "options_seen": [
+    "keep_state_change_aware",
+    "strict_expiry"
+   ],
+   "choose": "keep_state_change_aware",
+   "dev_lean": "dev_lean=keep_state_change_aware",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && python -m d.gate.selftest | grep -E 'anomaly|orders|PASS'",
+     "out": "PASS | G1.1 每个参数含 default/range/desc | 54 个参数，三字段齐全；G1.2 t_low=0.26；G1.3 max_symbol_pos=0.20；G1.4 min_order_amount=2000",
+     "what": "驱动 13:29 亲跑"
+    }
+   ],
+   "why": "selftest 仍是 PASS（G1.1–G1.4 全 PASS），说明代码与判据本身没坏，坏的是'证据没时点'这个记账。state_change_aware 的语义是对的（执行后状态本就该变），废掉它等于回到上一轮已被证明会误伤已执行裁定的 strict 口径。保留口径，补 snapshot_ts。",
+   "rollback": "改回 strict_expiry"
+  },
+  {
+   "issue_id": "R31-25",
+   "decision_id": "DRQ32-09",
+   "request_id": "DRQ32-09",
+   "level": "L2",
+   "question": "证据里是否保留 pid/process_start 这类进程级字段？",
+   "options_seen": [
+    "caliber_fields_only",
+    "full_health_with_ts"
+   ],
+   "choose": "caliber_fields_only",
+   "dev_lean": "dev_lean=caliber_fields_only",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/meta/health | python -c \"读 freshness.lag_trading_days/latest_available/status\"",
+     "out": "JSONDecodeError: Expecting value: line 1 column 1 (char 0)——管道侧解析失败，命令跑不动",
+     "what": "驱动 13:29 亲跑，失败"
+    },
+    {
+     "cmd": "cd quant && netstat -ano | grep ':8877' | grep LISTENING",
+     "out": "LISTENING 21460（另有 pid 3580 的 ui.server 未占端口，属残留）",
+     "what": "驱动 13:12 亲跑"
+    }
+   ],
+   "why": "进程级字段每重启一次就变，写进裁定证据等于给每条裁定绑一个必然过期的值——这正是这六条被判过期的机械成因之一。只留口径字段（lag_trading_days/latest_available/status）+ snapshot_ts。注：本条的证据命令经管道喂 python 也解析失败（返回体不是 JSON），同样记'跑不动'。",
+   "rollback": "改回 full_health_with_ts"
+  }
+ ],
+ "note": "9 条全部实测证据后裁定，fallback_used 全 false；DRQ32-04/09 的证据命令失败已如实记为'跑不动'。",
+ "executed": true,
+ "executed_at": "2026-11-30T13:38:33+08:00",
+ "executed_note": "第 5.6 步第二趟已按 9 条 choose 全部执行；证据见 evidence_32.json 第二趟条目（R32-02 被 promote 门正确拦下，记 blocked）"
+}

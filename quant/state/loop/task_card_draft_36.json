@@ -1,0 +1,893 @@
+{
+ "round": 36,
+ "generated_by": "scripts/build_task_card.py",
+ "policy": "03 必读 I.2 三条管道 + HR-44 强制两条 + HR-FEED 管道（未 applied 且 feeds_card=true 的裁定）+ I.2c 功能级活源；本文件是草稿，最终 task_card 不许少于本文件条数",
+ "count": 73,
+ "distinct_pkg_sha": 12,
+ "by_source": {
+  "HR-44": 2,
+  "HR-FEED": 5,
+  "P3": 3,
+  "P1": 7,
+  "P2": 48,
+  "P4": 8
+ },
+ "items": [
+  {
+   "id": "PT-运行追踪最小闭环",
+   "source": "HR-44",
+   "severity": "blocker",
+   "task": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、与 accept/params.yaml 差在哪，无数据显式写「本次运行未记录」；一条反例：把 accept/params.yaml 改非法值 → trace 必须记 override 且该 run 标红，禁止静默回默认值",
+   "acceptance": "check_run_trace.py exit=0；看板页面截图；反例 run 确实标红",
+   "issue_ids": [
+    "HR-44-PT"
+   ],
+   "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含",
+   "priority": 1
+  },
+  {
+   "id": "TU-调优前置体检",
+   "source": "HR-44",
+   "severity": "blocker",
+   "task": "先跑 distinct_pkg_sha；>1 才允许建参数网格；现值 1 必须在报告标 TU_BLOCKED 并写清原因（12 包是同一包复制 12 份）",
+   "acceptance": "报告出现 TU_BLOCKED 或 distinct_pkg_sha>1 的实测输出，二者必居其一",
+   "issue_ids": [
+    "HR-44-TU"
+   ],
+   "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含",
+   "priority": 2
+  },
+  {
+   "id": "NF54-HR-54",
+   "source": "HR-FEED",
+   "severity": "blocker",
+   "task": "[HR-54] 主会话（编排方）能不能直接动手改产品代码和真源库？｜老板结论：你让自动化做，不是你来做｜要求：编排方后续不得直接 Edit/Write 产品代码或 e.db 数据；已经发生的越界改动按 HR-55 交给自动化复核，不许由编排方自己写「已通过」；红线写进协议并升版本（元规则 39）；协议里无此条款前，本轮报告首段必须自曝越界；复核结论只认退出码，不认文字说明",
+   "acceptance": "协议含「编排方不得代写产品代码」条款且带新版本号；下一轮 report 首段有「编排方越界自曝」段（无越界就写「无」并给命令证明）。",
+   "issue_ids": [
+    "HR-54-NF54"
+   ],
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）",
+   "priority": 3
+  },
+  {
+   "id": "NF56-HR-56",
+   "source": "HR-FEED",
+   "severity": "blocker",
+   "task": "[HR-56] R30-01 / 探针 P06：日更九步连续三天 9/9 仍是 0 天，怎么收？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：修 P07 根因（见 HR-57），再跑日更九步，逐日给 ok/failed/skipped 明细；P06 输出必须同时给「历史缺口天数」与「当前连续达标天数」两个数，不许只给一个总数；历史已污染的日子（11-20/26/28）若不可回填，登记到 state/pipeline/_integrity.json，每条必须带 reason + evidence + accepted_by，不许静默跳过；改 P06 判据必须在确认牌上单列，老板勾选后同轮升协议版本（元规则 39）；未勾选前 P06 保持现行判据",
+   "acceptance": "日更九步连续 3 个交易日 status==ok 的实测输出（日期 + 每日 9 步明细）；P06 输出含「历史缺口 N / 当前连续 M」两个字段；若改判据则附老板勾选截图与协议新版本号。",
+   "issue_ids": [
+    "HR-56-NF56"
+   ],
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）",
+   "priority": 4
+  },
+  {
+   "id": "NF57-HR-57",
+   "source": "HR-FEED",
+   "severity": "blocker",
+   "task": "[HR-57] PROBE-P07 采集端限速违约（em_push2 1.36s<1.5s / sina 0.297s<0.3s / szse 0.985s<1.0s）怎么修？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：定位 limiter 实现，改成从上次请求结束时刻计时 + 固定余量（例：+0.1s 或 +5%），并写清余量取值理由；三个违规源逐个给修复前后实测间隔（logs/ratelimit 里同一份证据复算）；反例测试：把某源声明间隔设为比实际等待小 50ms，limiter 必须拒绝发请求（返回可判定的错误，不是静默继续）；禁止改 accept/check.py 里的下限声明值来消红",
+   "acceptance": "python scripts/probes/p07_ingest_rate_audit.py → exit=0 且 0 违规；反例用例有 cmd+out 证明「声明值被调小会拦」；三个源修复前后实测间隔对照表。",
+   "issue_ids": [
+    "HR-57-NF57"
+   ],
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）",
+   "priority": 5
+  },
+  {
+   "id": "FIX-R30-01",
+   "source": "P3",
+   "severity": "blocker",
+   "task": "修复 R30-01：日更九步连续三个交易日 9/9 ok 的判据仍未达成：11-30 首次 9/9，但 11-27 为 7 ok + 2 skipped、11-28 只落了 1 步，连续达标天数仍为 0",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "issue_ids": [
+    "R30-01"
+   ],
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+   "priority": 6
+  },
+  {
+   "id": "NF58-HR-58",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-58] 主表 4 条 major（R16-02 / R16-03 / R16-04 / R32-MOD-UI3）怎么办？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：R16-02：把 blacklist_force_liquidate 的成对断言接入 accept/check.py 主验收（自测 10/10 已存在，接不上等于没修）；R16-03：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 四项进参数台并硬锁，e/config.yaml 与 d/config.yaml 键数差异写明；R16-04：三套口径收敛到唯一权威（d/config.yaml 的 locked+kind），params.png 顶部横幅那 13,588 处要么归零要么写明剩余项；R32-MOD-UI3：nav_common.js / ask_widget.js / _start_failed.html 三处改用 tokens，逐文件给改后 grep 结果（不许有裸色值）",
+   "acceptance": "四条各给 cmd+exit=0；R16-04 附横幅数字前后对照；R32-MOD-UI3 附三文件裸色值 grep 前后计数。",
+   "issue_ids": [
+    "HR-58-NF58"
+   ],
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）",
+   "priority": 7
+  },
+  {
+   "id": "NF59-HR-59",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-59] result_34 的 probe.red 只写 P01/P06，实际探针报告是 3 红（含 P07），为什么闸门没拦？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：P04 增加一条：result_<NN>.probe.red 的集合必须等于 probe_report_<NN>.json 的 red 集合，不等即 RED；反例：手工从 result.probe.red 里删掉一个 id，P04 必须变红；闸门或 P04 输出要把两侧集合都打出来（不是只说「不一致」）",
+   "acceptance": "P04 源码含该集合比对；反例用例有 cmd+out；下一轮 result 与 probe_report 的红条集合一致且被 P04 明确打印。",
+   "issue_ids": [
+    "HR-59-NF59"
+   ],
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）",
+   "priority": 8
+  },
+  {
+   "id": "FIX-R16-02",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R16-02：blacklist_force_liquidate 说明文字已改对(默认 false=永不清仓)，但验收里仍没有该开关的成对断言",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "issue_ids": [
+    "R16-02"
+   ],
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+   "priority": 9
+  },
+  {
+   "id": "FIX-R35-01",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R35-01：b/batch.py::emit_kh 出包源头不写 b 包验收要求的 8 键 G 门块（gates 键数=0 应 8），是 b 包 gates 主表红条（r32 起）的根因；本轮 A 路已按 c/build.py 模式做数据回填（幂等，B",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "issue_ids": [
+    "R35-01"
+   ],
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表",
+   "priority": 10
+  },
+  {
+   "id": "UNFREEZE-R16-03",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-03（e/config.yaml + d/config.yaml + ui 参数台）：四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 只在 e/config.yaml（18 键），d/config.yaml 只有 11 ",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R16-03"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 20 轮",
+   "priority": 11
+  },
+  {
+   "id": "UNFREEZE-R16-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-04（ui 参数页 + d/config.yaml）：三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R16-04"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 20 轮",
+   "priority": 12
+  },
+  {
+   "id": "UNFREEZE-R16-07",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-07（accept/_loop_gate.py + accept/check.py）：HR-33 的 G18 跨轮 issue id 比对仍未实现：闸门里 0 处 G18，「同一缺陷每轮换号」仍只靠人沿用",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R16-07"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 20 轮",
+   "priority": 13
+  },
+  {
+   "id": "UNFREEZE-R15-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-05（accept/ + 备份盘）：HR-12 契约留痕双轨仍未建：全仓无契约逐文件 sha256 清单、无 diff 备份盘存档，闸门没有可比对基线；accept/_check_baseline.sha256 仍是 11-17 的 db3a92d5…，与当前 check.p",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R15-05"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 21 轮",
+   "priority": 14
+  },
+  {
+   "id": "UNFREEZE-R15-09",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-09（state/gate_report.json）：G8 覆盖数字仍无法复核：state/gate_report.json 不存在，106×8 有效矩阵未生成",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R15-09"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 21 轮",
+   "priority": 15
+  },
+  {
+   "id": "UNFREEZE-R15-12",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-12（state/params_six_fields.json + ui 参数页）：参数六字段的分母仍是 65，页面自报 66，另有 234 的旧口径：同一批参数三个分母并存",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R15-12"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 21 轮",
+   "priority": 16
+  },
+  {
+   "id": "UNFREEZE-R16-13",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-13（b/batch.py + b/_ledger/bars.csv）：Q9 对拍判定窗口仍落在测试集：b/batch.py 用 bars.csv 的 tail(250)，该账本末条 2026-11-13，693 行越过切分点 2023-12-29",
+   "acceptance": "反例测试：修复前 exit!=0 / 修复后 exit=0；证据写 evidence 文件并回写 backlog_frozen 的 unfrozen_at_round",
+   "issue_ids": [
+    "R16-13"
+   ],
+   "why_first": "冻结于 2026-11-25T22:57:34+0800，已挂约 20 轮",
+   "priority": 17
+  },
+  {
+   "id": "PKG-SHA1-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 1 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 18
+  },
+  {
+   "id": "PKG-SHA1-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 1 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 19
+  },
+  {
+   "id": "PKG-SHA1-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 1 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 20
+  },
+  {
+   "id": "PKG-SHA1-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 1 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 21
+  },
+  {
+   "id": "PKG-SHA2-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 2 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 22
+  },
+  {
+   "id": "PKG-SHA2-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 2 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 23
+  },
+  {
+   "id": "PKG-SHA2-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 2 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 24
+  },
+  {
+   "id": "PKG-SHA2-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 2 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 25
+  },
+  {
+   "id": "PKG-SHA3-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 3 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 26
+  },
+  {
+   "id": "PKG-SHA3-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 3 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 27
+  },
+  {
+   "id": "PKG-SHA3-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 3 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 28
+  },
+  {
+   "id": "PKG-SHA3-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 3 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 29
+  },
+  {
+   "id": "PKG-SHA4-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 4 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 30
+  },
+  {
+   "id": "PKG-SHA4-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 4 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 31
+  },
+  {
+   "id": "PKG-SHA4-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 4 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 32
+  },
+  {
+   "id": "PKG-SHA4-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 4 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 33
+  },
+  {
+   "id": "PKG-SHA5-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 5 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 34
+  },
+  {
+   "id": "PKG-SHA5-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 5 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 35
+  },
+  {
+   "id": "PKG-SHA5-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 5 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 36
+  },
+  {
+   "id": "PKG-SHA5-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 5 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 37
+  },
+  {
+   "id": "PKG-SHA6-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 6 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 38
+  },
+  {
+   "id": "PKG-SHA6-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 6 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 39
+  },
+  {
+   "id": "PKG-SHA6-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 6 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 40
+  },
+  {
+   "id": "PKG-SHA6-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 6 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 41
+  },
+  {
+   "id": "PKG-SHA7-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 7 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 42
+  },
+  {
+   "id": "PKG-SHA7-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 7 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 43
+  },
+  {
+   "id": "PKG-SHA7-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 7 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 44
+  },
+  {
+   "id": "PKG-SHA7-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 7 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 45
+  },
+  {
+   "id": "PKG-SHA8-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 8 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 46
+  },
+  {
+   "id": "PKG-SHA8-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 8 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 47
+  },
+  {
+   "id": "PKG-SHA8-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 8 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 48
+  },
+  {
+   "id": "PKG-SHA8-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 8 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 49
+  },
+  {
+   "id": "PKG-SHA9-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 9 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 50
+  },
+  {
+   "id": "PKG-SHA9-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 9 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 51
+  },
+  {
+   "id": "PKG-SHA9-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 9 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 52
+  },
+  {
+   "id": "PKG-SHA9-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 9 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 53
+  },
+  {
+   "id": "PKG-SHA10-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 10 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 54
+  },
+  {
+   "id": "PKG-SHA10-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 10 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 55
+  },
+  {
+   "id": "PKG-SHA10-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 10 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 56
+  },
+  {
+   "id": "PKG-SHA10-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 10 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 57
+  },
+  {
+   "id": "PKG-SHA11-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 11 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 58
+  },
+  {
+   "id": "PKG-SHA11-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 11 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 59
+  },
+  {
+   "id": "PKG-SHA11-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 11 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 60
+  },
+  {
+   "id": "PKG-SHA11-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 11 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 61
+  },
+  {
+   "id": "PKG-SHA12-1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 12 个不同配置）：后端接口可调用",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 62
+  },
+  {
+   "id": "PKG-SHA12-2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 12 个不同配置）：数据与契约落盘",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 63
+  },
+  {
+   "id": "PKG-SHA12-3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 12 个不同配置）：反例测试",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 64
+  },
+  {
+   "id": "PKG-SHA12-4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线（第 12 个不同配置）：出包与双 sha 签名",
+   "acceptance": "该步有可重跑命令与输出；反例步骤须能失败",
+   "issue_ids": [
+    "PKG"
+   ],
+   "why_first": "P2 供给 = distinct_pkg_sha(12) × 4",
+   "priority": 65
+  },
+  {
+   "id": "FUNC-01",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 交易日历触发：新建 e/auto_ingest.py：交易日 15:00 后触发，按日期幂等，节假日跳过",
+   "acceptance": "同一日期跑两次不重复抓（第二次 exit=0 且不落新行）；非交易日 exit=0 且日志写「非交易日跳过」",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 66
+  },
+  {
+   "id": "FUNC-02",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 手工兜底拒绝：禁止「手工抓一次就结案」：脚本必须能独立跑通并留台账",
+   "acceptance": "删掉手工产物后重跑仍 exit=0",
+   "issue_ids": [
+    "HR-42"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 67
+  },
+  {
+   "id": "FUNC-03",
+   "source": "P4",
+   "severity": "major",
+   "task": "策略注册表：把 c/build.py:719 与 c/kh_plan.py:161 的 \"strategy_type\": \"ma_cross\" 硬编码改成读 accept/strategies.yaml",
+   "acceptance": "注册表加 1 种策略 → 出包 strategy_type 随之变化；不读注册表时 exit!=0 指出缺哪个键",
+   "issue_ids": [
+    "M-C"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 68
+  },
+  {
+   "id": "FUNC-04",
+   "source": "P4",
+   "severity": "major",
+   "task": "b 线建包：修 b/package 作业使 b/packages 下产出 package.json（现为空目录）",
+   "acceptance": "b/packages 下 ≥1 个 package.json，且能被 check.py 读到",
+   "issue_ids": [
+    "R32-B4"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 69
+  },
+  {
+   "id": "FUNC-05",
+   "source": "P4",
+   "severity": "major",
+   "task": "b 线对拍门槛：对拍 0.992 未达 X9 边界的原因定位到字段（不是「跑完了但没达标」）",
+   "acceptance": "报告里给出 0.992 与阈值的差值来源，并指出是哪个字段导致",
+   "issue_ids": [
+    "R32-B5"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 70
+  },
+  {
+   "id": "FUNC-06",
+   "source": "P4",
+   "severity": "major",
+   "task": "看板 13 动作入口：界面每条作业能在 state/jobs 找到同 id 同 started_at 的记录（现全仓 0 处真实路由）",
+   "acceptance": "13 个动作逐个点一遍，每个都能在 jobs 目录找到对应记录",
+   "issue_ids": [
+    "R33-04"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 71
+  },
+  {
+   "id": "FUNC-07",
+   "source": "P4",
+   "severity": "major",
+   "task": "参数决策出处：为 69 个参数回填 decision_ref，无裁定的显式标「未裁定·默认值」",
+   "acceptance": "参数页能点开任一参数的决策出处；未裁定项单列",
+   "issue_ids": [
+    "R32-04"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 72
+  },
+  {
+   "id": "FUNC-08",
+   "source": "P4",
+   "severity": "major",
+   "task": "看板 UI 令牌化：nav_common.js / ask_widget.js / _start_failed.html 改用 tokens",
+   "acceptance": "三处无硬编码色值；降级页如需豁免在 P-UI 契约登记",
+   "issue_ids": [
+    "R32-MOD-UI3"
+   ],
+   "why_first": "功能级活源（03 必读 I.2c），能改变产品状态、老板可见",
+   "priority": 73
+  }
+ ]
+}

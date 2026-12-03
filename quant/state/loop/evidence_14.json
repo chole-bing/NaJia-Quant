@@ -1,0 +1,270 @@
+{
+  "round": 14,
+  "generated_at": "2026-11-25T12:32:16+08:00",
+  "phase2_at": "2026-11-25T12:40:29+08:00",
+  "note": "只收本轮真跑过的命令与真实输出。第一趟完整输出见 quant/logs/loop/R14-02.log；phase2 见 phase2.* 与对应 logs/loop/*.log。",
+  "R14-02": {
+    "issue_id": "R14-02",
+    "hr_ref": "HR-08",
+    "before": {
+      "cmd": "Grep '2 \\* COMMISSION|2\\*COMMISSION|2 \\* SLIPPAGE' quant",
+      "out": [
+        "quant/engine/backtest.py:90: cost.loc[t] = u * (2.0 * commission + 2.0 * slippage / px)  ← 真正算钱的入口",
+        "quant/scripts/pa3_caliber.py:110: expect = 2 * COMMISSION + 2 * SLIPPAGE_TICK / 10.0",
+        "quant/scripts/pa3_caliber.py:113: ... 佣金 {2*COMMISSION:.5f} + 滑点 {2*SLIPPAGE_TICK/10:.5f}",
+        "_AGENT-LOOP/contracts/05-提示词/P-A-因子挖掘.md:127: | 成本 | 佣金万 2.5 双边；... |"
+      ]
+    },
+    "after_formula": {
+      "file": "quant/engine/backtest.py:90",
+      "code": "cost.loc[t] = u * (commission + slippage / px)"
+    },
+    "unit_tests": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\pa3_caliber.py",
+      "out": [
+        "[PASS] E 成本 = 单边换手 × 单次成本（只乘 1 次）  单边换手 1 → 成本 0.000350（佣金 0.00025 + 滑点 0.00010，各乘 1 次）",
+        "[PASS] H 成本 == 换手率 × 单次成本（逐日对拍）  换手 1 → 1×unit；换手 2/3 → 2/3×unit；换手 0 → 0（逐日对拍通过）",
+        "8/9 PASS",
+        "FAIL 真实数据 有效天数 >= 窗口×0.85（套池子口径）: 1024/1214 = 84.3%，门槛 1032",
+        "换手率(均值) : 0.473 / 扣成本累计收益 : -0.4752"
+      ],
+      "log": "quant/logs/loop/R14-02.log"
+    },
+    "residue_scan": {
+      "cmd": "python -c \"re 扫 **/*.py（排除 .venv/_bak）: 2*COMMISSION | 2*SLIPPAGE | COMMISSION*2 ...\"",
+      "out": [
+        "HITS 0"
+      ]
+    },
+    "compileall": {
+      "cmd": "python -m compileall -q engine\\backtest.py scripts\\pa3_caliber.py",
+      "out": [
+        "COMPILE_EXIT=0"
+      ]
+    },
+    "money_impact": {
+      "identity": "旧式 = 2 × 新式，逐日、全年都成立（同一 u、同一 px），所以旧口径把成本整倍高估。本轮实测新口径：换手均值 0.473、扣成本累计收益 -0.4752（2019-01~2023-12，1214 个交易日）。",
+      "note": "未重跑旧公式的净值曲线（需再跑一遍全样本），只给恒等式，避免编造具体差值。"
+    },
+    "slippage_rounding": {
+      "question": "滑点单位是 tick × 最小价格变动，还是固定基点？",
+      "answer": "tick 口径。SLIPPAGE_TICK=0.001 元 = ETF 最小价格变动（1 tick），按当日入选标的均价 px 折成比例 slippage/px。",
+      "example": "换手 1、佣金万 2.5、滑点 1 tick、均价 10 元 → 0.00025 + 0.0001 = 0.00035（3.5bp），10 万仓位当天 35 元；均价 3 元 → 0.000583（5.83bp）。"
+    }
+  },
+  "DR13-04_diagnosis": {
+    "issue_id": "R13-02",
+    "status": "partial(40%) —— 只诊断未回写",
+    "cmd": "duckdb: G5 的 N_trials 按 run_id 分组 + trials 按 run_id 计数",
+    "out": [
+      "('R10G8-20261125T045904', 2 trials, N=1 ×1, N=2 ×1)",
+      "('RUN-001', 98 trials, N=98 ×98)  ← 唯一自洽的批",
+      "('RUN-002', 4 trials, N=1 ×1, N=2 ×1)",
+      "('RUN-003', 2 trials, N=1 ×1, N=2 ×1)",
+      "G5 全表：N=98 有 98 行、N=1 有 3 行、N=2 有 3 行"
+    ],
+    "conclusion": "批次边界 = trials.run_id；需要重算的是 3 个 run 的 8 行，其中 RUN-002 有 4 条 trial 但只有 2 行 G5 带错误分母（另 2 行本就是 98？未逐行核，下一轮做）。"
+  },
+  "R14-07_probe": {
+    "issue_id": "R14-07",
+    "cmd": "duckdb: select trial_id,run_id,snapshot_id,start_date,end_date,expr,created_at from trials where snapshot_id is null",
+    "out": [
+      "A5: {'id':'A5','group':'A','status':'FAIL','evidence':'2 条 trial 缺 snapshot_id（不知道用的哪份数据）'}",
+      "('T-b1d321947066', 'R10G8-20261125T045904', 1, None, None, None, 'ts_delta(close, 5)', 2026-11-25 04:59:04)",
+      "('T-a584ba37a787', 'R10G8-20261125T045904', 1, None, None, None, 'ts_rank(close, 20)', 2026-11-25 04:59:06)",
+      "total trials 106 / distinct snapshot_id 5",
+      "R10G8-20261125T045904 目录下只有 ic 一个子目录（Get-ChildItem 结果：Name=ic），无 pool_snapshot 记录"
+    ],
+    "why_it_matters": "这两条 trial 连 start_date/end_date 都是空，只有表达式；跑它们的目录只写了 ic，没留快照 → 「用的是哪份行情」已无从查证。"
+  },
+  "phase2": {
+    "R14-07": {
+      "issue_id": "R14-07",
+      "ruling": "DR14-01 = A（标 RETIRED + reason 说明；不改原始数值、不删行；不许改 A5 判定逻辑）",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14p2_retire.py",
+      "log": "quant/logs/loop/R14-07.log",
+      "out": [
+        "BEFORE: [('T-b1d321947066', 'done', None, None, None), ('T-a584ba37a787', 'done', None, None, None)]",
+        "AFTER: [('T-b1d321947066', 'RETIRED', None, None, None), ('T-a584ba37a787', 'RETIRED', None, None, None)]",
+        "verdicts rows updated: 16",
+        "EFFECTIVE SET: n=102, null_snapshot=0",
+        "TOTAL TRIALS: 106",
+        "RESULT ROWS KEPT: 2"
+      ],
+      "reason_written": "每条 verdicts.reason 追加：「 | R14-07(DR14-01=A) 快照不可考 → 结论作废：批 R10G8-20261125T045904，trials.snapshot_id 为空、start/end 为空，原目录只有 ic/ 无 pool_snapshot；数值原样保留、仅退出有效集」",
+      "a5_status": "仍 FAIL：accept/check.py:256 的语句是「trials 全表 snapshot_id 为空的行数」，那 2 行仍在（只改状态）。有效集 102 条缺快照 0 条。未改判定逻辑（02 §3.1 属会签类）。",
+      "ledger": "quant/state/retired_trials.json"
+    },
+    "HR-06": {
+      "issue_id": "HR-06",
+      "ruling": "DR13-01 = A（包内只存相对标识 + 运行时探测根；迁移验证必须 3/3）",
+      "before": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\relativize_run_kh.py",
+        "out": [
+          "BEFORE: .kh total=16 with_drive_letter=16",
+          "c\\packages\\P20261117-C-0001\\run.kh: userdata_path=E:\\Quant\\khQuant\\data ; strategy_file=E:\\Deepseek Harness Project\\…\\P20261117-C-0001\\strategy.py",
+          "c\\w4\\plain\\MA5-10\\run.kh: userdata_path=E:\\量化\\khQuant\\数据（旧根，2026-11-24 已删）",
+          "c\\w4\\runs\\P20261117-C-0001\\run_realcost.kh: 同上"
+        ]
+      },
+      "after": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\relativize_run_kh.py --write",
+        "log": "quant/logs/loop/HR-06.log",
+        "out": [
+          "AFTER : .kh total=16 with_drive_letter=0 (write=True)",
+          "全仓复扫 total 17 个 .kh，含盘符 1 个（b\\work\\1d3da57179f7\\04_config.kh，b 侧 scratch，按 design 未碰）；run.kh 15 个含盘符 0 个",
+          "c\\packages\\P20261117-C-0001\\run.kh  \"userdata_path\": \"kh_data\"  /  \"strategy_file\": \"strategy.py\"",
+          "c\\w4\\plain\\MA5-10\\run.kh  \"strategy_file\": \"../../../work/df48f4ecddc4/strategy.py\"",
+          "c\\packages_bak_171508\\P20261117-C-0003\\run.kh 一并相对化（它也是 15 个 run.kh 之一）",
+          "BACKUP: E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup"
+        ]
+      },
+      "migration_3of3": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\verify_kh_migration.py",
+        "log": "quant/logs/loop/HR-06-migrate.log",
+        "out": [
+          "[PASS] 包 1/3 P20261117-C-0001  新根 E:\\_NAJIA_TMP\\migrate\\P20261117-C-0001\\khQuant",
+          "       strategy.py -> E:\\_NAJIA_TMP\\migrate\\P20261117-C-0001\\moved\\P20261117-C-0001\\strategy.py",
+          "       userdata_path -> E:\\_NAJIA_TMP\\migrate\\P20261117-C-0001\\khQuant\\data  区间 20200101~20231229",
+          "[PASS] 包 2/3 P20261117-C-0002  新根 …\\P20261117-C-0002\\khQuant（同上三行）",
+          "[PASS] 包 3/3 P20261117-C-0003  新根 …\\P20261117-C-0003\\khQuant（同上三行）",
+          "[PASS] 负向：探不到 kh 根 → KhHomeNotFound",
+          "RESULT: 4/4     MIGRATION 3/3 PASS"
+        ]
+      },
+      "manifest": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14p2_manifest.py ; .venv\\Scripts\\python.exe scripts\\export_kh_fills.py --check",
+        "out": [
+          "OLD: C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-526967d0_20200101_20231229_20261124_230113\\trades.csv",
+          "NEW: backtest_results/strategy_c0089e65-526967d0_20200101_20231229_20261124_230113/trades.csv",
+          "sha256 unchanged: 53957e7549d7",
+          "GREEN 样本未变（36 行，sha256=53957e7549d7…）"
+        ]
+      },
+      "emit_roundtrip": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r14p2_emit.py",
+        "out": [
+          "EMIT strategy_file = strategy.py",
+          "EMIT userdata_path = kh_data",
+          "EMIT has_drive = False",
+          "RESOLVED strategy_file = E:\\_NAJIA_TMP\\r14p2_emit\\strategy.py",
+          "RESOLVED userdata_path = E:\\Quant\\khQuant\\data",
+          "RESULT: PASS"
+        ],
+        "why": "证明「新包的生成侧」也写相对值，不只是把老包洗了一遍；并且能原路解析回绝对路径。"
+      },
+      "not_done": [
+        "未真跑 kh 回测（单次约 15 分钟）→「迁移后结果一致」未验证，只验证了「能定位、能解析」",
+        "c/verify/run_kh.py 的 K9 仍断言「相对 strategy_file 必须被拒」，与本轮新约定相反；改它=改断言，需会签，未动"
+      ]
+    },
+    "R14-05": {
+      "issue_id": "R14-05",
+      "ruling": "老板 HR-11：产物顶层 pbo 删掉，只留逐轮值；两层并存且不同即报错",
+      "before": {
+        "cmd": "Select-String 'runs/*/gate_report.json' -Pattern '\"pbo\"'",
+        "out": [
+          "runs\\RUN-001\\gate_report.json:29:  \"pbo\": 0.288,",
+          "（同时每条 trial 的 G6.value 各带一个逐轮值）"
+        ]
+      },
+      "after": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_pbo_single_layer.py",
+        "log": "quant/logs/loop/R14-05.log",
+        "out": [
+          "PASS | runs\\RUN-001\\gate_report.json | 只有逐轮值：6 轮 [(1, 0.288), (2, 0.288), (3, 0.288), (4, 0.288), (5, 0.288), (6, 0.775)]",
+          "EXIT_REAL=0"
+        ],
+        "key_finding": "旧顶层值 0.288 与第 6 轮真实值 0.775 不同 —— 一个数盖住了那一轮。0.775 > G6 门槛 0.40，那一轮本应判「过拟合风险过高」，而顶层显示 0.288（通过）。"
+      },
+      "self_test": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\audit\\check_pbo_single_layer.py --self-test",
+        "out": [
+          "[PASS] 只有逐轮（合规） → PASS（期望 PASS）",
+          "[PASS] 顶层与各轮都相同（多余） → WARN（期望 WARN）",
+          "[PASS] 顶层与某轮不同（必须报错） → FAIL（期望 FAIL）",
+          "[PASS] 同一轮内两个值（必须报错） → FAIL（期望 FAIL）",
+          "EXIT_SELF=0"
+        ]
+      },
+      "also_changed": [
+        "scripts/pa4_regrade.py：report 字典删掉 \"pbo\" 键，只留逐轮通道",
+        "engine/runner.write_round_file：round_NN.json 增 pbo 字段（逐轮落盘）",
+        "runs/RUN-001/gate_report.json 原件备份 E:\\_NAJIA_ARCHIVE\\r14_gate_report_backup\\"
+      ],
+      "regression": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all ; .venv\\Scripts\\python.exe scripts\\audit\\check_gate_report.py",
+        "out": [
+          "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}（FAIL 仍是 A5）",
+          "gate_report 契约校验：全合规（5/5 PASS），EXIT=0"
+        ]
+      }
+    },
+    "R14-01": {
+      "issue_id": "R14-01",
+      "ruling": "老板 HR-07：跨境/QDII 彻底删除 + 有人硬塞就报警",
+      "delete_rows": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\rebuild_etf_list_nocross.py --write",
+        "log": "quant/logs/loop/R14-01.log",
+        "out": [
+          "BEFORE rows=1640 sha256=3334a453a6fb",
+          "删行 207 只（跨境/QDII），保留 1433 只",
+          "删除清单前 10: ['sh510900','sh513000','sh513010','sh513020','sh513030','sh513040','sh513050','sh513060','sh513070','sh513080']",
+          "AFTER  rows=1433 sha256=e87221b2f0b3",
+          "MANIFEST -> quant/data/_manifest_etf_list_nocross_20261125.json"
+        ],
+        "manifest_fields": {
+          "rows_before": 1640,
+          "rows_deleted": 207,
+          "rows_after": 1433,
+          "criteria": ["is_cross_border==True", "name contains QDII", "code starts with 513"],
+          "backup": "E:\\_NAJIA_ARCHIVE\\r14_etf_list_backup\\etf_list.parquet"
+        }
+      },
+      "hard_reject": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\test_cross_border_reject.py",
+        "log": "quant/logs/loop/R14-01-reject.log",
+        "out": [
+          "[PASS] 抛 CrossBorderForbidden",
+          "       build_pool/etf_list 出现 1 只跨境/QDII 标的：['sh513050']。本项目不做跨境（P0 第 16 项 / 老板 HR-07），不接受过滤后继续。请把它们从数据快照里删掉，而不是在运行时筛掉。",
+          "[PASS] 异常里带代码清单",
+          "EXIT=0"
+        ],
+        "note": "若实现是静默过滤，该脚本会打印 [FAIL] build_pool 没有报错 并 exit 1；实测抛异常 + 带清单。"
+      },
+      "dead_code_removed": {
+        "gate": "d/gate/__init__.py 原 586-591 两段（is_cross_border 过滤 / 名称 QDII 兜底）已删，build_pool 里只剩 assert_no_cross_border(lst)",
+        "config": "d/config.yaml 删 signal.exclude_cross_border / signal.exclude_qdii_name 两键",
+        "verify_cmd": "python -c \"from d import gate as G;v=G.values(G.load_config());print(len(v))\"",
+        "out": [
+          "pool_category= 股票",
+          "n_params= 48（原 50）",
+          "etf rows 1433 cb 0",
+          "guard_ok []"
+        ]
+      },
+      "contract": {
+        "P0": "_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md 第 16 项改为「本项目不做跨境标的，也不做商品」+ 删行数据 + CrossBorderForbidden + 「下轮不得加回来」",
+        "P_A": "_AGENT-LOOP/contracts/05-提示词/P-A-因子挖掘.md 入池条件删掉 is_cross_border=false 行，改为注释说明已删行 + 硬拒绝"
+      }
+    },
+    "regression": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r14p2.json",
+      "out": [
+        "A: 8 条 → PASS 7 / WARN 0 / FAIL 1 / BLOCKED 0",
+        "B: 8 条 → PASS 5 / WARN 3 / FAIL 0",
+        "C: 5 条 → PASS 4 / WARN 1 / FAIL 0",
+        "D: 6 条 → PASS 6 / WARN 0 / FAIL 0",
+        "E: 6 条 → PASS 6 / WARN 0 / FAIL 0",
+        "F: 5 条 → PASS 5 / WARN 0 / FAIL 0",
+        "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}  耗时 10.0s",
+        "非 PASS 项：[('A5','FAIL'), ('B1','WARN'), ('B4','WARN'), ('B7','WARN'), ('C3','WARN')]"
+      ],
+      "note": "A5 是第一趟就红的（2 条缺快照），B1/B4/B7/C3 是既有 WARN；本轮改动未引入新红。"
+    },
+    "rulings_written_back": {
+      "ruling_14.json": "executed=true, executed_at=2026-11-25T12:41:0x+08:00",
+      "ruling_13.json": "DR13-01 executed=true（顶层 executed 仍 false：DR13-03 / DR13-06 未做）"
+    }
+  }
+}

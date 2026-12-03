@@ -1,0 +1,138 @@
+{
+  "round": 32,
+  "round_type": "sweep",
+  "issue_source": "issues_32.json",
+  "protocol_version": "v2.8.6",
+  "ts": "2026-11-30T13:20:10+08:00",
+  "ordering_rule": "01 §4.1 铁律②离钱近：日更断链（决定所有按日结论是否有效）> 客户看板探活（交付可用性）> 出包自证（能否上线）> 参数血缘 > 口径文案 > 裁定证据时效；R30-01 为 must_carry 强制置顶",
+  "total": 11,
+  "open_total": 11,
+  "closed_total": 0,
+  "selected_count": 11,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更链仍只有单日达标，连续三个交易日全终态未达成",
+      "why_first": "must_carry 强制置顶。它决定首屏所有按日结论是否还有效；11-30 仍无 pipeline 文件、无当日 scores，其余讨论都建立在 11-27 的旧数据上。",
+      "done_when": "连续三个交易日九步全终态且当日 scores/orders 齐备；skipped 是否算终态先按 R30-01 的裁定定口径"
+    },
+    {
+      "rank": 2,
+      "id": "R32-01",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "看板探活 1.28~2.22s 超 1.2s，dsh 把自家看板判成外来进程",
+      "why_first": "老板每天要看的客户看板此刻被 dsh 标 foreign:true 并拒绝拉起；不修这条，后面所有看板验收都建立在『宿主看不见它』的前提上。",
+      "done_when": "连续 5 次 curl -w %{time_total} 全部 <1.2s，且 dsh /api/njquant/status 返回 foreign:false、reason:ok"
+    },
+    {
+      "rank": 3,
+      "id": "R32-02",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "出包自证链条 12 个候选包全为草稿、双 sha 一个都没有，该红条多轮无人认领",
+      "why_first": "出包是上线前最后一道自证；12/12 草稿、0 双 sha 意味着没有任何包可被信任地升级。本轮由本条正式认领（认领口径写在 issue 的 accept_item，正文不写红条编号）。",
+      "done_when": "至少 1 个包升 official 且 sha256+sha256_b 双值齐备，promote 缺任一 sha 必须抛错（负例可复跑）"
+    },
+    {
+      "rank": 4,
+      "id": "R32-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "参数页讲得清『管什么』，讲不出『为什么是这个值』：决策级溯源仅 2/69",
+      "why_first": "老板改参数前必须先知道这个值谁定的；现在只有文件级 source 与 6 条血缘（2 fresh/3 stale/1 missing）。",
+      "done_when": "任一参数可点到决策条目号，provenance 覆盖 69/69 且 0 stale/0 missing"
+    },
+    {
+      "rank": 5,
+      "id": "R32-03",
+      "queue_item": "T5",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "交易日 11-30 首屏仍标『非交易日』，把数据未到说成不开市",
+      "why_first": "口径标签错会让老板以为今天休市；改动只在文案层，成本极低。",
+      "done_when": "盘中标『盘中·应收日 11-27·今日数据未到』，非交易日才标『非交易日』"
+    },
+    {
+      "rank": 6,
+      "id": "R31-26",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "dsh 七项已 7/7 但账上仍记 3/7，DR32-09 的 rollback 条件已达成未执行",
+      "why_first": "这条决定 HR-20 能不能标 applied；结论已反转，账不更新会持续误导下一轮。",
+      "done_when": "verify_dsh_runtime.py 七项全过并回写新快照，HR-20 的 applied 结论按复议落账"
+    },
+    {
+      "rank": 7,
+      "id": "R31-25",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "DR32-07 证据含进程级字段（pid/process_start），重启后必然不符",
+      "why_first": "同类证据时效问题里唯一跨进程的，不修会每轮复发。",
+      "done_when": "证据只取口径字段（lag_trading_days/latest_available/status）或带 snapshot_ts，重跑可复现"
+    },
+    {
+      "rank": 8,
+      "id": "R31-21",
+      "queue_item": "T1",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "DR32-02 证据 out 为旧文本，与重跑不符",
+      "why_first": "六条同类里的第一条，先立口径才能批量收口。",
+      "done_when": "evidence_checked 带 snapshot_ts，重跑一致或明写『其后已变更』"
+    },
+    {
+      "rank": 9,
+      "id": "R31-22",
+      "queue_item": "T1",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "DR32-03 引用同一条已过期的 g18_mapping 输出",
+      "why_first": "与 R31-21 同源但须单独留痕，不得合并。",
+      "done_when": "快照更新为执行后状态并标时点"
+    },
+    {
+      "rank": 10,
+      "id": "R31-23",
+      "queue_item": "T1",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "DR32-05 的 tail -3 证据随条目顺序漂移，重跑不复现",
+      "why_first": "取证方式问题，换成对顺序不敏感的取数即解。",
+      "done_when": "证据命令改用 grep 关键行 + snapshot_ts，重跑稳定复现"
+    },
+    {
+      "rank": 11,
+      "id": "R31-24",
+      "queue_item": "T1",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "DR32-06 自身证据未带时点，与它裁的口径矛盾",
+      "why_first": "裁『区分执行后状态变化』的那条自己没按时点取证。",
+      "done_when": "全部 9 条裁定补 snapshot_ts，DR32-06 口径保留"
+    }
+  ],
+  "not_selected": [],
+  "board_verdict": {
+    "verify_board_exit": 0,
+    "pages": "9/9",
+    "real_api": "25/25（桩 0）",
+    "six_dim": {"美学风格": 4, "布局合理性": 4, "易用性": 3, "信息清晰度": 3, "简单易学": 3, "参数介绍标识解析": 4},
+    "lowest": 3,
+    "pass": true,
+    "note": "无 ≤2 分维度，不触发打回；两处 3 分扣在 headline 口径（R32-03）与空态无下一步（b/package failed 直接铺 stderr）"
+  },
+  "g18_mapping": {
+    "B5": "R32-02",
+    "note": "本轮只认领出包自证这一条红条，认领口径写在 issues_32.json 的 accept_item；其余红条维持上轮映射不改，避免换号抢认领"
+  }
+}

@@ -1,0 +1,189 @@
+{
+  "round": 7,
+  "generated_at": "2026-11-25T01:02:36+08:00",
+  "status": "partial",
+  "closed": [
+    {
+      "id": "R1-05",
+      "evidence_index": 1,
+      "note": "DR6-01=A：PBO 块内改夏普 + 3 条断言"
+    },
+    {
+      "id": "R5-02",
+      "evidence_index": 2,
+      "note": "DR6-03=A：--json 逐组落盘；356→357 永久不明"
+    },
+    {
+      "id": "R6-04",
+      "evidence_index": 3,
+      "note": "Q07 问题单 303/313-318 行核验成立"
+    },
+    {
+      "id": "R1-13",
+      "evidence_index": 5,
+      "note": "精确串 360/360 从 16 处清零，判定无变化（368/368、exit=0）"
+    },
+    {
+      "id": "R7-02",
+      "evidence_index": 6,
+      "note": "报告重生成于 01:01，首段带检查器 sha256 + 生成时间"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R5-01",
+      "reason": "执行 ruling_6 DR6-02=A：G11–G14 四条坏输入用例已固化并实测会红（5/5 PASS），signoff_6.json 已写但 auditor_decision=pending，未签不许 closed",
+      "progress": "90%"
+    },
+    {
+      "id": "R6-01",
+      "reason": "DR6-04=C 探针已跑（G8PROBE-20261125T005854）：两条 trial 的 G8 均 RETIRED/value=None，existing_factors 跑前跑后恒 0 → 判 wiring 不通，按裁定记 still_open 不许结案（根因 runner.py:191-194）",
+      "progress": "100%_executed_still_open",
+      "pending_ruling": true
+    },
+    {
+      "id": "R7-01",
+      "reason": "L2 已出方案（DR7-01：A 统一读入口包装 vs B 读取层 deny），等 ruling；本轮时间盒用于四条裁定，未执行",
+      "progress": "0%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R1-07",
+      "issue_ref": "Q01",
+      "escalate_why": "命中 00 §2.6 ①：把 data/_test 移出工作根或原位 deny，均属不可逆的隔离形态变更，且 02 §1 明文「仅限人在场时执行」"
+    },
+    {
+      "id": "R3-04",
+      "issue_ref": "Q02",
+      "escalate_why": "命中 00 §2.6 ①：kh 成交人工核对需人眼比对并留样本，机器无法自证「人看过了」"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R5-01",
+      "level": "L1",
+      "question": "G11–G14 改动后补会签，还是回滚重写",
+      "chose": "补 signoff_6.json（change_type=check_logic，pending）+ 固化四条坏输入用例",
+      "why": "不是岔路口：ruling_6 DR6-02 已裁 A，A 的物理前提（存在可回滚旧版）经 ruling 证据否证（state/loop 下 signoff 仅 signoff_4.json、无 16058 字节旧版），只剩唯一可执行路径；且四个闸门实测对坏输入报红、对干净输入不误红，判定未放宽。依据：ruling_6.json rulings[1].choose / constraints，实测见 evidence_7 index 4。",
+      "rollback": "删 accept/_loop_gate_selftest.py 并移除 _selftest_all.py 中对应 GROUPS 行，恢复 22 组；signoff_6.json 删除",
+      "affects": [
+        "accept/_loop_gate_selftest.py",
+        "quant/_selftest_all.py",
+        "state/loop/signoff_6.json"
+      ]
+    },
+    {
+      "issue_id": "R1-13",
+      "level": "L1",
+      "question": "自检数字的唯一定义处放哪",
+      "chose": "唯一定义处 = state/loop/baseline.json；其余文档改为引用它或写「以实跑为准（当前值见 baseline）」",
+      "why": "不是岔路口：03 §3.1b 与 issues_7 R1-13 的 fix_hint 都已指定 baseline.json 为机器真值源，且 02 §3.1b 明确「判据类不写死、只引用」。本轮仅定位未改，故本 decision 只记录改法，不声称已执行。",
+      "rollback": "按 logs/loop/R1-13.log 记录的原文逐处还原",
+      "affects": [
+        "_AGENT-LOOP/00-循环协议.md",
+        "_AGENT-LOOP/03-自动化任务提示词.md",
+        "_AGENT-LOOP/contracts/05-提示词/"
+      ]
+    },
+    {
+      "issue_id": "R7-02",
+      "level": "L1",
+      "question": "验收报告怎么标出它覆盖的代码版本",
+      "chose": "报告首段写三个尺子哈希 + 本轮代码 mtime 上界，并断言报告生成时间晚于最后一次代码改动",
+      "why": "不是岔路口：issues_7 R7-02 的 ask 自己写明「T1 ⑤ 已定报告与检查结果对齐，照做即可，无选项」；做法沿用 accept/report.py 已有的 checker_sha256 字段，只增加 mtime 上界一行。",
+      "rollback": "回退 accept/report.py 模板首段两行",
+      "affects": [
+        "accept/report.py",
+        "accept/last_report.md",
+        "accept/_last_check.json"
+      ]
+    },
+    {
+      "issue_id": "R6-04",
+      "level": "L1",
+      "question": "六条 deferred 是否已进问题单 Q07",
+      "chose": "核验后记 closed，附行号",
+      "why": "不是岔路口：issues_7 R6-04 的 ask 已写明「Q07 已在问题单落地，开发方在 result_7 记 closed 并附行号」，无第二种做法；实测问题单 303 行标题、313–318 行六条表体（evidence_7 index 3）。",
+      "rollback": "无需回滚（只改 result 记账）",
+      "affects": [
+        "state/loop/result_7.json"
+      ]
+    }
+  ],
+  "signoff_requests": [
+    {
+      "request_id": "SO6-01",
+      "issue_id": "R5-01",
+      "change_type": "check_logic",
+      "file": "state/loop/signoff_6.json",
+      "status": "pending"
+    }
+  ],
+  "regression": {
+    "selftest": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_selftest.json",
+      "exit": 0,
+      "result": "368/368",
+      "group_count": 23,
+      "baseline": "360/360、22 组（差额 +8 全部为新增断言）"
+    },
+    "gates_selftest": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m engine.gates_selftest",
+      "exit": 0,
+      "result": "6/6 PASS"
+    },
+    "loop_gate_selftest": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m accept._loop_gate_selftest",
+      "exit": 0,
+      "result": "5/5 PASS"
+    },
+    "accept_check": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all --json",
+      "exit": 0,
+      "result": "38 条：PASS 34 / WARN 4 / FAIL 0（A7 B5 C4 D6 E6 F5）",
+      "warn_ids": [
+        "B1",
+        "B4",
+        "B7",
+        "C3"
+      ],
+      "note": "两次 FAIL（A5/A1）均为本轮 G8PROBE 探针遗留行所致，清理后消失"
+    },
+    "selftest_final": {
+      "cmd": "-m _selftest_all --json（文档收敛后复跑）",
+      "exit": 0,
+      "result": "368/368，23 组"
+    }
+  },
+  "tree_state": {
+    "compilable": true,
+    "compileall": "compileall exit=0 at 2026-11-25T00:58:18+08:00",
+    "git": "非 git 仓（Is directory a git repo: No），无 git diff --stat 可用；改动清单以本文件与 evidence 为准",
+    "changed_files": [
+      "engine/gates.py（PBO 块内夏普 + std==0 保护）",
+      "engine/gates_selftest.py（+3 断言，3→6）",
+      "_selftest_all.py（--json + GROUPS 第 23 组）",
+      "accept/_loop_gate_selftest.py（新增，坏输入固化用例）",
+      "_AGENT-LOOP/00-循环协议.md、03-自动化任务提示词.md、人工改动登记.md、contracts/05-提示词/P-B、P0（360/360 → 360）",
+      "accept/last_report.md、accept/_last_check.json（重生成）",
+      "scripts/_probe_g8_wiring.py（新增探针，非常驻）"
+    ]
+  },
+  "ruling_6_executed": true,
+  "ruling_6_state": "DR6-01 done / DR6-02 done(等签) / DR6-03 done / DR6-04 done(结论:wiring 不通→R6-01 still_open) → executed=true",
+  "time_note": "启动 00:55，硬线 01:22；四条裁定优先，L1 只做到定位。R1-13/R7-02/R6-01 如实 partial，未开半成品线。",
+  "automation_plan": [],
+  "disk": {
+    "c_free_note": "本轮未新增 C 盘写入；所有临时文件落 E:\\_NAJIA_TMP（R7_selftest.json / R7_selftest_raw.txt）"
+  },
+  "pending_rulings": [
+    {
+      "request_id": "DR7-01",
+      "issue_id": "R7-01",
+      "file": "state/loop/decision_request_7.json"
+    }
+  ]
+}

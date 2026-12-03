@@ -1,0 +1,120 @@
+{
+  "round": 12,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T07:51:16+08:00",
+  "closed": [
+    "R11-04",
+    "R11-03",
+    "R11-02",
+    "R12-01"
+  ],
+  "closed_note": "R11-04/R11-03/R11-02 属第 5.0 步补执行 ruling_11，不占本轮 3 条配额；本轮新闭环仅 R12-01。",
+  "partial": [
+    {
+      "id": "R12-02",
+      "reason": "L2，方案已出（decision_request_12.json DR12-01），等裁定后执行；本轮未动代码",
+      "progress": "60%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R1-07",
+      "escalate": "L3",
+      "issue_ref": "Q08"
+    },
+    {
+      "id": "R3-04",
+      "escalate": "L3",
+      "issue_ref": "Q03"
+    }
+  ],
+  "deferred_note": "R1-08/R1-10/R1-18 三条已有裁定豁免，按 00 §2.1 以 issues 快照里的 deferred 状态作为归宿，未重复塞进 result.deferred（G04 仍是 deferred 只装 L3）。",
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R11-04",
+      "level": "L1",
+      "question": "重建脚本的真值源放仓内还是继续双写仓外",
+      "chose": "按 ruling_11 DR11-01=A 执行：src 指仓内 _AGENT-LOOP/contracts/05-提示词，BASES 只留仓内 交付包，末尾加旧数字 0 命中自检（命中 exit 2）",
+      "why": "不是本轮新判断——这是对已出裁定的照做（ruling_11.rulings[DR11-01].choose=A）。裁定依据实测：仓外源 5 行旧数字、仓内 0 行，回退面唯一来源就是「脚本读仓外」。附带实测：仓内源比仓外源新（P-E 多 R6-02 的 3.2 节 10 行），旧 src 一直在把较旧副本写进交付包。",
+      "rollback": "删掉末尾自检块、把 src 与 BASES 还原为两行仓外路径；原件在 E:\\_NAJIA_ARCHIVE\\round11_rebuild\\_工具-重建脚本.py.before",
+      "affects": [
+        "交付包/_工具-重建脚本.py",
+        "交付包/W6-复盘/02-P-E-绩效复盘.md",
+        "交付包/W8-验收/00-开场白.txt"
+      ]
+    },
+    {
+      "issue_id": "R11-03",
+      "level": "L1",
+      "question": "issues 断言器接在哪里、枚举怎么改",
+      "chose": "按 ruling_11 DR11-03=A：枚举改 open/doing/deferred/closed_by_dev；G15 接在 accept/_loop_gate.py（G11–G14 同处）；同步 baseline.selftest 368→370",
+      "why": "照做已出裁定（choose=A）。**并明写这一点**：新增 G15 属于「把断言改得更严」，按 02 §3.2 是 L1，不是放宽阈值、也不是删断言，因此不走 signoff。接线点选 _loop_gate.py 而非 check.py 的理由是实测结构：G11–G14 全在 _loop_gate.py，check.py 是 A–F 业务 38 条、不读 state/loop；若塞进 check.py 会把「38 条」变成 39 条，撞 T1「每个数字只出现一处」，且 loop 校验与被检业务无关。分母变更 368→370 已同步 baseline（370 为本次真跑输出）。",
+      "rollback": "还原 quant/scripts/validate_issues.py 的枚举与规则、删掉 _loop_gate.py 的 G15 段与 _loop_gate_selftest.py 的 _g15_bad/用例、baseline.selftest 改回 368/368；无独立备份时按本日志逐行反向操作",
+      "affects": [
+        "quant/scripts/validate_issues.py",
+        "quant/accept/_loop_gate.py",
+        "quant/accept/_loop_gate_selftest.py",
+        "quant/state/loop/baseline.json"
+      ]
+    },
+    {
+      "issue_id": "R11-02",
+      "level": "L1",
+      "question": "G8 要不要补 compared_factor_id 与指纹、两个 orphan 怎么处置",
+      "chose": "按 ruling_11 DR11-04=A：两个 orphan 写显式 RETIRED + reason；verdicts 加 compared_factor_id/self_sha12/other_sha12；两侧指纹相同直接判红；gates_selftest 加自比用例；不重算历史 106 条",
+      "why": "照做已出裁定（choose=A）。不重算历史是裁定约束，本轮只加了 2 行 RETIRED，未改动既有 104 行任何数值。新断言带反证（不同数组不得误判为自比），已用「指纹恒等」的坏实现证明会红。",
+      "rollback": "从 E:\\_NAJIA_ARCHIVE\\round11_ledger\\ledger.duckdb.20261125-074858.before 覆盖回 ledger.duckdb（会同时吃掉本轮之后的所有写入，需人确认）；代码侧删 gates.py 的 _arr_sha12 与自比分支、ledger.py 的三列与写入、gates_selftest 的 ⑦ 用例",
+      "affects": [
+        "quant/engine/gates.py",
+        "quant/engine/ledger.py",
+        "quant/engine/gates_selftest.py",
+        "quant/ledger.duckdb"
+      ]
+    },
+    {
+      "issue_id": "R12-01",
+      "level": "L1",
+      "question": "baseline.json 的 checklist_hash 要不要加单点真值注记",
+      "chose": "加 checklist_hash_note，指明 accept/_check_baseline.sha256 为定版处、baseline.json 仅引用；并加 checklist_hash_components 列出构成分母的 4 个文件",
+      "why": "这是第 11 轮会签条件 C3 的落地项，task_card 也写明「不构成岔路口：00 §2.1 已规定四要素，加一行注记照做即可」。它不改变任何检查的判定（G07 只看 selftest 自洽），属 02 §3.1b 的「文档描述性内容」，L1。",
+      "rollback": "删掉 baseline.json 的 checklist_hash_note / checklist_hash_components / baseline_updated_at 三个键",
+      "affects": [
+        "quant/state/loop/baseline.json"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "signoff_note": "本轮无 signoff：DR11-03 的 G15 是「把断言改得更严」（02 §3.2 L1），DR11-02 的基线追认属上一轮已会签事项，本轮未再动 _check_baseline.sha256。",
+  "regression": {
+    "selftest": "370/370 全通过，EXIT=0（本次真跑，对比第 11 轮 368/368：+2 = G15 用例 1 + G8 自比用例 1）",
+    "check_py_38": "check.py 未改动，sha256 仍 db3a92d530fe…，38 条口径不变",
+    "new_red_not_caused_by_this_round": "A5 FAIL（2 条 trial 缺 snapshot_id）为既有红：改前备份库实测 null_snapshot=2（T-b1d321947066 / T-a584ba37a787），与本人改动无关",
+    "g8": "G8 行 106 = trials 106；假绿 0；自比对(ACTIVE 且两侧指纹相同) 0",
+    "tree": "quant/ 全量 compileall 见 tree_state.compile"
+  },
+  "tree_state": {
+    "state": "compilable",
+    "compile_cmd": "python -m compileall -q quant",
+    "compile": "pass（见 evidence 的 E6）",
+    "dirty_files": [
+      "交付包/_工具-重建脚本.py",
+      "交付包/W6-复盘/02-P-E-绩效复盘.md",
+      "交付包/W8-验收/00-开场白.txt",
+      "quant/scripts/validate_issues.py",
+      "quant/accept/_loop_gate.py",
+      "quant/accept/_loop_gate_selftest.py",
+      "quant/engine/gates.py",
+      "quant/engine/ledger.py",
+      "quant/engine/gates_selftest.py",
+      "quant/ledger.duckdb",
+      "quant/state/loop/baseline.json",
+      "quant/logs/loop/R11-02.log",
+      "quant/logs/loop/R11-03.log",
+      "quant/logs/loop/R11-04.log",
+      "quant/logs/loop/R12-01.log"
+    ],
+    "note": "无 git 仓库（本项目未初始化 git），故以「compileall 通过 + 逐文件哈希」代替 git diff --stat。"
+  }
+}

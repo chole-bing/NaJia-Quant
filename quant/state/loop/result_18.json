@@ -1,0 +1,117 @@
+{
+ "round": 18,
+ "pass": 2,
+ "written_at": "2026-11-25T23:09:30+08:00",
+ "status": "done",
+ "closed": [
+  {
+   "id": "R17-02",
+   "evidence_index": [0, 1, 2, 3],
+   "one_line": "（第 1 趟）verdict_for 接进 tamper 与 0 条组两条硬失败条件；last_report 总判定由「通过」变「不可采信」。"
+  },
+  {
+   "id": "R17-05",
+   "evidence_index": [4, 5, 6],
+   "one_line": "前沿闸从「日历生成日 11-19」改为「E 定价实际使用的 TDX 日线最后一根 volume>0（三票取最小）=11-25」；11-20/23/24/25 放行、11-26 仍被日历挡。"
+  },
+  {
+   "id": "R17-04",
+   "evidence_index": [10, 11, 12],
+   "one_line": "runs.csv 加 status 列（13 行原样保留、2 条无效日更标 voided），新增 runs_voided.csv 记理由，append_row 写前写后数行、旧 8 列表头拒写。"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R15-02",
+   "reason": "E 侧日更断口已补到底：11-19/20/23/24/25 五个交易日各一天一份 e/out 切片，runs.csv 日更行连续且 item_id 开跑前定死；两条 result_dir=e/out 的旧行已按 R17-04 标 voided 后重跑。仍差一项：d/out 没有 20261125 日期目录——D 线本轮未跑（34 源联网采集，时间盒内不可控），不伪造空目录。",
+   "progress": "80%",
+   "pending_ruling": false,
+   "blocked_reason": "d/out 日期目录需 D 线按日落地；本轮只补 E 日更，D 线未执行，故 acceptance 的「d/out 有 20261125 目录」未满足。",
+   "stash": ""
+  }
+ ],
+ "deferred": [],
+ "rejected_by_dev": [],
+ "rejected": [],
+ "decision": [
+  {
+   "issue_id": "R17-02",
+   "level": "L1",
+   "question": "完整性告警与 0 条组同时存在时报告还能否判通过",
+   "chose": "两条都接成硬失败：任一组 0 条 → 未执行；tamper 非空 → 不可采信；六组齐全且无告警才可能通过。",
+   "why": "不是岔路口：HR-10、HR-26、03 红线 16 三处已把口径写死，只有一个做法；方向是变严（通过→不通过），不动阈值、不删断言。",
+   "rollback": "回退 accept/report.py 两处（verdict_for 的 tamper 形参与 empty_groups 分支、表格 gcolor/note），再 `python accept/report.py --no-run` 重渲染。",
+   "affects": ["accept/report.py", "accept/last_report.md"]
+  },
+  {
+   "issue_id": "R17-05",
+   "level": "L1",
+   "question": "行情前沿以哪个数据源为准（issue 原列 A=kh kline_1d / B=archive parquet）",
+   "chose": "用 E 定价链实际消费的 TDX vipdoc 日线（三票各自最后一根 volume>0，取最小）=2026-11-25；不采用 kh（11-23）与 archive（11-13）。",
+   "why": "不是岔路口，依据是现有代码的单一口径：e/ingest/paper.py 的 PriceBook 先读 TdxBook 再读 parquet（book_for 顺序 tdx→parquet），e/run_daily.trading_calendar 也直接用 TdxBook；闸门的语义是「这天的行情落盘了吗」，只能以实际定价源为准。实测 archive 只到 11-13（用它连 11-16 都过不去，是已失效选项）；kh 只服务 C 回测，若用它当前沿会把 E 已有真实价与成交量的 11-24/11-25 误挡。比较符 date>frontier 一个字符未改，只把「假日前沿」换成「行情本体」。",
+   "rollback": "恢复 b/daily.py:_market_frontier 为只读 data/trade_cal.parquet 的 max(date)；账本行不删，已补的 4 行按 status=voided 作废，e/out/2026-11-20|23|24|25 四个目录为本轮新建、可直接删。",
+   "affects": ["b/daily.py", "b/_ledger/runs.csv", "e/out/2026-11-2x"]
+  },
+  {
+   "issue_id": "R17-04",
+   "level": "L1",
+   "question": "作废机制用 status 列还是旁挂 runs_voided.csv",
+   "chose": "status 列为主（ok/voided）+ runs_voided.csv 只放理由，runs.csv 一行不删；append_row 写前写后数行，表头不匹配拒写。",
+   "why": "不是岔路口：本轮指令已明示「改 status=voided，禁删行」，HR-02 也定死 append-only；status 列与旁挂单不是二选一，旁挂单只补理由、不替换状态。",
+   "rollback": "删 b/_ledger/runs_voided.csv；用备份 E:/_NAJIA_ARCHIVE/runs.csv.bak_r18_* 恢复 8 列账本；回退 b/verify/run_kh.py 的 RUNS_COLS 与 b/daily.py 的 append_row。",
+   "affects": ["b/daily.py", "b/verify/run_kh.py", "b/_ledger/runs.csv", "b/_ledger/runs_voided.csv"]
+  }
+ ],
+ "signoff_requests": [],
+ "regression": {
+  "compileall": "b/daily.py + b/verify/run_kh.py COMPILE_OK",
+  "selftest": "本轮未跑 _selftest_all（时间盒到点，避免与落盘冲突）；R16-10 的 342/343 状态未变",
+  "gate_probe": "11-20/23/24/25 OK；11-26 BLOCK（日历末三天 11-23/24/25）"
+ },
+ "tree_state": {
+  "compilable": true,
+  "note": "工作树可编译；未新增硬编码绝对路径（TDX 路径仍走 e/config.py 既有字段）；未碰 _test；未改协议；未动券商/金额参数。",
+  "c_drive": "本轮未向 C 盘写临时文件，TEMP/TMP/TMPDIR 均指向 E:/_NAJIA_TMP；未采样可用空间。"
+ },
+ "automation_plan": [],
+ "ruling_carryover": {
+  "request_id": "DR18-01",
+  "issue_id": "R15-02",
+  "choose": "A",
+  "executed": true,
+  "executed_at": "2026-11-25T23:05:00+08:00",
+  "evidence_index": [7, 8, 9, 13],
+  "result": "已按 A 执行：未重跑 11-19，账本无重复日期。先实测真实行情到 11-25（TDX），再修前沿闸，随后按断点顺序补 11-20/11-23/11-24/11-25 四天，各产出 e/out/<date> 三件套并追加 runs.csv 一行。11-20 不在 A 文字写的「11-21 起」，但它是 11-19 之后第一个缺失且此前从未产出过的交易日，补它不构成重跑、不产生重复行，符合 A 的「只往前走」；11-21/22 为周末，11-24/25 行情实际已落盘，故一并补齐。"
+ },
+ "not_reached": [
+  {"id": "R16-10", "rank": 4, "reason": "本轮配额已满 3 条（R17-02 第 1 趟 + R17-05 + R17-04），未动"},
+  {"id": "R18-10", "rank": 5, "reason": "本轮未动；recheck_18 对 R16-13 的 closed 判定仍待按 §9.2.3 回退"},
+  {"id": "R18-06", "rank": 6, "reason": "本轮未动"},
+  {"id": "R18-04", "rank": 7, "reason": "本轮未动"},
+  {"id": "R18-08", "rank": 8, "reason": "本轮未动"},
+  {"id": "R16-07", "rank": 9, "reason": "本轮未动"},
+  {"id": "R15-05", "rank": 10, "reason": "本轮未动"},
+  {"id": "R15-13", "rank": 11, "reason": "本轮未动"},
+  {"id": "R15-06", "rank": 12, "reason": "本轮未动"},
+  {"id": "R18-07", "rank": 13, "reason": "本轮未动"},
+  {"id": "R18-01", "rank": 14, "reason": "本轮未动"},
+  {"id": "R17-01", "rank": 15, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R18-03", "rank": 16, "reason": "本轮未动"},
+  {"id": "R18-05", "rank": 17, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R15-09", "rank": 18, "reason": "本轮未动"},
+  {"id": "R16-13", "rank": 19, "reason": "本轮未动"},
+  {"id": "R1-07", "rank": 20, "reason": "本轮未动"},
+  {"id": "R18-09", "rank": 21, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R18-02", "rank": 22, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R1-15", "rank": 23, "reason": "本轮未动"},
+  {"id": "R16-05", "rank": 24, "reason": "本轮未动"},
+  {"id": "R15-07", "rank": 25, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R16-03", "rank": 26, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R16-04", "rank": 27, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R15-12", "rank": 28, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R17-03", "rank": 29, "reason": "本轮未动（L2 待裁）"},
+  {"id": "R16-14", "rank": 30, "reason": "本轮未动"},
+  {"id": "R16-02", "rank": 31, "reason": "本轮未动"}
+ ],
+ "not_reached_note": "task_card_18 共 31 条；本轮实际闭环 3 条（含第 1 趟 R17-02），R15-02 到 80%，其余 27 条原样留给下一轮。时间盒 23:10 到点，按 §2.2 收尾。"
+}

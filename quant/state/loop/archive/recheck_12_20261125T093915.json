@@ -1,0 +1,337 @@
+{
+  "round": 12,
+  "round_type": "recheck",
+  "auditor": "审核Agent（只读·第二方）",
+  "generated_at": "2026-11-25T09:41:00+08:00",
+  "items": [
+    {
+      "id": "R11-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_e.py（读 交付包/_工具-重建脚本.py 的 src/BASES 与末 25 行）",
+          "out": "mtime= 2026-11-25 07:46:45  total_lines= 136\nsrc@11: src  = os.path.join(ROOT, \"_AGENT-LOOP\", \"contracts\", \"05-提示词\")\nsrc@15: BASES = [\n130: print(\"[自检] 重建后仓内旧数字命中 =\", len(hits))\n133: if hits:\n135:     raise SystemExit(2)\n136: print(\"[自检] PASS：仓内 0 命中\")"
+        },
+        {
+          "cmd": "Select-String -Path 交付包/_工具-重建脚本.py -Pattern 'workbuddy|E:\\\\\\\\|C:\\\\\\\\'",
+          "out": "（无输出：脚本正文不再含仓外绝对路径；ROOT 指向 E:\\Deepseek Harness Project\\纳佳量化工作台）"
+        },
+        {
+          "cmd": "venv python -c \"扫 _AGENT-LOOP/contracts/05-提示词 递归 .md/.txt，正则 360\\\\s*项|368\\\\s*项|22\\\\s*组|23\\\\s*组\"",
+          "out": "OLD_NUM_HITS= 0 []"
+        }
+      ],
+      "note": "src 已收紧到仓内单一源，末尾断言 raises SystemExit(2) 在场，仓内旧数字 0 命中。未实际执行重建（执行会覆盖 交付包 下产物，审核方无权改业务文件），故以静态读源 + 源目录实测判定；仓外取源路径已从脚本中消失。"
+    },
+    {
+      "id": "R11-03",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_e.py（读 quant/scripts/validate_issues.py 的 ALLOWED_STATUS）",
+          "out": "v19: ALLOWED_STATUS = {\"open\", \"doing\", \"deferred\", \"closed_by_dev\"}\nv28: if st not in ALLOWED_STATUS:"
+        },
+        {
+          "cmd": "Select-String -Path accept/_loop_gate.py -Pattern 'G15|validate_issues'",
+          "out": "296: # ---------- G15 issues 状态枚举与 deferred 归宿（DR11-03=A 新增）----------\n305: _vi_path = Path(__file__).resolve().parent.parent / \"scripts\" / \"validate_issues.py\"\n316: add(\"G15\", \"issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3\", ...)"
+        },
+        {
+          "cmd": "python accept/_loop_gate.py --round 12 --json E:\\_NAJIA_TMP\\g12_audit.json",
+          "out": "[PASS] G15 issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3\n        枚举与 deferred 归宿均合规\nGATE RESULT: FAIL  (PASS=13 WARN=1 FAIL=1)  round=12\nG15_PRESENT= True"
+        }
+      ],
+      "note": "枚举四值与 00 §2.1 逐字一致（closed/rejected_by_dev 已删、doing 已补），G15 真被 accept/_loop_gate.py 调用并 PASS。孤立脚本问题闭环。（闸门整体 FAIL 的原因见 new_findings：G03 幽灵 id，与本条无关。）"
+    },
+    {
+      "id": "R11-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_d.py（duckdb read_only: describe verdicts）",
+          "out": "[(trial_id),(gate_id),(passed),(value),(threshold),(reason),(status),(compared_factor_id),(self_sha12),(other_sha12)] → 10 列，三新列已在"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_d.py（select count(*) trials / G8 分组 / 孤儿）",
+          "out": "trials_count= 106\nG8_total= 106\nG8_status_breakdown= [('ACTIVE', 2), ('RETIRED', 104)]\n[G8_orphans] （空）\ntrial_not_in_any_verdict= 0"
+        },
+        {
+          "cmd": "duckdb: select trial_id,compared_factor_id,self_sha12,other_sha12,value from verdicts where gate_id='G8' and status='ACTIVE'",
+          "out": "('T-b1d321947066', None, None, None, 0.7373576524116219)\n('T-a584ba37a787', None, None, None, 0.7373576524116219)"
+        },
+        {
+          "cmd": "duckdb: select trial_id,status,passed,value,reason where gate_id='G8' order by status",
+          "out": "T-a584ba37a787 ACTIVE True 0.7373576524116219 '与已有因子最大相关 0.737（ts_delta(close, 5)）'\nT-b1d321947066 ACTIVE True 0.7373576524116219 '与已有因子最大相关 0.737（ts_rank(close, 20)）'\nT-3675528b395a / T-fc5a711dc2a7 RETIRED '历史 trial，无留存因子序列…（DR11-04=A：显式 RETIRED）'"
+        }
+      ],
+      "note": "三处已修：列结构加齐 3 列、G8 行 106=trials 106、两个孤儿写显式 RETIRED。核心未修：两条 ACTIVE 的 compared_factor_id/self_sha12/other_sha12 全为 NULL，且比对对象不同（ts_delta(close,5) vs ts_rank(close,20)）的两个 rho 仍逐位相同 0.7373576524116219 —— 账本仍无法自证这两个数来自两次不同比对，claim 的主症状未消。"
+    },
+    {
+      "id": "R12-01",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python -c \"读 quant/state/loop/baseline.json：keys / checklist_hash / checklist_hash_note\"",
+          "out": "BASELINE_MTIME=2026-11-25T07:49:24\nKEYS= [... 'checklist_hash', ... 'checklist_hash_note', 'checklist_hash_components' ...]\nNOTE= 单点真值 = accept/_check_baseline.sha256（定版处，只存 check.py 的整串 sha256）；此处 checklist_hash 仅是引用快照，两处 check.py 值必须逐字一致，不一致时以 _check_baseline.sha256 为准（R12-01 / 第 11 轮会签条件 C3）。"
+        },
+        {
+          "cmd": "Get-Content accept/_check_baseline.sha256 -Raw",
+          "out": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856（BASELINE_SHA_LEN=64），与 baseline.checklist_hash 里 check.py=DB3A92D530FE 前 12 位一致"
+        }
+      ],
+      "note": "注记已落地且指名定版处，两处 sha 前 12 位一致。issues_12 里该条仍写 status=open 属快照滞后（第 12 轮续跑后补做），本复核按实测判 closed。"
+    },
+    {
+      "id": "R12-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_b.py（读 last_report 首 6 行 + 两文件 mtime + _last_check.generated_at）",
+          "out": "last_report=2026-11-25 09:32:44.577959  _last_check=2026-11-25 09:32:44.457161\nL1: # 验收报告 2026-11-25 09:32\nL3: > 检查器：accept/check.py sha256 db3a92d530feeb6c...\nL4: > 结果生成于：2026-11-25T09:32:44\ngenerated_at=2026-11-25T09:32:44   results_len=38"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_f.py（扫 quant 下被检文件 mtime > 09:32:44，排除 state/logs/reports/__pycache__/.venv/archive）",
+          "out": "scanned= 985  changed_after_09:32:44= 2\n   2026-11-25 09:32:44 accept\\_last_check.json\n   2026-11-25 09:32:44 accept\\last_report.md"
+        },
+        {
+          "cmd": "python accept/check.py --groups A,B --json E:\\_NAJIA_TMP\\chk_ab12_audit.json（复现裁定里的耗时证据）",
+          "out": "合计 16 条 → {'PASS': 12, 'WARN': 3, 'FAIL': 1, 'BLOCKED': 0}  耗时 2.7s  ELAPSED_SEC=2.9"
+        }
+      ],
+      "note": "报告现在是一次真跑：generated_at 与两个文件 mtime 同一秒，偏差 0 分钟（<5 分钟）。09:32:44 之后被检文件变动 2 个，且这两个恰是报告自身的产物（_last_check.json / last_report.md），不构成「报告描述已不存在的状态」。09:32 那次扫描记的 37 个变动属 02:25 旧结果，已被本次真跑消化。"
+    },
+    {
+      "id": "HR-01",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m d.test_guard（跑前 2 行日志，跑后 3 行）",
+          "out": "BLOCKED: 禁止读取测试集：etf_daily_test.parquet … 本次访问已记入 …\\logs\\loop\\test_access.jsonl\nGUARD_EXIT=2   ACCESS_BEFORE=2  ACCESS_AFTER=3\n末行 {\"ts\":\"2026-11-25T09:34:51+08:00\",\"pid\":44000,\"op\":\"cli_probe\",\"authorized\":false,\"script\":\"d/test_guard.py\",\"stack\":[...]}"
+        },
+        {
+          "cmd": "python -m accept._test_manifest_check --check",
+          "out": "{ok:true, files:2, changed_sha256:[], missing:[], added:[]}\nRESULT: GREEN 指纹一致   GREEN_EXIT=0"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_c.py（仅改临时清单副本里 _LOCK.json 的一个 sha）→ python -m accept._test_manifest_check --check --manifest E:\\_NAJIA_TMP\\hr12_manifest_tamper.json",
+          "out": "TAMPERED_SHA: fbb144f5…0e -> …00\n{ok:false, changed_sha256:[\"_LOCK.json\"]}\nRESULT: RED 测试集指纹不一致   TAMPER_EXIT=1"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_a.py（逐行读两个 csv）",
+          "out": "[bars.csv] rows=1225 over_2023-12-29=693 max=2026-11-13\n[bars_train.csv] rows=532 over_2023-12-29=0 max=2023-12-29 min=2021-10-27"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_a.py（扫全仓 .py 中同时含 _test 与 open/read_parquet/duckdb.connect 的行）",
+          "out": "BYPASS_SCAN candidate_lines=1\n   d\\testset_guard.py:8: （docstring：路径不在 data/_test/ 时照原样转 pd.read_parquet，不记账）→ 唯一命中是说明文字，非直读路径"
+        }
+      ],
+      "note": "守卫真抛错（exit 2）且访问日志真新增 1 行；清单 --check 正常 GREEN、副本改一个 sha 立刻 RED（未动 _test 内任何文件）；训练集 532 行 0 越界、原 bars.csv 1225 行未变；未发现绕过守卫的直读路径。一处口径提示（非判红）：老板裁定 acceptance ③ 字面写「bars.csv 中 date>2023-12-29 的行数=0」，实测 bars.csv 仍 693 行越界，越界行是被「切出训练集」（bars_train.csv）而非从 bars.csv 删除——与 must_do「切出训练集」一致，但与 acceptance 字面不一致，留给人确认口径。"
+    },
+    {
+      "id": "HR-06",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; python scripts/hr06_relativize_packages.py --check",
+          "out": "CHECK C:\\Users 命中：0 处\nREAD  demo resolve_result_dir('backtest_results/__probe__') -> C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\__probe__\nRESULT: PASS 三包无 C:\\Users 绝对路径   EXIT=0"
+        },
+        {
+          "cmd": "Select-String 三个 C 包递归 -Pattern 'C:\\\\Users|C:/Users|[A-Za-z]:\\\\\\\\'",
+          "out": "P20261117-C-0001 run.kh:3  \"userdata_path\": \"E:\\\\Quant\\\\khQuant\\\\data\"\nP20261117-C-0001 run.kh:10 \"strategy_file\": \"E:\\\\Deepseek Harness Project\\\\纳佳量化工作台\\\\quant\\\\c\\\\packages\\\\P20261117-C-0001\\\\strategy.py\"\n（C-0002 / C-0003 同样两行，仅包名不同）"
+        },
+        {
+          "cmd": "$env:KH_RESULT_ROOT='E:\\_NAJIA_ARCHIVE\\hr06_migrate'; resolve_result_dir(C-0001 package.json.kh_result_dir)",
+          "out": "FIELD= backtest_results/strategy_c0089e65-32168566_20200101_20231229_20261124_225917\nRESOLVED= E:\\_NAJIA_ARCHIVE\\hr06_migrate\\backtest_results\\strategy_c0089e65-32168566_...\nEXISTS= False\n（归档目录里实际只有 …-383d19db-…，即 C-0002 的 result dir；C-0002 可读出 benchmark/config/daily_stats 三件）"
+        },
+        {
+          "cmd": "$env:KH_HOME='E:\\_NAJIA_TMP\\no_such_kh'; python -c \"from d.kh_paths import require_ready; require_ready()\"",
+          "out": "d.kh_paths.KhHomeNotFound: KH_HOME 显式指向 E:\\_NAJIA_TMP\\no_such_kh，但那里没有 kh.exe + data/（试过：['env KH_HOME=…']）。不回落默认位置——…  KHHOME_EXIT=1"
+        }
+      ],
+      "note": "三条里两条真达标：C:\\Users 0 命中（三包）、探测失败真抛 KhHomeNotFound 不静默回落。未达标两条：① 三个包的 run.kh 仍写死 E:\\ 绝对路径（userdata_path + strategy_file 指向本机仓路径），与裁定 must_do「包内只存相对标识、不存绝对路径」和老板「避免写死绝对路径」相反，换机器/搬仓即失效；② 迁移验证只覆盖 1/3 包（归档目录只有 C-0002 的 result dir，C-0001/C-0003 解析到 exists=False），不能被当作三包都验过。"
+    },
+    {
+      "id": "HR-03",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant; python scripts/build_params_lineage.py --print chain.t_low gates.T_MIN gates.PBO_MAX",
+          "out": "chain.t_low → 0.26 → P0（参数表 desc 提到 P0，未标具体项号）  源: quant/d/config.yaml:38\ngates.T_MIN → 3.5 → P0 §2 决策5（G4 朴素 t 阈值）  源: quant/engine/gates.py:31\ngates.PBO_MAX → 0.4 → P0 §2 决策3（G6 PBO）  源: quant/engine/gates.py:33"
+        },
+        {
+          "cmd": "venv python -c 回读源码行：d/config.yaml 36-41 / engine/gates.py 28-35",
+          "out": "config:38:   t_low:   config:39:     default: 0.26\ngates:31: T_MIN = 3.5\ngates:33: PBO_MAX = 0.40"
+        },
+        {
+          "cmd": "Select-String -Path _AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md -Pattern '^\\|\\s*\\d+\\s*\\|'",
+          "out": "42: | 1 | `t_low` 叠加门槛 | 26（显示）/ 0.26（存储）\n43: | 2 | `gate_t` t 统计量 | > 3.5\n44: | 3 | `gate_dsr` | > 0.95\n45: | 4 | `gate_pbo` | < 0.40\n46: | 5 | `gate_corr` 与已有因子相关 | < 0.75"
+        }
+      ],
+      "note": "值与源行都对：0.26=config.yaml:39（键在 :38）、3.5=gates.py:31、0.40=gates.py:33，--print 与源码逐字一致、幂等。但依据条款号错位：T_MIN 引「P0 §2 决策5」，P0 §2 表第 5 行是 gate_corr<0.75，t 阈值在第 2 行；PBO_MAX 引「决策3」，第 3 行是 gate_dsr，PBO 在第 4 行。两条依据各错 3 位/1 位，属「查得到条款但指错号」——老板按这个号去查会对不上。"
+    },
+    {
+      "id": "HR-05",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant; python scripts/export_kh_fills.py --check",
+          "out": "GREEN 样本未变（36 行，sha256=53957e7549d7…，来源：scan backtest_results/strategy_c0089e65-526967d0_20200101_20231229_20261124_230113）  KH05_CHECK_EXIT=0"
+        },
+        {
+          "cmd": "python E:/_NAJIA_TMP/audit12_b.py（读 csv 表头/行数/四签名列/标的与日期分布）",
+          "out": "header=['date','code','side','price','qty','reviewer','reviewed_at','verdict','mismatch_count']  data_rows=36\nsig_col=reviewer 0/36  reviewed_at 0/36  verdict 0/36  mismatch_count 0/36\ndistinct_codes=1 sample=['510300.SH'] date_range=2020-06-03..2023-08-15"
+        },
+        {
+          "cmd": "python -c 读 quant/reports/kh_fills_manifest.json",
+          "out": "sha256=53957e7549d7eaf6f23138e5eaed3813c3e1f691d25e28dfb526992c919a17df  row_count=36  header 9 列  source=scan backtest_results/strategy_c0089e65-526967d0_...  source_file=C:\\Users\\14997\\AppData\\Local\\khQuant\\...\\trades.csv"
+        }
+      ],
+      "note": "机检链闭环：--check GREEN(exit 0)，表头 9 列含四个签名栏，manifest 与 csv 一致；签名栏 0/36 是老板尚未核对（属 HR-04 人工核对），不作红、也不能记成「已核对」。覆盖面须如实说明：36 行全部来自单只标的 510300.SH（2020-06-03~2023-08-15），是「单票抽样」而非跨票抽样，覆盖不到其它持仓票的成交。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "HR-01 读取层硬拦（真跑 + 日志增量）",
+      "method": "跑 d.test_guard 并比对 test_access.jsonl 行数",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m d.test_guard",
+      "result": "exit=2、抛 BLOCKED、日志 2→3 行且末行字段齐全",
+      "kind": "deepen"
+    },
+    {
+      "item": "HR-01 指纹清单红/绿两态",
+      "method": "正常清单 --check；临时副本改一个 sha 再 --check",
+      "cmd": "python -m accept._test_manifest_check --check [--manifest E:\\_NAJIA_TMP\\hr12_manifest_tamper.json]",
+      "result": "正常 GREEN exit=0；副本 RED exit=1 且只报 _LOCK.json；_test 内文件未动",
+      "kind": "deepen"
+    },
+    {
+      "item": "HR-01 训练集越界与直读绕过面",
+      "method": "逐行读两个 csv；全仓扫 _test+直读同现行",
+      "cmd": "python E:/_NAJIA_TMP/audit12_a.py",
+      "result": "bars.csv 1225 行/693 越界未变；bars_train 532 行/0 越界/max 2023-12-29；绕过扫描仅 1 条说明文字",
+      "kind": "first"
+    },
+    {
+      "item": "HR-06 三包绝对路径（含非 C:\\Users）",
+      "method": "递归 Select-String 驱动盘符绝对路径",
+      "cmd": "Select-String -Path quant\\c\\packages\\*\\* -Pattern 'C:\\\\Users|[A-Za-z]:\\\\\\\\'",
+      "result": "C:\\Users 0 处；但三包 run.kh 各有 2 行 E:\\ 绝对路径（userdata_path / strategy_file）",
+      "kind": "deepen"
+    },
+    {
+      "item": "HR-06 迁移读取（换根不改包）",
+      "method": "设 KH_RESULT_ROOT 指向归档副本后 resolve_result_dir",
+      "cmd": "$env:KH_RESULT_ROOT='E:\\_NAJIA_ARCHIVE\\hr06_migrate'; resolve_result_dir(package.kh_result_dir)",
+      "result": "C-0002 解析成功可读 3 个文件；C-0001/C-0003 解析到归档中不存在的目录 exists=False（归档仅含 C-0002）",
+      "kind": "first"
+    },
+    {
+      "item": "HR-06 探测失败不静默",
+      "method": "设无效 KH_HOME 跑 require_ready",
+      "cmd": "$env:KH_HOME='E:\\_NAJIA_TMP\\no_such_kh'; python -c \"from d.kh_paths import require_ready; require_ready()\"",
+      "result": "抛 KhHomeNotFound 并写明试过的路径、不回落默认",
+      "kind": "routine"
+    },
+    {
+      "item": "HR-03 三参数血缘值/源行/依据条款三方对账",
+      "method": "--print 输出 vs 源码行 vs P0 §2 25 项决策表行号",
+      "cmd": "python scripts/build_params_lineage.py --print chain.t_low gates.T_MIN gates.PBO_MAX；再读 config.yaml:36-41、gates.py:28-35、P0-公共宪法.md 表行",
+      "result": "值 0.26/3.5/0.40 与源行逐字一致；条款号错位（T_MIN→决策5 实为第 2 行 t 阈值；PBO_MAX→决策3 实为第 4 行 gate_pbo）",
+      "kind": "first"
+    },
+    {
+      "item": "HR-05 导出/冻结/覆盖面",
+      "method": "--check 实跑 + 读 csv 表头行数与签名列 + 读 manifest",
+      "cmd": "python scripts/export_kh_fills.py --check；python E:/_NAJIA_TMP/audit12_b.py",
+      "result": "GREEN exit=0，9 列含 4 签名栏，36 行，签名 0/36；样本为单票 510300.SH",
+      "kind": "deepen"
+    },
+    {
+      "item": "R12-02 报告新鲜度",
+      "method": "首 3 行 + generated_at + mtime 对时；扫 09:32:44 后被检文件变动",
+      "cmd": "python E:/_NAJIA_TMP/audit12_b.py；python E:/_NAJIA_TMP/audit12_f.py",
+      "result": "generated_at=09:32:44 与两文件 mtime 同秒（差 0 分钟）；之后变动 2 个且均为报告自身产物",
+      "kind": "deepen"
+    },
+    {
+      "item": "R11-02 账本列结构/覆盖/自比指纹",
+      "method": "duckdb read_only 三查（describe、分组计数、ACTIVE 三列）",
+      "cmd": "python E:/_NAJIA_TMP/audit12_d.py；duckdb select trial_id,compared_factor_id,self_sha12,other_sha12 where gate_id='G8' and status='ACTIVE'",
+      "result": "10 列出齐、G8 106=trials 106、孤儿已 RETIRED；但两条 ACTIVE 三新列全 NULL 且 rho 同为 0.7373576524116219",
+      "kind": "deepen"
+    },
+    {
+      "item": "R11-03 枚举与 G15 接线",
+      "method": "读 validate_issues + 读 loop_gate + 实跑闸门到临时目录",
+      "cmd": "python accept/_loop_gate.py --round 12 --json E:\\_NAJIA_TMP\\g12_audit.json",
+      "result": "ALLOWED_STATUS 四值；G15 出现在输出并 PASS；闸门整体 FAIL 仅因 G03 幽灵 id",
+      "kind": "deepen"
+    },
+    {
+      "item": "R11-04 重建脚本真值源",
+      "method": "读 src/BASES/末尾自检 + 扫外部绝对路径 + 源目录旧数字计数",
+      "cmd": "python E:/_NAJIA_TMP/audit12_e.py",
+      "result": "src=_AGENT-LOOP/contracts/05-提示词、BASES 仅交付包、末尾命中即 SystemExit(2)；源目录旧数字 0 命中；未执行重建（会写交付包）",
+      "kind": "first"
+    },
+    {
+      "item": "R12-01 单点真值注记",
+      "method": "读 baseline.json 新键 + 比对 _check_baseline.sha256",
+      "cmd": "python -c 读 baseline.json；Get-Content accept/_check_baseline.sha256 -Raw",
+      "result": "checklist_hash_note 在场且指名定版处；两处 check.py 前 12 位同为 DB3A92D530FE",
+      "kind": "first"
+    },
+    {
+      "item": "裁定 ruling_12 三合规项",
+      "method": "choose 对 options.key；evidence_checked 非空；重跑 cmd",
+      "cmd": "读 decision_request_12.json + ruling_12.json；python accept/check.py --groups A,B --json E:\\_NAJIA_TMP\\chk_ab12_audit.json",
+      "result": "choose=A 属 {A,B}；evidence_checked 4 条非空；重跑 A/B 组 12/3/1/0、2.7s，与记录的 12/3/1/0、2.9s 相符",
+      "kind": "first"
+    },
+    {
+      "item": "自检分母实测定版",
+      "method": "全量跑 _selftest_all",
+      "cmd": "cd quant; $env:KH_DATA_ROOT='E:\\Quant\\khQuant\\data'; .\\.venv\\Scripts\\python.exe -m _selftest_all",
+      "result": "末行「合计 370/370全部通过。」exit=0；与 baseline.selftest 370 一致，与 baseline 文字/第 12 轮 coverage 的 368 不一致",
+      "kind": "first"
+    },
+    {
+      "item": "deferred 五项留档抽查（R1-07/R3-04/R1-08/R1-10/R1-18）",
+      "method": "读 issues_12 的 status 与 issue_ref 字段",
+      "result": "五条 status 均为 deferred 且 issue_ref 在场（Q08/Q03/Q06/Q06/Q06），未重跑其缺陷",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 4,
+  "new_findings": [
+    "R12-N1【major·T1】accept/_loop_gate.py G03 判 FAIL：「幽灵 id：['HR-01','HR-06']」——result_12.json 把老板裁定编号当 issue id 写进四集合，issues_12 里没有这两个 id，台账集合对不上（PASS=13/WARN=1/FAIL=1）。",
+    "R12-N2【minor·T1】baseline.json 内部数字打架：selftest 数值 total=370/pass=370（我实跑也是 370/370），但同文件 selftest_source 文字写「合计 368/368」、baseline_shift 写 total=368，issues_12 coverage 也记 368；分母从 368 变 370 未按 00 §2.2 记为 baseline_shift。",
+    "R12-N3【minor·T3】quant/reports/kh_fills_manifest.json 的 source_file 存的是 C:\\Users\\14997\\AppData\\Local\\khQuant\\…\\trades.csv 绝对路径——正是 HR-06 要消灭的那类写法，只是它落在 reports 而不是 C 包，逃过了 hr06_relativize_packages.py 的扫描面。",
+    "R12-N4【minor·T3】HR-05 样本覆盖面：36 行全部来自单只 510300.SH，manifest 的 source 也只有一个 strategy 目录；「抽样人工核对」实际是单票抽样，覆盖不到其它持仓票。"
+  ],
+  "ruling_audit": {
+    "file": "quant/state/loop/ruling_12.json",
+    "request": "quant/state/loop/decision_request_12.json#DR12-01",
+    "check_1_choose_in_options": "PASS — choose=\"A\"，decision_request options[].key={A,B}，逐字相等",
+    "check_2_evidence_checked_nonempty": "PASS — 4 条，均带 cmd/out/supports",
+    "check_3_rerun_matches": "PARTIAL — 第 3 条可复现且相符（重跑 A,B 组 12/3/1/0、2.7s vs 记录 12/3/1/0、2.9~3.1s）；第 1/2 条现重跑必得新值（_last_check 2:25:14→09:32:44、报告抬头 06:24→09:32），原因是该裁定自身被执行为 A 后覆盖了这两个文件，非造假：改前备份 E:\\_NAJIA_ARCHIVE\\round12_report\\{last_report.md,_last_check.json}.20261125-093142 两件实测存在；第 4 条「37 个文件变动」同因不可复现，现扫仅 2 个（报告自身产物）",
+    "conclusion": "合规（无「自创方案／未实测／输出造假」三项违规）；第 1/2/4 条属执行后时点漂移，已用备份佐证"
+  }
+}

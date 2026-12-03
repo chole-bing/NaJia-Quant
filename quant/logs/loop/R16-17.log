@@ -1,0 +1,18 @@
+# R16-17 复核 2026-11-25T19:17:40+0800
+$ .venv/Scripts/python.exe -c "...urllib /api/meta/health + /api/overview..."
+health.build_id = 20261125-191443-050865d8
+health.build_id_now = 20261125-191443-050865d8
+health.build_stale = False
+health.pid = 2232
+health.process_start = 2026-11-25T19:15:23
+health.build_files = 23
+health.build_latest_mtime = 2026-11-25T19:14:43
+overview.snapshot_id = None
+distinct_subs = 4/4
+card0 今日盈亏（sim） | 缺 e/e.db 中 2026-11-25 的成交记录（d/out/scores_20261125.parquet 也不存在）｜下一步：python b/daily.py
+card1 涨跌家数 | 缺 d/out/breadth_daily.parquet 的 20261125 这一行｜下一步：python d/f/backfill_tdx.py
+card2 F 因子覆盖 | 缺 d/out/f_daily.parquet 的 20261125 这一行｜下一步：python -m d.f.compute
+card3 告警条数 | 缺 state/pipeline/2026-11-25.json（九步没跑过，无告警可算）｜下一步：python d/pipeline.py
+
+$ netstat -ano | grep ':8877'
+  TCP    127.0.0.1:8877         0.0.0.0:0              LISTENING       2232

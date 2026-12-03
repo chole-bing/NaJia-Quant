@@ -1,0 +1,71 @@
+{
+  "round": 4,
+  "generated_at": "2026-11-24T20:32:10+08:00",
+  "source_issues": "state/loop/issues_4.json",
+  "ordering_rule": "按 00 循环协议 §五 的 T0→T6 顺序；T 项内再按「离钱远近」排",
+  "items": [
+    {
+      "t_id": "T0",
+      "priority": 1,
+      "task": "日更入口 + 缺跑判定落地（ruling_3 DR3-01 选 A，执行未完成）",
+      "completion_criterion": "state/pipeline 每个交易日有产物；缺跑写 ALERT；automation 创建后读回 expertId 为空且首跑确有新增产物",
+      "blocking_issues": ["R1-16"],
+      "why_first": "日更自 11-18 停摆，T1~T5 的所有复核对象都冻结在 11-18 的旧产物上；不恢复日更，后面修好的东西没有新数据可验",
+      "current_state": "未达标：state/pipeline 仍只有 2026-11-18 两份；d/schedule.py 的 ALERT=0、缺跑=0；ruling_3.executed=false"
+    },
+    {
+      "t_id": "T1",
+      "priority": 2,
+      "task": "验收体系收口：检查器改动定版（R4-01）、补三条红线断言（R1-14，按 DR3-02 选 B）、轮外改动补登记（R3-03）、残余 238 收尾（R1-13）",
+      "completion_criterion": "检查器有 signoff 且基线与当前文件一致、报告首段不再自认不可信；G 组三条断言各有一个坏输入能红；5 份轮外改动有 decision；文档当前总数只出现一处",
+      "blocking_issues": ["R4-01", "R1-14", "R3-03", "R1-13"],
+      "why_first": "R4-01 是「尺子本身被改且无见证」——它让本轮全部验收结论都带一个不可采信标记，必须先定版；否则后面所有判定的可信度都无法关门",
+      "current_state": "未达标：check.py DB3A92D5… ≠ 基线 e2d02bf1…；无 signoff_*.json；last_report.md 首段写「本次结果不可采信」；promote=0/PBO=0"
+    },
+    {
+      "t_id": "T2",
+      "priority": 3,
+      "task": "五条红线与同族口径：G5 方差项（R1-04）、PBO 块内均值（R1-05）、promote 零校验与字段错位（R1-03）、kh 默认窗口（R1-06）、G8 恒真（R3-01）、顶层 pbo 陈旧（R3-02）、空仓日年化（R1-09）、网关配置恒回落（R1-17）、换手率口径待证（R1-10）",
+      "completion_criterion": "G5 在线与离线逐值一致且方差项非 0；promote 缺门必抛且 C 读得到 official；PBO 块内用风险调整量；三包窗口 ≤ 2023-12-29；G8 对非首因子给出真实相关系数；顶层 pbo 与逐条同口径；空仓日按 0 收益计入；网关阈值来自配置且失败可见",
+      "blocking_issues": ["R1-03", "R1-04", "R1-05", "R1-06", "R1-09", "R1-10", "R1-17", "R3-01", "R3-02"],
+      "why_first": "这九条直接决定哪些因子能进库：方差项为 0 让「多试几次」几乎不影响判定（实测单条虚高 0.757），G8 恒真等于相关性门不存在，顶层 pbo 用旧值撑住「达标」结论",
+      "current_state": "全部未达标：本轮逐条复跑确认 runner 仍不传 trial_sharpes、gates 块内仍 nanmean、三包 end_time 仍 20241231、G8 98/98 True、顶层 pbo 0.288 与 round6 的 0.775 并存、d/gate 无 values.py"
+    },
+    {
+      "t_id": "T3",
+      "priority": 4,
+      "task": "测试集隔离收口（需人在场）：锁文件补清单/读取层 deny、bars 裁到切分点、C 三包重跑、包路径相对化、kh 成交人工核对一次并留档",
+      "completion_criterion": "锁文件有逐文件哈希；主流程日志无 data\\_test；bars 不覆盖测试段；3 包区间合规且路径换机成立；至少一份 kh 成交明细被人眼核过并留样本",
+      "blocking_issues": ["R1-07", "R1-18", "R3-04"],
+      "why_first": "对拍一致率整段取自测试段（693 行越界），这个数现在不能当证据；kh 本身算得对不对又从未被人眼核过——两条一起决定「一致率」能不能用",
+      "current_state": "未达标：_LOCK.json 仅 255 字节无清单；bars 越界 693 行；C-0003 存本机绝对路径；kh 成交无人工核对留档。R3-04 判 L3，需老板拍板核对形态"
+    },
+    {
+      "t_id": "T4",
+      "priority": 5,
+      "task": "上游标的池口径：把 3 只 QDII/香港类 ETF 从挖掘池排除并重跑池快照",
+      "completion_criterion": "池内跨境类标的 0 只（按名称与 is_cross_border 双口径都成立）；池快照可复现",
+      "blocking_issues": ["R1-08"],
+      "why_first": "跨境 ETF 交易日历与 A 股不同，会污染截面统计；但它只影响边际收益，排在四条硬缺陷之后",
+      "current_state": "未达标：本轮独立复算 441 只池内有 3 只 QDII 名称标的且 is_cross_border=False；pool.py 仍只读该列"
+    },
+    {
+      "t_id": "T5",
+      "priority": 6,
+      "task": "看板：首屏九字段接真实产物、参数血缘可点出、未接线动作显式置灰",
+      "completion_criterion": "能点出任一参数的决策出处；首屏 source 不是 shell/demo；未接线动作在界面上标明命令行",
+      "blocking_issues": ["R1-15"],
+      "why_first": "看板不影响算得对不对，只影响看得见看不见；且九字段接线依赖 T0 有新产物",
+      "current_state": "未达标：overview_today 自述九字段仍 stub、source=shell；live_adapters 的 lineage 恒 None"
+    },
+    {
+      "t_id": "T6",
+      "priority": 7,
+      "task": "A 线突破 G4（最贵，最后）",
+      "completion_criterion": "至少 1 条过 G4，或给出当前族不可达的证据链",
+      "blocking_issues": [],
+      "why_first": "依赖 T2 的门值与统计口径全部修好才有意义；本轮 98 条 G4 全部 False",
+      "current_state": "未开始；本轮慢轮七层已覆盖到门本身，未展开因子族搜索"
+    }
+  ]
+}

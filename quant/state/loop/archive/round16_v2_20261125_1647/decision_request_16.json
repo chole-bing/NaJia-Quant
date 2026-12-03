@@ -1,0 +1,89 @@
+{
+  "round": 16,
+  "written_at": "2026-11-25T16:49:00+08:00",
+  "note": "本轮时间盒仅 24 分钟（补跑），只拆出 2 条 L2。R1-15（首屏留哪条结论）、R15-04/R15-08/R15-09/R16-03/R16-04/R16-05/R16-07 的方案未拆，已在 result_16.json 记 partial + pending_ruling=true，不冒充已完成。",
+  "requests": [
+    {
+      "id": "DR16-01",
+      "issue_id": "R16-01",
+      "question": "日历过期时，message 里给老板哪种「怎么修」——写可执行命令、只写一句话、还是给外部脚本？",
+      "context": "报红本体无选项（HR-14 已写死），只有这一句提示的口径有取舍。本轮已按 dev_lean 用了 A。",
+      "options": [
+        {
+          "key": "A",
+          "title": "写项目内既有入口的完整命令（已按此实现）",
+          "how": "message 末尾拼 `.venv\\Scripts\\python.exe -m d.trade_cal --build`；该入口在 d/trade_cal.py:455-465 真实存在（--build / --selftest / --info），跑完自动回填三源校验。",
+          "cost": "0（一行字符串）",
+          "risk": "若老板在别的目录下复制执行，相对路径 .venv 会失败；不影响判据，只影响他自己能不能修",
+          "rollback": "把 freshness.py 的 CAL_REBUILD_CMD 常量替换为任意文案，或从 message 里删掉半句",
+          "evidence": {
+            "cmd": "sed -n '455,465p' d/trade_cal.py",
+            "out": "ap = argparse.ArgumentParser(description=\"交易日历：独立产物 + 三源校验\")\nap.add_argument(\"--build\", action=\"store_true\", help=\"联网重建并落盘\")\nap.add_argument(\"--selftest\", action=\"store_true\", help=\"自检\")\nap.add_argument(\"--info\", action=\"store_true\", help=\"打印当前日历概况\")"
+          }
+        },
+        {
+          "key": "B",
+          "title": "只写一句话「请先重建交易日历」，不给命令",
+          "how": "message 变成「交易日历过期（末日 X，今天 Y）」，不出现任何路径。",
+          "cost": "0（比 A 还少一行）",
+          "risk": "老板看到红字但不知道敲什么，红条会长期挂着——这正是「报了红但没人能修」的状态，等于把 stale 变成常态；不影响数值正确性",
+          "rollback": "把 message 换回带 CAL_REBUILD_CMD 的版本（常量已存在，改动 1 行）",
+          "evidence": {
+            "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from ui.api import freshness;print(freshness.build()['message'])\"",
+            "out": "交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\Scripts\\python.exe -m d.trade_cal --build"
+          }
+        },
+        {
+          "key": "C",
+          "title": "写外部 baostock 抓取脚本片段",
+          "how": "message 里贴一段 5–10 行的 python -c 或外部脚本，绕过项目入口直接抓日历。",
+          "cost": "中（要维护一段不在仓库里的代码，且绕过 d/trade_cal 的三源交叉校验）",
+          "risk": "绕过校验 = 重建出来的日历没人验真，坏日历会被当好的用；这与 HR-14「不要自愈、要报红」的初衷相反",
+          "rollback": "删掉那段字符串，换回 A 的命令",
+          "evidence": {
+            "cmd": "grep -n \"def build\" -A 3 d/trade_cal.py",
+            "out": "254:def build( 255- start: str = DEFAULT_START, 256- end: Optional[str] = None, 257- verify_recent: int = 10, 258- save: bool = True, 259- ) -> Tuple[Calendar, Dict[str, object]] （docstring：重建日历，报告含每源条数与所有不一致清单）"
+          }
+        }
+      ],
+      "dev_lean": "A",
+      "if_nobody_decides": "保持 A（已实现）。理由：唯一能让他自己动手修的选项，且不绕过三源校验。",
+      "pending_ruling": true
+    },
+    {
+      "id": "DR16-02",
+      "issue_id": "R16-02",
+      "question": "events.w_min 这个「全项目 0 处读取」的参数：加下限钳制让它变真开关，还是删掉并在 param_docs 写明去向？",
+      "context": "HR-15 must_do 第 2 条给了两条路，但两条都会改变参数台项数（直接影响 HR-16 的 86 项分母）。",
+      "options": [
+        {
+          "key": "A",
+          "title": "加钳制 w = max(w, w_min)，默认 0.0 保持现状",
+          "how": "在事件权重归一化之后加一行下限钳制，默认值 0.0 时行为与今天逐位一致（不改变任何历史结论）。",
+          "cost": "小（1 处 2 行 + 1 条成对断言）",
+          "risk": "默认 0.0 时这段逻辑永不触发，等于给参数台留一个「理论上可调、实际没人会调」的旋钮；若有人调到 0.5，事件权重会被整体抬到 0.5 以上，E 分档可能整片抬升一档 → 干预频率变高（不涉真钱，但会改 verdict 分布）",
+          "rollback": "删掉钳制那 2 行，参数表与 param_docs 都不动（默认 0.0，行为完全回到今天）",
+          "evidence": {
+            "cmd": "grep -rn \"w_min\" --include=*.py . | grep -v .venv | grep -vi 'below_min\\|raw_min\\|amount_min'",
+            "out": "./ui/api/admin.py:748: \"events.w_min\": {\n./ui/api/admin.py:752: \"src\": \"d/config.yaml#events.w_min\",\n（业务代码 0 处读取，只有参数台元数据提到它）"
+          }
+        },
+        {
+          "key": "B",
+          "title": "删参数，param_docs 写明「已并入事件权重归一化」",
+          "how": "从 d/config.yaml 的 events 段删掉 w_min，param_docs.json 加一条 deprecated 说明；参数台 65 → 64 项，HR-16 承诺的 86 变成 85。",
+          "cost": "小（删 4 行 yaml + 1 条文档），但要同步改 HR-16 的分母口径（64+22=86 → 63+22=85）",
+          "risk": "参数台分母变更会让上一轮「65/86」的进度数字失去可比性；好处是杜绝「摆着好看、改不了」的旋钮",
+          "rollback": "把 w_min 段按 git 之外的备份（E:\\_NAJIA_ARCHIVE）恢复回 config.yaml，param_docs 删掉 deprecated 那条",
+          "evidence": {
+            "cmd": "sed -n '155,162p' d/config.yaml",
+            "out": "  w_min:\n    default: 0.0\n    range: [0.0, 1.0]\n    kind: threshold\n（有值、有 range、kind=threshold，但无任何读取点）"
+          }
+        }
+      ],
+      "dev_lean": "A",
+      "if_nobody_decides": "选 A（加钳制、默认 0.0）。理由：老板原话是「修成真开关」而不是「删掉」，且默认值下行为零变化，不会动历史结论。",
+      "pending_ruling": true
+    }
+  ]
+}

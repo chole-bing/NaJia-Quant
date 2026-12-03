@@ -1,0 +1,153 @@
+{
+  "round": 16,
+  "pass": 4,
+  "round_type": "slow",
+  "protocol_version": "v2.8.1",
+  "started_at": "2026-11-25T17:40:56+08:00",
+  "finished_at": "2026-11-25T17:45:53+08:00",
+  "timebox": "本轮 10 分钟（后续还有决断/复核/闸门），到点即收尾；只开 seq=1 一条",
+  "closed": [
+    {
+      "id": "R16-17",
+      "evidence_index": 1,
+      "one_line": "四张卡空态改为 _empty_card_subs(today) 派生：distinct_subs=4/4，四句各含 source 文件名 + 20261125 + next_cmd，cards_still_equal_gate_reason=[]，VERDICT_R16_17=PASS"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R1-15",
+      "reason": "按既有裁定 A 待执行，本轮时间不足（裁定成本 2–3 小时，超出 10 分钟时间盒；不重拆方案、不起跑）",
+      "progress": "0%",
+      "carried_ruling": "DR16-03",
+      "pending_ruling": false
+    },
+    {
+      "id": "R15-02",
+      "reason": "按既有裁定 A 待执行，本轮时间不足（裁定成本半天，含一次全量重跑；不重拆方案、不起跑）",
+      "progress": "0%",
+      "carried_ruling": "DR16-04",
+      "pending_ruling": false
+    },
+    {
+      "id": "R15-04",
+      "reason": "按既有裁定 A 待执行，本轮时间不足（裁定成本半天，要改主验收表分母到 41；不重拆方案、不起跑）",
+      "progress": "0%",
+      "carried_ruling": "DR16-05",
+      "pending_ruling": false
+    },
+    {
+      "id": "R15-07",
+      "reason": "本轮未动：seq=2，估 2 小时且需人工核验 3 票成交明细，时间盒 10 分钟内无法闭环",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-02",
+      "reason": "本轮未动：seq=4，估半天（离线 fixture 造 watch_state）",
+      "progress": "90%",
+      "note": "12 趟已做到 90%，只差 HR-15 末句 force_liquidate 清仓清单证明；本趟未继续"
+    },
+    {
+      "id": "R16-13",
+      "reason": "本轮未动：seq=5，估半天（需重跑 Q9 对拍）",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-10",
+      "reason": "本轮未动：seq=7，W3 端到端需先补用例",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-09",
+      "reason": "本轮未动：seq=8，估 2 小时",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-12",
+      "reason": "本轮未动：seq=9，估 1 天",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-03",
+      "reason": "本轮未动：seq=10，估 1 天",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-04",
+      "reason": "本轮未动：seq=11，估 1 天",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-13",
+      "reason": "本轮未动：seq=12，估 1 小时",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-05",
+      "reason": "本轮未动：seq=13，估半天",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-06",
+      "reason": "本轮未动：seq=14，估 30 分钟（时间盒已用尽）",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-14",
+      "reason": "本轮未动：seq=15，估 1 小时",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-05",
+      "reason": "本轮未动：seq=17，含在 R1-15 内（同批施工）",
+      "progress": "0%",
+      "blocked_by": "R1-15"
+    },
+    {
+      "id": "R16-07",
+      "reason": "本轮未动：seq=18，估 2 小时",
+      "progress": "0%"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R16-17",
+      "level": "L1",
+      "question": "四张卡空态的说明文字，是继续共用 gate['reason'] 加一句前缀，还是各卡按自己真实取数来源单独生成",
+      "chose": "各卡按真实来源单独生成（新增 _empty_card_subs(today)，四句取自 _fill_pnl/_fill_market/_pipeline 的实际文件路径）",
+      "why": "不是岔路口：01 §4.1 硬规则 1 已明文把「空态没告诉人下一步怎么办」定为设计缺陷，task_card acceptance 逐字要求「四句不同 + 各含 source 文件名 + 缺失日期 + 一条 next_cmd」——只剩照做，没有第二个合格做法；且改动只替换 source=empty 分支的四条副标题，不碰阈值、不碰有产物态、不改变任何下游结论（唯一入口 _no_data_payload 仅此一处调用）",
+      "rollback": "把 _no_data_payload 里 cards 的四个 \"sub\": subs[\"pnl\"|\"breadth\"|\"factors\"|\"alerts\"] 改回 \"sub\": msg，并删掉 _empty_card_subs 函数（共 1 处函数 + 4 行），再跑 compileall 与 E:/_NAJIA_TMP/verify_r16_17.py（此时应报 distinct_subs=1/4）",
+      "affects": ["quant/ui/api/adapt_overview.py", "quant/logs/loop/R16-17.log"],
+      "evidence_ref": 1
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": {"cmd": "python -m compileall -q ui/api/adapt_overview.py", "out": "COMPILE_OK（exit=0）"},
+    "targeted_verify": {"cmd": "python E:/_NAJIA_TMP/verify_r16_17.py", "out": "VERDICT_R16_17 = PASS（exit=0）"},
+    "full_selftest": "未跑 _selftest_all（10 分钟时间盒内跑不完；本趟改动只涉及 UI 空态文案，不涉断言/阈值/判定逻辑）",
+    "assertions_touched": "0（未删、未注释、未改名、未降级 skip）",
+    "thresholds_touched": "0",
+    "test_dir_touched": "0（quant/data/_test 与 _LOCK.json 未碰）",
+    "real_orders": "无（未调用任何券商/交易接口，未改金额类参数）"
+  },
+  "tree_state": {
+    "compilable": true,
+    "vcs": "not_a_git_repo",
+    "git_diff_stat": "不可用（E:\\Deepseek Harness Project\\纳佳量化工作台 不是 git 仓库，git status 返回 fatal: not a git repository）",
+    "changed_files": [
+      {"path": "quant/ui/api/adapt_overview.py", "mtime": "2026-11-25T17:42:36", "sha256_16": "8f9668205f30bd3f", "lines_delta": "+28/-4（新增 _empty_card_subs 24 行 + 1 行调用 + cards 四行 sub 改写）"},
+      {"path": "quant/logs/loop/R16-17.log", "mtime": "2026-11-25T17:43:46", "size_bytes": 878, "note": "新增日志"}
+    ],
+    "timebox_close_option": "§2.2 第 1 条（工作树可编译 + 改动清单存档；因非 git 仓库，用 文件清单 + sha256 + compileall 代替 git diff --stat）",
+    "dirty_or_broken": false
+  },
+  "not_reached": [
+    "R15-07", "R16-02", "R16-13", "R16-10", "R15-09", "R15-12", "R16-03",
+    "R16-04", "R15-13", "R15-05", "R15-06", "R16-14", "R1-15", "R16-05", "R16-07"
+  ],
+  "no_new_l2": true,
+  "decision_request": null,
+  "decision_request_note": "本趟未新增 L2，未写 decision_request_16.json。目录里现存的 decision_request_16.json 是前几趟留下的（DR16-01~05），不是本趟产物，未删以保留裁定链。"
+}

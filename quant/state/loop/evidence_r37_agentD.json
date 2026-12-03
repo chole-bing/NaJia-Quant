@@ -1,0 +1,73 @@
+[
+  {
+    "id": "HR50-G21-零误伤",
+    "status": "pass",
+    "cmd": "python scripts/check_duplicate_closures.py --round 36 --json /tmp/g21_r36.json  （另：python -c 调 analyze() 直接喂 recheck_36.items 复核；r35 亦用 analyze() 复跑；r36 因扁平 cmd 格式另做 cmd→evidence 映射复跑）",
+    "out": "round=36  closed_count=16  distinct_close_count=16  重复组=0\n未发现同义条。\n\n补充三口径：①recheck_36 原生 analyze()（items 为扁平 cmd 字段，cmds_of 只读 evidence → 无重复组）②recheck_35（evidence 格式）analyze()：closed 25 条、duplicate_groups=[]、multi_evidence={PROBE-P04:2, UNFREEZE-R16-07:2, UNFREEZE-R15-09:2}（多证据命令，非重复组）③r36 扁平 cmd 按 ' && ' 切分映射成 evidence 格式复跑 analyze()：closed 16 条、duplicate_groups=[]，no_primary 仅 ['FIX-R16-02','FIX-R35-01','M-D']（三者的命令全是白名单全量验证器 accept/check.py --groups B ×2 与 verify_board --round 36，属合理分工）",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "零误伤结论：三种口径下 r35/r36 均无任何非白名单命令被 ≥2 条 closed 共用，无任何组被判误伤，全部可用白名单/合理分工解释 → 按 HR-50 顺序允许升级 FAIL。观察项（不影响升级）：recheck_36 条目用扁平 cmd 字段，analyze() 的 cmds_of 只读 evidence 结构，故对 r36 格式的检测是空洞的 0 组（映射复跑补证仍为 0 组，结论不变）；若后续轮次统一用扁平格式，建议 cmds_of 兼容 cmd 字段（本轮未改，超出授权范围）。"
+  },
+  {
+    "id": "HR50-G21-FAIL升级",
+    "status": "done",
+    "cmd": "①python accept/_loop_gate.py --round 36  ②构造 _tmp_g21_neg/（recheck_99.json 含 NEG-A/NEG-B 两条 closed 共用 scripts/check_denominators.py + 最小 issues_99/result_99）后：python accept/_loop_gate.py --round 99 --state-dir <quant>/_tmp_g21_neg  ③python accept/_loop_gate_selftest.py",
+    "out": "①…[PASS] G21 同一轮 closed 不许有同义条（拆条虚增闭环数）\\n        闭环 16 条，无同一条命令被 ≥2 条闭环共用\\nGATE RESULT: FAIL  (PASS=20 WARN=0 FAIL=1)  round=36  EXIT=1（FAIL 仅 G17：must_carry 丢 DOC-SIM-FEE，系既有问题与本次改动无关）\\n②[FAIL] G21 同一轮 closed 不许有同义条（拆条虚增闭环数）\\n        1 组同义条：['NEG-A', 'NEG-B'] 共用 `.venv/Scripts/python.exe scripts/check_denominators.py` → 闭环 2 条，去重后独立 1 条。要么合并成一条，要么给每条补一条独立验证命令\\nGATE RESULT: FAIL  (PASS=14 WARN=3 FAIL=3)  round=99  EXIT=1（另两条 FAIL 是空 state-dir 缺 report_99-audit.md/probe_report 的预期产物，非 G21）\\n③PASS 干净 input 下 G11–G15 均不 FAIL … 共 6 行 PASS\\nEXIT=0",
+    "exit_code": 0,
+    "files_changed": [
+      "accept/_loop_gate.py"
+    ],
+    "notes": "改动仅两处：G21 重复组分支 WARN→FAIL（原 774 行附近）；头部注释「为什么先判 WARN 不判 FAIL」改写为 HR-50 升级记录。PASS 分支、白名单逻辑（scripts/check_duplicate_closures.py GLOBAL_VERIFIERS 含 verify_board/check.py/_loop_gate/preflight 等）、缺 recheck/探测器异常的 WARN 均未动。反例临时目录 _tmp_g21_neg 已删除，state/loop 未写任何临时文件。"
+  },
+  {
+    "id": "NF58-HR-58复验",
+    "status": "pass",
+    "cmd": "①.venv/Scripts/python.exe accept/check.py --groups B  ②.venv/Scripts/python.exe scripts/verify_cost_params.py  ③.venv/Scripts/python.exe scripts/check_denominators.py  ④grep -o \"#[0-9a-fA-F]\\{3,8\\}\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | sort | uniq -c && grep -c \"rgba\\?(\" 三文件 && grep -c \"var(--\" 三文件",
+    "out": "①B 组 9 条 → PASS 9 / WARN 0 / FAIL 0；B9=blacklist_force_liquidate 成对断言守住：default=false→force_liquidate=False；true→True（block_buy 两侧均 True）；越界 'yes'→ConfigError。合计 9 PASS。EXIT=0\\n②[PASS] 四项成本参数：参数台可见 4/4、locked 4/4、写盘 0 次、成对断言 3/3 不同、双源不一致 0 处。EXIT=0\\n③[PASS] 0 处不一致：分母只有 baseline.selftest.total 与 d/config.yaml 两个出处；C2 分母=69（d 54+registry 12+e 3）、L4 gate_report covered=69 resolved=69、L5 值漂移 0 行。EXIT=0\\n④裸 hex：8 个全部在 _start_failed.html（#0A0C0B/#0E1210/#111614/#1F2724/#A8B3AD/#C9F16A/#E9EDE9/#FF5C7A），两个 js 为 0；rgba/rgb 三文件均 0；var(--) 计数 34/50/11。EXIT=0",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "R16-02（成对断言在 accept/check.py 主验收）、R16-03（四参数硬锁）、R16-04（三口径收敛 69/69）、R32-MOD-UI3（三文件无裸色值，仅 8 个令牌色值与 r35 evidence 逐字一致）四条全部复跑通过，与 recheck_35/recheck_36 记载一致，无回潮。"
+  },
+  {
+    "id": "NF59-HR-59复验",
+    "status": "pass",
+    "cmd": "隔离临时根 _tmp_p04_hr59/（复制 p04_ledger_reconcile.py+_common.py，QUANT=parents[2] 自动落到临时根；state/loop 放 r36 四件账副本改名 _99）：①原样跑 .venv/Scripts/python.exe _tmp_p04_hr59/scripts/probes/p04_ledger_reconcile.py ②向 probe_report_99 注入 RED P99 而 result_99.probe.red 保持 [] 后复跑 ③还原后复跑 + 真实 r36 P04 复跑",
+    "out": "①verdict=GREEN「四本账闭环数一致且 probe.red 集合一致」fact=recheck closed 16/result closed_count=16/probe_report.red=[]/result.probe.red=[]。CASE1_EXIT=0\\n②verdict=RED「result.probe.red 与 probe_report red 集合不一致（HR-59）」actual=result.probe.red = []（差集：result 多 []，result 少 ['P99']）。CASE2_EXIT=1\\n③还原后 verdict=GREEN。CASE3_EXIT=0；真实 r36 P04 verdict=GREEN。REAL_EXIT=0",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "反例采用 r36 真数据副本（result_36.probe.red 本为 []，等价于『从 red 集合删掉该 id 后少报』场景），注入 P99 RED 模拟 R34『3 红只报 2 红』；P04 确实变红并指名缺失 id。全程未触碰 state/loop 真实文件，临时根已删除。"
+  },
+  {
+    "id": "HR43-AUDIT-37",
+    "status": "done",
+    "cmd": "python scripts/audit_human_rulings.py --check && python scripts/audit_human_rulings.py --selftest  （生成：读 hr43_audit_36 + human_rulings.json 当前 applied=false 集合，顺延+更新写 state/loop/hr43_audit_37.json）",
+    "out": "[audit] PASS：0 条违规 CHECK_EXIT=0\\n[selftest] 4 种坏数据各自 RED（C1 缺 applied_by / C3 applied=true 无 evidence / C4 status 空 / C2 updated_at 过期），还原后 [audit] PASS：0 条违规 SELFTEST_EXIT=0\\nhr43_audit_37.json：35 条 applied=false 全覆盖（=r36 集合减 HR-55，HR-55 已 applied=true），汇总 done=15 / partial=15 / not_done=5；not_done 5 条 = HR-25/HR-28/HR-30/HR-31/HR-35（r36 口径顺延，均为等待外部动作或无本轮新证据）；done 15 条含 HR-50（本轮零误伤比对+升 FAIL 完成转 done）与 HR-58/HR-59（本轮复验全过维持 done）",
+    "exit_code": 0,
+    "files_changed": [
+      "state/loop/hr43_audit_37.json"
+    ],
+    "notes": "精确汇总：done=15、partial=15、not_done=5。not_done 5 条 = HR-25/HR-28/HR-30/HR-31/HR-35（r36 顺延口径：等待老板动作/外部签字或无本轮新证据）。逐条核对：r36 有 HR-50=not_done（观察期）本轮转 done（零误伤比对+升 FAIL 完成）；HR-58/HR-59 维持 done（本轮复验全过）；HR-55 已 applied=true 不再列入。每条 verdict ∈ {done,partial,not_done} 无留空；audit_human_rulings --check 对 human_rulings.json 真表 0 违规。"
+  },
+  {
+    "id": "P08-f-daily-freshness",
+    "status": "done",
+    "cmd": "①.venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py（正常态）②隔离临时根 _tmp_p08（复制 p08+_common+trade_cal.parquet+f_daily 回退到 11-27 的副本，不动真数据）复跑 ③.venv/Scripts/python.exe scripts/run_probes.py --only p08",
+    "out": "①verdict=GREEN「f_daily 覆盖最新已收盘交易日」fact=最新已收盘交易日 T=2026-11-30（now=2026-12-01 06:32 > T 15:30）；f_daily 最新行 2026-11-30（共 300 行）。EXIT=0\n②verdict=RED「f_daily 缺最新已收盘交易日（d/f 步静默少行）」actual=缺 ['2026-11-30']（最新行止于 2026-11-27）→ 正是 11-30 17:34 baostock 未发布指数时 f 步 exit0 少行的同款缺陷。NEG_EXIT=1\n③runner 表：[GREEN] P08，RED/BROKEN/BLOCKED 0 / GREEN 1。RUNNER_EXIT=0",
+    "exit_code": 0,
+    "files_changed": [
+      "scripts/probes/p08_f_daily_freshness.py"
+    ],
+    "notes": "判据：交易日历最新已收盘交易日 T（照 p05 日历逻辑，now > T 当日 15:30 才视为已收盘）→ f_daily.parquet（d/out/）必须含 T 行，否则 RED 指名缺失日。三态守规：缺日历/缺 f_daily/不可解析/空表/尚无已收盘交易日 → BLOCKED，不许静默绿。反例用隔离临时根（QUANT=parents[2] 落临时根），真数据零改动，临时目录已删。11-30 事故已被 B 路补跑修复，当前真实态 GREEN；runner 按 p*.py glob 自动发现，无需注册。"
+  },
+  {
+    "id": "R37-01",
+    "status": "closed",
+    "cmd": "①自测脚本 .venv/Scripts/python.exe <TEMP>/r37d_test_cmds_of.py（五断言：扁平反例 analyze() 判1组重复 / 临时 JSON 走 main() CLI 全链路 --state-dir exit=1 / 扁平正常样本0组 / recheck_35.json 回归 / 自构 evidence 嵌套反例仍判1组）②修前对照：python -c 还原旧版 cmds_of 复跑同一扁平反例",
+    "out": "①五断言全 PASS，TEST_EXIT=0。①扁平反例：closed_count=2 distinct_close_count=1 重复组=1 ['R37-A','R37-B'] 共用 .venv/Scripts/python.exe scripts/check_denominators.py；CLI 全链路 exit=1。②扁平正常样本：closed_count=3 distinct_close_count=3 重复组=0（含一条 cmd 为列表的条目，列表内全量验证器 verify_board 被白名单剔除）。③recheck_35 回归不回归：closed 25 条、duplicate_groups=[]、multi_evidence={PROBE-P04:2, UNFREEZE-R16-07:2, UNFREEZE-R15-09:2}、no_primary 7 条（命令全为白名单全量验证器），与 HR50-G21-零误伤 记载口径逐项一致；自构 evidence 嵌套反例 E1/E2 仍判 1 组（原行为保持）。②修前对照（旧版 cmds_of）：{closed_count:2, distinct_close_count:2, duplicate_groups:[], no_primary:['R37-A','R37-B']} → 扁平格式两条共用命令的闭环全部落进 no_primary，G21 空洞 PASS，证实复核结论；修后同例判出 1 组重复，CLI exit=1",
+    "exit_code": 0,
+    "files_changed": [
+      "scripts/check_duplicate_closures.py"
+    ],
+    "notes": "仅改 cmds_of（scripts/check_duplicate_closures.py:78-110 附近）：新增 _collect 内嵌函数同时收 evidence 结构（list 元素 dict.cmd / dict.cmd）与条目顶层扁平 cmd（字符串或命令列表），evidence 命令与扁平 cmd 都收进命令集合。去重判据零改动：主命令仍取第一条非白名单命令、GLOBAL_VERIFIERS 白名单未动、三态退出码未动。自测脚本与反例 JSON 均在系统临时目录，已删；state/loop 除本 evidence 追加外未写任何文件。"
+  }
+]

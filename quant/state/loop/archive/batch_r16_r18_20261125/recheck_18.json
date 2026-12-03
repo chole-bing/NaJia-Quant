@@ -1,0 +1,367 @@
+{
+ "round": 18,
+ "round_type": "recheck",
+ "verdict_at": "2026-11-25T22:39:08+08:00",
+ "rechecker": "审核 Agent（第 18 轮复核趟 · 第二方）",
+ "summary": "items 30 条（issues_18 的 29 条 open 全覆盖 + 1 条 deferred 附报）：判 closed 3（R17-02 验收报告已改硬判定、R15-13 报告时间已对齐、R16-13 Q9 已切 bars_train）、still_open 27、unverifiable 0。主 Agent 裁定 DR18-01 三项全合规（choose=A 逐字命中 options.key；evidence_checked 非空 2 条；两条 cmd 重跑输出与记录相符）；executed=false 属时间盒到期，记入 note 不判违规。新发现 2 条（R18-08 C1 未登记读取测试集 9 条、R18-09 账本 7 行 item_id 为裸 hash）。",
+ "items": [
+  {
+   "id": "R1-15",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"api/job\" ui/ | wc -l", "out": "0"},
+    {"cmd": "ls state/jobs", "out": "ls: cannot access 'state/jobs': No such file or directory"},
+    {"cmd": "grep -rn \"NOT_BUILT\" scripts/verify_board.py", "out": "319:        return {a: \"NOT_BUILT\" for a in ACTIONS}, False\n501: 动作作业 : 作业系统尚未建设（13 个动作全为 NOT_BUILT）"}
+   ],
+   "note": "三个观测点全部重跑：无 POST /api/job 端点、state/jobs 不存在、verify_board 的 job_system_built 分支仍返回全 NOT_BUILT。"
+  },
+  {
+   "id": "R15-02",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && wc -l < b/_ledger/runs.csv ; cut -d, -f2 b/_ledger/runs.csv | sort | uniq -c", "out": "14\n      7 1d3da57179f7\n      1 daily-2026-11-19\n      1 daily-2026-11-23\n      1 daily-2026-11-24\n      1 item_id\n      1 q02-159915.SZ\n      1 q02-510300.SH\n      1 q02-510500.SH"},
+    {"cmd": "grep \"daily-2026-11-2\" b/_ledger/runs.csv | cut -d, -f1,2,5,6", "out": "DJ-20261125-110622-sim,daily-2026-11-23,0,e/out\nDJ-20261125-110643-sim,daily-2026-11-24,0,e/out"},
+    {"cmd": "ls -d e/out/*/ ; ls -d d/out/*/ | wc -l", "out": "e/out/2026-11-19/\ne/out/2026-11-25/\n0"}
+   ],
+   "note": "无 daily-2026-11-25 账本行，11-23/11-24 两行 result_dir 仍是裸 e/out，d/out 仍 0 个日期目录；断口与上一轮一致。裁定 DR18-01 choose=A（只补 11-21~11-25）合规但 executed=false（时间盒），本轮未产生补跑效果。"
+  },
+  {
+   "id": "R16-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -8", "out": "W3 指标数值对拍   PASS      8/8\nUI 端点接线     FAIL      6/7\n循环闸门坏输入     PASS      6/6\n------------------------------------------------------------------\n合计 342/343\n\n失败组：['W3 端到端', 'UI 端点接线']"}
+   ],
+   "note": "342/343 与两个失败组一字未改；W3 端到端仍 0 条用例（空集），UI 端点接线仍缺 6 块。"
+  },
+  {
+   "id": "R17-02",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && sed -n '1,25p' accept/last_report.md", "out": "# 验收报告 2026-11-25 22:33\n> 结果生成于：2026-11-25T19:23:25\n## 🔴 检查器完整性告警\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 人工基线 db3a92d530feeb6c\n**总判定：🔴 不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）**\n| A 账本 | 11/8 | 11 | 0 | 0 | 0 | 🟢 |\n| B 闸门 | 8/8 | 5 | 3 | 0 | 0 | 🟡 |\n| C 测试集 | 5/5 | 3 | 1 | 1 | 0 | 🔴 |\n| D 数据 | 6/6 | 6 | 0 | 0 | 0 | 🟢 |\n| E 流程 | 6/6 | 6 | 0 | 0 | 0 | 🟢 |\n| F 金标准 | 5/5 | 5 | 0 | 0 | 0 | 🟢 |"}
+   ],
+   "note": "原 claim 的两件事都已反向：B/C/D/E/F 五组不再 0 条（最小 5/5），总判定不再在告警下写「🟢 通过」，改为「🔴 不可采信」。剩余 sha256 基线不一致属 R15-05，C1 FAIL 另提 R18-08。"
+  },
+  {
+   "id": "R17-01",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -n COMMISSION_RATE e/config.py ; grep -rn \"0.00025\" c/ --include=*.py | wc -l", "out": "34:COMMISSION_RATE = 0.0003  # 双边佣金\n20"},
+    {"cmd": "grep -rn \"0.00025\" c/ --include=*.py | head -8", "out": "c/build.py:715、c/kh_plan.py:50、:120、:130（断言 abs(...-0.00025)<1e-12）、c/render/render.py:458、c/slots/extract.py:202、c/slots/gap.py:402、c/slots/schema.py:121"}
+   ],
+   "note": "真源 0.0003 未变，C 侧 0.00025 由 7 处增到 20 处（含 slots 目录），硬编码点反而扩散；断言仍在 kh_plan.py:130。"
+  },
+  {
+   "id": "R17-04",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && wc -l < b/_ledger/runs.csv ; head -1 b/_ledger/runs.csv", "out": "14\n﻿run_id,item_id,started_at,ended_at,exit_code,result_dir,executor,note"},
+    {"cmd": "grep -rn \"voided\" b/ accept/ scripts/ | wc -l", "out": "0"}
+   ],
+   "note": "13 条数据行、表头无 status 列、全仓 0 处 voided；11-23/11-24 两条无效日更仍以 exit_code=0、result_dir=e/out 留在账本。"
+  },
+  {
+   "id": "R17-05",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"from b.daily import _market_frontier,assert_trading_day;print(_market_frontier());[assert_trading_day(d) for d in ['2026-11-20','2026-11-23','2026-11-25']]\"", "out": "2026-11-19\n2026-11-20 RAISE NotTradingDay 2026-11-20 晚于行情数据前沿 2026-11-19（data/trade_cal.parquet 末日）\n2026-11-23 RAISE NotTradingDay\n2026-11-25 RAISE NotTradingDay"}
+   ],
+   "note": "前沿仍取日历末日 2026-11-19，三个真实交易日均被挡在门外；修法未动。"
+  },
+  {
+   "id": "R16-05",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"api/job\" ui/ | wc -l ; ls state/jobs", "out": "0\nls: cannot access 'state/jobs': No such file or directory"}
+   ],
+   "note": "与 R1-15 同一交付物，观测结果一致：端点 0、目录不存在。"
+  },
+  {
+   "id": "R15-07",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv,collections;r=list(csv.DictReader(open('reports/kh_fills_check.csv',encoding='utf-8-sig')));print(len(r),dict(collections.Counter(x['code'] for x in r)),sum(1 for x in r if (x.get('reviewer') or '').strip()),dict(collections.Counter((x.get('verdict') or '').strip() for x in r)))\"", "out": "36 {'510300.SH': 36} 0 {'': 36}"}
+   ],
+   "note": "仍 1 票 36 行，reviewer/reviewed_at/verdict 三列 36/36 空，无一条复核留痕。"
+  },
+  {
+   "id": "R16-02",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"blacklist_force_liquidate\" accept/check.py | wc -l", "out": "0"}
+   ],
+   "note": "验收里该开关的成对断言仍 0 条（说明文字已改对，断言仍未补）。"
+  },
+  {
+   "id": "R16-03",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import yaml;e=yaml.safe_load(open('e/config.yaml',encoding='utf-8'));d=yaml.safe_load(open('d/config.yaml',encoding='utf-8'));print(len(e),len(d),[k for k in d if 'cost' in k.lower() or 'comm' in k.lower()])\"", "out": "18 11 []"}
+   ],
+   "note": "e 台 18 键、d 台 11 键且成本类键 0 个，四项成本参数仍未注入 d 参数台。"
+  },
+  {
+   "id": "R16-04",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;p=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(p['total'],p['stat'])\"", "out": "65 {'basis': '65/65', 'range': '60/65', 'default': '63/65', 'unit': '50/65', 'impact': '65/65', 'tier': '65/65'}"},
+    {"cmd": "grep -rn \"13,588\\|13588\" ui/ state/*.json | wc -l", "out": "0（API 侧不再出该数）"},
+    {"cmd": "查看 state/board_shots/round18/params.png（22:00 生成）", "out": "页头 KPI 仍写「参数 66」，与 json total=65 并存；橙条 13,588 因截图分辨率已无法逐字辨读"}
+   ],
+   "note": "两处分母仍并存（页面 66 / json 65），三套口径未收敛；橙条具体数字本轮读不清，未据此加分也未据此判 closed。"
+  },
+  {
+   "id": "R16-07",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"G18\" accept/ scripts/ ", "out": "scripts/make_round_confirm.py:229（裁定说明文字）\nscripts/make_round_confirm.py:275（同上）"},
+    {"cmd": "ls accept/_loop_gate.py accept/_loop_gate_selftest.py", "out": "两文件均存在，但其中 G18 命中 0 处"}
+   ],
+   "note": "G18 跨轮 id 比对仍只存在于说明文字，闸门代码 0 处实现。"
+  },
+  {
+   "id": "R15-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && cat accept/_check_baseline.sha256 ; .venv/Scripts/python.exe -c \"import hashlib;print(hashlib.sha256(open('accept/check.py','rb').read()).hexdigest()[:16])\"", "out": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf928566c7e3155b3be60cc\n6c7e3155b3be60cc"}
+   ],
+   "note": "基线仍停在 11-17 的 db3a92d5…，与当前 check.py 6c7e3155… 不一致；契约指纹清单仍无。"
+  },
+  {
+   "id": "R15-09",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && ls state/gate_report.json", "out": "ls: cannot access 'state/gate_report.json': No such file or directory"}
+   ],
+   "note": "G8 覆盖矩阵文件仍不存在，106×8 无可复核对象。"
+  },
+  {
+   "id": "R15-12",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;p=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(p['total'])\"", "out": "65"},
+    {"cmd": "查看 state/board_shots/round18/params.png 页头", "out": "「参数 66」仍在（与 json 65 并存）"}
+   ],
+   "note": "65/66 两个分母本轮仍并存；页面未改为读同一 json。"
+  },
+  {
+   "id": "R16-13",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && ls -la b/_ledger/bars_train.csv", "out": "-rw-r--r-- 1 14997 197609 24222 Nov 25 09:22 b/_ledger/bars_train.csv"},
+    {"cmd": "grep -n \"bars_train\\|tail_n\" b/batch.py | head", "out": "605:def _load_bars(tail_n: int | None = 250)\n630:    p = LEDGER / \"bars_train.csv\"\n632: 训练链路只许读 bars_train.csv（生成脚本 scripts/make_bars_train.py）\n659: 训练集硬过滤（HR-01）"},
+    {"cmd": "grep -n \"tail(250)\" b/batch.py", "out": "仅 496/610/616/688/1221 行注释与文档串，代码路径已改为 df.tail(int(tail_n)) 且默认源为 bars_train.csv"}
+   ],
+   "note": "Q9 对拍的取数已切到 bars_train.csv 并带训练集硬过滤，代码里不再对 bars.csv 取 tail(250)；bars.csv 内越界 693 行仍由 R1-07 跟。"
+  },
+  {
+   "id": "R17-03",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import urllib.request,json;d=json.load(urllib.request.urlopen('http://127.0.0.1:8877/api/overview',timeout=3));print(d['source'],json.dumps(d,ensure_ascii=False).count('今日无数据'))\"", "out": "empty 13"},
+    {"cmd": ".venv/Scripts/python.exe -c \"import socket;[print(p,(lambda s:(s.settimeout(0.6),s.connect_ex(('127.0.0.1',p)))[1])(socket.socket())) for p in (8877,8890,8888)]\"", "out": "8877 connect_ex 0\n8890 connect_ex 10035\n8888 connect_ex 10035"}
+   ],
+   "note": "首屏仍 source=empty、正文 13 处「今日无数据」；但 8877 本轮已起监听（与上一轮三端口全无监听不同），8890/8888 仍不可达，浮层入口仍未通。"
+  },
+  {
+   "id": "R16-14",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rln \"六维\\|board_score\" scripts/ accept/", "out": "scripts/make_round_confirm.py\nscripts/verify_board.py"},
+    {"cmd": "grep -rln \"改坏\\|reverse\\|control_group\\|反向控制\" scripts/ accept/ | head -5", "out": "scripts/export_kh_fills.py、scripts/make_round_confirm.py、scripts/pa4_regrade.py、scripts/pa4_rounds.py、scripts/probe_csindex5.py（均非「改坏→必须红→还原」的可执行用例）"}
+   ],
+   "note": "仍无反向控制组脚本：六维评分只能由人按截图判，机器侧 0 条。"
+  },
+  {
+   "id": "R15-13",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && sed -n '1,5p' accept/last_report.md", "out": "# 验收报告 2026-11-25 22:33\n> 结果生成于：2026-11-25T19:23:25"},
+    {"cmd": "ls -la --time-style=+%H:%M:%S accept/last_report.md accept/_last_check.json accept/check.py", "out": "accept/_last_check.json 19:23:25\naccept/check.py 19:16:42\naccept/last_report.md 22:33:21"}
+   ],
+   "note": "报告正文时间已与 _last_check.json 的 19:23:25 一致，不再是原 claim 的 16:32:45；check.py 19:16 早于结果，报告晚于两者，三处不再互相矛盾。"
+  },
+  {
+   "id": "R15-06",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;h=json.load(open('state/loop/human_rulings.json',encoding='utf-8-sig'));it=h if isinstance(h,list) else h['rulings'];print(len(it),len([i for i in it if not i.get('applied')]),any(i.get('id')=='HR-13a' for i in it))\"", "out": "39 25 False"}
+   ],
+   "note": "39 条裁定 25 条未 applied，HR-13a/HR-13b 仍不存在。"
+  },
+  {
+   "id": "R1-07",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd;b=pd.read_csv('b/_ledger/bars.csv');print(len(b),int((pd.to_datetime(b.date)>'2023-12-29').sum()),b.date.max())\"", "out": "1225 693 2026-11-13"}
+   ],
+   "note": "bars.csv 仍 1225 行、693 行在切分点之后；前半（sha256 清单）保持闭环，后半未动。"
+  },
+  {
+   "id": "R3-04",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv;r=list(csv.DictReader(open('reports/kh_fills_check.csv',encoding='utf-8-sig')));print(len(r),sum(1 for x in r if (x.get('reviewer') or '').strip()))\"", "out": "36 0"}
+   ],
+   "note": "issues_18 里它是 deferred（非 open），按「不许跳过」一并重跑：36 行 0 条人工核对，仍无法独立验证 kh 本身算得对不对。"
+  },
+  {
+   "id": "R18-01",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -rn \"max_total_pos\" d/ | wc -l ; grep -rn \"max_industry_pos\" d/ | wc -l", "out": "0\n0"},
+    {"cmd": ".venv/Scripts/python.exe -c \"import duckdb,collections;con=duckdb.connect('e/e.db',read_only=True);rows=con.execute(\\\"select symbol,side,qty,price,fee from trades where account='sim' order by trade_date\\\").fetchall();cash=100000.0;pos=collections.defaultdict(float);last={}\\nfor s,side,q,p,f in rows: q,p,f=float(q),float(p),float(f or 0);cash+=(-q*p-f if side=='buy' else q*p-f);pos[s]+=q if side=='buy' else -q;last[s]=p\\npv=sum(max(v,0)*last[s] for s,v in pos.items());print(len(rows),round(cash,1),round(pv,1),round(pv/(cash+pv),3),sorted(pos.items(),key=lambda x:x[1])[:1])\"", "out": "218 -203465.8 305786.1 2.989 [('sh512880', -800.0)]"}
+   ],
+   "note": "独立重算（不复用被测模块）：现金 -203,465.8、敞口 2.989、sh512880 持仓 -800；两道限额门仍 0 命中。"
+  },
+  {
+   "id": "R18-02",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && diff e/out/health_report.json e/out/2026-11-19/health_report.json | grep -c '^[<>]' ; diff e/out/health_report.json e/out/2026-11-19/health_report.json | head -6", "out": "20\n2c2 < \"date\": \"2026-11-25\" --- > \"date\": \"2026-11-19\"\n16c16 < \"since\": \"2026-11-25\"（其余仅 since/date）"},
+    {"cmd": ".venv/Scripts/python.exe -c \"import duckdb;print(duckdb.connect('e/e.db',read_only=True).execute('select max(trade_date) from trades').fetchone())\"", "out": "('2026-11-19',)"}
+   ],
+   "note": "两份报告仍只差 date/since（10 组行），输入流水 max(trade_date) 仍是 2026-11-19；data_asof 仍未单列。"
+  },
+  {
+   "id": "R18-03",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && head -1 d/out/orders_20261118.csv", "out": "﻿date,code,name,price,w_target,w_capped,amount_target,qty,amount,emitted,suppressed_reason,block_buy,force_liquidate,cap_reason,note"},
+    {"cmd": "grep -rn \"reason_trace\" d/ ui/ | wc -l", "out": "0"}
+   ],
+   "note": "契约 5 字段（order_id/side/valid_until/audit_id/created_at）仍缺，reason_trace 全仓 0 实现。"
+  },
+  {
+   "id": "R18-04",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,collections;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(len(d['results']),dict(collections.Counter(r['id'][0] for r in d['results'])))\"", "out": "41 {'A': 11, 'B': 8, 'C': 5, 'D': 6, 'E': 6, 'F': 5}"},
+    {"cmd": "grep -rn \"38 条\" \"../_AGENT-LOOP/contracts\" | head -5", "out": "05-提示词/00-索引与投喂顺序.md:22、P-Z-公共验收.md:21、P-Z-公共验收.md:30（38 条：A8+B8+C5+D6+E6+F5）、P-Z-公共验收.md:233（实测 38 条：A8+…）"}
+   ],
+   "note": "实跑 41 条（A11）与文档 38 条（A8）仍冲突，且写 38 的地方由 3 处变 4 处。"
+  },
+  {
+   "id": "R18-05",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && grep -n \"init_capital\" c/kh_plan.py | head -3 ; grep -n \"INIT_CAPITAL\" e/config.py ; grep -c \"1000000.0\" b/_ledger/runs.csv", "out": "87:            \"init_capital\": float(bt.get(\"init_capital\", 1_000_000.0)),\n31:INIT_CAPITAL = 100_000.0\n8"}
+   ],
+   "note": "默认本金仍 1,000,000；账本 8 行带 1000000.0（KH 行），与 10 万本金口径并存。"
+  },
+  {
+   "id": "R18-06",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && ls accept/params.yaml scripts/gen_params_doc.py scripts/audit_consistency.py", "out": "ls: cannot access 'accept/params.yaml': No such file or directory\nls: cannot access 'scripts/gen_params_doc.py': No such file or directory\nls: cannot access 'scripts/audit_consistency.py': No such file or directory"}
+   ],
+   "note": "参数主表自称的真源与生成/校验链三个文件仍全部缺失，C13 逐字节比对仍无对象。"
+  },
+  {
+   "id": "R18-07",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -3", "out": "合计 342/343\n\n失败组：['W3 端到端', 'UI 端点接线']"},
+    {"cmd": "同一输出前几行", "out": "W3 端到端 ERROR 0/0（0 条用例）；UI 端点接线 FAIL 6/7 → 342+2=344≠343"}
+   ],
+   "note": "0 条用例的组仍计入 failed 却不计入 total，恒等式仍不成立。"
+  }
+ ],
+ "new_findings_count": 2,
+ "new_findings": [
+  {
+   "id": "R18-08",
+   "severity": "major",
+   "claim": "验收报告 C1 自报 FAIL：共 11 条日志里 9 条是「未登记读取」，首条是 d/test_guard.py 读了 etf_daily_test.parquet（2026-11-25T09:23:03）；测试集隔离的可核查性仍不达标，却只在 C 组记 1 条 FAIL 未进闸门红",
+   "evidence": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json'));print([ (r['id'],r['status'],r.get('detail')) for r in d['results'] if r['id']=='C1'])\" → C1 FAIL 未登记读取 9 条（共 11 条日志）；首条 file=etf_daily_test.parquet script=d/test_guard.py 源=logs/loop/test_access.jsonl；同时 accept/last_report.md 头部已把总判定打成 🔴（此项仍未在 result 台账单独立条）",
+   "fix_hint": "把 test_guard 的读取登记补齐（或让 9 条未登记读取变成硬红并阻断出包）；同时给 C1 一条独立 issue，免得随报告重渲染消失",
+   "escalate": "L2",
+   "queue_item": "T3"
+  },
+  {
+   "id": "R18-09",
+   "severity": "major",
+   "claim": "日更账本 13 条数据行里有 7 行 item_id 是裸 12 位 hex「1d3da57179f7」，既不是 daily-<D> 也不是 q02-<code>，无法从账本反查是哪一天/哪个任务；这与「item_id 开跑前定死」的留痕要求冲突",
+   "evidence": "cd quant && cut -d, -f2 b/_ledger/runs.csv | sort | uniq -c → 7 1d3da57179f7 / 1 daily-2026-11-19 / 1 daily-2026-11-23 / 1 daily-2026-11-24 / 1 q02-159915.SZ / 1 q02-510300.SH / 1 q02-510500.SH（另有 1 行表头）",
+   "fix_hint": "把这 7 行的真实出处（哪一轮、哪条命令）查清并在 note 补可读 id；append_row 增加 item_id 形状校验（daily-<date>|q02-<code>|KH-…），不合规拒写",
+   "escalate": "L1",
+   "queue_item": "T1"
+  }
+ ],
+ "ruling_check": {
+  "file": "state/loop/ruling_18.json",
+  "requests": [
+   {
+    "request_id": "DR18-01",
+    "issue_id": "R15-02",
+    "step1_choose_in_options": {"ok": true, "detail": "choose=\"A\" 逐字等于 decision_request_18.json options[0].key=\"A\""},
+    "step2_evidence_nonempty": {"ok": true, "detail": "evidence_checked 2 条（ls 目录 + wc/tail 账本）"},
+    "step3_rerun": [
+     {"cmd": "cd quant && ls -d e/out/*/ ; ls -d d/out/*/ | wc -l", "recorded": "e/out/2026-11-19/\ne/out/2026-11-25/\n0", "actual": "e/out/2026-11-19/\ne/out/2026-11-25/\n0", "match": true},
+     {"cmd": "wc -l < b/_ledger/runs.csv ; tail -1 b/_ledger/runs.csv | cut -d, -f1,2", "recorded": "14 ; DJ-20261125-212815-sim,daily-2026-11-19", "actual": "14 ; DJ-20261125-212815-sim,daily-2026-11-19", "match": true}
+    ],
+    "executed": false,
+    "note": "executed=false 属时间盒到期（<8 分钟不唤第二趟，03 §5.6 允许），按协议记入 note，不判违规；三项合规检查全通过，未单提「决断过程违规」issue。"
+   }
+  ]
+ }
+}

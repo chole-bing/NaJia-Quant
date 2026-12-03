@@ -1,0 +1,229 @@
+{
+  "round": 31,
+  "round_type": "recheck",
+  "protocol_version": "v2.8.6",
+  "ts": "2026-11-30T10:20:00+08:00",
+  "auditor": "audit-r31-recheck",
+  "note": "复核轮（全新上下文）。只读 evidence_31.json / issues_31.json / ruling_31.json，全程逐条重跑，未读 result_31.json。verdict 仅用 closed|rejected_by_dev|still_open|unverifiable。覆盖 issues_31 全部 14 条 open id（按 id 集合比对）。ruling_31 executed=true 共 9 条裁定逐条查 choose/evidence_checked/out 三项。",
+  "items": [
+    {
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && ls -l state/pipeline/2026-11-*.json | tail -6 || OUT: 2026-11-18.json 2415B; 2026-11-20.json 413B; 2026-11-26.json 357B; 2026-11-27.acceptD.json 3927B; 2026-11-27.json 2802B; 2026-11-28.json 344B —— 仅 11-27 九步终态，11-26/28 残缺，无 11-29/11-30 文件",
+        "CMD: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/pipeline/2026-11-27.json',encoding='utf-8'));print(d['updated_at'],len(d['steps']));print([(s['key'],s['status']) for s in d['steps']])\" || OUT: 2026-11-29T21:27:30 9 / [('probe','ok'),('flow','skipped'),('ingest','skipped'),('events','ok'),('breadth','ok'),('factors','ok'),('config','ok'),('chain','ok'),('accept','ok')]"
+      ],
+      "note": "重跑确认只有 11-27 完整；DR32-08 取 wait_natural_consecutive，连续三个交易日判据仍未达成。DR32-08 的 choose 在 options_seen 内、证据非空、ls 输出与重跑相符，无决断违规。"
+    },
+    {
+      "id": "R31-13",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 ' | head -3 || OUT: FAIL | B1 | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在；FAIL | B4 | FAIL：B 模块无任何包（b/packages 不存在）；FAIL | B5 | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）",
+        "CMD: cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')) for p in glob.glob('c/packages/*/package.json')];g=lambda x:(x.get('gates') or {}).get('Q11') or {};print('pkgs',len(r),'ranks',collections.Counter(x.get('rank') for x in r),'with_sha_ab',sum(1 for x in r if g(x).get('sha_a') and g(x).get('sha_b')))\" || OUT: pkgs 12 ranks Counter({'draft': 12}) with_sha_ab 0"
+      ],
+      "note": "双 sha 硬门按 DR32-01 加入（控制组证明缺 sha_b/sha 不等会拦），但 B1 仍 FAIL、仍 0 个 official 包，expected『至少 1 个正式包可消费』未达成。DR32-01 证据核心事实与重跑相符，无决断违规。"
+    },
+    {
+      "id": "R31-14",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8 || OUT: 101:\"g18_mapping\":{ B1=R31-13 B4=R31-14 B7=R31-14 MOD-E0=R31-15 MOD-UI3=R31-16 107-note=裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN",
+        "CMD: cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B4 ' | head -1 || OUT: FAIL | B4 | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对，当前 0 个包可升级"
+      ],
+      "note": "B4/B7 前置仍不成立，DR32-02 取 defer_history_key_to_driver。DR32-02 evidence_checked[1].out 记旧 note『第五条红条两难，本轮不认领』，与重跑不符 → 命中 §10.1 第 3 条，单提 R31-21，本条判 still_open。"
+    },
+    {
+      "id": "R31-15",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -6 || OUT: AssertionError: 成交 0 ≠ place 2 / 10/11 PASS，FAIL: ['D 真实 orders 列名映射（不写死路径）'] / 临时目录已清理：E:\\_NAJIA_TMP\\najia_e_selftest_drsr_wgs"
+      ],
+      "note": "重跑仍 10/11、rc=1，唯一失败 D 真实 orders 列名映射；最新样本 orders_20261127.csv 的 2 条 place 落入下一交易日窗口，未修。ruling_31 无对应条目。"
+    },
+    {
+      "id": "R31-16",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && grep -rn '#[0-9A-Fa-f]\\{6\\}' ui/static/pages/ | head -20 || OUT: ui/static/pages/convert.html:120; ui/static/pages/params.html:660; ui/static/pages/review.html:219; ui/static/pages/review.html:221 —— 共 4 处硬编码 #b3261e"
+      ],
+      "note": "页面层 4 处硬编码色值仍在，未收敛到统一样式表。ruling_31 无对应条目。"
+    },
+    {
+      "id": "R31-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E '共 45|PASS 45|FAIL 0|金标准' | head -5 || OUT: === G2 金标准对拍（F2/F3/F4/F5，与 expected_outputs 逐字段） === / 共 45 项，PASS 45，FAIL 0 / 金标准：{'F2': 'PASS', 'F3': 'PASS', 'F4': 'PASS', 'F5': 'PASS'}",
+        "CMD: cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3 || OUT:   anomaly: types=['cusum', 'drift', 'single'] tier=3 /   orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2} / PASS —— 与 DR32-05 记录的『共 45 项，PASS 45，FAIL 0 / 金标准 / PASS』不符"
+      ],
+      "note": "G6.4 三态实测 PASS（代码已修），但 DR32-05 的 tail -3 证据与重跑不符 → 命中 §10.1 第 3 条，单提 R31-23（决断过程违规），按用户规则本条判 still_open。"
+    },
+    {
+      "id": "R31-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "CMD: 人工拿 kh 成交明细与通达信前复权看盘对同一买点比日期（01 §12；机器不可代做） || OUT: state/loop 无人工签字对拍结果文件；机器自检 45/45 PASS 只能证明两边自洽，不构成同源证明"
+      ],
+      "note": "按 00 §2.5 第 4 条：命令与输出无法由机器取得，判 unverifiable；须老板本人核一份成交明细，机器侧不判 closed。escalate=L3 命中真实券商成交口径。"
+    },
+    {
+      "id": "R31-09",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "CMD: cd quant && grep -rn '41 条' ../_AGENT-LOOP/contracts/ || OUT: ../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md:30:## 三、六组检查（41 条：A11 + B8 + C5 + D6 + E6 + F5） —— 全目录仅命中 1 处",
+        "CMD: cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe _bak/r31r4/control_r31_09.py || OUT: CHANGED_SRC_GREP_41_LINES 0 | (空); REF_INTACT PZ21/PZ236/IDX22 全 True; RESTORED_GREP_41_LINES 1; RESTORED_CONTENT_OK True"
+      ],
+      "note": "四处改一处已落地：实测 grep 仅 1 处；控制组证明引用不含写死数字、真源改 42 后引用仍生效且已还原。符合 T1 第②项，判 closed。"
+    },
+    {
+      "id": "R31-10",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3 || OUT: [通过] G 积压工单全部产出回执 4/4 / (空行) / 七项全过：HR-20 可提交审核 Agent 确认 applied。",
+        "CMD: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 31 || OUT: 运行时前置 : 已执行（status 探通，status 200，契约字段 4/4）；探活自检 : 通过；VERIFY_BOARD_EXIT=0"
+      ],
+      "note": "dsh 已恢复 7/7、verify_board 运行时前置已执行，但 DR32-09 evidence_checked[0].out 仍记『不通过 3/7：D status…E skills…F 心跳…』，与重跑不符 → 命中第 3 条，单提 R31-26（决断过程违规），按用户规则本条判 still_open。"
+    },
+    {
+      "id": "R31-12",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3 || OUT:   anomaly /   orders / PASS —— 与 DR32-05/DR32-06 记录 out 不符",
+        "CMD: cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8 || OUT: 107 note 实测『裁定：出包自证条唯一队列键 = B7…』，与 DR32-02/DR32-03 记录的旧文本不符"
+      ],
+      "note": "本条 claim（多份裁定证据重跑输出与记录不符）实测成立，且 DR32-06 自身 evidence_checked 亦与重跑不符 → 命中第 3 条，单提 R31-24；本条判 still_open。DR32-06 choose 合法、证据非空。"
+    },
+    {
+      "id": "R30-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import adapt_overview as AO;r=AO.adapt_overview();print('HEADLINE',r['headline']);print('NO_NATURAL_DAY_PHRASE','落后 2 天' not in r['headline']);print('HAS_TRADING_DAY_PHRASE','落后 0 个交易日' in r['headline'])\" || OUT: HEADLINE 今日 20261130 无产物，以下为策略日 2026-11-27（落后 0 个交易日（今天非交易日，数据日 2026-11-27））… / NO_NATURAL_DAY_PHRASE True / HAS_TRADING_DAY_PHRASE True",
+        "CMD: cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | head -c 500 || OUT: process_start=2026-11-30T08:48:34（DR32-07 记 process_start=2026-11-29T23:18:55、pid=42360），health 三次 1.10~1.21s"
+      ],
+      "note": "滞后口径已统一为交易日、无『落后 2 天』，口径分裂问题实质已修；但 DR32-07 的 health 证据已过期 → 命中第 3 条，单提 R31-25，按用户规则本条判 still_open。另：复核时 11-30 为周一（交易日），headline 仍写『今天非交易日』，口径标签需再核。"
+    },
+    {
+      "id": "R31-17",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "CMD: cd quant && TEMP=E:/_NAJIA_TMP TMP=E:/_NAJIA_TMP TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/verify_board.py --round 31; echo VERIFY_BOARD_EXIT=$? || OUT: VERIFY_BOARD_EXIT=0；页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0；POST 键错位 0；插件三页账 9/9；运行时前置已执行；探活自检通过；动作真接线 8/8；截图 9/9；无硬失败"
+      ],
+      "note": "退出码由 1 转 0，动作真接线硬失败消除，截图 9/9 落 state/board_shots/round31。b/package 作业 failed 属业务前置 NO_PKG，非未接线。ruling_31 无对应条目。"
+    },
+    {
+      "id": "R31-19",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8 || OUT: 107 note 现为『裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN』",
+        "CMD: cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 ' | head -1 || OUT: FAIL | B1 | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在"
+      ],
+      "note": "g18_mapping.note 已改为 B7 唯一键（E19），但 DR32-03 evidence_checked[0].out 仍记旧文本，与重跑不符 → 命中第 3 条，单提 R31-22；本条判 still_open，历史归档未清。"
+    },
+    {
+      "id": "R31-20",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -c \"import datetime,sqlite3;print('weekday',datetime.date(2026,11,29).strftime('%A'));c=sqlite3.connect('e/e.db');print('trades_20261129',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone()[0])\" || OUT: weekday Sunday / trades_20261129 0 —— 与 DR32-04 记录逐字相符",
+        "CMD: cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import adapt_overview as AO;print(AO.adapt_overview()['headline'][:40])\" || OUT: 今日 20261130 无产物，以下为策略日 2026-11-27 ... —— 截至复核仍无当日产物"
+      ],
+      "note": "DR32-04 三项检查全过（choose 合法、证据非空、out 相符），无决断违规；空态按裁定保留，但截至 11-30（交易日）has_today 仍 False、最新可用仍 11-27，首屏闸门判据未达成 → still_open。"
+    },
+    {
+      "id": "R31-21",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8 || OUT: DR32-02 evidence_checked[1].out 记『107: note: 第五条红条两难，本轮不认领』；重跑实测 107 note=『裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN』"
+      ],
+      "note": "决断过程违规：输出造假/过期（01 §10.1 第 3 条，对应 R31-14 / DR32-02）。choose 在 options_seen 内、证据非空，仅第 3 项命中。"
+    },
+    {
+      "id": "R31-22",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8 || OUT: DR32-03 evidence_checked[0].out 记旧文本『第五条红条两难』；重跑实测 note 已改为 B7 唯一键版本，二者不符"
+      ],
+      "note": "决断过程违规：输出造假/过期（对应 R31-19 / DR32-03）。choose 合法、证据非空，仅第 3 项命中。"
+    },
+    {
+      "id": "R31-23",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3 || OUT: DR32-05 evidence_checked[0].out 记『共 45 项，PASS 45，FAIL 0 / 金标准：{F2:PASS,F3:PASS,F4:PASS,F5:PASS} / PASS』；重跑 tail -3 实测为 anomaly / orders / PASS，不符"
+      ],
+      "note": "决断过程违规：输出造假/过期（对应 R31-01 / DR32-05）。choose 合法、证据非空，仅第 3 项命中。"
+    },
+    {
+      "id": "R31-24",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3 || OUT: DR32-06 evidence_checked[0].out 与 DR32-05 同（共 45 项/金标准/PASS）；重跑 tail -3 实测 anomaly / orders / PASS，不符"
+      ],
+      "note": "决断过程违规：输出造假/过期（对应 R31-12 / DR32-06）。choose 合法、证据非空，仅第 3 项命中。"
+    },
+    {
+      "id": "R31-25",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | head -c 500 || OUT: DR32-07 evidence_checked[0].out 记 process_start=2026-11-29T23:18:55、pid=42360；重跑实测 process_start=2026-11-30T08:48:34，无该 pid，不符"
+      ],
+      "note": "决断过程违规：输出造假/过期（对应 R30-05 / DR32-07）。choose 合法、证据非空，仅第 3 项命中。"
+    },
+    {
+      "id": "R31-26",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "CMD: cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3 || OUT: DR32-09 evidence_checked[0].out 记『不通过 3/7：D status…E skills…F 心跳…』；重跑实测『七项全过：HR-20 可提交审核 Agent 确认 applied。』，不符"
+      ],
+      "note": "决断过程违规：输出造假/过期（对应 R31-10 / DR32-09）。choose 合法、证据非空，仅第 3 项命中。"
+    }
+  ],
+  "coverage": [
+    {"item": "ruling choose 逐字核对", "method": "逐条比对 choose 是否在 options_seen 内", "cmd": "读 ruling_31.json 9 条 rulings", "result": "PASS", "kind": "routine"},
+    {"item": "ruling evidence_checked 非空", "method": "逐条查数组非空", "cmd": "读 ruling_31.json 9 条 rulings", "result": "PASS", "kind": "routine"},
+    {"item": "ruling evidence out 重跑对账", "method": "逐条重跑 9 条裁定证据 cmd 与记录 out 比对", "cmd": "见 items R31-21..R31-26 的 CMD", "result": "REJECT", "kind": "deepen"},
+    {"item": "issues open/doing 集合覆盖", "method": "按 id 集合比对 14 条，不比总数", "cmd": "读 issues_31.json status=open；比对 recheck.items[].id", "result": "PASS", "kind": "routine"},
+    {"item": "看板验收 verify_board", "method": "自跑 verify_board --round 31", "cmd": "scripts/verify_board.py --round 31", "result": "PASS", "kind": "routine"},
+    {"item": "closed 条目逐条重跑", "method": "对声称已修条目重跑 cmd 核对 out", "cmd": "R31-09/R31-17 的 CMD", "result": "PASS", "kind": "routine"}
+  ],
+  "new_findings_count": 6
+}

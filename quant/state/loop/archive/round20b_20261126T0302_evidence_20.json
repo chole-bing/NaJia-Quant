@@ -1,0 +1,54 @@
+{
+  "round": 20,
+  "at": "2026-11-26T02:11:40+08:00",
+  "entries": [
+    {
+      "issue_id": "R20-01",
+      "cmd": "cd quant && grep -rn \"max_total_pos\" d/gate/ | wc -l ; grep -rn \"max_industry_pos\" d/gate/ | wc -l ; grep -n \"max_total_pos\\|max_industry_pos\" -A3 accept/params.yaml | head -12",
+      "out": "10\n9\n124:- path: chain.max_total_pos\n125-  source: d/config.yaml\n126:  locator: chain.max_total_pos.default\n127-  value: 1.0\n128-  default: 1.0\n129-  range:\n--\n139:- path: chain.max_industry_pos\n140-  source: d/config.yaml\n141:  locator: chain.max_industry_pos.default\n142-  value: 0.4\n143-  default: 0.4",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "R20-02",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+      "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}\n写盘：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\risk_replay\\sim.json\n[OK] cash>=0=True exposure<=1.0=True negative_positions=[]=True",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "R20-03",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim --inject-overrun",
+      "out": "  \"observed_gates\": [\n    \"max_total_pos\",\n    \"max_industry_pos\",\n    \"oversell\"\n  ],\n  \"all_suppressed\": true,\n...\n[OK] 3 类越界全部 suppressed：['max_total_pos', 'max_industry_pos', 'oversell']；reason 字段均非空\nEXIT=0",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "R20-04",
+      "cmd": "cd quant && ls -l scripts/replay_risk.py && .venv/Scripts/python.exe -m compileall -q d/gate scripts/replay_risk.py ; echo COMPILE_EXIT=$?",
+      "out": "7831 scripts/replay_risk.py\nCOMPILE_EXIT=0",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "R18-01",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim （真实首尾见上条；accounts/cash 对比基线 -203465.85 → 61688.0）",
+      "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "regression-selftest",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.gate.selftest import main;sys.exit(main())\" ; echo SELFTEST_EXIT=$?",
+      "out": "共 43 项，PASS 43，FAIL 0\n金标准：{'F2': 'PASS', 'F3': 'PASS', 'F4': 'PASS', 'F5': 'PASS'}\nPASS\nSELFTEST_EXIT=0",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "regression-audit",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_consistency.py ; echo AUDIT_EXIT=$?",
+      "out": "params.yaml: E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\params.yaml\n条数: 65   按源: {'d/config.yaml': 50, 'd/f/registry.yaml': 12, 'e/config.py': 3}\n第5判据已执行：扫 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c 下 .py 真代码 14 个文件，写死字面量 0.00025/1000000/1_000_000 命中 0 处（历史产物按 C_SCAN_EXCLUDE_* 排除清单跳过）\n\n[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期\nAUDIT_EXIT=0",
+      "at": "2026-11-26T02:11:40+08:00"
+    },
+    {
+      "issue_id": "regression-gen-doc",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/gen_params_doc.py --check ; echo GEN_EXIT=$?",
+      "out": "[OK] 产物与真源一致：param_docs.json sha256=fa1de9f2e511772e 条数=65\n     source_sha256=e1123ce9f804cda9220b198d0c7d835a6fe93ede46a50e27d25d625435a63081 覆盖=65/65\nGEN_EXIT=0",
+      "at": "2026-11-26T02:11:40+08:00"
+    }
+  ]
+}

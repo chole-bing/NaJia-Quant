@@ -1,0 +1,86 @@
+{
+  "round": 19,
+  "created_at": "2026-11-25T23:34:00+08:00",
+  "mode": "backbone",
+  "milestone": "M1",
+  "rule": "按 00 §五 T0→T6 排序；backbone 期间一轮只做 M1，不许跳号。R1-15（M4）与 R18-01（M2）、R18-03（M3）不在本卡，等各自里程碑。六维评分本轮不打。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "kh_root/kh.exe 均 True，SH 3280 / SZ 3686 / BJ 0，TEMP=E:\\_NAJIA_TMP，C 盘 44.5GB"},
+    {"t": "T1", "state": "2 项", "note": "M1 验收链：gen_params_doc 缺失、gate_report 缺失；审计器自证式"},
+    {"t": "T2", "state": "2 项", "note": "钱：佣金 0.0003 vs 0.00025（105 处）、本金 1M vs 10 万（75 处）"},
+    {"t": "T3", "state": "0 项", "note": "本轮无新增；R1-07 冻结"},
+    {"t": "T4", "state": "0 项", "note": "本轮无新增；R18-02 冻结"},
+    {"t": "T5", "state": "2 项", "note": "param_docs 双份与分母三套；R1-15 属 M4，不排入"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R18-06",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "scripts/gen_params_doc.py + state/gate_report.json",
+      "claim": "M1 三件套缺一件：gen_params_doc.py 不存在；gate_report 65/65 未落盘",
+      "hr_ref": "M1/HR-39"
+    },
+    {
+      "rank": 2,
+      "id": "R19-01",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "area": "scripts/audit_consistency.py",
+      "claim": "审计器自证式：不扫 c/ 副本，105 处 0.00025 与 rc=0 并存；需先裁定 A/B 口径",
+      "hr_ref": "M1",
+      "needs_ruling": true
+    },
+    {
+      "rank": 3,
+      "id": "R17-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "c/build.py:715 + c/kh_plan.py:50/120/130 + c/render + c/slots",
+      "claim": "佣金双真值未统一，105 处 0.00025，真代码 6 文件 7 处（清单只列 4 处）",
+      "hr_ref": "M1/HR-39"
+    },
+    {
+      "rank": 4,
+      "id": "R18-05",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T2",
+      "area": "c/kh_plan.py:87 + c/templates/*.yaml",
+      "claim": "默认本金 1,000,000，与 10 万差 10 倍；75 处命中",
+      "hr_ref": "M1"
+    },
+    {
+      "rank": 5,
+      "id": "R16-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "d/param_docs.json + c/packages/*/kh_plan.json",
+      "claim": "param_docs 含 2 幽灵、无 source_sha256；c/ 包仍手抄",
+      "hr_ref": "M1/HR-39"
+    },
+    {
+      "rank": 6,
+      "id": "R15-12",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "area": "accept/params.yaml + d/param_docs.json + 页眉",
+      "claim": "分母 63/65/66 三套并存，页眉与产物不同源",
+      "hr_ref": "M1/HR-31"
+    }
+  ],
+  "m1_acceptance": {
+    "cmd1": ".venv/Scripts/python.exe scripts/audit_consistency.py → exit=0（已过）",
+    "cmd2": ".venv/Scripts/python.exe scripts/gen_params_doc.py --check → exit≠0（文件缺失）",
+    "cmd3": "grep -rn 0.00025 c/ e/ d/ | grep -v params.yaml | wc -l → 105（要求 0）",
+    "cmd4": "grep -rn '1000000\\|1_000_000' c/ | wc -l → 75（要求 0）",
+    "extra": "state/gate_report.json 记 65/65（文件不存在）"
+  }
+}

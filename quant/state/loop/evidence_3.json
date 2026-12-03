@@ -1,0 +1,81 @@
+{
+  "round": 3,
+  "generated_at": "2026-11-24T20:00:34+08:00",
+  "note": "本文件为审核方唯一判断材料。每条含复现命令与本次真跑输出片段。日志统一在 quant/logs/loop/ 下、以 issue id 命名。",
+  "items": [
+    {
+      "n": 1,
+      "issue_id": "R2-01",
+      "purpose": "ruling_2 constraint① —— 26 项新增点名：哪两组、各多少项、原来为何是 0/0",
+      "cmd": ".venv\\Scripts\\python.exe -m _selftest_all  （并逐组单跑 c.slots.schema / c.build 的 _selftest 取项数）",
+      "out": "CNT c.slots.schema 43 43\nCNT c.build 26 26\n--- round1 现场 logs/loop/R1-01.log:29-38 ---\nW4 渲染        PASS     25/25\nW4 落盘与包校验   ERROR     0/0\nW4 编排层       PASS     17/17\n------------------------------------------------------------------------------\n合计 329/330\n失败组：['W4 槽位契约', 'W4 落盘与包校验']\nexit=1",
+      "conclusion": "26 项新增全部来自 W4 落盘与包校验（c.build）：round1 该组走 except 分支记 ERROR 0/0（分母不含），R1-01 修好后跑满 26 项。W4 槽位契约（c.slots.schema）分母一直是 43，round1 是其中 1 项 FAIL（故 329/330），R1-01 改走 d/kh_paths.py 后 43/43。算术：287（其他 19 组）+ 43 + 26 = 356，与实测一致。",
+      "landed": "baseline.json → selftest_growth.named_groups（两条目，含 items_of_delta / why_zero_before / fixed_by）"
+    },
+    {
+      "n": 2,
+      "issue_id": "R2-01",
+      "purpose": "ruling_2 constraint② —— 干净全量跑覆盖 selftest_source 的「第 1 轮实测」标注",
+      "cmd": "PowerShell: & $py -m _selftest_all  → 输出以 UTF-8 直接落 logs/loop/R2-01.log（不用 shell 重定向，避免 UTF-16/GBK 乱码）",
+      "out": "W4 槽位契约    PASS     43/43\nW4 落盘与包校验  PASS     26/26\nW4 编排层     PASS     17/17\n合计 356/356\n全部通过。",
+      "conclusion": "起跑 2026-11-24T19:57:27+08:00、结束 19:57:33+08:00，356/356，末行「全部通过。」（main 返回 0）。该时间已写入 baseline.selftest_source，原「第 1 轮实测 / 非本轮实测」表述被覆盖。",
+      "log": "logs/loop/R2-01.log（2984 字节，UTF-8）"
+    },
+    {
+      "n": 3,
+      "issue_id": "R2-01",
+      "purpose": "ruling_2 constraint③ —— 同型漂移是否再现（分母变但 pass 未升 / 找不到组级 failed→pass 解释）",
+      "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/archive/baseline_20261124T173555.json',encoding='utf-8'));print(d['selftest'])\" ; Get-FileHash accept\\check.py,_selftest_all.py -Algorithm SHA256",
+      "out": "{'total': 330, 'pass': 329, 'failed': ['W4 槽位契约', 'W4 落盘与包校验']}\nSHA=DB3A92D530FE\nSHA=AA0EC335620C\n（本轮 baseline.ts=2026-11-24T19:58 实测 disk_c=23.77GB）",
+      "conclusion": "pass 330→356 单调上升（329 → 356），checklist_hash 两项前 12 位与第 2 轮逐字相同 → 分母变化可由「组级 ERROR 0/0 → 跑满 26 项」完整解释，未触发 constraint③ 的 blocker 口径。该约束作为常驻口径写进 baseline.selftest_growth.ruling。"
+    },
+    {
+      "n": 4,
+      "issue_id": "R1-13",
+      "purpose": "238 三处的真实语境：是漏改，还是按 §3.1b 纪律 2 有意保留的历史数字",
+      "cmd": "Get-ChildItem \"..\\_AGENT-LOOP\\contracts\\05-提示词\\*.md\" | Select-String -Pattern '238'",
+      "out": "P-C-盘感转策略.md:15: 经裁定「文档向代码靠」——代码已过全部自检（当时 238 项，2026-11-24 实测 356 项），\nP0-公共宪法.md:331: **理由（实测，2026-11-17）**：238 项自检全绿，而真实通达信公式**一份都进不了库**\nP0-公共宪法.md:332: > 注（2026-11-24）：238 是**当时**的基线，现为 **356 项 / 21 组**（`python -m _selftest_all` 实跑）。**教训与数字无关**——本条的引用一律写\"当时基线\"，不追着改历史数字。",
+      "conclusion": "三处全部是「历史教训」语境（11-17 那次 238 项全绿但公式进不了库），且都已带本轮实测值 356 的注。按 02 §3.1b 纪律 2「历史教训保留原数字，只加注当时基线，现为 X」——改成 356 会让教训失真（把『当时 238 全绿』写成『当时 356 全绿』）。故不改，本条不属漏改。",
+      "no_check_impact": "只改 md 文本、不改任何断言/阈值，38 条验收判定不受影响（accept/_last_check.json 38 条摘要本轮未变：A8 B5W3 C3W1F1 D6 E6 F5）"
+    },
+    {
+      "n": 5,
+      "issue_id": "R3-03",
+      "purpose": "轮外改动取证 + 已补登记（六份文件、改动内容、与 R1-11/R1-12 的对应关系）",
+      "cmd": "Get-ChildItem \"..\\_AGENT-LOOP\\contracts\\05-提示词\\P0-公共宪法.md\",\"..\\_AGENT-LOOP\\contracts\\05-提示词\\P-C-盘感转策略.md\",\"..\\_AGENT-LOOP\\contracts\\05-提示词\\P-Z-公共验收.md\",\"..\\_AGENT-LOOP\\contracts\\05-提示词\\00-索引与投喂顺序.md\",\"accept\\last_report.md\",\"accept\\_last_check.json\" | Select-Object Name,LastWriteTime",
+      "out": "P0-公共宪法.md       2026/11/24 18:50:39  33558\nP-C-盘感转策略.md    2026/11/24 18:50:48  26516\nP-Z-公共验收.md      2026/11/24 18:51:14  16584\n00-索引与投喂顺序.md 2026/11/24 18:51:18   5334\n_last_check.json     2026/11/24 18:53:16  12671\nlast_report.md       2026/11/24 18:53:48   4808",
+      "conclusion": "六份文件在 round2 结束（17:57）与 round3 开始（19:45）之间被改，内容与 R1-11（报告与结果文件同期同指纹）、R1-12（36→38、九份→十份）完全对应，无第四条改动来源。已按 00 §十一 补登记到 _AGENT-LOOP/人工改动登记.md（新增 2026-11-24 18:50-18:53 段，含改了什么/为什么/谁改的/是否已复核）。改动人一栏如实写「非本轮开发方，具体操作者不可考」，不编造。",
+      "landed": "_AGENT-LOOP/人工改动登记.md 末段"
+    },
+    {
+      "n": 6,
+      "issue_id": "R1-16",
+      "purpose": "L2 拆方案用证据：日更确实停在 11-18、缺跑告警确实不存在",
+      "cmd": ".venv\\Scripts\\python.exe -c \"import os,glob;print(sorted(os.listdir('state/pipeline')));ls=sorted(glob.glob('logs/pipeline_*.log'));print(os.path.basename(ls[-1]));t=open('d/schedule.py',encoding='utf-8').read();print('ALERT',t.count('ALERT'),'MISS',t.count('缺跑'))\"",
+      "out": "PIPE ['2026-11-18.acceptD.json', '2026-11-18.json']\nLOG pipeline_20261118.log  (mtime 2026-11-19T14:54:44)\nSCHED ['schedule.py', 'schedule_plan.yaml']\nALERT 0 MISS 0",
+      "conclusion": "state/pipeline 只有 11-18 两份；最新流水线日志 mtime 11-19 14:54；d/schedule.py 内 ALERT 关键词 0 次、缺跑 0 次 → 缺跑检测与告警代码本身不存在，不只是没触发。d/schedule.py + schedule_plan.yaml 已在位但无人常驻调用。",
+      "used_by": "decision_request_3.json DR3-01"
+    },
+    {
+      "n": 7,
+      "issue_id": "R1-14",
+      "purpose": "L2 拆方案用证据：38 条里确实没有能抓 promote/PBO 的断言",
+      "cmd": ".venv\\Scripts\\python.exe -c \"s=open('accept/check.py',encoding='utf-8').read();print({k:s.count(k) for k in ['promote','PBO','pbo','G5']})\" ; 读 accept/_last_check.json summary",
+      "out": "KW {'promote': 0, 'PBO': 0, 'pbo': 2, 'G5': 4}\nN32 38 {'A': {'PASS': 8}, 'B': {'PASS': 5, 'WARN': 3}, 'C': {'PASS': 3, 'WARN': 1, 'FAIL': 1}, 'D': {'PASS': 6}, 'E': {'PASS': 6}, 'F': {'PASS': 5}}",
+      "conclusion": "promote 与 PBO（大写）均 0 命中；现有 38 条 = A8+B8+C5+D6+E6+F5，1 条 FAIL（C2 三包 end_time）与 4 条 WARN。新增三条断言必然改变 accept/check.py 的 sha256（当前 db3a92d530fe），而该指纹已被 T1 的基线待裁问题占用（首段带「检查器完整性告警」），故本轮只出方案不动手。",
+      "used_by": "decision_request_3.json DR3-02"
+    }
+  ],
+  "c_disk": {"before_gb": 23.76, "after_gb": 23.77, "note": "用 Get-PSDrive C 实测；临时文件全部落 E:\\_NAJIA_TMP"},
+  "tree_state": {
+    "git": "工作根不是 git 仓库（git status 无法执行），故 §2.2 选项 1 的 git diff --stat 无法提供；以 compileall 通过 + 本轮改动文件清单替代",
+    "compileall": "见 report_3-dev.md「时间盒收尾」段",
+    "changed_files": [
+      "quant/state/loop/baseline.json",
+      "quant/state/loop/ruling_2.json",
+      "_AGENT-LOOP/人工改动登记.md",
+      "quant/logs/loop/R2-01.log",
+      "quant/state/loop/evidence_3.json / result_3.json / report_3-dev.md / decision_request_3.json"
+    ]
+  }
+}

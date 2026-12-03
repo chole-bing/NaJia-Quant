@@ -1,0 +1,38 @@
+[
+  {
+    "id": "NF56-HR-56复验",
+    "status": "closed",
+    "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py ; .venv/Scripts/python.exe -m d.verify.streak ; .venv/Scripts/python.exe -m d.verify.test_streak",
+    "out": "P06 GREEN exit=0：检查 6 个交易日 state（2026-11-18 9/9；11-20/26/27/28 已登记缺口；11-30 9/9），输出含逐日明细（每天 ok=n/9 + failed/skipped 步名）与历史缺口天数（已登记接受 4 天：11-20/26/27/28，_integrity.json 每条带 reason+evidence+accepted_by）。「当前连续达标天数」由配套机械判定 d.verify.streak 输出 streak 字段：判至 2026-11-30 streak=1（11-30 9/9 ok，11-27 flow/ingest skipped 断点，skipped≠ok 口径不放宽）。streak 反例测试 6/6 PASS exit=0。两字段均在场且可用，exit 合理 → closed。",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "字段位置如实说明：P06 输出直接含「历史缺口天数」（4 天登记缺口）与逐日明细；「当前连续达标天数」是 streak 字段，在 P06 配套的机械判定 d/verify/streak.py 输出里（P06 探针本身不计算该字段）。两者合起来覆盖 HR-56 要求的两点，全部当场真跑。"
+  },
+  {
+    "id": "NF57-HR-57复验",
+    "status": "closed",
+    "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py ; .venv/Scripts/python.exe scripts/test_ratelimit_guard.py",
+    "out": "P07 GREEN exit=0：解析 8 个登记文件 856 条记录，31 个真源、580 条可比间隔，未豁免违规 0（em_push2×2、sina×3、szse×1 共 6 条修复前历史违规已按（文件名,sid）登记豁免，豁免源在更晚日期登记文件里均有合规实证）。反例守卫 test_ratelimit_guard.py 5/5 PASS exit=0：T1 第二次调用被强制等待 0.609s（min_interval=0.5s）；T2 起点距上次结束 0.406s ≥ 0.3+0.1s；T3 声明调小 50ms（1.0→0.95s）被拒绝，抛 RateLimitViolation「禁止调低声明消红（HR-57）」，调小 20ms 在容差内放行。两条都真过 → closed。",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "限速器守卫反例用例为 scripts/test_ratelimit_guard.py（守卫实现在 d/sources/base.py，_FLOOR_TOL_S=0.05）。"
+  },
+  {
+    "id": "R30-01-availability",
+    "status": "partial",
+    "cmd": ".venv/Scripts/python.exe -m d.verify.streak（判至 trade_cal 最新交易日 2026-12-01） ; .venv/Scripts/python.exe -m d.verify.streak --upto 2026-11-30 ; .venv/Scripts/python.exe scripts/probes/p05_calendar_freshness.py ; date",
+    "out": "① date 实测当前 2026-12-01 06:25，A股未开盘，12-01 盘后数据不可能存在；P05 GREEN 证明日历覆盖到 2026-12-01（12-01 是交易日），streak 判至 12-01 时输出「✗ 2026-12-01 该交易日没有 state/pipeline 状态文件（九步没跑过）」→ streak=0 met=False。② 判至最后一个已收盘交易日 11-30：✓ 2026-11-30 9/9 ok；✗ 2026-11-27 flow=skipped；ingest=skipped（断点）→ streak=1 met=False。③ 历史缺口 11-20/26/27/28 已在 _integrity.json 登记（HR-56）。",
+    "exit_code": 0,
+    "files_changed": [],
+    "notes": "结论：R30-01 无法在本轮达标，唯一堵点是等 2026-12-01 盘后数据自动触发九步（当前 streak=1，之后 12-01、12-02、12-03 连续三个交易日 9/9 ok 即 met=True，机械口径判到 TARGET 即停，不回看 11-27 断点）。下一轮窗口须在 2026-12-01 15:30 之后才有意义（盘后数据落库+九步自然跑完后判定）。本轮未跑任何合成数据（HR-53）。"
+  },
+  {
+    "id": "B-smoke",
+    "status": "closed",
+    "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.gate.selftest import main;sys.exit(main())\" ; （修复后复跑同命令） ; .venv/Scripts/python.exe -m d.f.compute --end 2026-11-30",
+    "out": "首轮 44/45：FAIL G6.4c（as_of=2026-11-30 f_daily.f_raw=None scores.f_raw=None）exit=1。诊断：f_daily.parquet 只有 300 行、日期止于 2026-11-27——11-30 17:34 pipeline f 步跑时 baostock 尚未发布当日指数数据，market frame 止于 11-27，f 步仍 exit 0（静默少行）。修复：11-30 已收盘、盘后数据已发布，真实重跑 f 步 .venv/Scripts/python.exe -m d.f.compute --end 2026-11-30 → exit=0，输出 300 行、日期范围 2025-09-02 ~ 2026-11-30，f_raw min=0.85 非1.0 行=94。复跑网关自检：45/45 PASS，FAIL 0，金标准 F2/F3/F4/F5 全 PASS，end_to_end 2026-11-30 435 行发单 2，exit=0。B 路域内无回归 → closed。",
+    "exit_code": 0,
+    "files_changed": ["d/out/f_daily.parquet"],
+    "notes": "发现并修复一个真实数据级回归：f 步对「当日源数据未发布」静默少行（exit 0 但无当日行），导致 G6.4c 失配。本轮只重跑了既有 f 步命令补齐 11-30 行（真实数据，非合成，11-30 盘后数据当时已存在），未改任何代码；「f 步静默少行应报警」建议作为后续轮次的固化为探针候选。"
+  }
+]

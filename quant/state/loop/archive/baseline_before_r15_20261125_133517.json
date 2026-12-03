@@ -1,0 +1,54 @@
+{
+  "generated_by": "quant/scripts/write_baseline.py",
+  "generated_at": "2026-11-25T12:24:11+08:00",
+  "generate_cmd": "quant/.venv/Scripts/python.exe -m _selftest_all（cwd=quant/，KH_DATA_ROOT 沿用进程环境）",
+  "human_edit_forbidden": "本文件只由上述命令生成；要改数字请改 selftest 或重跑，不要手改",
+  "ts": "2026-11-25T12:24:11+08:00",
+  "round": 13,
+  "round_type": "slow",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=28.95GB;py=3.12.10",
+  "selftest": {
+    "total": 370,
+    "pass": 370,
+    "failed": []
+  },
+  "group_count": 23,
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB;accept/_loop_gate.py=B8C7720BBE14;accept/_loop_gate_selftest.py=93FE70970808",
+  "env_blockers": [],
+  "selftest_source": "2026-11-25T12:24:11+08:00 由 quant/.venv/Scripts/python.exe -m _selftest_all 实跑（cwd=quant/），末行「合计 370/370」+「全部通过。」，EXIT=0。非引用任何历史记录。",
+  "self_check": "pass(370) + len(failed)(0) == total(370) → 自洽",
+  "baseline_shift": {
+    "happened": true,
+    "why": "本轮实测分母 total=370，而第 12 轮 baseline.json 的 selftest.total 写 370、selftest_source 与 self_check 却写 368（同一文件三处矛盾）。本轮 checklist_hash 四项与第 12 轮逐字相同、env_fingerprint 票数未变（SH3280/SZ3686/BJ0）、pass 无下降（370/370），因此不存在删断言的证据；判定为「历史登记数字抄错 + 分母变动未按 00 §2.2 登记」，单独立 R13-01 跟踪，不判 blocker。若下一轮出现 hash 不变而 total 再变，则按 §2.2 表升级为 blocker。"
+  },
+  "env_items": {
+    "disk_c_gb": 28.95,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data → Test-Path True",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe → Test-Path True",
+    "db_counts": "data/SH/*.db=3280，data/SZ/*.db=3686，data/BJ/*.db=0（标的池无 .BJ 后缀，按 T0 登记豁免）",
+    "kh_data_root_env": "本轮跑自检时于进程内内联设置 KH_DATA_ROOT（正常用法）；User / Machine 级未被本轮改动，沿用第 12 轮实测空值登记",
+    "tmpdir": "E:\\_NAJIA_TMP（内联 TEMP/TMP/TMPDIR 后实际写入位置）",
+    "python": "3.12.10（quant/.venv）",
+    "console": "全量自检中文输出出现乱码（GBK 回显），但断言层面 EXIT=0 且合计行可解析；已全程设 PYTHONIOENCODING=utf-8/PYTHONUTF8=1，乱码属控制台回显非断言失败"
+  },
+  "round_scope": {
+    "type": "slow",
+    "layers_covered": [
+      "L1 统计正确性（G5/G6/G7/G8 门值现场）",
+      "L3 测试集隔离（日志面 + 锁登记）",
+      "L5 流程（日更断口）",
+      "L6 契约一致性（P0 §2 条款对账）",
+      "L7 看板（参数血缘）"
+    ],
+    "deferred_scope": "L2 塞失败输入逐门验证、L4 产物跨机可移植性的完整跑批、契约快照逐文件 diff，本轮时间盒内未展开，写入 task_card 后续轮"
+  },
+  "baseline_updated_at": "2026-11-25T12:24:15+08:00",
+  "checklist_hash_components": [
+    "accept/check.py",
+    "_selftest_all.py",
+    "accept/_loop_gate.py",
+    "accept/_loop_gate_selftest.py"
+  ],
+  "checklist_hash_note": "单点真值 = accept/_check_baseline.sha256；此处仅为引用快照，两处 check.py 值必须逐字一致。"
+}

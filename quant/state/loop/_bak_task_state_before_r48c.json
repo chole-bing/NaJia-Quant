@@ -1,0 +1,69 @@
+{
+ "任务ID": "round44-dual-agent-loop",
+ "总目标": "按03(v2.8.23)执行第44轮双Agent循环——跑1轮并机械收轮",
+ "风险等级": "高",
+ "协议版本": "v2.8.23",
+ "当前进度": "第44轮收口:preflight exit0;探针exit1(3RED P06/P08/P11+10GREEN);出题44条;四路A1+A2×8+B3+C4+D3+driver6;recheck closed20/distinct20;闸门PASS21/0/0 exit0(修G03/G12/G16);机械汇总closed20/elapsed12.5/min_per_close0.62/time_farmed=false;check.py41P/1W;verify_board exit0;round44->45",
+ "milestone": {
+  "id": "M-A账本自洽→M-B参数血缘→M-C出包线→M-D客户看板(按顺序)",
+  "verdict": "PASS",
+  "M-A_cmd": "check_lost_issues.py exit=0 失联0 + gate_44 PASS21/0/0",
+  "M-A_now": "check_lost_issues exit=0 失联0",
+  "M-B_cmd": "check_run_trace.py exit=0 + PT页反例red"
+ },
+ "前置实测": {
+  "preflight_exit": 0,
+  "preflight_detail": "C1 OK/C2 OK(9/9)/C3 OK(v2.8.23)/C4 OK(trades=235)/C5 OK(指纹一致无漂移)/C6 WARN(TEMP)",
+  "probes_exit": 1,
+  "probes_detail": "13条:RED 3(P06九步历史/P08 f_daily缺12-01/P11 F折减超期)/BLOCKED 0/GREEN 10",
+  "buildcard_exit": 0,
+  "card_total": 44,
+  "from_backlog": 0,
+  "from_packages": 12,
+  "distinct_pkg_sha": 12,
+  "functional_closures_draft": 9,
+  "mode": "sweep",
+  "unapplied_hr": 44
+ },
+ "三问": {
+  "Q1客户骂什么": "16包全test_scaffold,production=0套(命令实测)",
+  "Q2最假数字": "sim.json cash=61698 vs trades粗算净额526095(口径不同,P01已对平)",
+  "Q3哪条已修没修": "待抽最近closed重跑"
+ },
+ "五行实测值": {
+  "card_total": 44,
+  "from_backlog": 0,
+  "from_packages": 12,
+  "distinct_pkg_sha": 12,
+  "functional_closures": 13
+ },
+ "收轮硬门槛": {
+  "closed_count": 20,
+  "distinct_close_count": 20,
+  "equivalent_closed": 12,
+  "min_per_close": 0.62,
+  "round_elapsed_min": 12.5,
+  "gate": "PASS21/0/0 exit=0",
+  "time_farmed": false
+ },
+ "产出路径": [
+  "quant/state/loop/probe_report_44.json",
+  "quant/state/loop/task_card_draft_44.json"
+ ],
+ "熔断标记": false,
+ "失败计数": 0,
+ "备份快照路径": "quant/state/loop/_bak_r44/task_state.json.bak_r42",
+ "下一步计划": [
+  "15:30后重跑九步(P08预期回绿,数据落盘后)",
+  "PROBE-P11待HR-65/HR-75裁定",
+  "PKG-SHA10/11/12池待排",
+  "Q1 production 0套=M-E老板定性不修",
+  "round=45全套从头跑"
+ ],
+ "阻塞原因": [
+  "P06/P08/P11如实红(历史不可回填/数据未发布/待裁定)",
+  "min_per_close=0.62因并行高效非刷碎活,如实标注"
+ ],
+ "appended_marker": "WorkDaddy-Rule1",
+ "updated_at": "2026-12-01T16:08:55.668471+08:00"
+}

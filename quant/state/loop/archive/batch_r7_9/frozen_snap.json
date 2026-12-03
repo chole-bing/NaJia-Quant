@@ -1,0 +1,64 @@
+{
+  "generated_at": "2026-11-25T03:50:03+08:00",
+  "round": 9,
+  "criterion": "00 §六 局部熔断：blocker 连续 6 轮 / major 4 轮 / minor 2 轮 open，触发即冻结该条（只冻该条，其余继续）",
+  "frozen": [
+    {
+      "id": "R1-13",
+      "severity": "major",
+      "consecutive_open": 7,
+      "queue_item": "T1",
+      "frozen_at": "2026-11-25T03:50:03+08:00",
+      "why": "「自检数字只允许在一处出现」连续 7 轮未满足。本轮开发方把 360 换成「项数 360」「分组 22」共 42+33 处、12/15 份文件——严格正则归零但数字仍在，复核方判「绕过判据而非满足判据」。DR8-03=A 只执行了 quant 范围，_AGENT-LOOP/ 与交付包未动。",
+      "unfreeze_condition": "正文（含 _AGENT-LOOP/ 与交付包副本）真正改成不带数字的表述、或改为从 baseline.json 单一出处读取；recheck 判 closed 即解冻。"
+    },
+    {
+      "id": "R6-01",
+      "severity": "major",
+      "consecutive_open": 5,
+      "queue_item": "T2",
+      "frozen_at": "2026-11-25T03:50:03+08:00",
+      "why": "G8 相关性门连续 5 轮账本 102 行全为 passed=True/value=0.0。DR8-01=C 已裁，本轮开发方自述「距收尾线不足 6 分钟」未执行（实际剩余约 18 分钟，理由不成立），账本未变。",
+      "unfreeze_condition": "DR8-01=C 执行完（首因子落 null + 收尾补真实秩相关），recheck 判 closed 即解冻。"
+    }
+  ],
+  "not_counted": [
+    {
+      "id": "R1-07",
+      "severity": "blocker",
+      "consecutive_open": 8,
+      "why": "escalate=L3 且已在问题单 Q08（不可逆/需人在场，命中 00 §2.6①），按 §六「deferred 不计熔断」语义不属冻结对象；计数原值保留供审计，审核方下轮可复议。"
+    },
+    {
+      "id": "R3-04",
+      "severity": "major",
+      "consecutive_open": 7,
+      "why": "escalate=L3 且已在问题单 Q03（不可逆/需人在场，命中 00 §2.6①），按 §六「deferred 不计熔断」语义不属冻结对象；计数原值保留供审计，审核方下轮可复议。"
+    }
+  ],
+  "unfrozen": [
+    {
+      "id": "R5-01",
+      "was": "major / consecutive_open 4 / 第 7 轮冻结",
+      "unfrozen_at": "2026-11-25T02:31:14+08:00",
+      "why": "第 8 轮审核方对 signoff_6 判 approve_with_conditions（亲手重跑 gate 坏输入 5/5 能红、干净输入不误红、_loop_gate.py 哈希 BD2782D67724 未变），「第二方见证」这件事已发生；recheck 判 closed。"
+    }
+  ],
+  "frozen_count_this_round": 2,
+  "circuit_breaker_triggered": false,
+  "circuit_breaker_note": "本轮冻结 2 条（R1-13 / R6-01），< 3 条阈值。",
+  "exempt": [
+    {
+      "id": "R1-08",
+      "issue_ref": "Q06"
+    },
+    {
+      "id": "R1-10",
+      "issue_ref": "Q06"
+    },
+    {
+      "id": "R1-18",
+      "issue_ref": "Q06"
+    }
+  ]
+}

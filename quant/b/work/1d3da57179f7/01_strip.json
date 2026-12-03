@@ -1,0 +1,338 @@
+{
+  "clean_text": "NN:=9;\nM1:=3;\nM2:=3;\nTT:=3;\nZN:=6;\nCD:=4;\nBN:=29;\nEPS:=0.000001;\nGN:=14;\nGK:=1.5;\nRNG:=HHV(HIGH,NN)-LLV(LOW,NN);\nRVALID:=RNG>EPS;\nRSVRAW:=IF(RVALID,(CLOSE-LLV(LOW,NN))/MAX(RNG,EPS)*100,50);\nRSV:=IF(COUNT(RVALID,0)>0,VALUEWHEN(RVALID,RSVRAW),50);\nPACT:=HIGH-LOW>EPS AND VOL>0;\nVOK:=COUNT(RVALID AND PACT,2)=2;\nKV:=SMA(RSV,M1,1);\nDV:=SMA(KV,M2,1);\nJV:=3*DV-2*KV;\nGAP:=KV-DV;\nRDY:=BARSCOUNT(CLOSE)>2*BN;\nMID:=MA(CLOSE,BN);\nSDV:=STD(CLOSE,BN);\nBW:=4*SDV/MAX(MID,EPS)*100;\nEXPAND:=COUNT(BW-REF(BW,1)>EPS,2)=2;\nUPENV:=MID>REF(MID,3)AND CLOSE>MID+SDV AND EXPAND;\nDNENV:=MID<REF(MID,3)AND CLOSE<MID-SDV AND EXPAND;\nHZ:=MIN(KV,DV)>80;\nLZ:=MAX(KV,DV)<20;\nNH:=BARSCOUNT(CLOSE)>5 AND HIGH>REF(HHV(HIGH,5),1);\nNL:=BARSCOUNT(CLOSE)>5 AND LOW<REF(LLV(LOW,5),1);\nHENT:=HZ AND COUNT(HZ,3)>=2 AND COUNT(NH,3)>0;\nLENT:=LZ AND COUNT(LZ,3)>=2 AND COUNT(NL,3)>0;\nHRESET:=DV<70 OR BARSCOUNT(CLOSE)=1;\nLRESET:=DV>30 OR BARSCOUNT(CLOSE)=1;\nTRV:=MAX(HIGH-LOW,MAX(ABS(HIGH-REF(CLOSE,1)),ABS(LOW-REF(CLOSE,1))));\nATR0:=MA(TRV,GN);\nNEWDT:=BARSCOUNT(CLOSE)=1 OR DATE<>REF(DATE,1);\nDB:=BARSLAST(NEWDT);\nOP0:=REF(OPEN,DB);\nPC0:=REF(CLOSE,DB+1);\nAR0:=REF(ATR0,DB+1);\nGRDY:=BARSCOUNT(CLOSE)>DB+GN AND PC0>0;\nGPDAY:=GRDY AND ABS(OP0-PC0)>GK*MAX(AR0,EPS);\nGSAFE:=GPDAY=0 OR DB>=1;\nLAREA:=LLV(DV,ZN)<30 AND DV<50;\nHAREA:=HHV(DV,ZN)>70 AND DV>50;\nUPM:=COUNT(GAP>TT,2)=2;\nDNM:=COUNT(GAP<0-TT,2)=2;\nUPP:=CLOSE>MA(CLOSE,5)AND CLOSE>REF(CLOSE,1);\nDNP:=CLOSE<MA(CLOSE,5)AND CLOSE<REF(CLOSE,1);\nB0:=RDY AND VOK AND GSAFE AND LAREA AND UPM AND UPP AND DNENV=0;\nS0:=RDY AND VOK AND GSAFE AND HAREA AND DNM AND DNP AND UPENV=0;\nB1:=B0 AND REF(B0,1)=0;\nS1:=S0 AND REF(S0,1)=0;\nSDAY:=DATE=REF(DATE,1);\nBC:=REF(B1,1)AND SDAY;\nSC:=REF(S1,1)AND SDAY;\nTUP:=MID>REF(MID,3)AND CLOSE>MID;\nTDN:=MID<REF(MID,3)AND CLOSE<MID;\nRUP:=RDY AND COUNT(TUP,2)=2;\nRDN:=RDY AND COUNT(TDN,2)=2;\nREG0:=IF(RUP,1,IF(RDN,-1,0));\nAGE0:=IF(RUP,BARSLASTCOUNT(RUP),IF(RDN,BARSLASTCOUNT(RDN),BARSLASTCOUNT(RDY AND REG0=0)));\nSHOWOK:=REF(RDY,1);\nPREG:=REF(REG0,1);\nPUP:=SHOWOK AND PREG=1;\nPDN:=SHOWOK AND PREG=-1;\nPMIX:=SHOWOK AND PREG=0;\nTURN:=SHOWOK AND(REF(SHOWOK,1)=0 OR PREG<>REF(PREG,1));\nK:KV;\nD:DV;\nJ:JV;\n20;\n50;\n80;\n",
+  "orig_lines": 118,
+  "clean_lines": 76,
+  "ratio": 0.6441,
+  "residual_draw_hits": 0,
+  "residual_hits": [],
+  "removed_vars": [
+    "AGE",
+    "BSIG",
+    "DSTART",
+    "GDN",
+    "GUP",
+    "HSTATE",
+    "LSTATE",
+    "OSTART",
+    "PDAT",
+    "PHR",
+    "PMIN",
+    "SSIG",
+    "USTART"
+  ],
+  "orphan_assign_dropped": [
+    "AGE",
+    "BSIG",
+    "DSTART",
+    "GDN",
+    "GUP",
+    "HSTATE",
+    "LSTATE",
+    "OSTART",
+    "PDAT",
+    "PHR",
+    "PMIN",
+    "SSIG",
+    "USTART"
+  ],
+  "empty_assign_dropped": [
+    "PTXT"
+  ],
+  "passed": true,
+  "log": [
+    {
+      "line_no": 127,
+      "original": "{无区间提示引用已完成K线,避免新K线刚开始时误报}",
+      "action": "删注释",
+      "reason": "step1：{...} 块注释"
+    },
+    {
+      "line_no": 41,
+      "original": "STICKLINE(REF(HSTATE,1)AND RDY,80,100,4,0),COLOR222266;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 42,
+      "original": "STICKLINE(REF(LSTATE,1)AND RDY,0,20,4,0),COLOR664422;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 91,
+      "original": "STICKLINE(PUP,-10,-16,4,0),COLOR6060FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 92,
+      "original": "STICKLINE(PDN,-10,-16,4,0),COLOR66DD66;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 93,
+      "original": "STICKLINE(PMIX,-10,-16,4,0),COLOR8C7F77;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 94,
+      "original": "STICKLINE(USTART,-10,-22,0,0),COLOR6060FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 95,
+      "original": "STICKLINE(DSTART,-10,-22,0,0),COLOR66DD66;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 96,
+      "original": "STICKLINE(OSTART,-10,-22,0,0),COLORBBBBBB;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 STICKLINE"
+    },
+    {
+      "line_no": 105,
+      "original": "DRAWTEXT(BSIG AND PUP,5,'上行回升'),COLOR6060FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 106,
+      "original": "DRAWTEXT(BSIG AND PDN,5,'下行反抽'),COLOR99CC99;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 107,
+      "original": "DRAWTEXT(BSIG AND PMIX,5,'回升观察'),COLORB0B0FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 108,
+      "original": "DRAWTEXT(SSIG AND PUP,95,'上行回调'),COLOR9090FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 109,
+      "original": "DRAWTEXT(SSIG AND PDN,95,'下行回落'),COLOR66DD66;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 110,
+      "original": "DRAWTEXT(SSIG AND PMIX,95,'回落观察'),COLORBBEEBB;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT"
+    },
+    {
+      "line_no": 116,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK AND PMIN<10,0.01,0.02,0,STRCAT(PTXT,STRCAT('0',CON2STR(PMIN,0)))),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 117,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK AND PMIN>=10,0.01,0.02,0,STRCAT(PTXT,CON2STR(PMIN,0))),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 118,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK=0,0.01,0.02,0,'KDT15V5:有效历史预热中,约需60根'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 119,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND PUP,0.01,0.10,0,'价格环境:上行;红色带'),COLOR6060FF;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 120,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND PDN,0.01,0.10,0,'价格环境:下行;绿色带'),COLOR66DD66;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 121,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND PMIX,0.01,0.10,0,'价格环境:方向观察;灰色带'),COLORBBBBBB;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 122,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK,0.01,0.18,0,STRCAT('本段已确认:',STRCAT(CON2STR(AGE,0),STRCAT('根/',STRCAT(CON2STR(AGE*15,0),'交易分钟;非剩余时长'))))),COLORWHITE;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 124,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND GPDAY AND DB<2,0.01,0.26,0,'显著跳开:前两根观察中,暂不显示普通提示'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 125,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND GUP AND DB>=2,0.01,0.26,0,'今日显著高开;开盘观察已结束,仍须确认价格结构'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 126,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND GDN AND DB>=2,0.01,0.26,0,'今日显著低开;开盘观察已结束,仍须确认价格结构'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 128,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK AND REF(RVALID,1)=0,0.01,0.34,0,'已收盘9根区间无波动:RSV沿用,暂停新候选'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 129,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND SHOWOK AND REF(RVALID,1)AND REF(VOK,1)=0,0.01,0.34,0,'近两根有单价K线或无成交:暂停新候选'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 130,
+      "original": "DRAWTEXT_FIX(ISLASTBAR AND PERIOD<>2,0.01,0.42,0,'请切换15分钟;本方案不适用于当前周期'),COLORYELLOW;",
+      "action": "整行删",
+      "reason": "step2：行首画图函数 DRAWTEXT_FIX"
+    },
+    {
+      "line_no": 98,
+      "original": "K:KV,COLORWHITE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 99,
+      "original": "D:DV,COLORYELLOW,LINETHICK2;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 100,
+      "original": "J:JV,COLORRED,NODRAW;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 101,
+      "original": "20,COLORGREEN,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 102,
+      "original": "50,COLORGRAY,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 103,
+      "original": "80,COLORRED,DOTLINE;",
+      "action": "删修饰",
+      "reason": "step5：去掉 NODRAW / 颜色 / 线型（表达式保留）"
+    },
+    {
+      "line_no": 115,
+      "original": "PTXT:=STRCAT('KDT15V5 确认:',STRCAT(CON2STR(PDAT,0),STRCAT(' ',STRCAT(CON2STR(PHR,0),':'))));",
+      "action": "删段",
+      "reason": "step6：删除文字拼接调用 ×3"
+    },
+    {
+      "line_no": 39,
+      "original": "HSTATE:=COUNT(HENT,0)>0 AND BARSLAST(HENT)<BARSLAST(HRESET);",
+      "action": "整行删",
+      "reason": "step7：HSTATE 从未被引用"
+    },
+    {
+      "line_no": 40,
+      "original": "LSTATE:=COUNT(LENT,0)>0 AND BARSLAST(LENT)<BARSLAST(LRESET);",
+      "action": "整行删",
+      "reason": "step7：LSTATE 从未被引用"
+    },
+    {
+      "line_no": 53,
+      "original": "GUP:=GPDAY AND OP0>PC0;",
+      "action": "整行删",
+      "reason": "step7：GUP 从未被引用"
+    },
+    {
+      "line_no": 54,
+      "original": "GDN:=GPDAY AND OP0<PC0;",
+      "action": "整行删",
+      "reason": "step7：GDN 从未被引用"
+    },
+    {
+      "line_no": 71,
+      "original": "BSIG:=FILTER(BC,CD);",
+      "action": "整行删",
+      "reason": "step7：BSIG 从未被引用"
+    },
+    {
+      "line_no": 72,
+      "original": "SSIG:=FILTER(SC,CD);",
+      "action": "整行删",
+      "reason": "step7：SSIG 从未被引用"
+    },
+    {
+      "line_no": 85,
+      "original": "AGE:=REF(AGE0,1);",
+      "action": "整行删",
+      "reason": "step7：AGE 从未被引用"
+    },
+    {
+      "line_no": 87,
+      "original": "USTART:=TURN AND PUP;",
+      "action": "整行删",
+      "reason": "step7：USTART 从未被引用"
+    },
+    {
+      "line_no": 88,
+      "original": "DSTART:=TURN AND PDN;",
+      "action": "整行删",
+      "reason": "step7：DSTART 从未被引用"
+    },
+    {
+      "line_no": 89,
+      "original": "OSTART:=TURN AND PMIX;",
+      "action": "整行删",
+      "reason": "step7：OSTART 从未被引用"
+    },
+    {
+      "line_no": 112,
+      "original": "PDAT:=REF(DATE,1)+19000000;",
+      "action": "整行删",
+      "reason": "step7：PDAT 从未被引用"
+    },
+    {
+      "line_no": 113,
+      "original": "PHR:=INTPART(REF(TIME,1)/100);",
+      "action": "整行删",
+      "reason": "step7：PHR 从未被引用"
+    },
+    {
+      "line_no": 114,
+      "original": "PMIN:=MOD(REF(TIME,1),100);",
+      "action": "整行删",
+      "reason": "step7：PMIN 从未被引用"
+    },
+    {
+      "line_no": 0,
+      "original": "",
+      "action": "整行删",
+      "reason": "step7：PTXT 的右值被 step6 抹空，残句剔除（D2）"
+    }
+  ]
+}

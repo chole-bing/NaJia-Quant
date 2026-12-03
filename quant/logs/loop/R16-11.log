@@ -1,0 +1,8 @@
+== R16-11 2026-11-25 16:58:25 ==
+--- R16-11 复现与修复验证 ---
+cmd: curl -s http://127.0.0.1:8899/api/meta/not_wired | python -c (取 count/items/channels)
+count = 13 items = 13 channels = 1 ['/api/e/import']
+cmd: msedge --headless --dump-dom http://127.0.0.1:8899/ | grep 黄条
+⚠ 13 个动作没有 HTTP 执行入口
+cmd: 比对 verify_board.ACTIONS 与清单集合
+verify_board.ACTIONS = 13 | catalog.count = 13 | 集合一致 = True

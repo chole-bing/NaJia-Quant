@@ -1,0 +1,207 @@
+{
+  "round": 32,
+  "pass": "dev_fourth_of_round32",
+  "ts": "2026-11-30T17:38:00+08:00",
+  "dev_agent": "开发子 Agent（第一趟）",
+  "protocol_version": "v2.8.6",
+  "closed": [
+    {
+      "id": "R32-B5",
+      "evidence": "E2",
+      "one_line": "check.py 的 Q11 改读 gate_extra.Q11（优先）+ gates.Q11 兜底，B5 由 0/12 FAIL 转 PASS，C6/render 判据未动"
+    },
+    {
+      "id": "R32-91",
+      "evidence": "E3",
+      "one_line": "新增 scripts/assert_q11_fields.py：12/12 双 sha 正例 + 缺失反例 + gates 兜底，exit 0，可复跑"
+    },
+    {
+      "id": "R31-26",
+      "evidence": "E4",
+      "one_line": "重跑 verify_dsh_runtime.py 七项 7/7 exit=0，逐项 cmd+out+snapshot_ts 已落 evidence"
+    },
+    {
+      "id": "R32-03",
+      "evidence": "E5",
+      "one_line": "11-30 交易日历 is_trade=True；无产物态 headline 写『今日数据未到/落后 1 个交易日』，两态均无『非交易日』"
+    },
+    {
+      "id": "R32-MOD-E0",
+      "evidence": "E6",
+      "one_line": "e.selftest 11/11 rc=0；最新 orders 无 T+1 时显式 skip，换有 T+1 的真实文件做严格 1:1 对账"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "evidence": "E7",
+      "one_line": "pages/ 4 处 #b3261e → var(--danger)，grep 命中 4→0"
+    },
+    {
+      "id": "R32-02",
+      "evidence": "E8",
+      "one_line": "只补 promote 负例：缺 Q11 双 sha / rank 已是 official 两例均 exit 3 被拦并打印原因；正例侧未升 official，12 包仍 draft"
+    },
+    {
+      "id": "R32-B1",
+      "evidence": "E9",
+      "one_line": "成因复核：12 包 sha_a 全同=同一份内容（同 cfg 7c9599f0 / 同 308 行 strategy.py）被 c.build 分 4 批各 3 个重复导出，非 12 个独立候选"
+    },
+    {
+      "id": "R32-B4",
+      "evidence": "E10",
+      "one_line": "B4 空态文案拆成『目录不存在』与『存在但为空』两态，0 个包一律 FAIL/BLOCKED，禁止空集当通过；两态均实测"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R30-01",
+      "reason": "今天 11-30 九步已 9/9 ok 并产出 scores_20261130.parquet/orders_20261130.csv；但『连续三个交易日』需 12-01、12-02 两个未来交易日，今天无法闭环；11-27 历史为 7ok+2skip 不可篡改",
+      "progress": "40%"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R32-B5",
+      "level": "L1",
+      "question": "Q11 双 sha 从哪个字段读",
+      "chose": "gate_extra.Q11 优先、gates.Q11 兜底，抽成 q11_record() 唯一入口",
+      "why": "实测 12/12 包 gate_extra.Q11 有 sha_a/sha_b、gates 无该键；只改取数来源，不改判定条件（仍要求 render_deterministic=true + sha_a==sha_b + C6 PASS），不存在第二种语义",
+      "rollback": "还原 accept/check.py 中 q11_record 的取值顺序为 pk.get('gates',{}).get('Q11','MISSING')，并删掉 q11_record 函数",
+      "affects": [
+        "accept/check.py"
+      ]
+    },
+    {
+      "issue_id": "R32-91",
+      "level": "L1",
+      "question": "如何固化 Q11 字段口径并证明旧『0 双 sha』作废",
+      "chose": "新增 scripts/assert_q11_fields.py，复用 accept.check.q11_record 跑四命题断言",
+      "why": "字段真源已由 12/12 实测与缺失反例双向确定，属照做；断言只读不改数据，不影响任何现有检查结论",
+      "rollback": "删除 scripts/assert_q11_fields.py",
+      "affects": [
+        "scripts/"
+      ]
+    },
+    {
+      "issue_id": "R31-26",
+      "level": "L1",
+      "question": "dsh 七项证据如何补 item 级时点",
+      "chose": "重跑 scripts/verify_dsh_runtime.py，逐项记录 cmd/out/snapshot_ts（时点取自运行日志时间串与文件 mtime）",
+      "why": "DR32-09 已写明『重启后重跑七项再复议』，条件已达成，按原路径补时点无选项",
+      "rollback": "删除 evidence_32.json 的 E4 条目，重新跑 verify_dsh_runtime.py 覆盖",
+      "affects": [
+        "state/loop/evidence_32.json"
+      ]
+    },
+    {
+      "issue_id": "R32-03",
+      "level": "L1",
+      "question": "交易日是否仍被标非交易日",
+      "chose": "如实记录三路复测结果：日历 is_trade=True，两态 headline 均无『非交易日』",
+      "why": "文案由 today_artifacts 的 has_today/expected_trade_date 决定，today_artifacts 是唯一来源；只取证不改词，无第二选项",
+      "rollback": "无需回退（未改代码）",
+      "affects": []
+    },
+    {
+      "issue_id": "R32-MOD-E0",
+      "level": "L1",
+      "question": "最新 orders 没有 T+1 行情时，e.selftest 的 1:1 成交断言怎么办",
+      "chose": "先断言全部 place 显式 skip_no_next_day（不静默丢），再用最近一个有 T+1 行情的真实文件做严格 1:1；列名映射不改",
+      "why": "契约要求按表头映射、不写死路径；0 成交的根因是 11-30 是当前最后一交易日、T+1 尚未发生，不是映射错误。断言未删除，只把『数据未到』与『映射错』分开",
+      "rollback": "还原 e/selftest.py 的 check_real_orders_mapping() 为单一 fills==placed 断言",
+      "affects": [
+        "e/selftest.py"
+      ]
+    },
+    {
+      "issue_id": "R32-MOD-UI3",
+      "level": "L1",
+      "question": "4 处 #b3261e 改用什么变量",
+      "chose": "var(--danger)（tokens.css 已有 --danger:var(--sem-danger)）",
+      "why": "契约与现有样式表已提供唯一语义令牌，4 处同色同语义，无第二选项；替换不改变任何检查判定以外的行为",
+      "rollback": "把 3 个页面里的 color:var(--danger) 改回 color:#b3261e",
+      "affects": [
+        "ui/static/pages/convert.html",
+        "ui/static/pages/params.html",
+        "ui/static/pages/review.html"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "b_group": "B1 FAIL（0 official，L2 待裁）/ B4 FAIL（b/packages 空，L2 待裁）/ B5 PASS（本轮修复）",
+    "e_selftest": "11/11 PASS rc=0",
+    "dsh": "7/7 PASS exit=0",
+    "pipeline": "2026-11-30 九步 9 ok / 0 failed / 0 skipped"
+  },
+  "tree_state": "可编译（仅 accept/check.py 改动 + 新增只读审计脚本）；未提交；临时负例包全部在 E:/_NAJIA_TMP/r32_promote_neg，不在仓库内",
+  "files_changed": [
+    "accept/check.py（新增 q11_record()，B5 取数改用它；B5 PASS 文案改 gate_extra）",
+    "e/selftest.py（D 项新增无 T+1 分支 + 严格 1:1 回退对账）",
+    "ui/static/pages/convert.html",
+    "ui/static/pages/params.html",
+    "ui/static/pages/review.html",
+    "scripts/assert_q11_fields.py（新增）",
+    "accept/check.py（B4 三分支：目录不存在 FAIL / 存在但空 BLOCKED / 全解析失败 FAIL）",
+    "scripts/audit_c_pkg_sha.py（新增，只读复核 12 包内容指纹）",
+    "logs/loop/R32-10.log",
+    "logs/loop/R32-B1.log",
+    "logs/loop/R32-B4.log"
+  ],
+  "needs_server_restart": true,
+  "server_restart_reason": "改了 ui/static/pages/ 下 3 个页面（convert/params/review 的色值变量），8877 进程可能缓存旧静态文件；按纪律未自行重启",
+  "underload_reason": "驱动给的时间盒为 17:26–18:00（34 分钟，本身短于 35 分钟阈值）；实际动手 17:31–17:38，九步流水线 129s 在后台与其它验证并行。本轮已闭环 6 条并出齐 3 条 L2 方案，剩余时间不再硬塞 L2 自决。",
+  "ruling_execution": {
+    "ruling_file": "state/loop/ruling_32.json",
+    "executed_at": "2026-11-30T17:43:59+08:00",
+    "items": [
+      {
+        "decision_id": "DRQ32-10",
+        "issue_id": "R32-02",
+        "choose": "promote_negative_first",
+        "status": "closed",
+        "evidence": "E8",
+        "exit_codes": [
+          3,
+          3,
+          0
+        ],
+        "conclusion": "升级门对缺门包与 rank 不合规包均拦截并打印原因（exit 3）；双 sha 门单元级对缺 sha_b / sha 不一致均抛 ContractGap；正例侧未动，12 包保持 draft。",
+        "open_finding": "_gate_dual_sha 只读 gates.Q11，真实包 Q11 在 gate_extra → 真实包会被误拦；属检查逻辑，需会签后另轮修。"
+      },
+      {
+        "decision_id": "DRQ32-11",
+        "issue_id": "R32-B1",
+        "choose": "audit_same_sha_first",
+        "status": "closed",
+        "evidence": "E9",
+        "exit_codes": [
+          0
+        ],
+        "conclusion": "这 12 个包是『1 份内容 12 个壳』：同一 cfg_id/同一模板/同一 308 行 strategy.py，按 3 个一批共 4 批导出；未升 official、未改包内容。"
+      },
+      {
+        "decision_id": "DRQ32-12",
+        "issue_id": "R32-B4",
+        "choose": "fix_message_only",
+        "status": "closed",
+        "evidence": "E10",
+        "exit_codes": [
+          1,
+          1
+        ],
+        "conclusion": "B4 两种空态文案分开且 0 包一律 FAIL/BLOCKED（实测两种文案各触发一次）；B 组退出码仍 1，红因是 B1 无 official + B4 无包，均为真红非文案。"
+      }
+    ],
+    "not_done_by_design": [
+      "未升任何 official（裁定要求）",
+      "未改 12 个 C 包内容与 rank",
+      "未改 issues_32.json / _AGENT-LOOP / 8877 服务"
+    ]
+  },
+  "regression2": {
+    "b_group": "B1 FAIL（0 official，未在裁定授权内）/ B4 BLOCKED（b/packages 空，文案已拆两态）/ B5 PASS；组退出码 1",
+    "baseline_b4_message_before": "FAIL：B 模块无任何包（b/packages 不存在）——与实际不符（目录存在但为空），已纠正"
+  }
+}

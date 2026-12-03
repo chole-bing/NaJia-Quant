@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>总仓位控制 · 重设计 · 六项待决 · 2026-12-02</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#fff; --ink:#1a1d21; --sub:#5b636e; --line:#e3e6ea;
+    --red:#c0392b; --amber:#b9770e; --green:#1e7d4f; --blue:#1f5fa8;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.7 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:1020px;margin:0 auto;padding:28px 20px 90px}
+  h1{font-size:24px;margin:0 0 6px}
+  .lead{color:var(--sub);margin:0 0 22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:16px 0}
+  .card h2{font-size:17px;margin:0 0 10px}
+  .kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:14px 0}
+  .kpi div{background:#fafbfc;border:1px solid var(--line);border-radius:10px;padding:12px}
+  .kpi b{display:block;font-size:22px;line-height:1.3}
+  .kpi span{color:var(--sub);font-size:12px}
+  .red{color:var(--red)} .amber{color:var(--amber)} .green{color:var(--green)}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+  th{color:var(--sub);font-weight:600;font-size:13px}
+  code{background:#eef1f5;border-radius:4px;padding:1px 5px;font-size:13px}
+  .opt{border:2px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0;cursor:pointer;background:#fff;transition:.15s}
+  .opt:hover{border-color:#c9d3e0}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 3px rgba(31,95,168,.12)}
+  .opt h3{margin:0 0 6px;font-size:15px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .opt p{margin:5px 0;color:var(--sub);font-size:14px}
+  .opt .cost{border-left:3px solid var(--amber);padding-left:10px;color:#6b4b0f;background:#fffaf0;font-size:13.5px;margin:6px 0}
+  .opt .nochange{border-left:3px solid var(--red);padding-left:10px;color:#7a241b;background:#fdf1ef;font-size:13.5px;margin:6px 0}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 8px;border-radius:99px;background:#eef2f7;color:var(--sub);font-weight:400}
+  .tag.star{background:#e6f2ea;color:var(--green)}
+  .tag.warn{background:#fdf1ef;color:var(--red)}
+  .q{font-size:16px;font-weight:600;margin:22px 0 4px;padding-top:14px;border-top:1px dashed var(--line)}
+  .q small{font-weight:400;color:var(--sub);font-size:13px}
+  .receipt{background:#0f1720;color:#d7e2ee;border-radius:12px;padding:16px;font:13px/1.65 ui-monospace,Consolas,monospace;white-space:pre-wrap;word-break:break-all;min-height:120px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-size:14px;cursor:pointer}
+  button:disabled{background:#b8c3d1;cursor:not-allowed}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .muted{color:var(--sub);font-size:13px}
+  .hl{background:#fff7e6;padding:0 3px;border-radius:3px}
+  .bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>总仓位控制 · 重设计完了，<span class="red">六件事等你勾</span></h1>
+  <p class="lead">你的前提：F 管<strong>账户总仓位</strong>、持仓 <strong>2-4 只</strong>。按这个前提重跑，发现光打开开关没用——三道门挡在前面。全部数字当场跑，复现命令在页尾。</p>
+
+  <div class="card">
+    <h2>三句话讲完为什么不能直接上线</h2>
+    <p><b>1. 40% 不是仓位上限，是行业上限被借用了。</b>
+       11-26 那次 DR23-01 为了堵「两个行业桶各 40%、合计 78%」的洞，把行业门改成全部持仓合计 ≤40%。
+       洞堵住了，但 40% 这个数字没调——它从「一个行业最多四成」变成了「<span class="hl">整个账户最多四成</span>」。</p>
+    <p><b>2. 结果就是 322 只票过门槛，只买得进 2 只。</b>
+       12-01 实测：过准入门槛 322 只，前两只各 20% 吃满 40%，<b>剩下 320 只全被额度门整笔拒</b>。
+       你要 3 只、4 只，物理上装不进去。</p>
+    <p><b>3. 就算装进去了，档位下降也不会减仓。</b>
+       整条链只发买单。已持 40%，档位降到 10%，系统一张卖单都不会发。</p>
+
+    <div class="kpi">
+      <div><b class="red">322</b><span>过准入门槛的票（全池 435）</span></div>
+      <div><b class="red">320</b><span>被 40% 额度门拒掉</span></div>
+      <div><b>2</b><span>实际发出买单</span></div>
+      <div><b class="amber">0</b><span>0.80 最深档 311 天触发次数</span></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>重设计一句话</h2>
+    <p style="font-size:16px"><b>F 控制「每只票投多少钱」，不控制「买几只票」。</b></p>
+    <p class="muted" style="margin-bottom:0">
+      持仓只数 N 单独定 → 每只权重 = 20% × 档位系数 λ → 总敞口 = N × 每只。降温时票数不变、每只一起变小、钱退回现金。<br>
+      样例（推荐配置 N=4、方案乙）：正常 4×20%=80% ｜ 偏冷 4×17%=68% ｜ 冷 4×13%=52% ｜ 很冷 4×10%=40%。
+    </p>
+  </div>
+
+  <h2 style="margin-top:28px">下面六件事，点一下选中，最后复制回执发我</h2>
+
+  <!-- ============ D1 ============ -->
+  <div class="q">D1 · 满仓基准：账户最多可以用多少钱？<small>最贵的一条，决定策略规模，也决定要不要重批 DR23-01</small></div>
+
+  <div class="opt" data-d="D1" data-code="A" data-label="总敞口门提到 N×20%（N=4 时 80%）"
+       data-cond="需老板重批 DR23-01 的总敞口值（0.40→0.80）；接受最大回撤同比例放大一倍">
+    <h3>甲 · 提到 N × 20%（N=4 → 80%）<span class="tag star">推荐</span></h3>
+    <p>4 只票装得下，正常档 80% 仓位，闲置现金从 60% 降到 20%。</p>
+    <p class="cost">代价：仓位从 40% 到 80%，<b>最大回撤同比例放大一倍</b>（这是算术恒等，不是估计）；需要你重批 DR23-01 的那个值。</p>
+    <p class="nochange">不改：停在 2 只 / 40%，你要的 3-4 只做不了，60% 现金常年躺着。</p>
+  </div>
+
+  <div class="opt" data-d="D1" data-code="B" data-label="保持 0.40，只做 2 只"
+       data-cond="D5 必须选 2 只；4 只方案作废">
+    <h3>乙 · 保持 40%，只做 2 只</h3>
+    <p>零风险、不用重批，今天就能跑。</p>
+    <p class="cost">代价：策略规模锁死在 4 万，你提的 2-4 只里 3 只、4 只全部作废。</p>
+  </div>
+
+  <div class="opt" data-d="D1" data-code="C" data-label="折中 0.60（3 只×20%）"
+       data-cond="D5 最多 3 只；4 只仍装不下">
+    <h3>丙 · 折中 60%</h3>
+    <p>3 只装得下，正常档 60%。</p>
+    <p class="cost">代价：4 只仍然装不下；回撤放大 1.5 倍。</p>
+  </div>
+
+  <!-- ============ D2 ============ -->
+  <div class="q">D2 · 档位口径：绝对敞口还是相对满仓？<small>决定 N 改动时档位会不会失效</small></div>
+
+  <div class="opt" data-d="D2" data-code="A" data-label="档位改为满仓的百分比（100/85/65/50%）"
+       data-cond="档位表 exposure 字段语义从绝对值改为 λ 百分比；dry 期无历史包袱，可直接切">
+    <h3>甲 · 相对满仓百分比<span class="tag star">推荐</span></h3>
+    <p>N 从 2 调到 4 时档位自动适配，持仓只数不随档位减少。</p>
+    <p class="cost">代价：档位含义变了，旧产物不可比（dry 期本来没生效，实际无损失）。</p>
+    <p class="nochange">不改：N=3/4 时档位表是假的，第 3、4 只永远发不出。</p>
+  </div>
+
+  <div class="opt" data-d="D2" data-code="B" data-label="保持绝对表 40/30/20/10"
+       data-cond="N 必须等于 2，否则档位对 N≥3 无意义">
+    <h3>乙 · 保持绝对表 40/30/20/10</h3>
+    <p>不改代码。</p>
+    <p class="nochange">实测：N=3、N=4 的结果和 N=2 一模一样，N 参数形同虚设；L2 冷档只剩 1 只票，分散度反被牺牲。</p>
+  </div>
+
+  <!-- ============ D3 ============ -->
+  <div class="q">D3 · 折减深度：最冷的时候投几成？<small>这个选择本质是你的风险偏好，不是哪个数被证明了</small></div>
+
+  <div class="opt" data-d="D3" data-code="A" data-label="方案甲 线性（最深 80% 满仓，减 20%）"
+       data-cond="λ 表 1.00/0.90/0.85/0.80">
+    <h3>甲 · 线性，最深减 20%</h3>
+    <p>0.90 档（占 29% 时间）投 90%。</p>
+    <p class="cost">代价：保护太弱，等于装了没装（这正是上一轮被判定「空转」的形态）。</p>
+  </div>
+
+  <div class="opt" data-d="D3" data-code="B" data-label="方案乙 中等（最深 50% 满仓，减 50%）"
+       data-cond="λ 表 1.00/0.85/0.65/0.50；0.85 与 0.80 档标 untested（样本 6 天 / 0 天）">
+    <h3>乙 · 中等，最深减 50%<span class="tag star">推荐</span></h3>
+    <p>λ = 1.00 / 0.85 / 0.65 / 0.50，落在业界 40-60% 折减区间。</p>
+    <p class="cost">代价：91 天（29% 时间）少投 15%，若那段时间市场上涨会少赚。</p>
+    <p class="muted" style="margin-bottom:0">诚实说明：0.85 档只有 6 天样本、0.80 档 0 天。最深两档没有历史验证，只能标 untested。</p>
+  </div>
+
+  <div class="opt" data-d="D3" data-code="C" data-label="方案丙 强（最深 25% 满仓，减 75%）"
+       data-cond="λ 表 1.00/0.75/0.50/0.25；0.85 与 0.80 档标 untested">
+    <h3>丙 · 强，最深减 75%</h3>
+    <p>λ = 1.00 / 0.75 / 0.50 / 0.25，0.90 档只投 75%。</p>
+    <p class="cost">代价：91 天里少投 25%，收益拖累明显；适合「宁可少赚也不回撤」。</p>
+  </div>
+
+  <!-- ============ D4 ============ -->
+  <div class="q">D4 · 减仓路径：档位下降时，已经买的票要不要卖？<small>当前系统这张卖单根本不存在</small></div>
+
+  <div class="opt" data-d="D4" data-code="A" data-label="只减不加（不新增卖单逻辑）"
+       data-cond="接受局限：F 保护不了已买入的存量仓位，靠自然换仓稀释">
+    <h3>甲 · 只减不加<span class="tag star">推荐</span></h3>
+    <p>档位下降 → 新钱不投、旧仓不动，靠 ETF 轮动的自然换仓慢慢降。</p>
+    <p class="cost">代价：旧仓在高位会一直挂着，档位对已持仓无效。你要清楚：<b>选了甲，F 保护不了已经买进去的钱</b>。</p>
+  </div>
+
+  <div class="opt" data-d="D4" data-code="B" data-label="新增主动调仓卖单层"
+       data-cond="新增 d/gate/rebalance.py；需独立工单 + 单测 + 闸门；换手率上升需重新评估成本">
+    <h3>乙 · 主动调仓（新功能）</h3>
+    <p>每天比「目标权重 vs 现持仓」，差额自动发卖单，档位下降当天减到位。</p>
+    <p class="cost">代价：换手率上升、成本增加、有卖飞风险；工量大（新模块+单测+闸门），且卖单路径此前从未被测过。</p>
+  </div>
+
+  <!-- ============ D5 ============ -->
+  <div class="q">D5 · 持仓只数 N：现在锁几？<small>做成参数，后续改一个数就行</small></div>
+
+  <div class="opt" data-d="D5" data-code="A" data-label="N=2（满仓 40%，单只 2 万）"
+       data-cond="D1 可保持 0.40">
+    <h3>甲 · 2 只</h3>
+    <p>分散最差，一只踩雷就占一半仓位。</p>
+  </div>
+
+  <div class="opt" data-d="D5" data-code="B" data-label="N=3（满仓 60%，单只 2 万）"
+       data-cond="D1 需至少 0.60">
+    <h3>乙 · 3 只</h3>
+    <p>中性配置，满仓 60%，留 40% 现金缓冲。</p>
+  </div>
+
+  <div class="opt" data-d="D5" data-code="C" data-label="N=4（满仓 80%，单只 2 万）"
+       data-cond="D1 必须选甲（0.80）；需确认第 4 名标的流动性">
+    <h3>丙 · 4 只<span class="tag star">推荐</span></h3>
+    <p>档位调节空间最大（80%→40%），分散最好，单只仍是 2 万（成本 0.06%）。</p>
+    <p class="cost">代价：第 4 名的信号质量弱于第 1 名；4 只都要有足够流动性。</p>
+  </div>
+
+  <!-- ============ D6 ============ -->
+  <div class="q">D6 · 要不要解除 dry？<small>dry 期内 f_total 强制 1.0，整套东西不生效</small></div>
+
+  <div class="opt" data-d="D6" data-code="A" data-label="继续 dry，只记录不生效"
+       data-cond="无">
+    <h3>甲 · 继续 dry</h3>
+    <p>零风险。</p>
+    <p class="cost">代价：功能一直挂着不投产，永远不知道真实效果。</p>
+  </div>
+
+  <div class="opt" data-d="D6" data-code="B" data-label="解除 dry，先纸面跑 1-2 个月"
+       data-cond="解除后仍走纸面记账，不接真钱；1-2 个月后复核再定实盘">
+    <h3>乙 · 解除 dry，先纸面<span class="tag star">推荐</span></h3>
+    <p>能看到每天的档位决策与实际仓位，不影响真钱。</p>
+    <p class="cost">代价：需要人看一段时间，且纸面跑不能验证滑点与流动性。</p>
+  </div>
+
+  <div class="opt" data-d="D6" data-code="C" data-label="解除 dry 并直接实盘"
+       data-cond="接受未验证的深档（50%/25%）可能一刀切过重">
+    <h3>丙 · 直接实盘</h3>
+    <p>立刻生效。</p>
+    <p class="cost">代价：最深两档 311 天从未触发，效果未知；一旦触发就是真钱。</p>
+  </div>
+
+  <div class="card" style="margin-top:26px">
+    <h2>回执（复制这一段发我）</h2>
+    <div class="bar">
+      <button id="gen" disabled>生成回执</button>
+      <button id="copy" class="ghost" disabled>复制</button>
+      <span class="muted" id="hint">已选 0 / 6</span>
+    </div>
+    <div class="receipt" id="out">（六项都选完后点「生成回执」）</div>
+  </div>
+
+  <p class="muted" style="margin-top:24px">
+    复现命令（在 <code>quant/</code> 下）：<br>
+    <code>./.venv/Scripts/python.exe scripts/redesign_exposure_calc.py</code> —— 本页所有仓位数字<br>
+    <code>python -c "import pandas as pd; df=pd.read_parquet('d/out/scores_20261201.parquet'); print(df['suppressed_reason'].value_counts().head())"</code> —— 320 只被 max_industry_pos 拒<br>
+    完整推导见 <code>quant/docs/gross_exposure_redesign_20261202.md</code>
+  </p>
+</div>
+
+<script>
+const picked = {};
+const TOTAL = 6;
+const NAMES = {D1:"满仓基准",D2:"档位口径",D3:"折减深度",D4:"减仓路径",D5:"持仓只数",D6:"解除dry"};
+
+document.querySelectorAll('.opt').forEach(el=>{
+  el.addEventListener('click',()=>{
+    const d = el.dataset.d;
+    document.querySelectorAll('.opt[data-d="'+d+'"]').forEach(x=>x.classList.remove('sel'));
+    el.classList.add('sel');
+    picked[d] = {code:el.dataset.code, label:el.dataset.label, cond:el.dataset.cond};
+    const n = Object.keys(picked).length;
+    document.getElementById('hint').textContent = '已选 ' + n + ' / ' + TOTAL;
+    document.getElementById('gen').disabled = n < TOTAL;
+    document.getElementById('copy').disabled = true;
+  });
+});
+
+document.getElementById('gen').addEventListener('click',()=>{
+  const order = ['D1','D2','D3','D4','D5','D6'];
+  const lines = [];
+  lines.push('裁定回执 · 2026-12-02 · 总仓位控制重设计（F 管账户总仓位 / 持仓 2-4 只）');
+  lines.push('decision_id: DEC50-GROSS-EXPOSURE');
+  order.forEach(k=>{
+    const p = picked[k];
+    if(p) lines.push(k + ' ' + NAMES[k] + ': ' + p.code + ' — ' + p.label);
+  });
+  lines.push('');
+  lines.push('附条件:');
+  order.forEach(k=>{
+    const p = picked[k];
+    if(p && p.cond && p.cond !== '无') lines.push('  ' + k + ': ' + p.cond);
+  });
+  lines.push('');
+  lines.push('生效方式: 开发方按本回执执行；D1 若选甲需同轮记录 DR23-01 值变更；协议版本同轮升一版（元规则39）');
+  document.getElementById('out').textContent = lines.join('\n');
+  document.getElementById('copy').disabled = false;
+});
+
+document.getElementById('copy').addEventListener('click', async ()=>{
+  const t = document.getElementById('out').textContent;
+  try{ await navigator.clipboard.writeText(t); document.getElementById('hint').textContent='已复制'; }
+  catch(e){ const r=document.createRange(); r.selectNodeContents(document.getElementById('out'));
+            const s=getSelection(); s.removeAllRanges(); s.addRange(r); document.execCommand('copy');
+            document.getElementById('hint').textContent='已复制'; }
+});
+</script>
+</body>
+</html>

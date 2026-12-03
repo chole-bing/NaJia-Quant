@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>总览 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<script src="/static/nav_common.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">只读屏 · 三十秒内知道今天要不要动手</div>
+      <h1>总览 <span class="badge badge--plain" id="ov-mode">模式 暂无</span></h1>
+      <p id="ov-headline">正在读取今日状态…</p>
+    </div>
+    <div class="page-head__right">
+      <span class="pill-note" id="ov-asof">日期 暂无</span>
+      <span class="pill-note" id="ov-snapshot">快照 暂无</span>
+      <span class="pill-note" id="ov-source"></span>
+    </div>
+  </header>
+
+  <div id="ov-top"></div>
+
+  <section class="grid grid--4" id="ov-kpi" aria-label="四个关键指标"></section>
+
+  <div class="grid grid--split" style="margin-top:16px">
+    <section class="card" aria-label="今日行情">
+      <div class="card__head">
+        <h2>今日行情</h2>
+        <div class="card__head-right">红涨绿跌（A 股惯例，只用于行情数字）</div>
+      </div>
+      <div class="card__body card__body--tight" id="ov-market"></div>
+    </section>
+
+    <section class="card" aria-label="告警">
+      <div class="card__head">
+        <h2>告警 <span class="tab-count" id="ov-alert-count"></span></h2>
+        <div class="card__head-right">数据源 / F 因子 / 对账</div>
+      </div>
+      <div class="card__body card__body--tight" id="ov-alerts"></div>
+    </section>
+  </div>
+
+  <section style="margin-top:16px" aria-label="七屏流转状态">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="font-size:14px">七屏流转状态</h2>
+      <span class="pill-note">每个格子点进去就是那一屏</span>
+    </div>
+    <div class="grid grid--3" id="ov-pipeline"></div>
+  </section>
+
+  <footer class="card" style="margin-top:16px">
+    <div class="card__body">
+      <div class="banner banner--info">
+        <div class="banner__body">
+          <div class="banner__title">本屏只读</div>
+          总览屏没有任何可修改的控件（除跳转链接）。要改参数请进入对应屏；参数的保存与记账只发生在那四屏。
+          若本屏出现 data/dry 字样，表示 F 因子仍在 dry 期：照常计算与告警，但折减强制不生效。
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="pill-note">数据来源：</span>
+        <span class="tag tag--line" id="ov-src-tag">暂无</span>
+        <span class="pill-note" id="ov-ts"></span>
+        <span class="spacer"></span>
+        <a class="btn btn--sm" href="/help">看术语与版本说明</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  function kpiCard(c) {
+    var unit = c.unit ? '<small>' + UI.esc(c.unit) + '</small>' : '';
+    var val = (c.disp === null || c.disp === undefined) ? '暂无' : UI.esc(c.disp);
+    return '' +
+      '<article class="card kpi">' +
+      '<div class="kpi__label">' + UI.esc(c.label) + '</div>' +
+      '<div class="kpi__value num">' + val + unit + '</div>' +
+      '<div class="kpi__sub">' + UI.dash(c.sub) + '</div>' +
+      '<div><a class="btn btn--sm" href="' + UI.esc(c.href || '/') + '">进入</a></div>' +
+      '</article>';
+  }
+
+  function marketTable(list) {
+    if (!list || !list.length) return UI.emptyHtml({ title: '暂无行情', hint: '等数据源恢复后自动出现' });
+    var rows = list.map(function (m) {
+      var chg = (m.disp_chg === null || m.disp_chg === undefined) ? '暂无' : m.disp_chg;
+      var last = (m.disp_last === null || m.disp_last === undefined) ? '暂无' : m.disp_last;
+      return '<tr>' +
+        '<td><b>' + UI.esc(m.name) + '</b><div class="pill-note mono">' + UI.esc(m.code) + '</div></td>' +
+        '<td class="num mono-num">' + UI.esc(last) + '</td>' +
+        '<td class="num mono-num ' + UI.esc(m.tone || 'num-flat') + '">' + UI.esc(chg) + '</td>' +
+        '</tr>';
+    }).join('');
+    return '<table class="table table--tight"><thead><tr>' +
+      '<th>标的</th><th class="num">最新</th><th class="num">涨跌</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function alertTable(list) {
+    if (!list || !list.length) {
+      return UI.emptyHtml({ title: '今天没有告警', hint: '继续按计划走，不需要动手。' });
+    }
+    var rows = list.map(function (a) {
+      var lv = a.level_label || '提示';
+      return '<tr>' +
+        '<td class="nowrap"><span class="tag tag--line">' + UI.esc(lv) + '</span></td>' +
+        '<td>' + UI.esc(a.title) + '<div class="pill-note mono">' + UI.esc(a.id) + ' · ' + UI.esc(a.at) + '</div></td>' +
+        '<td class="right"><a class="btn btn--sm" href="' + UI.esc(a.href || '/') + '">去看</a></td>' +
+        '</tr>';
+    }).join('');
+    return '<table class="table table--tight"><tbody>' + rows + '</tbody></table>';
+  }
+
+  function pipelineCards(stages) {
+    if (!stages || !stages.length) return UI.emptyHtml({ title: '暂无流转状态', hint: '确认 /api/overview 可用' });
+    return stages.map(function (s) {
+      var progress = '';
+      if (s.bar !== null && s.bar !== undefined) {
+        progress = '<div class="progress" style="margin-top:8px">' +
+          '<div class="progress__track"><div class="progress__fill" style="width:' + s.bar + '%"></div></div>' +
+          '<div class="progress__meta"><span>第 ' + UI.esc(s.progress_disp) + ' / ' + UI.esc(s.progress_total_disp) + ' 轮</span>' +
+          '<span>' + s.bar + '</span></div></div>';
+      }
+      return '<article class="card">' +
+        '<div class="card__head"><h2>' + UI.esc(s.stage) + ' · ' + UI.esc(s.name) + '</h2>' +
+        '<div class="card__head-right">' + (s.status_badge ? UI.badge(s.status, s.status_label) : '') + '</div></div>' +
+        '<div class="card__body">' +
+        '<div class="small t2">' + UI.dash(s.summary) + '</div>' + progress +
+        '<div class="row" style="margin-top:12px"><a class="btn btn--sm" href="' + UI.esc(s.href) + '">进入 ' + UI.esc(s.stage) + ' 屏</a></div>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  function failAll(err) {
+    var hint = '接口 /api/overview 没有返回可用数据；本屏所有区块同源，重试会一起恢复。';
+    UI.renderError($('ov-kpi'), err, load, { title: '总览加载失败', hint: hint });
+    ['ov-market', 'ov-alerts'].forEach(function (id) {
+      $(id).innerHTML = '<div class="empty"><div class="empty__title">暂无</div>' +
+        '<div class="small">上游接口失败，点上方「重试」重新加载。</div></div>';
+    });
+    $('ov-pipeline').innerHTML = '<div class="empty"><div class="empty__title">暂无</div>' +
+      '<div class="small">第七屏流转状态未能读取。</div></div>';
+    $('ov-headline').textContent = '加载失败：' + (err && err.message ? err.message : '未知错误');
+  }
+
+  function load() {
+    $('ov-kpi').innerHTML = UI.loadingHtml('加载总览');
+    ['ov-market', 'ov-alerts', 'ov-pipeline'].forEach(function (id) {
+      $(id).innerHTML = UI.loadingHtml('加载中');
+    });
+    $('ov-headline').textContent = '正在读取今日状态…';
+
+    UI.api('/api/overview').then(function (d) {
+      $('ov-headline').textContent = UI.dash(d.headline);
+      $('ov-asof').textContent = '日期 ' + (d.as_of || '暂无');
+      $('ov-snapshot').textContent = '快照 ' + (d.snapshot_id || '暂无');
+      var modeText = d.mode === 'dry' ? 'dry 期' : (d.mode || '暂无');
+      $('ov-mode').textContent = '模式 ' + modeText;
+
+      $('ov-kpi').innerHTML = (d.cards || []).map(kpiCard).join('') ||
+        UI.emptyHtml({ title: '暂无指标', hint: '检查 /api/overview 的 cards 字段' });
+      $('ov-market').innerHTML = marketTable(d.market);
+      $('ov-alerts').innerHTML = alertTable(d.alerts);
+      $('ov-alert-count').textContent = d.alert_count_disp ? '· ' + d.alert_count_disp + ' 条' : '';
+      $('ov-pipeline').innerHTML = pipelineCards(d.pipeline);
+
+      var src = UI.state.lastSource;
+      $('ov-source').textContent = '数据源 ' + (src === 'real' ? '真实产物' : '桩数据');
+      $('ov-src-tag').textContent = (src === 'real' ? '真实产物' : 'stub（结构一致）');
+      $('ov-ts').textContent = '刷新于 ' + new Date().toLocaleTimeString('zh-CN');
+    }).catch(failAll);
+  }
+
+  document.addEventListener('DOMContentLoaded', load);
+})();
+</script>
+</body>
+</html>

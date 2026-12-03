@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纳佳量化工作台 · 看板需求落地核查与修复报告 · 2026-12-03</title>
+<style>
+:root{--bg:#0d100f;--card:#151a18;--card2:#1a211e;--line:#2a332e;--t1:#e9ede9;--t2:#b3bdb6;--t3:#78837c;--acc:#c9f16a;--warn:#f0b24a;--bad:#ff6b7f;--ok:#7fd6a2;--mono:ui-monospace,"SFMono-Regular",Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font:14px/1.7 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:28px 22px 60px}
+h1{font-size:25px;margin:0 0 6px;letter-spacing:.01em}
+h2{font-size:18px;margin:34px 0 12px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+h3{font-size:15px;margin:20px 0 8px;color:var(--acc)}
+.meta{color:var(--t3);font-size:12px;margin-bottom:22px}
+.lead{border:1px solid var(--acc);border-left-width:4px;background:#161d14;padding:14px 18px;border-radius:6px;margin:18px 0;font-size:15px}
+.lead b{color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 18px;margin:12px 0}
+.card.warn{border-color:#6b5424;background:#1d1a12}
+.card.bad{border-color:#5c2b33;background:#1d1416}
+.card.ok{border-color:#2e5c42;background:#121d17}
+table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--card2);color:var(--t2);font-weight:600;white-space:nowrap}
+code,.mono{font-family:var(--mono);font-size:12px;color:#d6e6b4}
+.tag{display:inline-block;padding:1px 8px;border-radius:10px;font-size:11px;white-space:nowrap}
+.t-ok{background:#173524;color:var(--ok)}
+.t-half{background:#37301a;color:var(--warn)}
+.t-no{background:#381c22;color:var(--bad)}
+.t-id{background:#1e2824;color:var(--t2);font-family:var(--mono)}
+.small{font-size:12px;color:var(--t2)}
+.muted{color:var(--t3)}
+ul{margin:6px 0 6px 20px;padding:0}
+li{margin:4px 0}
+.q{border-left:3px solid var(--acc);padding-left:12px;color:var(--t1);margin:10px 0}
+footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--t3);font-size:12px}
+pre{background:#0a0d0c;border:1px solid var(--line);border-radius:6px;padding:12px;overflow:auto;font-size:12px;color:#cfe0c4}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>看板需求落地核查与修复报告</h1>
+<div class="meta">纳佳量化工作台 · 2026-12-03 10:53 · 主 Agent 实测（非引用报告） · 协议 v2.8.32</div>
+
+<div class="lead">
+<b>直接回答您的问题：不是「没落实到项目」，是「落到了册子和卡里，然后被单轮 12 条的配额挡在门外」。</b><br>
+需求全部有裁定号、全部进了任务卡，但排在第 13–31 位；每轮只吃 12 条，前面永远有新的探针红条和修复项插队。
+r45–r50 连续六轮，没有一条碰过这批看板需求。从您坐的位置看，就是「提了没做」——这个判断是对的。
+</div>
+
+<h2>一、三层对照：登记 / 进卡 / 落代码</h2>
+<p class="small">术语先说人话：<b>裁定册</b>=把您说的话记成一条有编号的决定；<b>任务卡</b>=自动化每轮干活前看的待办清单；<b>priority</b>=清单上的排队序号，号越小越先做；<b>batch_max</b>=一轮最多做几条。</p>
+
+<table>
+<thead><tr><th>您提的（截图对应）</th><th>裁定</th><th>第50轮卡内位次</th><th>代码实况（开文件核过）</th><th>判定</th></tr></thead>
+<tbody>
+<tr><td>4–5 种皮肤、DSHEAC 重复两次（图1）</td><td><span class="tag t-id">HR-67</span></td><td>第 14 位</td><td><code>tokens.css</code> 已有 5 组（ink/neon/ocean/paper/tool），总览右上角有切换器，实测截图能看到 5 个圆点</td><td><span class="tag t-ok">已做完</span></td></tr>
+<tr><td>总览看不到七个重要板块（图1）</td><td><span class="tag t-id">HR-68</span></td><td>第 26 位</td><td><code>ov-seven</code> 七块已渲染（今日建议/事件/事件分析/策略运行/策略简述/今日市场/市场数据分析），但多数格显示「—」</td><td><span class="tag t-half">骨架有·内容空</span></td></tr>
+<tr><td>风控网关标题混乱、占空间太大（图2）</td><td><span class="tag t-id">HR-69</span></td><td>第 15 位</td><td>17 个组名挤在一行；本次已改两列网格（截图验收）</td><td><span class="tag t-ok">本轮修</span></td></tr>
+<tr><td>参数解释太简略，小白看不懂（图3）</td><td><span class="tag t-id">HR-69 / HR-80</span></td><td>第 15 / 30 位</td><td>后端 <code>p.explain</code> 已送四段+决策依据，前端旧版只读 <code>p.help</code> 一行。已展开为可点开的人话解释</td><td><span class="tag t-ok">本轮修4段</span></td></tr>
+<tr><td>六段解释 + 依赖箭头图（您今天定的口径）</td><td><span class="tag t-id">HR-119</span></td><td>新落账</td><td>需补：输入契约、输出契约、运行时运算、依赖箭头图；全站 69 条参数</td><td><span class="tag t-no">待做</span></td></tr>
+<tr><td>给 DSH 提问从来没及时响应（图4）</td><td><span class="tag t-id">HR-66</span></td><td>第 13 位</td><td>consumer 心跳活着但 <code>processed=0 / handled=0</code>；8 条工单全 pending，最早 11-19 的「123」躺到今天；唯一一条有答案的等了 6 天且内容是「agent 没有产出文本，可能被中断」</td><td><span class="tag t-no">真 bug 未修</span></td></tr>
+<tr><td>因子挖掘工具介绍在哪里（图5）</td><td><span class="tag t-id">HR-70 / HR-121</span></td><td>第 27 位</td><td><code>mining.html</code> 里「工具」二字 0 次命中。您今天定：脚本层/库层/数据层三层全要</td><td><span class="tag t-no">没做</span></td></tr>
+<tr><td>挖掘点一下就报 409（图5）</td><td><span class="tag t-id">HR-72</span></td><td>第 16 位</td><td>前端只认一种错误体，ActionError 的 <code>message</code> 被吞，只剩「JOB_RUNNING / HTTP 409」。本轮已兼容两种并写清谁在跑、跑多久</td><td><span class="tag t-ok">本轮修</span></td></tr>
+<tr><td>因子挖掘链路与实时进度（图5）</td><td><span class="tag t-id">HR-70 / HR-79</span></td><td>第 27 / 29 位</td><td><code>trace.html</code> 有通用「运行步骤」表，但不是挖掘专用链路，也没有实时上报</td><td><span class="tag t-half">通用件·非专用</span></td></tr>
+<tr><td>盘感转策略太简单，要开放框架（图6）</td><td><span class="tag t-id">HR-71 / HR-120</span></td><td>第 31 位</td><td><code>c/methods/</code> 5 个 yaml + loader 早已建好，但 <code>adapt_c.py</code> 只读 registry 的 3 个类型——建了没接线。本轮已接上墙</td><td><span class="tag t-ok">本轮修</span></td></tr>
+<tr><td>剩下好多模块都没法直接用</td><td><span class="tag t-id">HR-78</span></td><td>第 18 位</td><td>还停在裁定册，未拆成可验收的具体条目</td><td><span class="tag t-no">没拆</span></td></tr>
+</tbody>
+</table>
+
+<h2>二、本轮真修了什么（都有截图或命令）</h2>
+
+<div class="card ok">
+<h3>1. 盘感转策略：5 种方法论上墙，2 种老实标「仅参考」</h3>
+<p><b>前因</b>：您要的是开放性框架——量价关系、波浪理论、缠论都可能，不是写死几个选项。<br>
+<b>问题</b>：<code>c/methods/</code> 里 5 个 yaml 早就在盘上，但 <code>adapt_c.py</code> 只从 <code>c/templates/registry.yaml</code> 读 3 个类型。这是我们自己刚立的元规则 47「模块存在 ≠ 已接线」的反例。<br>
+<b>后果</b>：改前您只能看到 3 个硬选项；改后能看到 5 种（均线交叉/突破/池内轮动/趋势结构/量价关系），每条展开有适用盘感、必答问题、参数槽位、生成模板、决策依据。其中 2 种标「仅参考·未接生成链路」——<b>不假装能用</b>。新增一种理论只需加一个 yaml，不改代码。</p>
+<p class="small">证据：<code>/api/c/types</code> 返回 <code>methods: 5</code>、<code>adapter: c/templates/registry.yaml + c/methods/*.yaml</code>；截图 <code>pitch_after.png</code>。</p>
+</div>
+
+<div class="card ok">
+<h3>2. 风控网关：标题两列 + 参数人话解释</h3>
+<p><b>前因</b>：您说标题位置混乱、每块占空间大但没内容，要参考参数台逐个解释改了会怎样。<br>
+<b>问题</b>：17 个参数组标签挤在一行；更隐蔽的是<b>后端已经把说明送到了，前端没用</b>——<code>p.explain</code> 含含义/配合/影响/连锁四段 + 决策依据，而 <code>renderParam()</code> 只读 <code>p.help</code> 那一行「存储 0–1，界面显示分数」。<br>
+<b>后果</b>：改后标签两列排布，每个参数下多一条「这个参数管什么 / 改了会怎样（点开看人话解释）」，点开看到完整四段。以 <code>chain.t_low</code> 为例，现在能看到「低于 0.26 直接判不建仓；调高会让指令表变少甚至空表；调低会把低分标的放进来摊薄单只权重；与 W_Lx 串联会叠加」。</p>
+<p class="small">证据：<code>/d</code> 页面含 <code>explainHtml</code>；截图 <code>risk_after.png</code>。</p>
+</div>
+
+<div class="card ok">
+<h3>3. 409 报错不再吞原因</h3>
+<p><b>前因</b>：您截图里点「开始/继续跑一轮」立刻报 HTTP 409，只看到「JOB_RUNNING / 接口没有返回可用数据」。<br>
+<b>问题</b>：服务端有两种错误体（<code>{error:{message}}</code> 和 <code>{error_code,message}</code>），前端只认第一种，第二种的具体原因全部丢掉。<br>
+<b>后果</b>：改后 409 会写明「哪个动作、哪个作业号、几点启动、已跑多久、这是正常互斥、可用 /api/meta/health 查 job_id」。点不动时至少知道是在等谁，而不是以为系统坏了。</p>
+<p class="small">证据：<code>nav_common.js</code> 已兼容两种错误体；<code>jobs.py</code> 已把运行时长写进 message。</p>
+</div>
+
+<div class="card ok">
+<h3>4. 老板亲提需求每轮强制先做 2 条（治「永远排不到」）</h3>
+<p><b>前因</b>：v2.8.26 为了「不漏需求」把 46 条裁定全塞进卡，结果单轮只吃 12 条，您这批被挤到 14–31 位。<br>
+<b>问题</b>：「全量上卡」解决的是「不在卡里」，没解决「轮得到」——两者是不同的病。<br>
+<b>后果</b>：新增 <code>boss_push_list.json</code> 点名这批 10 条，每轮强制前移 2 条为 BOSS 源（优先级 1、2）；已前移的下轮换下 2 条；若被去重吃掉则把保留条目升格，配额不许空转；试跑不占名额。实测第 51 轮草稿前两位已是 HR-66、HR-67。<b>按此速度，您这批 10 条约 5 轮内全部轮到。</b></p>
+<p class="small">证据：<code>task_card_draft_51.json</code>：<code>boss_quota=2, forced=['HR-66','HR-67']</code>，priority 1/2。</p>
+</div>
+
+<h2>三、漏洞分别在哪</h2>
+
+<div class="card bad">
+<h3>我这边（开发/编排方）</h3>
+<ul>
+<li><b>把「登记」当「交付」</b>：写进裁定册、写进任务卡就算落实，从不核对它在不在本轮配额内。您问「落实到待办了吧」时我答了「是」，但没说它还排在 14–31 位——这句话缺了一半，等于误导。</li>
+<li><b>建了不接</b>：5 个方法论 yaml 建好就收工，页面仍读 3 个硬类型；参数说明后端送了前端不显示。刚写下元规则 47 就自己犯。</li>
+<li><b>问题只写进注释</b>：<code>jobs.py</code> 注释里早写着「老板说的点哪个都报错，很可能就是这形态」，但没变成一次真点击复验，连续 3 轮挂在 must_carry。</li>
+<li><b>截图验收靠肉眼</b>：之前只核文件指纹、不核实际渲染，导致「源码有 5 套主题、您看到的是旧界面」这种分歧没有当场发现。</li>
+</ul>
+</div>
+
+<div class="card warn">
+<h3>您这边（提需求方）——不是甩锅，是协作成本</h3>
+<ul>
+<li><b>一次提一大包，没有验收口径</b>：「参考参数控制台」「说人话」「开放性框架」这些词我按自己的理解做出来，跟您想要的不一样再返工。今天四问回执把它钉死了，这是最有效的一步。</li>
+<li><b>只在看板上看到结果，看不到排队位置</b>：您没法知道「这条排第几、第几轮轮到」，所以只能反复问「是不是没落实」。这不是您的问题，是产品缺了一块——本次已补 BOSS 配额字段，建议后续在看板上墙。</li>
+</ul>
+</div>
+
+<h2>四、您今天定的四条口径已落账</h2>
+<table>
+<thead><tr><th>问题</th><th>您的选择</th><th>裁定号</th><th>下一步</th></tr></thead>
+<tbody>
+<tr><td>参数解释做到什么深度</td><td>六段大白话 + 依赖箭头图</td><td><span class="tag t-id">HR-119</span></td><td>69 条参数先 20 条打样，验收后全量</td></tr>
+<tr><td>盘感开放性什么形态</td><td>方法论库 + 自由文本兜底，两者都要</td><td><span class="tag t-id">HR-120</span></td><td>补波浪/缠论第二批；加每种方法的原理教学页</td></tr>
+<tr><td>挖掘工具介绍哪一层</td><td>脚本层 / 库层 / 数据层，三层全要</td><td><span class="tag t-id">HR-121</span></td><td>从代码扫描生成，不许手编；分层可点开</td></tr>
+<tr><td>亲提需求和探针谁先</td><td>亲提的每轮先吃 2 条</td><td><span class="tag t-id">HR-118</span></td><td>已实现并验证，元规则 48 固化进协议</td></tr>
+</tbody>
+</table>
+
+<h2>五、还没解决的，不藏着</h2>
+<ul>
+<li><b>HR-66 / dsh 提问通道</b>：consumer 进程活着但处理数为 0。这是真故障，本轮没动它——它在 DSH 插件侧（<code>lib/host.js</code> 的 fs.watch 消费者），改动风险高，需要单独一轮做端到端复验：提一个问题 → 60 秒内拿到答案 → 队列 status=done。</li>
+<li><b>因子挖掘工具三层介绍、链路实时进度</b>：<code>mining.html</code> 目前「工具」0 命中，需按 HR-121 重做。</li>
+<li><b>HR-117 行业硬顶矛盾</b>：<code>max_industry_pos=0.40</code> 让四档目标 100/85/65/50% 全被截成 40%，您「最多用 100% 资金」的授权实际作废。三选一（A 提到 100% / B 保持 40% / C 拆两道门）仍等您拍板。</li>
+<li><b>总览七块内容空壳</b>：块有了但多数显示「—」，需要接真数据源，不是补 UI。</li>
+<li><b>看板服务</b>：本次为让后端改动生效重启了 8877 服务，现用项目 venv 运行，健康检查 200。</li>
+</ul>
+
+<h2>六、复现命令</h2>
+<pre># 方法论是否接线
+curl -s http://127.0.0.1:8877/api/c/types | python -c "import sys,json;d=json.load(sys.stdin)['data'];print(len(d['methods']),d['_adapter'])"
+
+# 老板配额是否排到最前
+.venv/Scripts/python.exe scripts/build_task_card.py --round 51 --write
+.venv/Scripts/python.exe -c "import json,io;d=json.load(io.open('state/loop/task_card_draft_51.json',encoding='utf-8-sig'));print(d['boss_forced_this_round'],[(x['priority'],x['source']) for x in d['items'][:4]])"
+
+# 风控网关说明是否真送到前端
+curl -s http://127.0.0.1:8877/api/d/config | python -c "import sys,json;d=json.load(sys.stdin)['data']['groups'][0]['params'][0];print(d['explain']['meaning'][:40])"
+</pre>
+
+<footer>
+生成于 2026-12-03 10:53 +0800 · 所有数字来自当场跑出的命令与页面截图 · 未引用历史报告的结论 ·
+改动文件：<code>ui/api/adapt_c.py</code>、<code>ui/static/pages/pitch.html</code>、<code>ui/static/pages/risk.html</code>、
+<code>ui/static/nav_common.js</code>、<code>ui/api/jobs.py</code>、<code>scripts/build_task_card.py</code>、
+<code>_AGENT-LOOP/03-自动化任务提示词.md</code>（v2.8.32）、<code>state/loop/human_rulings.json</code>（121 条）。
+备份在 <code>quant/_bak/hr71_20261203/</code>。
+</footer>
+
+</div>
+</body>
+</html>

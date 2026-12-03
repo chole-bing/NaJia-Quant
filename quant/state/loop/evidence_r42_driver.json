@@ -1,0 +1,60 @@
+{
+ "agent": "driver-r42",
+ "round": 42,
+ "items": [
+  {
+   "id": "FIX-PT-运行追踪最小闭环",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py", "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5；PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5；共 2 个 trace，问题 0 个", "exit": 0}
+   ],
+   "changed_files": [],
+   "note": "编排方回归（14:30 实测）：PT 血缘 trace 2 个、问题 0；非法值反例 run 标 red 且 eff=5 齐备，真修成立。"
+  },
+  {
+   "id": "MC-C3-PROTOCOL-VERSION",
+   "verdict": "closed",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe scripts/preflight.py", "out": "C3 [OK] 协议版本不许过旧；结论：全绿（1 WARN）—— 可以开跑", "exit": 0}
+   ],
+   "changed_files": [],
+   "note": "v2.8.21 一致，无漂移无洗白（本轮 preflight --write 已登记指纹）。"
+  },
+  {
+   "id": "FIX-FIX-PROBE-P06",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "date +%H:%M && ls d/out/2026-12-01/", "out": "14:30；ls: cannot access 'd/out/2026-12-01/': No such file or directory", "exit": 0}
+   ],
+   "changed_files": [],
+   "note": "同 PROBE-P06 口径：14:30 未到 15:30 盘后包，九步补跑无法进行；历史缺失日不可回填，如实仍开。"
+  },
+  {
+   "id": "MC-R30-01-POST",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "date +%H:%M && ls d/out/2026-12-01/ 2>&1", "out": "14:30；盘后包未产生", "exit": 0}
+   ],
+   "changed_files": [],
+   "note": "上轮 must_carry：待 15:30 盘后数据重跑当日九步；当前窗口未到，如实顺延。"
+  },
+  {
+   "id": "PROBE-P06",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe scripts/run_probes.py --round 42 | grep P06", "out": "RED 日更九步 state 历史完整性（11-18 后多日 skipped/failed）", "exit": 1}
+   ],
+   "changed_files": [],
+   "note": "RED 立账（G20）；堵点=盘后数据+历史缺失日不可回填。"
+  },
+  {
+   "id": "PROBE-P11",
+   "verdict": "still_open",
+   "evidence": [
+    {"cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py", "out": "RED f_daily 共 300 行；dry 持续 300 个交易日；超期 240；转正待老板审批（HR-75）", "exit": 1}
+   ],
+   "changed_files": [],
+   "note": "RED 立账（G20）；红灯为 HR-65/75 交付物本身，观察期不洗绿。"
+  }
+ ]
+}

@@ -1,0 +1,31 @@
+{
+  "ts": "2026-11-24T23:02:00+08:00",
+  "round": 6,
+  "round_type": "fast",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=21.14GB;py=3.12.10",
+  "selftest": {
+    "total": 360,
+    "pass": 360,
+    "failed": []
+  },
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=E57355FAEBD5",
+  "env_blockers": [],
+  "selftest_source": "第 6 轮审核方本机实跑（非引用）：2026-11-24T22:5x `& .\\.venv\\Scripts\\python.exe -m _selftest_all`，exit=0，原始输出落 E:\\_NAJIA_TMP\\R6_selftest.log；末行为「合计 360/360」「全部通过。」；分母按 22 个可见组自加复核 = 360（12+21+18+25+18+14+16+10+27+43+25+12+5+9+25+26+17+12+7+8+7+3）。",
+  "selftest_self_check": "pass(360) + len(failed)(0) == total(360) → 自洽",
+  "fingerprint_comparison": {
+    "prev_baseline_ts": "2026-11-24T21:33:00+08:00（第 5 轮）",
+    "total": "357 → 360（+3）",
+    "checklist_hash": "accept/check.py DB3A92D530FE 未变；_selftest_all.py aa0ec335620c → E57355FAEBD5（变了）",
+    "pass": "357 → 360，failed 仍为空，pass 未下降",
+    "attribution": "本轮 +3 已定位到具体组：第 5 轮 21 组，本轮 22 组，新增「T2 G8 相关性门 3/3」（engine.gates_selftest）。_selftest_all.py mtime 2026-11-24 22:26:37（晚于第 5 轮基线 21:33），mtime 与 +3 在时间上对得上，且新增组条数恰为 3。",
+    "judgement": "按 00 §2.2 的字面表：分母变、env_fingerprint 结构位未变 → 命中「有人动了检查集合而非环境」。但本轮把 +3 逐组归因成功（新增一组 3 项、非删断言、pass 未降），且 00 §2.3 明确「加测试」不走 signoff 只走 decision —— 因此**不判 blocker**，记 major（R5-02 更新版）要求补 decision 留痕。第 4→5 轮那 +1（356→357）本轮仍无法归因，一并留在 R5-02 里。",
+    "caveat": "本轮未保留第 5 轮的同格式分组日志，组级 diff 是「21 组 → 22 组 + 新增组条数=3」的推导，不是逐行 diff；逐行 diff 需要自检输出落 JSON，该建议已写在 R5-02 的 fix_hint 里。"
+  },
+  "notable_non_env_findings": [
+    "accept/check.py 当前 sha256 前 16 位 DB3A92D530FEEB6C，accept/_check_baseline.sha256 登记 e2d02bf120610cf6…；本轮 state/loop/signoff_*.json 计数从 0 变 1（signoff_4.json / SO4-01，category=检查逻辑，专门为此写了 baseline_updated=false 的理由）→ R4-01 判 closed_by_dev（详见 issues_6.json）。",
+    "accept/_loop_gate.py 又变了一次：21:10:06 时 16058 字节，本轮 22:39:36 为 22568 字节（+6510）；signoff 仍只有 SO4-01 且它针对的是 check.py，不含 _loop_gate.py → R5-01 未闭环。",
+    "ledger.duckdb verdicts 表 102 条 G8 记录：passed 102/102、value 只有一个取值 0.0、reason 只有一种「无已有因子可比对（首个因子）」；trials 最新 created_at 为 2026-11-19T16:43:28（RUN-003），晚于 11-24 的 G8 修复 → 修复无修复后批次可验（R6-01）。",
+    "data\\_test 路径在主流程日志里 0 命中；全仓仅 2 处命中且都在 accept/check.py 与其 .bak 的注释里（说明「data/ 整目录不扫，测试段由 _LOCK.json 单独管」）。",
+    "KH_DATA_ROOT 在 Process / User / Machine 三级全为空；临时目录仍解析到 E:\\_NAJIA_TMP；C 盘可用 21.14GB（>=5GB 全速档）；控制台打印 ⚠ 正常。"
+  ]
+}

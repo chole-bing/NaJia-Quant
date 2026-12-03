@@ -1,0 +1,342 @@
+{
+  "round": 16,
+  "round_type": "recheck",
+  "checked_at": "2026-11-25T19:30:43+08:00",
+  "auditor": "审核 Agent（复核轮 · 第 6 趟 · 只读 evidence_16，逐条独立重跑）",
+  "items": [
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && grep -rn \"api/job\" ui/server.py | wc -l",
+        "out: 0（服务端无任何 POST /api/job/* 路由，与开发方「DR16-03 未启动」自述一致）",
+        "cmd: ls -d state/jobs",
+        "out: ls: cannot access 'state/jobs': No such file or directory",
+        "cmd: python -c 读 state/board_verify/round16.json",
+        "out: job_system_built=False；len(stats.actions)=13，13 个动作全部无执行入口"
+      ],
+      "note": "13 个动作仍是「置灰 + 命令行替代」，HR-18 一条都没落地；ruling DR16-03 仍 executed=false。"
+    },
+    {
+      "id": "R15-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && ls e/out | grep -c '^2026'",
+        "out: 0",
+        "cmd: ls e/out | head -6",
+        "out: daily_review.md / health_report.json / health_report.meta.json / health_report_live.json / health_report_sim.json / interventions.json（仍为平铺文件，无 e/out/<trade_date>/ 目录）"
+      ],
+      "note": "DR16-04（改写入方为 e/out/<trade_date>/ 再逐日补跑 11-21~11-25）本轮未启动，2026-11-25 仍无任何按日产物。"
+    },
+    {
+      "id": "R15-04",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe accept/check.py --all",
+        "out: 合计 41 条 → {'PASS': 36, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}；A 11 / B 8(PASS5 WARN3) / C 5(PASS3 WARN1 FAIL1) / D 6 / E 6 / F 5；耗时 18.2s；EXITCODE=1",
+        "out（A9/A10/A11 原文）: PASS | A9 | DSR 双口径逐值一致（|Δ|≤1e-12）；反证：退化口径差 0.597325。online=0.373412 offline=0.373412 naive(var=0)=0.970737；N_trials 出现在 reason=True || PASS | A10 | 缺门草稿 promote 被 ContractGap 拦下；脚本 rc=0，PASS 7 / FAIL 0 || PASS | A11 | PBO 块内统计量=夏普；脚本 rc=0，PASS 7 / FAIL 0，含 legacy(nanmean) 反证用例",
+        "out（唯一 FAIL）: FAIL | C1 | 未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py —— 既有 C1 测试集守卫项，与新增三条无关",
+        "cmd: grep -n \"def chk_A9_A11\" -A 60 accept/check.py",
+        "out: A9 真算（G._g5(ctx) vs G.g5_recompute 逐值比对 + naive(var=0) 反证，sensitive 不成立走 fail()）；A10/A11 以 rc / PASS 计数 / legacy_counter 判定，均有 fail() 分支 —— 非硬编码 PASS"
+      ],
+      "note": "三条红线断言进主表成立，分母 38→41 由实跑枚举得出；三条都在结果表里且实现中可红。"
+    },
+    {
+      "id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: python -c \"import os;print(os.path.exists('../_AGENT-LOOP/contracts/_contracts_manifest.json'))\"",
+        "out: False"
+      ],
+      "note": "契约快照清单仍不存在，闸门无比对项；本轮无改动痕迹。"
+    },
+    {
+      "id": "R15-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: python -c 读 state/loop/human_rulings.json 取 HR-13",
+        "out: {'id': 'HR-13', 'applied': False, 'applied_at': None, 'title': None}"
+      ],
+      "note": "HR-13 applied 仍为 False，台账与协议 v2.8.1 事实继续脱节。"
+    },
+    {
+      "id": "R15-07",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: python -c 读 reports/kh_fills_check.csv",
+        "out: rows=36；cols=[date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count]；codes Counter({'510300.SH': 36})；reviewer 非空 0 条"
+      ],
+      "note": "仍是单票 36 行、四签名列全空；11-25 已真跑且产物在盘的 510500.SH / 159915.SZ 未进核对表。"
+    },
+    {
+      "id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && ls state/gate*.json",
+        "out: ls: cannot access 'state/gate*.json': No such file or directory"
+      ],
+      "note": "gate_report 产物仍不存在，G8 覆盖率本轮依旧不可测。"
+    },
+    {
+      "id": "R15-10",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -n \"VIOLATION_LOG\\s*=\\|_GUARD_LOG\\s*=\" d/testset_guard.py",
+        "out: 44:VIOLATION_LOG = _GUARD_LOG（单一真源仍在位）",
+        "cmd: 本轮自跑 accept/check.py --all 的 C1 行",
+        "out: FAIL | C1 | 未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03 file=etf_daily_test.parquet script=d/test_guard.py —— C1 真能报出未登记读取，不再假绿",
+        "cmd: grep -n 'for cid in (\"C1\"' accept/check.py",
+        "out: 933: for cid in (\"C1\", \"C2\", \"C4\", \"C5\")（直接采信审计脚本，不判空 PASS）"
+      ],
+      "note": "closed_by_dev 经本轮独立重跑复核成立：单源 + C1 可报红。"
+    },
+    {
+      "id": "R15-11",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -c \"raise TestSetAccessError\" d/testset_guard.py",
+        "out: 2（两处 raise 均在位：只解第一道闸 / 缺 unlock_id 与 purpose 各一）"
+      ],
+      "note": "closed_by_dev 复核成立，未登记读取不会 fail-open。"
+    },
+    {
+      "id": "R15-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: python -c 打 http://127.0.0.1:8877/api/admin/params，展开 sections[].items 后逐字段统计",
+        "out: n items=48；unit 0/48、basis 0/48、default 0/48；range 48/48、desc 48/48、impact 48/48、tier 48/48、kind 48/48、locked 14/48"
+      ],
+      "note": "「为什么是这个值」三要素（unit/basis/default）仍全为 0；项数 48 与 issue 记的 66 不同（属 R16-03/R16-04），缺口性质未变。"
+    },
+    {
+      "id": "R15-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: sha256sum accept/check.py",
+        "out: 6c7e3155b3be60ccb4ad9c6f9cb0e9d2ccf99133bec54aef207c7fc8f8ead589",
+        "cmd: grep -nE \"sha256|结果生成于|不可采信\" accept/last_report.md",
+        "out: 3:> 检查器 sha256 6c7e3155b3be60cc…；4:> 结果生成于：2026-11-25T16:32:45；7:> check.py 当前 sha256=6c7e3155b3be60cc ≠ 运行记录 9315aa318e44a959；10:> 出现本段即表示本次结果不可采信，须重跑 check.py",
+        "cmd: ls -l --time-style=full-iso accept/last_report.md accept/_last_check.json",
+        "out: last_report.md 2589B 2026-11-25 19:20:39；_last_check.json 13524B 2026-11-25 19:23:25（被本轮复核跑 --all 刷新）",
+        "cmd: python -c 读 accept/_last_check.json 的 checker_sha256 / generated_at / results",
+        "out: checker_sha256=6c7e3155b3be60cc…（与当前 check.py 相同）；generated_at=2026-11-25T19:23:25；results len=41"
+      ],
+      "note": "开发方 partial 70% 自述属实：md 是 16:32 那批（A 组 8 条）的重渲染，正文自带「本次结果不可采信」。注意：本轮复核跑 --all 已把 _last_check.json 刷成当前 check.py 的 sha（6c7e3155 / 41 条），「先重跑再渲染」的前半步已顺带完成，下一轮只需 .venv\\Scripts\\python.exe accept/report.py --no-run --in accept/_last_check.json 再渲染一次即闭合。"
+    },
+    {
+      "id": "R16-01",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: python -c \"from ui.api import freshness;b=freshness.build();print(b.get('status'),b.get('last_trade_date'),b.get('calendar_expired'));print(b.get('message'))\"",
+        "out: status= stale | last_trade_date= None | calendar_expired= True；message= 交易日历过期（末日 2026-11-19，今天 2026-11-25，已滞后 4 个交易日），滞后天数无法判定；请先重建日历：.venv\\Scripts\\python.exe -m d.trade_cal --build",
+        "cmd: .venv/Scripts/python.exe -m d.trade_cal --info",
+        "out: 今日 2026-11-25 是交易日：False / 应收数据日（15:00 后口径）：2026-11-19 / 上一交易日：2026-11-19（exit=0，与上条末日互证）"
+      ],
+      "note": "HR-14 功能三条（stale + last_trade_date=None + 带可执行重建命令）本轮独立复验成立；原阻因「recheck 无记录导致 G11 自封闭环」由本条复核记录补齐。"
+    },
+    {
+      "id": "R16-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: sed -n '189,196p' d/config.yaml",
+        "out: watchlist: / source: / default: none / range: [none, d/out/watchlist.csv] / desc: 观察名单来源。none = 无名单 → watch=1.0、block_buy=false（黑名单永不清仓）"
+      ],
+      "note": "watchlist.source 仍为 none，blacklist_force_liquidate 的成对样本（设 True 后黑名单标的进清仓清单）仍造不出，HR-15 acceptance 第 5 条未验。"
+    },
+    {
+      "id": "R16-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: python -c 打 /api/admin/params",
+        "out: summary {'total': 48, 'locked': 14, 'editable': 34, 'formula': 6, 'unset': 1, 'placeholder': 2, 'verdict': '读自 d/config.yaml（唯一真源）'}；items 合计 48",
+        "cmd: python -c 打 /api/params/tiers",
+        "out: counts={'free': 34, 'soft': 15, 'hard': 14} = 63"
+      ],
+      "note": "离 HR-16 的 86 项仍差 38 项；两项口径 48 vs 63 不一致仍在。"
+    },
+    {
+      "id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: 同上两条接口实测",
+        "out: /api/admin/params=48 项（locked 14）；/api/params/tiers=63 项（free34+soft15+hard14）→ 48≠63，同一参数集两个口径"
+      ],
+      "note": "页面自承认的「参数值在页面/接口上不一致」红条根因未动，差 15 项仍在。"
+    },
+    {
+      "id": "R16-05",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -rn \"api/job\" ui/server.py | wc -l",
+        "out: 0",
+        "cmd: ls -d state/jobs",
+        "out: ls: cannot access 'state/jobs': No such file or directory",
+        "cmd: grep -n \"HTTP 执行入口\" ui/static/nav_common.js",
+        "out: 106: bar.innerHTML = '<div><b>⚠ ' + nAction + ' 个动作没有 HTTP 执行入口</b>'（横幅仍在拼）",
+        "cmd: python -c 读 state/board_verify/round16.json",
+        "out: job_system_built=False"
+      ],
+      "note": "HR-18 七项（路由/落盘/409 单飞/白名单/超时/清仓清单）无一项可验，与 R1-15 同源。"
+    },
+    {
+      "id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -nE \"^def |G0[0-9]\" accept/_loop_gate.py",
+        "out: 闸门条目为 G00 可解析 / G01 id 唯一性（禁斜杠合并）/ G02 issues 全覆盖 / G03 result 反向 / G04 deferred 只装 L3 / G11 / G12 …；无任何「跨轮 id 集合比对」条目",
+        "cmd: grep -nE \"上一轮|prev|前一轮|换号\" accept/_loop_gate.py",
+        "out: 仅 18 行（issues 快照留档说明）与 247 行（heartbeat 判「上一轮还在跑」）注释命中，无换号检测逻辑"
+      ],
+      "note": "人工沿用旧 id 成立，但机器侧无防换号闸门，consecutive_open 仍可被换号重置。"
+    },
+    {
+      "id": "R16-10",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && TMPDIR=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8 .venv/Scripts/python.exe -m _selftest_all",
+        "out: 合计 342/343；失败组：['W3 端到端', 'UI 端点接线']；EXITCODE=1",
+        "out: W3 端到端 ERROR 0/0（分母仍为 0）；UI 端点接线 FAIL 6/7（上轮 5/7，因 R16-17 修好多 1 项）"
+      ],
+      "note": "两个失败组仍在，W3 端到端 0/0 的「假绿形态」未消，343/343 未达。"
+    },
+    {
+      "id": "R16-11",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -n \"nAction\" ui/static/nav_common.js",
+        "out: 99: var nAction = cat.items.length;  106: ... ' + nAction + ' 个动作没有 HTTP 执行入口' …（从清单派生，无写死常量）",
+        "cmd: python -c 读 state/board_verify/round16.json",
+        "out: len(stats.actions)=13（与界面读到的 13 一致）"
+      ],
+      "note": "closed_by_dev 复核成立：14→13 的写死已消除，界面数字与产物同源。"
+    },
+    {
+      "id": "R16-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -n \"snapshot_label\" ui/api/adapt_overview.py",
+        "out: 260: \"snapshot_label\": \"快照 未构建（今日无产物）\"  392: \"快照 未记录（无快照登记表）\"（不再用日期拼假号）",
+        "cmd: grep -rn \"SN20261116-07\" ui/static ui/web | wc -l",
+        "out: 0"
+      ],
+      "note": "closed_by_dev 复核成立：造号已去除，口径收敛到 as_of/snapshot_label 单一口径。"
+    },
+    {
+      "id": "R16-13",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -n \"切分纪律哨兵\\|全在切分点之后\\|tail(250)\" b/batch.py",
+        "out: 687: # 切分纪律哨兵（2026-11-20 补，**只告警不改数据**）；496/610/616 行仍是 tail(250) 取窗口的说明"
+      ],
+      "note": "仍只告警不改数据、不阻断结论进验收；测试段窗口问题原样保留。"
+    },
+    {
+      "id": "R16-14",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: grep -nE \"美学|布局|易用|信息清晰|简单易学|参数介绍\" state/loop/report_16-audit.md",
+        "out: 六维齐（4/4/3/3/4/4），每维带截图文件名与页面定位理由，无 ≤2 分维度；报告首行判 REJECT",
+        "cmd: 读 issues_16.json R16-14 observed",
+        "out: 控制组「故意改坏页面 → 该维必须 ≤2」仍未做（审核方不得改代码），本轮亦未跑 scripts/verify_board_selftest.py"
+      ],
+      "note": "评分卡部分成立，控制组（改坏页面必给 ≤2）仍缺，本条不能判 closed。"
+    },
+    {
+      "id": "R16-15",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -c \"36 条\\|38 条\" accept/check.py",
+        "out: 0",
+        "cmd: sed -n '3p' accept/check.py",
+        "out: \"\"\"P-Z 公共验收 · 检查条数不在此处写死，一律以 `--all` 实跑枚举为准。",
+        "cmd: sha256sum accept/check.py + 本轮实跑 --all",
+        "out: 6c7e3155b3be60cc…；--all 得 41 条，文件内无任何写死条数"
+      ],
+      "note": "closed_by_dev 复核成立：两数已删，改为引用实跑枚举。"
+    },
+    {
+      "id": "R16-17",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: python -c urllib.request 打 http://127.0.0.1:8877/api/meta/health",
+        "out: health.build_id='20261125-191443-050865d8'；health.build_id_now='20261125-191443-050865d8'；health.build_stale=False；health.pid=2232；health.process_start='2026-11-25T19:15:23'；health.build_files=23；health.build_latest_mtime='2026-11-25T19:14:43'",
+        "cmd: python -c urllib.request 打 http://127.0.0.1:8877/api/overview",
+        "out: snapshot_id=None；distinct_subs=4/4；card0 今日盈亏（sim）| 缺 e/e.db 中 2026-11-25 的成交记录（d/out/scores_20261125.parquet 也不存在）｜下一步：python b/daily.py；card1 涨跌家数| 缺 d/out/breadth_daily.parquet 的 20261125 这一行｜下一步：python d/f/backfill_tdx.py；card2 F 因子覆盖| 缺 d/out/f_daily.parquet 的 20261125 这一行｜下一步：python -m d.f.compute；card3 告警条数| 缺 state/pipeline/2026-11-25.json（九步没跑过，无告警可算）｜下一步：python d/pipeline.py",
+        "cmd: netstat -ano | grep ':8877'",
+        "out: TCP 127.0.0.1:8877 0.0.0.0:0 LISTENING 2232 —— 端口持有者 pid=2232，与 health.pid 一致；旧 pid 15012 已不在"
+      ],
+      "note": "只认运行中进程信号：监听 pid=2232 == health.pid，build_id==build_id_now 且 build_stale=False（进程跑的即当前代码），四卡 sub 四不相同、snapshot_id 不再是 empty-20261125。开发方三条声称全部独立成立。"
+    }
+  ],
+  "coverage": [
+    {"item": "R16-17 线上进程指纹", "method": "自打 /api/meta/health 与 netstat 比对监听 pid", "cmd": "urllib GET 127.0.0.1:8877/api/meta/health + netstat -ano", "result": "PASS", "kind": "first"},
+    {"item": "R16-17 线上四卡文案", "method": "自打 /api/overview 打印 snapshot_id 与四卡 sub 全文", "cmd": "urllib GET 127.0.0.1:8877/api/overview", "result": "PASS", "kind": "first"},
+    {"item": "R15-04 三条红线进主表", "method": "独立重跑 --all 并与实现源比对是否真算", "cmd": ".venv/Scripts/python.exe accept/check.py --all", "result": "PASS", "kind": "first"},
+    {"item": "R15-13 验收产物 sha 同源", "method": "sha256sum check.py + 读 md 头部与 json checker_sha256", "cmd": "sha256sum accept/check.py; grep sha256 accept/last_report.md", "result": "REJECT", "kind": "first"},
+    {"item": "R16-10 自检分母与失败组", "method": "独立重跑 _selftest_all", "cmd": ".venv/Scripts/python.exe -m _selftest_all", "result": "REJECT", "kind": "first"},
+    {"item": "R15-12/R16-03/R16-04 参数三接口对账", "method": "自打 /api/admin/params 与 /api/params/tiers 逐字段统计", "cmd": "urllib GET /api/admin/params;/api/params/tiers", "result": "REJECT", "kind": "deepen"},
+    {"item": "R16-01 日历过期报 stale", "method": "直接调 freshness.build() 并互证 d.trade_cal --info", "cmd": "python -c from ui.api import freshness; ...", "result": "PASS", "kind": "deepen"},
+    {"item": "R15-10/R15-11 测试集守卫闭环", "method": "grep 单源与两处 raise + 看 C1 实跑是否报红", "cmd": "grep -n VIOLATION_LOG / raise TestSetAccessError", "result": "PASS", "kind": "routine"},
+    {"item": "R1-15/R16-05 作业系统", "method": "grep 路由 + ls state/jobs + 读 board_verify 计数", "cmd": "grep api/job ui/server.py; ls -d state/jobs", "result": "REJECT", "kind": "routine"},
+    {"item": "R16-07 闸门跨轮 id 比对", "method": "枚举 _loop_gate 全部条目并 grep 换号/prev 逻辑", "cmd": "grep -nE '^def |G0[0-9]|prev' accept/_loop_gate.py", "result": "REJECT", "kind": "first"},
+    {"item": "ruling 6 条合规性（DR16-01~06）", "method": "①choose 逐字比对 options[].key ②evidence_checked 非空 ③重跑 cmd 比对 out", "cmd": "读 ruling_16 + 重跑 trade_cal / w_min / api-job / e-out / grep 零校验,PBO", "result": "PASS", "kind": "first"}
+  ],
+  "new_findings_count": 0,
+  "ruling_check": [
+    {"request_id": "DR16-01", "issue_id": "R16-01", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规", "why": "A ∈ options[A,B,C]；2 条证据；重跑 `-m d.trade_cal --info` 输出「应收数据日 2026-11-19 / 今日非交易日」与记录一致。"},
+    {"request_id": "DR16-02", "issue_id": "R16-02", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规（含执行后漂移，非造假）", "why": "A ∈ options[A,B]；2 条证据；重跑 w_min 命中由 2 → 16（d/events/resolve.py 14 处 + ui/api/admin.py 2 处），正是 DR16-02 执行后把开关接上的结果，决策当时「业务读取点 0」与记录相符。"},
+    {"request_id": "DR16-03", "issue_id": "R1-15", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规", "why": "A ∈ options[A,B,C]；重跑 `grep api/job ui/server.py|wc -l`=0、`ls -d state/jobs` 不存在，与记录逐字一致。"},
+    {"request_id": "DR16-04", "issue_id": "R15-02", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规", "why": "A ∈ options[A,B]；重跑 `ls e/out | grep -c '^2026'`=0、head 仍为平铺文件，与记录一致。"},
+    {"request_id": "DR16-05", "issue_id": "R15-04", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规（含执行后漂移）", "why": "A ∈ options[A,B]；2 条证据；决策时 grep '零校验'=0、'PBO'=0，现为 3/5 是因该裁定已被执行（A9–A11 入表），非当时造假；本轮 --all 41 条证实执行结果与裁定一致。"},
+    {"request_id": "DR16-06", "issue_id": "R15-13", "choose": "A", "choose_legal": true, "evidence_non_empty": true, "rerun_match": true, "verdict": "合规", "why": "A ∈ options[A,B,C]；2 条证据；cmd2 记的 json「16:32:45 / 9315aa31 / A PASS 8」与 md 正文行 4、行 7 及旧备份 8964B 互证属实。唯一注意：该 json 已于 19:23:25 被本轮复核跑 --all 刷新，原样不可再复现，故按 md 内留痕互证。"}
+  ],
+  "note": "覆盖 issues_16 全部 19 条 open/doing + 5 条 closed_by_dev（R16-06 deferred 依裁决不复核）。证据只认本次实跑；R15-13 的前置条件（json 与 check.py 同 sha）已由本轮复核跑 --all 顺带满足，下一轮只需重渲染即闭。ruling 6 条全部合规，未发现自创方案 / 未实测 / 输出造假。"
+}

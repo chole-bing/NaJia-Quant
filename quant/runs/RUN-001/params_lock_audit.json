@@ -1,0 +1,25 @@
+{
+  "run_id": "RUN-001",
+  "params_locked_at": "2026-11-18T00:25:34",
+  "first_trial_created_at": "2026-11-16 18:05:51",
+  "a6_satisfied": false,
+  "written_by": "scripts/t1_backfill_round06.py",
+  "param_pool_mtime_evidence": [
+    {
+      "file": "engine/hypotheses.py",
+      "mtime": "2026-11-16T18:03:44",
+      "after_first_trial": true
+    },
+    {
+      "file": "engine/hypotheses_r6.py",
+      "mtime": "2026-11-16T21:51:13",
+      "after_first_trial": true
+    },
+    {
+      "file": "engine/mutate.py",
+      "mtime": "2026-11-16T19:48:02",
+      "after_first_trial": true
+    }
+  ],
+  "note": "本时间戳是**真实写入时刻**，不是回填的历史时间。RUN-001 的 98 条 trial 在 2026-11-16 18:05:51 起跑，当时无锁参记录；事后补写的锁必然晚于首条 trial，因此 A6（要求 locked_at 早于首条 trial）如实判 FAIL。附加事实：param_pool_mtime_evidence 里 hypotheses_r6.py 的 mtime 晚于首条 trial（round 6 换了假设池，见 scripts/pa4_round6.py），说明该 run 期间参数池确实被替换过 —— A6 的 FAIL 指向的是真实发生的事，不是单纯的记录缺失。若要取得 A6 PASS，只能在**新 run** 的首条 trial 之前调用 Ledger.mark_params_locked（b/batch.py promote-official 已挂该调用）。"
+}

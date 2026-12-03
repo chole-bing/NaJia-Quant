@@ -1,0 +1,629 @@
+# 34 个数据源登记表（P-D §三）：三档重要度 + 限流参数 + tracking 分档
+#
+# 字段说明
+#   sid             唯一标识，对应 sources/s_<sid>.py
+#   tier            必选(7) / 建议(6) / 可选(21)
+#   category        数据类别（用于 F 因子依赖索引）
+#   purpose         该源在 D 里的用途
+#   key_fields      期望取到的关键字段（探测时核对"真拿到了什么"）
+#   min_interval    相邻两次请求最小间隔（秒）——限流铁律
+#   max_concurrency 进程内最大并发（D 每天一次，串行实现；保留字段供批量子源约束）
+#   batch_only      true = 必须单会话批量（baostock：10–15 次查询后卡死）
+#   no_retry_403    true = 403 不重试（东财：越重试封得越久，封禁可达 20h）
+#   attempts        包括首次在内的总尝试次数（默认 2）
+#   tracking_days   §5.2 突变 tracking 档位：3(快)/5(中)/10(慢)/20(极慢)
+#   endpoints       该源实际使用的接口，探测逐个打
+#   probe_kind      http / baostock / module / offline / cred
+version: 1
+updated: "2026-11-16"
+total: 34
+
+# 双源交叉校验容差（任务卡 §5.2：两源超差 → suspect，两源都不入 D）
+# 腾讯成交额只给「万元」且 6 位小数，×1e4 后与 tdx/baostock 可差数千元（实测 510300 差 3829 元）；
+# 严格相等会让每天必报 suspect、F_volume 直接瘫。用 max(相对容差×基准, 绝对下限)。
+# 指数不参与逐值对拍：sz399006 实测腾讯 vs 通达信差 1.09%（成交额 3693 亿 vs 3733 亿），
+# 这是两个源的成分统计口径差异，不是精度问题；指数只做趋势校验。
+#
+# ⚠ 实装状态（2026-11-18）：本段此前**只有配置、没有代码读取**（tol_rel/tol_abs 在 .py 里
+#   出现 0 次，alerts.suspect 硬编码 []）。现已由 `d/verify/cross.py` 实装，作用点限定在
+#   `d/gate/__init__.py::_ensure_day()`（当日补行），历史 archive 已冻结 sha256 不再对拍。
+#   禁用开关：把 enabled 改成 false（闸门关闭，alerts.suspect 会明确写 disabled，不假 PASS）。
+cross_check:
+  enabled: true
+  tol_rel: 0.0001          # 1e-4，约等于「1 手 / 当日成交量」量级
+  tol_abs: 5000.0          # 元，覆盖万元×1e4 的舍入误差
+  tol_abs_price: 0.001     # 元，价格专用绝对容差 = 1 tick
+  method: max(tol_rel * abs(reference), tol_abs)
+  applies_to: [etf, stock] # 指数不算在内
+  index_policy: 指数只做趋势校验（成交额分位），不做逐值对拍
+  suspect_action: 两源都不入 D（任务卡 §5.2）
+  # 字段级容差：price 不能套 tol_abs=5000，否则 4 元的 ETF 差 1 元也算「合格」
+  fields:
+    close:  {tol_rel: 0.0001, tol_abs_price: 0.001}
+    amount: {tol_rel: 0.0001, tol_abs: 5000.0}
+  # 对拍源：主源 = 当日补行来源；第二源 = 腾讯（qt 快照给价+额，日K只给价）
+  # baostock 单会话 10-15 次查询即卡死（见 batch_only），故不作对拍源
+  sources: {primary: tdx, secondary: tencent}
+  sample_n: 20             # 快照过期、退日K只对 close 时的抽样只数
+  seed: 20261118           # 抽样固定种子 → 抽样结果可复现
+
+# 指数识别白名单（腾讯 qt 只给 6 位代码：sh000300 与 sz000001 前缀相同，不能靠猜）
+index_symbols:
+  - sh000001
+  - sh000300
+  - sz399106
+  - sz399006
+
+# F_volume 的「两市成交额」锚点：必须用全市场指数，不得用成分指数
+# 实测 2026-11-16：sh000001 7062 亿 + sz399106 7783 亿 = 1.48 万亿；
+# 误用 sz399006（创业板指仅 100 只成分，3733 亿）会把总量低估 75%，
+# 250 日分位整体下移，M1 地量会在牛市里长期误触发。
+market_amount:
+  sh: sh000001        # 上证综指 = 沪市全部
+  sz: sz399106        # 深证综指 = 深市全部
+  forbid: [sz399006, sh000300, sh000905]   # 成分指数，不得代替全市场
+
+sources:
+  # ============================================================ 必选 7
+  - sid: tencent
+    name: 腾讯财经
+    tier: 必选
+    category: 行情/成交额
+    purpose: 实时价、ETF 行情、指数成交额、K 线（单次 ≤640 根）
+    key_fields: [最新价, 涨跌幅, 成交量, 成交额, 买卖五档, 日K OHLCV]
+    min_interval: 0.25
+    kline_min_interval: 0.5
+    max_concurrency: 5
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://qt.gtimg.cn/q=sh510300,sh000300,sz159915
+      - https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh510300,day,2026-10-01,2026-11-16,640,
+
+  - sid: tdx
+    name: 通达信盘后包
+    tier: 必选
+    category: 日线交叉校验
+    purpose: 全市场日线交叉校验（官网盘后包 / 本地 vipdoc / pytdx）
+    key_fields: [market, code, name, prev_close, open, high, low, close, volume, amount]
+    min_interval: 0.0
+    max_concurrency: 1
+    batch_only: true
+    no_retry_403: false
+    attempts: 1
+    tracking_days: 5
+    probe_kind: http
+    endpoints:
+      - https://www.tdx.com.cn/products/data/data/g4day/{ymd}.zip
+    note: 主路径=官网盘后包 HTTP zip（沪深北全市场，含 OHLC/成交量/成交额）；回退本地 vipdoc、再回退 pytdx；拿不到就报缺口，不得伪造日线
+
+  - sid: baostock
+    name: baostock
+    tier: 必选
+    category: 基本面/换手率
+    purpose: 换手率、上市退市日、成交额、复权日线（单会话批量）
+    key_fields: [date, close, volume, amount, turn, tradestatus]
+    min_interval: 0.0
+    max_concurrency: 1
+    batch_only: true
+    no_retry_403: false
+    attempts: 1
+    tracking_days: 5
+    probe_kind: baostock
+    endpoints: []
+
+  - sid: sse
+    name: 上交所
+    tier: 必选
+    category: ETF 份额
+    purpose: ETF 份额（沪市）、上市基金列表
+    key_fields: [STAT_DATE, SEC_CODE, SEC_NAME, TOT_VOL, ETF_TYPE]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 5
+    probe_kind: http
+    endpoints:
+      - https://query.sse.com.cn/commonQuery.do?sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&isPagination=true&pageHelp.pageSize=5&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&STAT_DATE=2026-11-13
+
+  - sid: szse
+    name: 深交所
+    tier: 必选
+    category: 交易日历/ETF 份额
+    purpose: 交易日历、ETF 列表与份额（深市）
+    key_fields: [jyrq, jybz, zqdm, zqjc, jjgm]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 5
+    probe_kind: http
+    endpoints:
+      - https://www.szse.cn/api/report/exchange/onepersistenthour/monthList?month=2026-11
+      - https://www.szse.cn/api/report/ShowReport/data?SHOWTYPE=JSON&CATALOGID=1945&TABKEY=tab1&PAGENO=1
+
+  - sid: csindex
+    name: 中证指数
+    tier: 必选
+    category: 指数成分/估值
+    purpose: 指数成分、PE（中证官网全量指数库 3020 条）
+    key_fields: [indexCode, indexName, close, pe]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://www.csindex.com.cn/csindex-home/index-list/query-index-item
+
+  - sid: cnindex
+    name: 国证指数
+    tier: 必选
+    category: 指数成分
+    purpose: 深市指数成分（国证指数网）
+    key_fields: [indexCode, indexName, stockCode, weight]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://www.cnindex.com.cn/
+      - https://www.cnindex.com.cn/module/index-detail.html?act_menu=1&indexCode=399006
+
+  # ============================================================ 建议 6
+  - sid: cls
+    name: 财联社
+    tier: 建议
+    category: 事件/快讯
+    purpose: 电报快讯、政策事件
+    key_fields: [title, content, ctime, level]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://www.cls.cn/nodeapi/telegraphList?app=CailianpressWeb&os=web&sv=8.4.6&rn=5
+      - https://www.cls.cn/v1/roll/get_roll_list?app=CailianpressWeb&os=web&sv=7.7.5&rn=5
+
+  - sid: wallstreetcn
+    name: 华尔街见闻
+    tier: 建议
+    category: 事件/快讯
+    purpose: 宏观快讯、事件
+    key_fields: [id, title, content_text, display_time]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://api-one-wscn.awtmt.com/apiv1/content/lives?channel=global-channel&limit=5
+
+  - sid: cctv
+    name: 央视网
+    tier: 建议
+    category: 政策/新闻事件
+    purpose: 政策新闻、宏观事件
+    key_fields: [title, url, pubtime]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://news.cctv.com/
+
+  - sid: cninfo
+    name: 巨潮公告
+    tier: 建议
+    category: 公告
+    purpose: 公告标题、日期、证券代码（POST 接口）
+    key_fields: [secCode, secName, announcementTitle, announcementTime]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 5
+    probe_kind: http
+    endpoints:
+      - http://www.cninfo.com.cn/new/hisAnnouncement/query
+
+  - sid: em_datacenter
+    name: 东财 datacenter
+    tier: 建议
+    category: 事件/资金
+    purpose: 业绩预告、增减持、龙虎榜等事件数据
+    key_fields: [TRADE_DATE, SECURITY_CODE, SECURITY_NAME_ABBR]
+    min_interval: 1.5
+    max_concurrency: 1
+    jitter: 0.5
+    batch_only: false
+    no_retry_403: true
+    attempts: 1
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPT_DAILYBILLBOARD_DETAILSNEW&columns=ALL&pageSize=5&pageNumber=1&source=WEB&client=WEB&sortColumns=TRADE_DATE&sortTypes=-1
+
+  - sid: ths_hot
+    name: 同花顺热点
+    tier: 建议
+    category: 热点情绪
+    purpose: 热榜、热门股、题材归因（已升必选用法，只留 30 天）
+    key_fields: [code, name, rate, rise_and_fall, hot_rank_chg, concept_tag]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://dq.10jqka.com.cn/fuyao/hot_list_data/out/hot_list/v1/stock?stock_type=a&type=hour&list_type=normal
+
+  # ============================================================ 可选 21
+  - sid: sina
+    name: 新浪
+    tier: 可选
+    category: 行情/复权
+    purpose: 复权因子、期权 IV、实时行情（备用）
+    key_fields: [name, open, pre_close, price, high, low, volume, amount]
+    min_interval: 0.3
+    max_concurrency: 2
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://hq.sinajs.cn/list=sh510300,sz159915
+      - https://money.finance.sina.com.cn/quotes_service/api/json_v2.php/CN_MarketData.getKLineData?symbol=sh510300&scale=240&ma=no&datalen=10
+
+  - sid: chinabond
+    name: 中债
+    tier: 可选
+    category: 利率
+    purpose: 国债收益率曲线（10Y）、信用利差
+    key_fields: [曲线名称, 期限, 收益率]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://yield.chinabond.com.cn/cbweb-mn/yield_main
+      - https://www.chinabond.com.cn/
+
+  - sid: chinamoney
+    name: 货币网
+    tier: 可选
+    category: 利率
+    purpose: SHIBOR / DR007、拆借利率
+    key_fields: [ShiborO/N, Shibor1W, Shibor1M, DR007]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://www.chinamoney.com.cn/ags/ms/cm-u-bk-shibor/ShiborHis?lang=CN&startDate=2026-11-01&endDate=2026-11-16
+
+  - sid: pbc
+    name: 人民银行
+    tier: 可选
+    category: 政策
+    purpose: 公开市场操作公告标题（无数值）
+    key_fields: [title, url]
+    numeric_source: false
+    numeric_reason: 只有公告标题，无 OMO 操作量 / 中标利率数值
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - http://www.pbc.gov.cn/zhengcehuobisi/125207/125213/125431/125475/index.html
+
+  - sid: stats
+    name: 统计局
+    tier: 可选
+    category: 宏观
+    purpose: CPI、PMI、工业增加值、社融（当前仅拿到发布标题，无数值）
+    key_fields: [title, url]
+    numeric_source: false
+    numeric_reason: 只有发布标题，无数值；easyquery 数值接口本机 IP 403
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 20
+    probe_kind: http
+    endpoints:
+      - https://www.stats.gov.cn/sj/zxfb/
+    note: easyquery 数值接口本机 IP 403；改抓「最新发布」列表，只有标题+链接，F 因子不得依赖其数值
+
+  - sid: cffex
+    name: 中金所
+    tier: 可选
+    category: 基差
+    purpose: 股指期货基差、持仓（IF/IC/IH）
+    key_fields: [合约, 收盘价, 成交量, 持仓量]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 5
+    probe_kind: http
+    endpoints:
+      - http://www.cffex.com.cn/sj/hqsj/rt/index.xml
+
+  - sid: sge
+    name: 上金所
+    tier: 可选
+    category: 商品/贵金属
+    purpose: 黄金现货价（Au99.99）
+    key_fields: [times, price, open, high, low]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://www.sge.com.cn/graph/quotations
+
+  - sid: shfe
+    name: 上期所
+    tier: 可选
+    category: 商品期货
+    purpose: 商品期货日行情（铜/铝/螺纹等）
+    key_fields: [PRODUCTID, CLOSEPRICE, VOLUME, OPENINTEREST]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://www.shfe.com.cn/data/tradedata/future/dailydata/kx20261116.dat
+
+  - sid: ine
+    name: 上期能源
+    tier: 可选
+    category: 商品期货
+    purpose: 原油期货行情（SC）
+    key_fields: [PRODUCTID, CLOSEPRICE, VOLUME, OPENINTEREST]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://www.ine.cn/data/tradedata/future/dailydata/kx20261116.dat
+
+  - sid: czce
+    name: 郑商所
+    tier: 可选
+    category: 商品期货
+    purpose: 商品期货日行情（文本表格）
+    key_fields: [合约代码, 开盘, 最高, 最低, 收盘, 成交量, 持仓量]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - http://www.czce.com.cn/cn/DFSStaticFiles/Future/2026/20261116/FutureDataDaily.txt
+
+  - sid: gfex
+    name: 广期所
+    tier: 可选
+    category: 商品期货
+    purpose: 碳酸锂、工业硅行情
+    key_fields: [合约, 收盘, 成交量, 持仓量]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - http://www.gfex.com.cn/u/interfacesWebTiDayQuotes/loadList
+      - https://www.gfex.com.cn/gfex/rihq/hqsj_tjsj.shtml
+
+  - sid: bse
+    name: 北交所
+    tier: 可选
+    category: 行情/清单
+    purpose: 北交所行情与清单
+    key_fields: [code, name, price, change]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://www.bse.cn/
+      - https://www.bse.cn/disclosureInfoController/companyList.do?page=0&type_en=2
+
+  - sid: sw
+    name: 申万
+    tier: 可选
+    category: 行业分类
+    purpose: 申万行业分类、指数成分（xls 下载）
+    key_fields: [股票代码, 股票名称, 一级行业, 二级行业]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://www.swsresearch.com/swindex/pdf/SwClass2021/StockClassifyUse_stock.xls
+
+  - sid: ths_hsgt
+    name: 同花顺 hsgt
+    tier: 可选
+    category: 北向资金
+    purpose: 沪深港通资金流
+    key_fields: [date, north_net, sh_net, sz_net]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://data.10jqka.com.cn/hsgt/
+
+  - sid: em_push2
+    name: 东财 push2
+    tier: 可选
+    category: 行情/情绪
+    purpose: 实时价、涨跌家数、全市场成交额
+    key_fields: [f12, f14, f2, f3, f6]
+    min_interval: 1.5
+    max_concurrency: 1
+    jitter: 0.5
+    batch_only: false
+    no_retry_403: true
+    attempts: 1
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://push2.eastmoney.com/api/qt/stock/get?secid=1.510300&fields=f43,f57,f58,f170
+      - https://push2.eastmoney.com/api/qt/clist/get?pn=1&pz=5&po=1&np=1&fltt=2&invt=2&fid=f3&fs=m:1+t:2,m:1+t:23&fields=f12,f14,f2,f3,f6
+
+  - sid: baidu_gst
+    name: 百度股市通
+    tier: 可选
+    category: 行情/热度
+    purpose: 行情与热搜（备用）
+    key_fields: [ResultNum, Result, name, price]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 3
+    probe_kind: http
+    endpoints:
+      - https://gushitong.baidu.com/opendata?resource_id=5353&query=510300&code=sh510300&market=ab&cb=
+
+  - sid: iwencai
+    name: iwencai（需 Key）
+    tier: 可选
+    category: 自然语言选股
+    purpose: 自然语言选股结果（需 API Key）
+    key_fields: [code, name, score]
+    min_interval: 2.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 1
+    tracking_days: 10
+    probe_kind: cred
+    endpoints: []
+    note: 需 API Key / 登录态；按红线不索要凭据，探测只报"需凭据"
+
+  - sid: mootdx
+    name: mootdx
+    tier: 可选
+    category: 通达信行情
+    purpose: 通达信日线/分钟线（pip 包连行情服务器）
+    key_fields: [date, open, high, low, close, volume]
+    min_interval: 0.5
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 1
+    tracking_days: 5
+    probe_kind: module
+    endpoints: []
+
+  - sid: em_reportapi
+    name: 东财 reportapi
+    tier: 可选
+    category: 研报
+    purpose: 研报标题、评级、目标价
+    key_fields: [title, stockName, orgSName, publishDate, emRatingName]
+    min_interval: 1.5
+    max_concurrency: 1
+    jitter: 0.5
+    batch_only: false
+    no_retry_403: true
+    attempts: 1
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://reportapi.eastmoney.com/report/list?cb=&industryCode=*&pageSize=5&industry=*&rating=&ratingChange=&beginTime=2026-11-01&endTime=2026-11-16&pageNo=1&fields=&qType=0&orgCode=&code=*&rcode=&p=1&pageNum=1
+
+  - sid: ths_basic
+    name: 同花顺 basic
+    tier: 可选
+    category: 基本面
+    purpose: F10 基本面（公司资料、财务）
+    key_fields: [公司名称, 主营业务, 市盈率]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://basic.10jqka.com.cn/
+
+  - sid: sseinfo
+    name: 上证 e 互动
+    tier: 可选
+    category: 舆情
+    purpose: 投资者问答、互动数
+    key_fields: [title, company, reply, time]
+    min_interval: 1.0
+    max_concurrency: 1
+    batch_only: false
+    no_retry_403: false
+    attempts: 2
+    tracking_days: 10
+    probe_kind: http
+    endpoints:
+      - https://sns.sseinfo.com/

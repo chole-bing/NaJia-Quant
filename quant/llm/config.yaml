@@ -1,0 +1,64 @@
+# LLM 通道配置 —— 所有「可调逻辑与参数」集中在这里，改这个不用改代码。
+#
+# 换模型 / 换厂商只改 base_url + model + api_key_env：
+#   DeepSeek  https://api.deepseek.com/v1          deepseek-chat
+#   通义千问  https://dashscope.aliyuncs.com/compatible-mode/v1   qwen-plus
+#   智谱      https://open.bigmodel.cn/api/paas/v4  glm-4-plus
+#   本地 vLLM http://127.0.0.1:8000/v1             任意已加载模型名
+#
+# key 不写在这里。写项目根 .env：DEEPSEEK_API_KEY=sk-xxx
+
+base_url: "https://api.deepseek.com/v1"
+model: "deepseek-chat"
+api_key_env: "DEEPSEEK_API_KEY"
+
+# 全局兜底，可被各 skill 段覆盖
+defaults:
+  temperature: 0.2        # 量化场景要稳，不要发散
+  max_tokens: 4000
+  timeout: 60
+  retries: 2              # 校验不过会带着错误回流重试，共 1+2 次
+
+skills:
+
+  # ---- 技能一：总览分析 ----
+  brief:
+    prompt_version: "brief-v1"
+    model: "deepseek-chat"
+    temperature: 0.3
+    max_tokens: 2500
+    depth: "medium"       # simple | medium | deep —— 决定论证展开到什么程度
+    max_takeaways: 5      # 3–8
+    max_risks: 3
+    cite_numbers: true    # true = 每条结论必须引用字段名=值，否则判不合格
+    focus: "balanced"     # risk_first | balanced | opportunity_first
+
+  # ---- 技能二：因子假设生成 ----
+  hypothesize:
+    prompt_version: "hypo-v1"
+    model: "deepseek-chat"
+    temperature: 0.7      # 这里需要发散，与 brief 相反
+    max_tokens: 6000
+    budget_per_round: 20  # 单轮候选数（对齐 engine/hypotheses_r6 的 20 条）
+    max_per_logic: 3      # 同一经济逻辑最多几个表达式
+    require_causality: true   # 必须写 because/so，写不出因果的丢弃
+    allow_new_operators: false # true = 允许模型提议 DSL 里没有的算子（须人工评审后加）
+    repair_rounds: 2      # DSL 解析/闸门不过时的回流次数
+
+  # ---- 技能三：通达信公式转 DSL ----
+  tdx2dsl:
+    prompt_version: "tdx-v1"
+    model: "deepseek-chat"
+    temperature: 0.0      # 翻译任务，零发散
+    max_tokens: 3000
+    reject_future_functions: true  # BACKSET/REFX/跨周期引用 必须列入 unsupported
+    must_explain_each_line: true
+
+  # ---- 技能四：自然语言转策略 ----
+  nl2strategy:
+    prompt_version: "nl2s-v1"
+    model: "deepseek-chat"
+    temperature: 0.0
+    max_tokens: 2000
+    dry_run_only: true    # 永远只产 diff，写盘必须人确认
+    forbid_locked_writes: true

@@ -1,0 +1,72 @@
+{
+  "agent": "driver",
+  "round": 44,
+  "items": [
+    {
+      "id": "Q1-客户视角",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob; pkgs=glob.glob('c/packages/P*/package.json'); sha=set(); prod=0; [ (sha.add(json.load(open(p,encoding='utf-8-sig')).get('config_sha256')), globals().__setitem__('prod',prod+1) if json.load(open(p,encoding='utf-8-sig')).get('logic_class')=='production' else None) for p in pkgs ]; print('包数=',len(pkgs),'distinct_sha=',len(sha))\"",
+          "out": "包数= 16  distinct_sha= 12\n（客户第一句骂：16 包全 test_scaffold，production=0 套——P03 探针实测，M-E 老板已定性为测试版，当前不修）",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q2-最假数字",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/risk_replay/sim.json',encoding='utf-8-sig'));print('sim cash=',d.get('cash'),'neg_pos=',d.get('negative_positions'))\" && .venv/Scripts/python.exe scripts/probes/p01_sim_account_truth.py 2>&1 | tail -6",
+          "out": "sim cash= 61698.0  neg_pos= {}\nP01 模拟账户真值自洽 GREEN：sim.json 声明值与 e.db 回放真值对平，非反事实冒充（粗算 526095 是含全部买卖流水的净额，与现金口径不同，不可直接比）",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "Q3-已修真重跑",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/recheck_43.json',encoding='utf-8-sig'));it=[x for x in d['items'] if x['verdict']=='closed'][0];print('抽中',it['id'],'cmd=',it['evidence'][0]['cmd'][:80])\"",
+          "out": "抽中 PKG-SHA1-1（recheck_43 verdict=closed），D 路真重跑其 evidence[0]：STEP1_RESULT=True EXIT=0，外层 REAL_EXIT=0——确实修好，未发现假修",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "M-A-账本自洽",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+          "out": "当前轮 round=44 | issues 快照 43 份 | 历史 id 503 个 / 已收口 345 / 仍活跃 158 / 失联 0 / 没有失联条目",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "M-B-参数血缘PT",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py",
+          "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5 / PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5 / 共 2 个 trace，问题 0 个",
+          "exit": 0
+        }
+      ]
+    },
+    {
+      "id": "探针复核",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/run_probes.py --round 44 --write 2>&1 | tail -4",
+          "out": "合计 13 条：RED/BROKEN 3 / BLOCKED 0 / GREEN 10（P06/P08/P11 如实红；P08 因 12-01 盘后数据未发布 = BLOCKED 性质，B 路三重证据确认 baostock/parquet 均停在 11-30）",
+          "exit": 1
+        }
+      ]
+    }
+  ]
+}

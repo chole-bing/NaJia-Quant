@@ -1,0 +1,232 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""失联条目检测（lost issues）· 2026-11-25
+
+为什么要这个脚本
+----------------
+每轮的 `issues_<NN>.json` 是**审核方当轮写出的快照**。协议允许审核方把过时条目
+不再带回，但没有任何机制检查"这条到底是被合法收口了，还是被悄悄丢了"。
+
+实测代价（2026-11-25 查）：`R1-15`（T5 看板首屏是桩数据）
+    第 1–4 轮  status=open
+    第 5–9 轮  status=deferred   ← 被"挂起等技术方案"
+    第 10 轮起 **从 issues_*.json 里彻底消失**
+    而 queue_state 里 T5 一直显示 doing，consecutive_open 里也没有它（deferred 不计熔断）
+
+也就是说：一条 major 缺陷可以走完「open → deferred → 消失」三步，全程没有任何
+告警，台账上还显示"在做"。这不是单条事故，是**没有出口检查的结构性漏洞**。
+
+判据（三分类）
+--------------
+对每个历史上出现过的 issue id：
+  A. 已收口   —— 某轮 recheck 判 closed，或 result 的 closed/terminal 里有它
+  B. 仍活跃   —— 出现在当前轮 issues、consecutive_open、或 human_rulings 里
+  C. **失联** —— 既没收口、也不活跃，最后一次见到时状态是 open/deferred/doing
+
+只有 C 类要报，退出码 1。
+
+用法
+----
+    .venv\\Scripts\\python.exe scripts/check_lost_issues.py
+    .venv\\Scripts\\python.exe scripts/check_lost_issues.py --json out.json
+    .venv\\Scripts\\python.exe scripts/check_lost_issues.py --write-must-carry
+
+退出码
+    0 = 无失联
+    1 = 有失联（必须处理：要么补进本轮 issues，要么写进 human_rulings 说明为什么不做）
+    2 = 数据不全（读不了 loop_state 或没有任何 issues_*.json）
+"""
+import argparse
+import io
+import json
+import re
+import sys
+from pathlib import Path
+
+QROOT = Path(__file__).resolve().parent.parent
+SD = QROOT / "state" / "loop"
+
+CLOSED_HINTS = {"closed", "closed_by_dev", "rejected_by_dev", "wontfix", "done"}
+OPEN_HINTS = {"open", "doing", "deferred", "needs_human", "partial", "blocked"}
+
+
+def load(p, default=None):
+    p = Path(p)
+    if not p.exists():
+        return default
+    try:
+        return json.load(io.open(p, encoding="utf-8-sig"))
+    except Exception as e:
+        print(f"[WARN] 读不了 {p.name}: {type(e).__name__}: {e}")
+        return default
+
+
+def ids_of(items):
+    out = set()
+    for it in items or []:
+        if isinstance(it, str):
+            out.add(it.strip())
+        elif isinstance(it, dict):
+            v = it.get("id") or it.get("issue_id")
+            if v:
+                out.add(str(v).strip())
+    return out
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--json", dest="json_out", default=None)
+    ap.add_argument("--write-must-carry", action="store_true",
+                    help="把失联项写进 loop_state.must_carry（不改其它字段）")
+    args = ap.parse_args()
+
+    state = load(SD / "loop_state.json")
+    if not state:
+        print("[FATAL] 读不到 loop_state.json")
+        return 2
+
+    cur_round = int(state.get("round") or 0)
+    files = []
+    for p in SD.glob("issues_*.json"):
+        m = re.fullmatch(r"issues_(\d+)\.json", p.name)
+        if m:
+            files.append((int(m.group(1)), p))
+    if not files:
+        print("[FATAL] 没有任何 issues_<NN>.json")
+        return 2
+    files.sort()
+
+    # 1) 建立每个 id 的轨迹
+    trail = {}   # id -> [(round, status)]
+    for n, p in files:
+        d = load(p, {}) or {}
+        for it in d.get("issues") or []:
+            i = it.get("id")
+            if not i:
+                continue
+            trail.setdefault(str(i).strip(), []).append((n, str(it.get("status") or "")))
+
+    # 2) 已收口集合：来自所有 result / recheck
+    closed = set()
+    for p in list(SD.glob("result_*.json")) + list(SD.glob("recheck_*.json")):
+        d = load(p, {}) or {}
+        # 2026-12-01 修：recheck 从 r37 起允许「扁平 list」格式（G08 与
+        # make_result_mechanical 当时都跟着改了，本脚本漏改），结果整支失联检测
+        # 在 d.get() 处 AttributeError 崩掉。危险点不只是崩：崩掉的退出码也是 1，
+        # 与「真有失联」不可区分，等于这条判据静默失效而 M-A「失联 0」照旧被采信。
+        # 这里只做格式兼容，语义不变：list 里只认 verdict ∈ CLOSED_HINTS 的条目。
+        if isinstance(d, list):
+            for it in d:
+                if isinstance(it, dict) and str(it.get("verdict") or it.get("status") or "").lower() in CLOSED_HINTS:
+                    v = it.get("id") or it.get("issue_id")
+                    if v:
+                        closed.add(str(v).strip())
+            continue
+        for key in ("closed", "terminal", "closed_by_dev"):
+            closed |= ids_of(d.get(key))
+        for key in ("items", "verdicts"):
+            for it in (d.get(key) or []):
+                if isinstance(it, dict) and str(it.get("verdict") or "").lower() == "closed":
+                    v = it.get("id") or it.get("issue_id")
+                    if v:
+                        closed.add(str(v).strip())
+
+    # 3) 仍活跃集合
+    active = set()
+    cur_issues = load(SD / f"issues_{cur_round}.json", {}) or {}
+    active |= ids_of(cur_issues.get("issues"))
+    active |= set((state.get("consecutive_open") or {}).keys())
+    hr = load(SD / "human_rulings.json", {}) or {}
+    for r in hr.get("rulings") or []:
+        for k in ("issue_ref", "q_ref"):
+            v = r.get(k)
+            if isinstance(v, str):
+                active.add(v.strip())
+            elif isinstance(v, list):
+                active |= {str(x).strip() for x in v}
+    for it in state.get("must_carry") or []:
+        if isinstance(it, dict) and it.get("id"):
+            active.add(str(it["id"]).strip())
+
+    # 4) 分类
+    # v2.8.12：`supersede_map.json` 里登记过的旧号算「已收口（被接管）」，不算失联。
+    # 这是「新集合上线必须登记到所有消费者」那条教训的落实——G18 认它、这里也必须认，
+    # 否则账本一改，失联检测立刻报「丢了 N 条」。
+    # 注意：这里**不做 try/except 兜底**。读不到就让它报错，不许悄悄当成「没有登记」。
+    _sm = load(SD / "supersede_map.json", {}) or {}
+    if not isinstance(_sm, dict):
+        print("[FATAL] supersede_map.json 不是 dict")
+        return 2
+    _superseded = {k for k in _sm if not str(k).startswith("_")}
+
+    lost, still_open, ok_closed = [], [], []
+    for i, seq in sorted(trail.items()):
+        last_n, last_status = seq[-1]
+        if i in closed or i in _superseded:
+            ok_closed.append((i, last_n, last_status))
+        elif i in active:
+            still_open.append((i, last_n, last_status))
+        elif last_status in OPEN_HINTS:
+            lost.append({
+                "id": i,
+                "last_seen_round": last_n,
+                "last_status": last_status,
+                "gap_rounds": cur_round - last_n,
+                "trail": [f"r{n}:{s}" for n, s in seq],
+            })
+        else:
+            ok_closed.append((i, last_n, last_status))
+
+    print(f"当前轮 round={cur_round} | issues 快照 {len(files)} 份 | 历史 id {len(trail)} 个")
+    print(f"  已收口 {len(ok_closed)} / 仍活跃 {len(still_open)} / **失联 {len(lost)}**")
+    print("")
+
+    if lost:
+        print("失联条目（既不收口、也不在当轮 issues / consecutive_open / human_rulings 里）：")
+        print(f"  {'id':8s} {'最后出现':>8s} {'当时状态':10s} {'间隔轮数':>8s}  轨迹")
+        for x in sorted(lost, key=lambda z: -z["gap_rounds"]):
+            print(f"  {x['id']:8s} r{x['last_seen_round']:<7d} {x['last_status']:10s} "
+                  f"{x['gap_rounds']:>8d}  {' → '.join(x['trail'])}")
+        print("")
+        print("处理方式（二选一，不许无视）：")
+        print("  ① 真有活要干 → 写进 loop_state.must_carry，下一轮 issues 必带（G17 会查）")
+        print("  ② 不做了     → 写进 human_rulings.json 说明为什么不做，别让它在台账里装活着")
+    else:
+        print("没有失联条目。")
+
+    out = {
+        "round": cur_round,
+        "generated_at": __import__("datetime").datetime.now().astimezone().isoformat(timespec="seconds"),
+        "counts": {"closed": len(ok_closed), "active": len(still_open), "lost": len(lost)},
+        "lost": lost,
+        "active": [{"id": i, "last_seen_round": n, "last_status": s} for i, n, s in still_open],
+    }
+    if args.json_out:
+        Path(args.json_out).write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\nJSON -> {args.json_out}")
+
+    if args.write_must_carry and lost:
+        mc = state.get("must_carry") or []
+        have = {str(x.get("id")) for x in mc if isinstance(x, dict)}
+        added = []
+        for x in lost:
+            if x["id"] in have:
+                continue
+            mc.append({
+                "id": x["id"],
+                "since_round": x["last_seen_round"],
+                "last_status": x["last_status"],
+                "why": f"第 {x['last_seen_round']} 轮后从 issues 消失，{x['gap_rounds']} 轮无人处理",
+                "added_by": "scripts/check_lost_issues.py --write-must-carry",
+            })
+            added.append(x["id"])
+        state["must_carry"] = mc
+        (SD / "loop_state.json").write_text(
+            json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"\n已写入 loop_state.must_carry：新增 {len(added)} 条 {added}")
+
+    return 1 if lost else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

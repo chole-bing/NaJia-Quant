@@ -1,0 +1,42 @@
+{
+  "id": "R30-01/D1-取证",
+  "round": 38,
+  "route": "B",
+  "generated_at": "2026-12-01T08:00:00+08:00",
+  "hr": "HR-64（本轮只取证，不改任何判据）",
+  "code_path": "quant/accept/check.py",
+  "code_lines": "L1142-1217（chk_D 的 D1 段）",
+  "code_excerpt": [
+    "check.py:1164-1165  rl_dir = Q / \"logs\" / \"ratelimit\"; rl_files = sorted(rl_dir.glob(\"*.jsonl\"))  # 扫全部历史日期的限流日志，无日期过滤",
+    "check.py:1186-1187  sid = r.get(\"sid\") or \"?\"; if sid.startswith(\"__\"): continue  # 唯一的跳过规则：自检假源，无任何豁免入口",
+    "check.py:1194-1195  if r.get(\"ok\") is False: a[\"viol\"] += 1  # 任意历史日期一条违规即累计",
+    "check.py:1207-1209  if violated: rec(\"D1\", \"FAIL\", f\"实际请求间隔小于 min_interval：{violated}...\")  # 只要历史里存在违规就永久 FAIL",
+    "grep -c 'waiver\\|_historical_waiver' accept/check.py → 0  # 全文件 0 处引用豁免登记文件"
+  ],
+  "scan_scope": "logs/ratelimit/*.jsonl 全部 8 个文件（2026-11-19 ~ 2026-12-01），跨日期累加，不按 accept 判定日截窗",
+  "exemption_entry": "无。D1 唯一跳过规则是 sid 以 __ 开头的自检假源（check.py:1186-1187），不读 logs/ratelimit/_historical_waiver.json",
+  "repro_cmd": ".venv/Scripts/python.exe accept/check.py --groups D（对照：.venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py）",
+  "repro_exit": 1,
+  "fail_snippet": "FAIL  | D1   | 实际请求间隔小于 min_interval：['szse', 'sina', 'em_push2']。明细 ... em_push2: 10次可比/最低间隔1.36/声明1.5/违规2, sina: 10次可比/最低间隔0.297/声明0.3/违规3, szse: 371次可比/最低间隔0.985/声明1.0/违规1 ... ✗ 硬失败 1 条 → 退出码 1：D1",
+  "contrast": "同一份限流日志数据：认豁免的 p07 探针 exit=0（『31 个源 680 条可比间隔，未豁免违规 0（历史违规 6 条已登记豁免）』）；不认豁免的 D1 exit=1。证明 FAIL 完全由 D1 无豁免入口导致，非数据当前状态问题",
+  "fact_correction": "如实更正：HR-64 表述『11-20/26/28 的 accept 永久 FAIL』——实测 2026-11-19/20/25/26/28/29 的限流日志违规均为 0 条，6 条违规记录全部在 2026-11-30.jsonl（sina×3 gap=0.297<0.3、em_push2×2 gap=1.36/1.391<1.5、szse×1 gap=0.985<1.0）。11-20/26/28 是 state/pipeline/_integrity.json 登记的九步缺口日（HR-56），与 D1 无关。因 D1 扫全部历史，11-30 的 6 条历史违规使此后任何一天的 accept（含全量与 --groups D）永久 FAIL，结构上进不了绿——因果结论不变，违规日期归属如实更正为 11-30",
+  "chain": [
+    "① d/sources/base.py 修复前的 RateLimiter 在 2026-11-30 产生 6 条真实违规记录（sina/em_push2/szse），已按 HR-57 登记进 logs/ratelimit/_historical_waiver.json（登记行不可改写），limiter 本身已于 12-01 修复（修复后实测 0 违规）。",
+    "② accept/check.py 的 D1（L1164-1209）扫 logs/ratelimit/*.jsonl 全部历史文件、跨日期累加违规，唯一跳过规则是 __ 开头的自检假源，全文件 0 处引用 _historical_waiver.json，故登记豁免对 D1 完全不可见。",
+    "③ 因此 2026-11-30 之后任何一天跑 accept，D1 都会读到那 6 条已豁免的历史违规并判 FAIL、退出码 1，且随历史日志只增不减而永久无法自愈——「连续 3 天 9/9」结构上进不了绿。"
+  ],
+  "hr56_exempt_registry": {
+    "file": "quant/logs/ratelimit/_historical_waiver.json",
+    "mechanism": "P07 历史豁免登记，按（登记文件名, sid）豁免，条目须含 reason/evidence/accepted_by，被豁免 sid 须在更晚日期文件有 ≥1 条合规可比记录",
+    "entries": [
+      "2026-11-30.jsonl|em_push2（accepted_by: HR-57 裁定，r34 agentB 执行 2026-12-01）",
+      "2026-11-30.jsonl|sina（同上）",
+      "2026-11-30.jsonl|szse（同上）"
+    ]
+  },
+  "no_changes_made": "本轮未改动 accept/check.py 与任何判据；仅新增取证产物（本文件、decision_request_38.json、_bak_r38_B/ 下复现输出）",
+  "evidence_files": [
+    "state/loop/_bak_r38_B/d1_repro_out.txt（check.py --groups D 完整输出，exit=1）",
+    "state/loop/_bak_r38_B/p07_out.txt（p07 对照输出，exit=0）"
+  ]
+}

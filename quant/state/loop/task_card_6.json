@@ -1,0 +1,84 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:25:57+08:00",
+  "source_issues": "state/loop/issues_6.json",
+  "ordering_rule": "按 00 §五 T0→T6；status=closed_by_dev 与 deferred 的条目不进本卡（01 §9.2.3）",
+  "items": [
+    {
+      "t_id": "T0",
+      "priority": 1,
+      "task": "环境收口 / 日更入口（本轮无新可执行条目）",
+      "completion_criterion": "每个交易日有产物；缺 1 日即 ALERT；kh 路径单一来源",
+      "blocking_issues": [],
+      "why_first": "日更不恢复，T1~T5 的复核对象全部冻结在旧产物上",
+      "current_state": "唯一 T0 条目 R1-16 已 deferred（先补跑历史缺口 vs 只恢复自动并归档缺口，需人定），故本轮不排活"
+    },
+    {
+      "t_id": "T1",
+      "priority": 2,
+      "task": "验收体系收口：文档自检数字改由实跑生成（R1-13）、闸门改动补见证（R5-01）、分母可机器 diff（R5-02）、deferred 补齐问题单编号（R6-04）",
+      "completion_criterion": "数字只出现一处且等于实跑；_loop_gate.py 改动有 signoff 且新增闸门各有坏输入用例；每组分母可机器 diff；deferred 条条带 Q 编号",
+      "blocking_issues": [
+        "R1-13",
+        "R5-01",
+        "R5-02",
+        "R6-04"
+      ],
+      "why_first": "尺子（check.py / _loop_gate.py）与台账本身还在动，本轮所有结论都带「不可采信」的尾巴",
+      "current_state": "未达标：check.py DB3A92D5… ≠ 基线 e2d02bf1…（已 signoff，不更新基线）；_loop_gate.py 22:39 涨到 22568 字节无 signoff；文档 5 处仍写 356；6 条 deferred 无 Q 编号"
+    },
+    {
+      "t_id": "T2",
+      "priority": 3,
+      "task": "五条红线与同族口径：PBO 块内风险调整（R1-05）、G8 数据面闭环（R6-01）、年化换手口径 result 留痕（R6-02）、复现脚本对照臂 result 留痕（R6-03）",
+      "completion_criterion": "PBO 块内用风险调整量且与 Sharpe 排序一致；verdicts 出现非 0 系数或 RETIRED；两条 2026-11-24 的修法在 result 里有闭环凭据",
+      "blocking_issues": [
+        "R1-05",
+        "R6-01",
+        "R6-02",
+        "R6-03"
+      ],
+      "why_first": "PBO 决定「多试几次」对判定的影响；G8 决定「全门通过」这句话是否成立",
+      "current_state": "R1-03/R1-04/R1-06 本轮已复核闭环；R1-05 仍 nanmean 排序；R6-01 账本 102 条仍恒 0.0；R6-02/R6-03 代码已改、待 result 留痕"
+    },
+    {
+      "t_id": "T3",
+      "priority": 4,
+      "task": "测试集隔离收口（需人在场）：锁清单补哈希（R1-07）、kh 成交人工核对留档（R3-04）",
+      "completion_criterion": "锁文件有逐文件哈希；主流程日志无 data\\_test；至少一份 kh 成交明细被人眼核过并留样本",
+      "blocking_issues": [
+        "R1-07",
+        "R3-04"
+      ],
+      "why_first": "对拍一致率整段取自测试段；kh 算得对不对又从未被人眼核过",
+      "current_state": "未达标：_LOCK.json 仍 255 字节；三包全为库外绝对路径且无成交明细。两条均 L3，需老板拍板"
+    },
+    {
+      "t_id": "T4",
+      "priority": 5,
+      "task": "上游标的池跨境口径（本轮无新可执行条目）",
+      "completion_criterion": "池内跨境类标的 0 只；pool.py 与 d/gate 用同一份判定",
+      "blocking_issues": [],
+      "why_first": "只影响边际收益，且需要先定「以哪套口径为准」",
+      "current_state": "唯一 T4 条目 R1-08 已 deferred（Q06），等口径裁定后一次改到位"
+    },
+    {
+      "t_id": "T5",
+      "priority": 6,
+      "task": "看板接线（本轮无新可执行条目）",
+      "completion_criterion": "能点出任一参数的决策出处；首屏 source 不是 shell/stub",
+      "blocking_issues": [],
+      "why_first": "看板不影响算得对不对，只影响看得见看不见",
+      "current_state": "唯一 T5 条目 R1-15 已 deferred（先接线血缘 vs 先接首屏），且依赖 T0 有新产物"
+    },
+    {
+      "t_id": "T6",
+      "priority": 7,
+      "task": "A 线突破 G4（最贵，最后）",
+      "completion_criterion": "至少 1 条过 G4，或给出「现族不可达」证据链",
+      "blocking_issues": [],
+      "why_first": "依赖 T2 的门值与统计口径全部修好才有意义",
+      "current_state": "本快轮未展开因子族搜索"
+    }
+  ]
+}

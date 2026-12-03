@@ -1,0 +1,293 @@
+{
+  "round": 32,
+  "pass": "dev_fourth_of_round32",
+  "ts": "2026-11-30T17:38:00+08:00",
+  "protocol_version": "v2.8.6",
+  "note": "每条 out 均为本轮真跑原文（截断处标 …）。snapshot_ts 为该条命令/产物的真实时刻：来自文件 mtime、pipeline updated_at 或命令输出内的时间串，未伪造。上一趟证据原文备份在 quant/_bak/r32e/evidence_32.pass1.json。",
+  "items": [
+    {
+      "id": "E1",
+      "issue_id": "R30-01",
+      "status": "partial",
+      "snapshot_ts": "2026-11-30T17:34:14+08:00",
+      "what": "真跑 2026-11-30 九步流水线，9/9 全部 ok（flow/ingest 因 as_of=今天 不再 skip），产出 scores_20261130.parquet 与 orders_20261130.csv；但『连续三个交易日』需 12-01、12-02 未来两日，今天无法闭环",
+      "cmd": "cd quant && TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-30",
+      "out": [
+        "probe ok 38.6s 34 / flow ok 0.9s 305 / ingest ok 0.3s 20 / events ok 0.1s 0",
+        "breadth ok 28.5s 328 / factors ok 38.1s 300 / config ok 0.0s 54 / chain ok 21.6s 435 / accept ok 1.3s 6",
+        "合计 ok=9 failed=0 skipped=0 耗时 129.5s → state\\pipeline\\2026-11-30.json"
+      ],
+      "verify_cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/pipeline/2026-11-30.json',encoding='utf-8'));print(d['updated_at']);print([(s['key'],s['status']) for s in d['steps']])\"",
+      "verify_out": "2026-11-30T17:34:14\n[('probe','ok'),('flow','ok'),('ingest','ok'),('events','ok'),('breadth','ok'),('factors','ok'),('config','ok'),('chain','ok'),('accept','ok')]",
+      "artifacts": [
+        "d/out/scores_20261130.parquet（51193 B）",
+        "d/out/orders_20261130.csv（132568 B）",
+        "state/pipeline/2026-11-30.json",
+        "logs/loop/R30-01.log"
+      ],
+      "honest_note": "今日 9/9 达成；连续三日要求 11-27（历史仅 7ok+2skip，不可篡改）/11-30/12-01/12-02，未来两天尚未发生，故本条只能 partial，不得转 terminal。"
+    },
+    {
+      "id": "E2",
+      "issue_id": "R32-B5",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:37:31+08:00",
+      "what": "check.py 的 Q11 取数改为 gate_extra.Q11 优先、gates.Q11 兜底（新增唯一入口 q11_record），判据 render_deterministic + sha_a==sha_b + C6 一律不动；B5 由 0/12 FAIL 转 PASS",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B --json logs/loop/R32-B5.check.json",
+      "out": [
+        "PASS  | B5   | 12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致",
+        "FAIL  | B1   | FAIL：0 个 official 包（12 个 rank 全 draft）",
+        "FAIL  | B4   | FAIL：b/packages 不存在（实测目录存在但为空）",
+        "✗ 硬失败 2 条 → 退出码 1：B1, B4"
+      ],
+      "code_ref": "accept/check.py: q11_record()（gate_extra.Q11 → gates.Q11 → 'MISSING'），chk_B 内 gates_q11 = q11_record(pk)",
+      "logs": [
+        "logs/loop/R32-B5.log",
+        "logs/loop/R32-B5.check.json"
+      ]
+    },
+    {
+      "id": "E3",
+      "issue_id": "R32-91",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:37:00+08:00",
+      "what": "把 Q11 字段口径固化成可复跑断言：真实 12/12 双 sha + 缺失反例 + gates 兜底 + 顶层 sha 恒空的结构说明；同时作为 DRQ32-02『0 双 sha』结论作废的可执行证据",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/assert_q11_fields.py",
+      "out": [
+        "1) 真实包 gate_extra.Q11 双 sha 齐全：12/12",
+        "2) 反例（无 Q11 记录）→ 'MISSING'",
+        "3) 兜底 gates.Q11 → sha_a=aaaaaaaa… 可读=True",
+        "4) 顶层 sha256/sha256_b 非空包数：0/12（正常应为 0，仅作结构说明）",
+        "ASSERT PASS：Q11 取值口径正确（gate_extra.Q11 优先、gates.Q11 兜底、缺失=MISSING）"
+      ],
+      "code_ref": "scripts/assert_q11_fields.py（exit 0=口径正确，任一命题不成立 exit 1）",
+      "honest_note": "旧裁定 evidence『pkg_json 48 / dual_sha 0』取的是顶层 sha256/sha256_b，已由本断言的反例与 12/12 正例同时证伪；未改 ruling_32.json 的 choose，仅提供可复跑依据。"
+    },
+    {
+      "id": "E4",
+      "issue_id": "R31-26",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:33:29+08:00",
+      "what": "重跑 dsh 七项运行时验收 7/7 exit=0，并把逐项 cmd+out+snapshot_ts 落到本条目（不再只有顶层时点）",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "out": [
+        "[通过] A 启动日志带当前构建标记与路径 2026-11-30T08:54:19.039Z [pid 39496]",
+        "[通过] B 同 pid 注册四条路由（status/start/ask/skills）",
+        "[通过] C 同 pid 启动工单消费者",
+        "[通过] D status 8 字段 HTTP=200",
+        "[通过] E skills 5 个技能 HTTP=200",
+        "[通过] F 心跳 mtime=2026-11-30T17:33:26",
+        "[通过] G 积压工单 4/4 已回复",
+        "七项全过：HR-20 可提交审核 Agent 确认 applied。"
+      ],
+      "items": [
+        {
+          "key": "A",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T16:54:19+08:00",
+          "cmd": "scripts/verify_dsh_runtime.py",
+          "out": "启动日志 BUILD 标记 + 完整 host.js 路径",
+          "ts_source": "运行日志 08:54:19.039Z（UTC→+08）"
+        },
+        {
+          "key": "B",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T16:54:26+08:00",
+          "cmd": "scripts/verify_dsh_runtime.py",
+          "out": "路由 register 完成（status / start / ask / skills）",
+          "ts_source": "运行日志 08:54:26.058Z"
+        },
+        {
+          "key": "C",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T16:54:26+08:00",
+          "cmd": "scripts/verify_dsh_runtime.py",
+          "out": "工单消费者已启动（fs.watch + 60s 兜底）",
+          "ts_source": "运行日志 08:54:26.059Z"
+        },
+        {
+          "key": "D",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T17:33:29+08:00",
+          "cmd": "GET /api/njquant/status",
+          "out": "HTTP=200 字段 8 个",
+          "ts_source": "本次脚本运行时刻（logs/loop/R31-26.log mtime）"
+        },
+        {
+          "key": "E",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T17:33:29+08:00",
+          "cmd": "GET /api/njquant/skills",
+          "out": "HTTP=200 技能数=5",
+          "ts_source": "同上"
+        },
+        {
+          "key": "F",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T17:33:26+08:00",
+          "cmd": "stat state/ask_consumer.json",
+          "out": "mtime=2026-11-30T17:33:26",
+          "ts_source": "文件 mtime"
+        },
+        {
+          "key": "G",
+          "status": "pass",
+          "snapshot_ts": "2026-11-30T17:33:29+08:00",
+          "cmd": "scripts/verify_dsh_runtime.py",
+          "out": "4/4 工单已回复",
+          "ts_source": "本次脚本运行时刻"
+        }
+      ],
+      "logs": [
+        "logs/loop/R31-26.log"
+      ]
+    },
+    {
+      "id": "E5",
+      "issue_id": "R32-03",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:36:00+08:00",
+      "what": "复测『交易日被标非交易日』：API headline 在无当日产物时输出『今日数据未到 · 落后 1 个交易日』，交易日历 11-30 is_trade=True；17:34 流水线补齐当日产物后 headline 转为告警摘要，两种状态均无『非交易日』字样",
+      "cmd": "curl -s http://127.0.0.1:8877/api/overview | python -c \"print(data['headline'])\" ; python -c \"print(pd.read_parquet('data/trade_cal.parquet').tail(2))\"",
+      "out": [
+        "17:36（无当日产物时）：今日 20261130 无产物，以下为策略日 2026-11-27（落后 1 个交易日，待结算·应收日 2026-11-27·今日数据未到 · 行情块 参考·非策略日（切片 2026-11-30 / 行情日 2026-11-27））",
+        "17:37（已有当日产物时）：今日 5 条告警（2 条需人工处理）；sim 盈亏 163.08 元；涨跌 4960 / 525",
+        "trade_cal tail: 2026-11-27 True / 2026-11-30 True",
+        "两种 headline 均不含『非交易日』标签"
+      ],
+      "logs": [
+        "logs/loop/R32-03.log"
+      ],
+      "honest_note": "17:36 的 headline 是本轮改动前真跑输出（已在上文命令中复现印证）；17:34 流水线产出当日 scores 后状态自然切换，故现在重跑看到的是有产物态。"
+    },
+    {
+      "id": "E6",
+      "issue_id": "R32-MOD-E0",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:35:37+08:00",
+      "what": "修 e.selftest 的 D 项：最新 orders（11-30）尚无 T+1 行情时，先断言全部 place 显式 skip_no_next_day（无静默丢弃），再换最近一个有 T+1 行情的真实文件 orders_20261118.csv 做严格 1:1 成交对账；列名映射仍按表头、不写死路径",
+      "cmd": "cd quant && TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m e.selftest",
+      "out": [
+        "[PASS] D 真实 orders 列名映射（不写死路径） :: 最新 orders_20261130.csv 无 T+1 行情（5 笔均显式 skip_no_next_day），改用 orders_20261118.csv 做 1:1 对账 → 436 行 / place 5 / skip 433；成交 5 笔（价落在当日高低区间内）",
+        "11/11 PASS",
+        "E_EXIT=0"
+      ],
+      "code_ref": "e/selftest.py: check_real_orders_mapping()（新增 T+1 不可用分支，严格 1:1 断言保留）",
+      "logs": [
+        "logs/loop/R32-MOD-E0.log"
+      ],
+      "control_group": "同一函数内 assert len(fills)==len(placed) 保留；若 place 未被显式 skip 会直接 AssertionError。"
+    },
+    {
+      "id": "E7",
+      "issue_id": "R32-MOD-UI3",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:34:30+08:00",
+      "what": "pages/ 4 处硬编码 #b3261e 全部替换为 var(--danger)（tokens.css 已定义 --danger:var(--sem-danger)），色值命中 4→0；accept/check.py 的 MOD-UI3 grep 即控制组",
+      "cmd": "cd quant && grep -rnoE '#[0-9A-Fa-f]{6}\\b' ui/static/pages/ ; grep -rhoE '#[0-9A-Fa-f]{6}\\b' ui/static/pages/ | wc -l",
+      "out": [
+        "（无输出）",
+        "HITS=0"
+      ],
+      "files": [
+        "ui/static/pages/convert.html",
+        "ui/static/pages/params.html",
+        "ui/static/pages/review.html"
+      ],
+      "control_group": "accept/check.py MOD-UI3 直接 grep pages/ 的 #RRGGBB 计数，>0 即 FAIL；现为 0。"
+    },
+    {
+      "id": "E8",
+      "issue_id": "R32-02",
+      "ruling": "DRQ32-10 · promote_negative_first",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:43:38+08:00",
+      "what": "只补 promote 负例：用现有升级入口 b.batch promote-official 跑两个明确不合格的包（缺 Q11 双 sha / rank 已是 official），两条均被拦下并打印拦截原因、退出码 3；正例侧未升 official，12 个 C 包 rank 仍为 draft",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m b.batch promote-official --pkg E:/_NAJIA_TMP/r32_promote_neg/P-NEG-NOSHA --run-id r32-neg --operator dev/negative-test ; echo EXIT=$?",
+      "out": [
+        ">>> 契约冲突（退出码 3）：P-NEG-NOSHA 包校验未通过 verdict=FAIL（失败 7 项 / skip 1 项）：C1, C4, C5, C6, C7, C10, C11；缺门包不许升 official",
+        "EXIT=3"
+      ],
+      "cases": [
+        {
+          "name": "缺 Q11 双 sha（整包级）",
+          "cmd": "promote-official --pkg E:/_NAJIA_TMP/r32_promote_neg/P-NEG-NOSHA",
+          "exit": 3,
+          "out": "契约冲突（退出码 3）：包校验未通过 verdict=FAIL（失败 7 项 / skip 1 项）：C1, C4, C5, C6, C7, C10, C11",
+          "note": "该副本在包校验这一层就被拦；双 sha 门在其后，故另做单元级验证（见下一条）。"
+        },
+        {
+          "name": "rank 不合规（已是 official 再升）",
+          "cmd": "promote-official --pkg E:/_NAJIA_TMP/r32_promote_neg/P-NEG-RANK --run-id r32-neg-rank",
+          "exit": 3,
+          "out": "契约冲突（退出码 3）：P-NEG-RANK 已是 official，不许二次升级"
+        },
+        {
+          "name": "双 sha 硬门四输入直调 _gate_dual_sha",
+          "cmd": ".venv/Scripts/python.exe - <<'EOF' from b.batch import _gate_dual_sha, ContractGap ... EOF",
+          "exit": 0,
+          "out": [
+            "[拦截] 缺 sha_b → ContractGap: 缺 sha_b 缺 gates.Q11.sha_b（双 sha 自证缺失），不许升 official",
+            "[拦截] sha 不一致 → ContractGap: C6 重渲一致性不过：sha_a=aa != sha_b=bb，不许升 official",
+            "[放行] 齐全一致 → aa==aa",
+            "[拦截] 真实包(gate_extra 有双sha,gates 无) → ContractGap: 缺 gates.Q11.sha_a/sha_b（双 sha 自证缺失），不许升 official"
+          ]
+        }
+      ],
+      "positive_side": "未升 official：12 个 c/packages/* rank 全为 draft（本轮只读，无写入）",
+      "finding_open": "b/batch.py::_gate_dual_sha 仍只读 pj['gates']['Q11']，而 12 个真实包把 Q11 放在 gate_extra.Q11（gates 仅 G1–G8）。结果是：真实包若走到这一步会被误判『缺双 sha』拦下——门方向正确但取数字段与包结构不一致。改它属检查逻辑（§3.1 会签类），本轮不动，留给下一轮出 signoff/裁定。",
+      "logs": [
+        "logs/loop/R32-10.log"
+      ]
+    },
+    {
+      "id": "E9",
+      "issue_id": "R32-B1",
+      "ruling": "DRQ32-11 · audit_same_sha_first",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:43:38+08:00",
+      "what": "成因复核：12 个 c/packages 的 Q11.sha_a 相同，不是巧合而是同一份配置被 c.build 重复导出 12 次；独立重算 strategy.py 字节 sha256 与 Q11.sha_a 完全吻合",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_c_pkg_sha.py",
+      "out": [
+        "packages=12",
+        "sha_a                distinct=1  {'30f9ee7ac315d353': 12}",
+        "cfg_id               distinct=1  {'7c9599f02617': 12}",
+        "template_id          distinct=1  {'single_timing': 12}",
+        "config_sha256        distinct=1  {'6ebb686045309916': 12}",
+        "strategy_py_sha256   distinct=1  {'30f9ee7ac315d353': 12}",
+        "n_lines              distinct=1  {308: 12}",
+        "created_at: 11-17 三包（11:43 / 12:03 / 12:03）+ 11-26 九包（05:42×3 / 05:47×3 / 05:50×3），每次批量 3 个",
+        "结论：同一份内容被重复导出 12 次（1 份内容 N 个壳），不是 12 个独立候选"
+      ],
+      "conclusion": "12 个 C 包是『1 份内容 12 个壳』：同一 cfg_id(7c9599f0)、同一 template(single_timing)、同一 308 行 strategy.py（sha 30f9ee7a），按 3 个一批共 4 批导出。",
+      "code_ref": "scripts/audit_c_pkg_sha.py（新增，只读；exit 0）",
+      "no_write": "未升 official、未改任何包内容、未改 rank",
+      "logs": [
+        "logs/loop/R32-B1.log"
+      ]
+    },
+    {
+      "id": "E10",
+      "issue_id": "R32-B4",
+      "ruling": "DRQ32-12 · fix_message_only",
+      "status": "closed",
+      "snapshot_ts": "2026-11-30T17:43:38+08:00",
+      "what": "B4 两种空态文案拆开（目录不存在 / 目录存在但为空），且 0 个包时一律 FAIL 或 BLOCKED，不再有任何『空集算通过』的分支；两态均实测触发",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B 2>&1 | grep -B1 -A1 B4",
+      "out": [
+        "PASS  | B3   | gate_report 中未过闸门 98 条，全部仍在 trials（账本共 106 条，含淘汰者）",
+        "FAIL  | B4   | BLOCKED：b/packages 目录存在但为空（b/packages，0 个 package.json）→ 上游没出包，Q9 一致率缺分母；0 个包不是通过（空集不能算 Q9≥90%），先跑 translate（S3→S7）出包",
+        "PASS  | B5   | 12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致",
+        "✗ 硬失败 2 条 → 退出码 1：B1, B4（B4 红是真实缺包，不是文案问题）"
+      ],
+      "state2_cmd": "mv b/packages b/packages.__r32tmp && .venv/Scripts/python.exe accept/check.py --groups B ; mv b/packages.__r32tmp b/packages",
+      "state2_out": "FAIL  | B4   | FAIL：b/packages 目录不存在（b/packages）→ B 模块一个包都没有，Q9 一致率缺分母；0 个包不是通过，补齐包目录后本条才有核对对象（目录已立即还原，ls -d b/packages → b/packages）",
+      "code_ref": "accept/check.py chk_B 内 B4 分支：b_root.is_dir() / b_pkg_jsons 三分支，均走 fail() 或 rec(BLOCKED)",
+      "dry_check": "python -c 无：三分支中 else 分支（有 package.json 但全部解析失败）为 FAIL，同样不会 PASS",
+      "logs": [
+        "logs/loop/R32-B4.log"
+      ]
+    }
+  ],
+  "note_append": "E8–E10 为第二趟（按 ruling_32 执行）追加，E1–E7 原文未改。"
+}

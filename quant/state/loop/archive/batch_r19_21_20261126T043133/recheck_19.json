@@ -1,0 +1,72 @@
+{
+ "round": 19,
+ "round_type": "recheck",
+ "items": [
+  {
+   "id": "R1-15", "queue_item": "T5", "severity": "blocker", "verdict": "still_open",
+   "evidence": ["cmd: 核对 issues_19.claim+backbone；out: 13/13 NOT_BUILT、state/jobs 无、api/job 端点 0；M4 原样保留未动"],
+   "note": "M4/T5 属 M4，backbone 只审 M1"
+  },
+  {
+   "id": "R18-06", "queue_item": "T1", "severity": "blocker", "verdict": "closed",
+   "evidence": [
+    "cmd: python scripts/gen_params_doc.py --check；out: rc=0 [OK] 63 条 覆盖=65/65 source_sha256=d2228701733a0d64889",
+    "cmd: cat state/gate_report.json；out: covered=65 expected_total=65 resolved=63 ghost_dropped=2"
+   ],
+   "note": "命令2 exit=0 含 65/65+sha，gate_report 65/65，盖章满足"
+  },
+  {
+   "id": "R17-01", "queue_item": "T2", "severity": "blocker", "verdict": "closed",
+   "evidence": [
+    "cmd: grep -rn 0.00025 c/ --include=*.py|grep -v _backup|wc -l；out: 0",
+    "cmd: python -c 'from c.param_ref import COMMISSION_RATE;print(COMMISSION_RATE)'；out: 0.0003",
+    "cmd: grep -rn 0.00025 c/ e/ d/|grep -v params.yaml|wc -l；out: 90（全量历史产物）"
+   ],
+   "note": "真代码 0、实跑读 0.0003"
+  },
+  {
+   "id": "R18-05", "queue_item": "T2", "severity": "major", "verdict": "closed",
+   "evidence": [
+    "cmd: grep -rn '1000000|1_000_000' c/ --include=*.py|grep -v _backup|wc -l；out: 0",
+    "cmd: python -c 'from c.param_ref import INIT_CAPITAL;print(INIT_CAPITAL)'；out: 100000.0",
+    "cmd: grep -rn '1000000|1_000_000' c/|wc -l；out: 67（全量历史产物）"
+   ],
+   "note": "真代码 0、实跑读 100000.0"
+  },
+  {
+   "id": "R16-04", "queue_item": "T5", "severity": "major", "verdict": "still_open",
+   "evidence": [
+    "cmd: python 读 d/param_docs.json 实体/幽灵/sha；out: 63 0 True（幽灵 0、sha 有）",
+    "cmd: python glob c/packages/*/kh_plan.json 数带 sha；out: 3 0（kh_plan 3 份带 sha=0，未达标）"
+   ],
+   "note": "dev 自记 90%；param_docs 达标但包内 kh_plan 3 份 0 带 sha，expected 未满足"
+  },
+  {
+   "id": "R15-12", "queue_item": "T5", "severity": "major", "verdict": "closed",
+   "evidence": [
+    "cmd: python 读 d/param_docs.json 键/实体/幽灵；out: 64 63 0（键 64=63+_meta，实体 63，幽灵 0）",
+    "cmd: cat state/gate_report.json；out: resolved=63 ghost_dropped=2 covered=65 expected=65（同源）"
+   ],
+   "note": "dev 自记 90%；唯一分母 63、幽灵单列 2、与 gate_report 同源"
+  },
+  {
+   "id": "R19-01", "queue_item": "T1", "severity": "major", "verdict": "closed",
+   "evidence": [
+    "cmd: python scripts/audit_consistency.py；out: rc=0 第5判据扫 c/ 14 文件命中 0 处 [OK]",
+    "cmd: 放探针 c/_r19_control_probe.py 后 audit；out: rc=1 命中 2 处 [FAIL]",
+    "cmd: rm 探针后 audit+find；out: rc=0 命中 0 处、find 空、pycache 无 probe（无残留）",
+    "cmd: 校验 ruling_19 vs decision_request_19；out: choose=A_extend_audit_scan_c 逐字=key；evidence_checked 4 条重跑全相符；executed=true executed_at=2026-11-25T23:40:51+08:00；裁定合规通过"
+   ],
+   "note": "红绿绿控制组通过无残留；裁定三项校验全过"
+  }
+ ],
+ "coverage": [
+  {"item": "M1命令1", "method": "原样", "cmd": "python scripts/audit_consistency.py", "result": "PASS", "kind": "first"},
+  {"item": "M1命令2", "method": "原样", "cmd": "python scripts/gen_params_doc.py --check", "result": "PASS", "kind": "first"},
+  {"item": "M1命令3/4", "method": "拆分", "cmd": "grep ...c/ --include=*.py|grep -v _backup|wc -l", "result": "PASS", "kind": "deepen"},
+  {"item": "gate_report", "method": "读产物", "cmd": "cat state/gate_report.json", "result": "PASS", "kind": "first"},
+  {"item": "第5判据控制组", "method": "放-红-删-绿", "cmd": "cp probe&&audit;rm&&audit;find", "result": "PASS", "kind": "deepen"},
+  {"item": "裁定合规", "method": "比对+重跑", "cmd": "校验 ruling_19", "result": "PASS", "kind": "deepen"}
+ ],
+ "new_findings_count": 0
+}

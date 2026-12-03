@@ -1,0 +1,41 @@
+[PASS] G01 id 一条一个（禁斜杠/顿号/逗号合并）
+        30 个 id 全部单条
+[PASS] G02 issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）
+        18 条全覆盖（result 18 / terminal 1 / deferred 0 / recheck 0）
+[FAIL] G11 terminal 状态须有前轮闭环史证（禁本轮自封闭环）
+        本轮自封闭环、前轮无任何记录：['R28-12']
+[PASS] G12 recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）
+        0 条 still_open 全部已计入熔断计数
+[PASS] G13 时间戳不得超前当前时刻（超前的 heartbeat / paused_since 会让锁窗口与 24h 降级永久失效）
+        时间戳均不晚于当前时刻
+[PASS] G14 熔断豁免只给「已达阈值的 L2」且必须指向问题单编号
+        无豁免条目
+[PASS] G15 issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3
+        枚举与 deferred 归宿均合规
+[PASS] G03 result 里的 id 必须都存在于 issues
+        无幽灵 id
+[PASS] G04 deferred 只装 L3，L2 不许挂起
+        deferred 0 条，均非 L2
+[PASS] G05 ruling.choose 必须逐字属于 options[].key
+        12 条裁定全部合法
+[PASS] G06 ask 里不许写「由开发方定」
+        无
+[PASS] G07 baseline 自洽 pass+len(failed)==total
+        377+2=379 vs total=379
+[WARN] G08 recheck 覆盖 issues 的 open/doing
+        无 recheck_28.json（本轮未产出复核结论，闭环结论未经独立验证）
+[PASS] G09 裁定已出 → executed 必须为 true
+        无需执行或已回写 executed=true
+[PASS] G10 每条 issue 必须有 escalate ∈ {L1,L2,L3}
+        18 条齐全
+[PASS] G16 审核报告覆盖矩阵须触达 L1–L7 七层（v2.8.0 起）
+        七层齐全：['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']
+[PASS] G17 loop_state.must_carry 的条目必须出现在本轮 issues（或被本轮闭环）
+        must_carry 为空，无需检查
+[FAIL] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）
+        主表红条 4 条：['B1', 'B7', 'MOD-UI3', 'MOD-UI8']；已认领 4 条；同一缺陷换号：MOD-UI3: 第 25 轮 R23-07 → 第 28 轮 MOD-UI3（旧条仍 open）；MOD-UI3: 第 26 轮 R23-07 → 第 28 轮 MOD-UI3（旧条仍 open）；MOD-UI8: 第 25 轮 R23-07 → 第 28 轮 MOD-UI8（旧条仍 open）；MOD-UI8: 第 26 轮 R23-07 → 第 28 轮 MOD-UI8（旧条仍 open）
+[PASS] G19 last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）
+        md - json = 9.3s（容差 60s 内）；真源 _last_check.json
+
+GATE RESULT: FAIL  (PASS=16 WARN=1 FAIL=2)  round=28
+JSON -> accept/_gate_28.json

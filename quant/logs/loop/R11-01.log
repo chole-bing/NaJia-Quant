@@ -1,0 +1,24 @@
+# R11-01 复现与闭环日志
+# 时刻均为本轮实跑（2026-11-25 06:20:29 +08:00）
+
+[06:19:48] 新增 scripts/repro_R11_01_evidence_timing.py
+[06:20:29] cd quant; .venv\Scripts\python.exe scripts\repro_R11_01_evidence_timing.py \
+             --evidence state\loop\evidence_10.json --watched ..\交付包 --since 2026-11-25T05:00
+
+evidence : 2026-11-25 05:03:01.485096
+watched  : E:\Deepseek Harness Project\纳佳量化工作台\交付包 since 2026-11-25 05:00:00
+candidates newer than evidence: 11
+   2026-11-25 05:03:46.226168 ...\交付包\W0-主控\01-P0-公共宪法.md
+   2026-11-25 05:03:46.227169 ...\交付包\W1-数据\01-P0-公共宪法.md
+   2026-11-25 05:03:46.231192 ...\交付包\W3-转换\01-P0-公共宪法.md
+   ...（共 11 份，均 05:03:46.22x）
+[FAIL] 先写证据、后落地： 11 个被改动文件晚于 evidence 落盘
+exit=2
+
+[06:20:38] .venv\Scripts\python.exe -m compileall -q scripts\repro_R11_01_evidence_timing.py
+compileall_exit=0
+
+# 结论
+# - 缺陷可稳定复现（exit=2，11 份文件晚于 evidence 45 秒）
+# - 第 10 轮 evidence_10.json 未修改，mtime 仍 2026-11-25 05:03:01
+# - 本轮 evidence_11.json 在全部实测命令之后落盘（见 result_11.tree_state.mtime_order）

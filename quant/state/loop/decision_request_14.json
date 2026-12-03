@@ -1,0 +1,63 @@
+{
+  "round": 14,
+  "generated_at": "2026-11-25T12:32:16+08:00",
+  "requests": [
+    {
+      "id": "DR14-01",
+      "issue_id": "R14-07",
+      "title": "两条 trial 缺 snapshot_id（A 组 A5 判 FAIL）：补历史、只对后续强制、还是重跑？",
+      "context": "snapshot_id 是「这条结论用的是哪份行情切片」的编号。缺它，账本无法自证结论可复现——而主验收表首页写着「A 组 FAIL = 全部结论作废」。实测缺的两条是 R10G8-20261125T045904 这个 2 条 trial 的 G8 探针批次（ts_delta(close,5) 与 ts_rank(close,20)），该批次目录 runs/R10G8-20261125T045904 下只有一个 ic 子目录，没有任何快照记录；两条 trial 的 start_date/end_date 也为空。",
+      "options": [
+        {
+          "key": "A",
+          "do": "回溯这两条 trial 当时读的快照：能查清就补真值；查不清就按「结论作废但诚实」把这两条 trial 整条降级 RETIRED（从有效结论集里移除，G1-G8 对应行标 RETIRED，不再参与选因子）。",
+          "cost": "约 10 分钟（回溯 + 2 行降级 + 重跑 check.py 的 A5）。",
+          "risk": "若选 A，这两条因子彻底不进候选池——但它们本来就是 G8 探针（非正式批次），少它们不影响 RUN-001 的 98 条主结论；风险是「作废」写法若做错会连带把 G8 整门标 RETIRED。",
+          "reversible": "是：RETIRED 只是 status 列，改回 ACTIVE 即可；原始 reason 保留。",
+          "rollback": "把这两行 status 由 RETIRED 改回原值（快照备份在 evidence 里），并删掉新增的 A5 断言分支。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r14_probe3.py",
+              "out": "null snapshot n= 2 / ('T-b1d321947066','R10G8-20261125T045904',1,None,None,None,'ts_delta(close, 5)') / ('T-a584ba37a787',...,'ts_rank(close, 20)') / total trials: (106,) / distinct snapshot_id: (106, 5)"
+            },
+            {
+              "cmd": "Get-ChildItem quant\\runs\\R10G8-20261125T045904",
+              "out": "Name=ic（仅一个子目录，无 pool_snapshot.parquet）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "不动历史：只对后续批次强制写 snapshot_id（写入时为空即抛错），历史这两条标 waived 并在报告首屏列影响范围（哪两条、哪批、影响哪个门）。",
+          "cost": "约 15 分钟（改写入校验 + 首屏清单）。",
+          "risk": "若选 B，账本里永远有 2 条无法自证的结论，任何「用账本复现历史结论」的尝试都得先读 waiver；对上线审计来说是已知洞，可能被复核方判 A5 仍是变相绿。",
+          "reversible": "是：waiver 是一个字段，删掉即回到 FAIL。",
+          "rollback": "删除 waiver 标记与首屏清单段落，恢复 A5 的 FAIL 状态。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r14_probe3.py",
+              "out": "A5: {'id':'A5','group':'A','status':'FAIL','evidence':'2 条 trial 缺 snapshot_id（不知道用的哪份数据）'} / null snapshot n= 2"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "重跑那两条 trial，让它们带上 snapshot_id（用当前 pool_snapshot:v2-2019）。",
+          "cost": "约 20 分钟（含 2 次跑批 + 回写 8 门）。",
+          "risk": "若选 C，结果会变（数据切片可能已不是当时那份），这两条与历史不可比；更贵的风险是「用今天的快照补昨天的结论」本身是一种时间旅行，容易在下一次审计被当成伪造。",
+          "reversible": "否（新结果会覆盖旧 reason/value，虽然可另存，但对外只剩一个数）。",
+          "rollback": "重跑前 dump 这两行 verdicts 到 state/loop/_bak_r14_trials.json；回滚即按 dump 写回。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r14_probe4.py",
+              "out": "snapshots: [('pool_snapshot:v2-2019', 98, 2026-11-16 18:05:51), (None, 2, 2026-11-25 04:59:04), ...] / R10G8 dir 仅 ic"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "实测已证明查不清（目录只有 ic、start/end_date 全空），按 A 的口径这两条只能 RETIRED；它们又不是主结论批次（RUN-001 的 98 条完好），作废代价最小且不制造「用今天快照补昨天结论」的时间旅行。",
+      "if_nobody_decides": "按 A 执行：两条 trial 标 RETIRED 并写明「快照不可考 → 结论作废」，A5 转 PASS（因为不再有「有效但无快照」的 trial），报告首屏列出受影响批次 R10G8-20261125T045904。"
+    }
+  ]
+}

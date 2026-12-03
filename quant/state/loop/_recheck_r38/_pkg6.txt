@@ -1,0 +1,13 @@
+--- STEP1 接口可调用 ---
+STEP1 注册表 6 号包 strategy_type=breakout slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']
+STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=beb9448964b2 template_id=single_timing sha256=4a03948f2b3f6a35… n_lines=308
+--- STEP2 数据与契约落盘 ---
+STEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\Deepseek Harness Project\纳佳量化工作台\quant\c\verify\r37_pkg_6 （strategy.py sha=4a03948f2b3f6a35…，trace 行数=7）；kh_plan 回测窗 20200101~20231229
+--- STEP3 反例必败 ---
+STEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=["entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']"]
+STEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=["exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）"]
+STEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']
+--- STEP4 双 sha 签名 ---
+STEP4 双 sha 签名：config_sha256=fdf095a03b1a9ab3… logic_sha=4a03948f2b3f6a35…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\Deepseek Harness Project\纳佳量化工作台\quant\c\verify\r37_pkg_6\dual_sha_signature.json
+
+注册表 6 号包：4/4 步 PASS

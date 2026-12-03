@@ -1,0 +1,108 @@
+{
+  "generated_at": "2026-11-19T16:39:29",
+  "rule": {
+    "D5": "同窗口交易日数一致",
+    "D6": "累计收益差<2pp 且 MDD 差<1pp"
+  },
+  "window": {
+    "start": "2025-07-24",
+    "end": "2026-11-13",
+    "calendar_days": 478,
+    "weekdays": 342
+  },
+  "source_a": {
+    "id": "archive",
+    "what": "本地 archive 实际交易日",
+    "file": "data/etf_daily_full_archive.parquet",
+    "sha256": "1d941e568d53d8911c0a031626206cd32f26fff33ea96a76a20c4b00135113b7",
+    "note": "ETF 池日线归档（列 date/code/close），交易日由表内 date 反推，无独立日历"
+  },
+  "source_b": {
+    "id": "tencent_kline+breadth_panel",
+    "what": "腾讯日K（不复权 day 线）+ 广度面板日期轴",
+    "file": "d/out/breadth_daily.parquet",
+    "sha256": "1a65fb388d924425b82cab3c6a6eba72720f737891e217ec02852872f5f879e6",
+    "endpoint": "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=<sym>,day,2025-07-24,2026-11-13,640,",
+    "note": "交易日取自全市场广度面板 date 列；价格取自腾讯 web.ifzq.gtimg.cn"
+  },
+  "degraded_from": {
+    "intended_a": "baostock",
+    "intended_b": "khQuant",
+    "why": "baostock 不可用：bs.login() 返回 10002007 网络接收错误（服务器连不上）；khQuant 引擎本机无可跑的 run 结果。禁止冒名，故改用上面两个真实可得的源。",
+    "login_error": "10002007 网络接收错误 / WinError 10057"
+  },
+  "trade_days": {
+    "a": 317,
+    "b": 317,
+    "match": true,
+    "diff": [],
+    "a_only": [],
+    "b_only": [],
+    "n_a_only": 0,
+    "n_b_only": 0,
+    "cross_ref_trade_cal": {
+      "n": 317,
+      "equal_to_a": true,
+      "equal_to_b": true
+    }
+  },
+  "return_diff_pp": 0.1027,
+  "mdd_diff_pp": 0.1191,
+  "detail": {
+    "instrument": "equal_weight_30_etf（seed=20261118，窗口内覆盖率≥95%）",
+    "codes_used": [
+      "sh510100",
+      "sh510180",
+      "sh510600",
+      "sh511930",
+      "sh512100",
+      "sh512820",
+      "sh513380",
+      "sh513820",
+      "sh515980",
+      "sh516610",
+      "sh560120",
+      "sh560330",
+      "sh560620",
+      "sh560750",
+      "sh561090",
+      "sh561200",
+      "sh561300",
+      "sh563300",
+      "sh588850",
+      "sz159210",
+      "sz159239",
+      "sz159302",
+      "sz159332",
+      "sz159363",
+      "sz159542",
+      "sz159720",
+      "sz159791",
+      "sz159861",
+      "sz159934",
+      "sz159971"
+    ],
+    "codes_skipped": [],
+    "fetch_errors": [],
+    "grid_days": 317,
+    "a": {
+      "cum_return": -0.033307,
+      "mdd": -0.194662,
+      "nav_start": 100.0,
+      "nav_end": 96.6693
+    },
+    "b": {
+      "cum_return": -0.034334,
+      "mdd": -0.195853,
+      "nav_start": 100.0,
+      "nav_end": 96.5666
+    }
+  },
+  "verdict": {
+    "D5": "PASS",
+    "D6": "PASS",
+    "tol_ret_pp": 2.0,
+    "tol_mdd_pp": 1.0
+  },
+  "note": "D5：a=317 / b=317 个交易日，完全一致；旁证 trade_cal=317。D6：等权 30 只，网格 317 日，累计收益 -3.3307% vs -3.4334%（差 0.1027pp），MDD -19.4662% vs -19.5853%（差 0.1191pp）。源已退化（baostock 不通），见 degraded_from。"
+}

@@ -1,0 +1,117 @@
+{
+  "round": 31,
+  "round_type": "sweep",
+  "issue_source": "issues_31.json",
+  "protocol_version": "v2.8.6",
+  "ordering_rule": "01 §4.1 铁律②离钱近：数据断链/资金 > 门与验收 > 可复现性 > 看板说明；must_carry 四条强制置顶",
+  "total": 10,
+  "open_total": 10,
+  "selected_count": 10,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更九步连续四天无终态，11-29 连文件都没生成",
+      "why_first": "它决定『今天还能不能交易』：评分停 11-18、行情停 11-19，首屏所有按日结论都是 9 天前的。不修这条，后面每条都在用旧数据讨论。",
+      "done_when": "state/pipeline 连续 3 个交易日都有 9 步终态（ok/failed 均可），且异常时出现 failed 终态文件与告警；首屏显示『上次完整跑完 X 日』"
+    },
+    {
+      "rank": 2,
+      "id": "R30-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": true,
+      "title": "验收器 FAIL 仍 exit=0，风控自检红了也没人知道",
+      "why_first": "风控门自己已经报红（G6.4），但父进程吞掉退出码，调度器照样判通过——等于把唯一的刹车灯摘了。这是『能不能信绿灯』的前提。",
+      "done_when": "accept/check.py --all --modules 在存在 FAIL 时退出码非 0；用 MOD-D4 现状复跑可见 EXIT=1"
+    },
+    {
+      "rank": 3,
+      "id": "R30-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "首屏三个日期（11-27/11-19/11-16）与三种『滞后』（2 天/6 交易日/10 天）",
+      "why_first": "用户第一眼看的就是这行字；它现在同时说三个日期，无法判断策略到底跑到哪天。信息清晰度 2 分，本轮看板因此不得推进。",
+      "done_when": "首屏只出现一个主数据日；lag_calendar_days 与 lag_trading_days 由同一函数产出，页面标注单位；副本删除或标注『参考』"
+    },
+    {
+      "rank": 4,
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "0 个 official 包：b/packages 空、c/packages 14 目录 12 个 package.json 全 draft",
+      "why_first": "没有正式包就没有可下单对象，B 线整条卡在这里；B1 却只报 WARN，把『0 个包』记成通过。",
+      "done_when": "至少 1 个 rank=official 的包；c/packages 目录数 == package.json 数；B1 对『无 official』判 FAIL"
+    },
+    {
+      "rank": 5,
+      "id": "R31-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "风控门 G6.4 报红：无 f_daily 覆盖时 f_raw 被强制填充",
+      "why_first": "这是在拿一个不存在的因子值算仓位——直接关系真金白银的下单量。风控门自己已经把它判红了。",
+      "done_when": "f_daily 缺失时 f_raw=NULL，下游走保守分支；或订单里打 f_source=forced 且首屏红字标注"
+    },
+    {
+      "rank": 6,
+      "id": "R31-04",
+      "queue_item": "T4",
+      "severity": "major",
+      "must_carry": false,
+      "title": "『最新可用 11-27』实际只有健康报告，评分产物停在 11-18",
+      "why_first": "它让首屏看起来比实际新 9 天，会直接导致『以为今天有信号』的误判。",
+      "done_when": "latest_available 取 scores/e.db 最大交易日；行情日与评分日分字段展示"
+    },
+    {
+      "rank": 7,
+      "id": "R31-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "参数可溯源仅 12/69=17.4%，57 项『为什么是这个值』为空",
+      "why_first": "参数改了会直接改变发单量；说不清出处的参数等于不可审计。但排在数据断链之后。",
+      "done_when": "每个参数有 provenance 字段；无出处项标 untraced 且不可编辑"
+    },
+    {
+      "rank": 8,
+      "id": "R31-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "b/package 作业上次 failed，界面无任何提示",
+      "why_first": "出包失败是 R27-01 的直接原因；用户点按钮看到成功，后台其实 failed。",
+      "done_when": "按钮显示 last_job_status，failed 时给错误摘要并可跳作业详情"
+    },
+    {
+      "rank": 9,
+      "id": "R31-05",
+      "queue_item": "T6",
+      "severity": "major",
+      "must_carry": false,
+      "title": "A 线 30 因子 0 条过 G4，且没有『现族不可达』证据链",
+      "why_first": "T6 最贵、最后做；本轮只要求把『过不了』说清楚，不要求出因子。",
+      "done_when": "落盘 30 个因子的原始 p / 校正后 p / G4 阈值，页面显示『最近最大校正 p vs 阈值』；或给出不可达证据链"
+    },
+    {
+      "rank": 10,
+      "id": "R31-06",
+      "queue_item": "T5",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "复盘页成交三分母 218/213/98 只显示 98",
+      "why_first": "口径注释，不影响结论，最后做。",
+      "done_when": "口径表标出胜率分母=已平仓 98 笔，并说明 218→213 去重 5 行"
+    }
+  ],
+  "not_selected_note": "本轮 10 条全选（未触发一轮上限 12 条）。execution_queue 仅 3 条且 executable=0（needs_boss 2 / blocked_external 1），按 underload_exemption 不判 underload。",
+  "carryover_next_round": [
+    {"layer": "L3", "item": "data/_test/_LOCK.json unlock_count 与锁登记目录 vs 主流程实读目录对拍", "why": "本轮时间盒未执行"},
+    {"layer": "L7", "item": "dsh 三方运行时 7 项明细", "why": "dsh 未运行，status 探不通，记未执行"}
+  ]
+}

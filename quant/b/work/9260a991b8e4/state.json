@@ -1,0 +1,55 @@
+{
+  "item_id": "9260a991b8e4",
+  "src_name": "布林带宽槽-BW160.txt",
+  "state": "X9",
+  "src_sha256": "afd786a5efafec61e9c3d60f87767ebad9363fa6f87525e0873f3a1383ba6b41",
+  "formula_hash": "9260a991b8e4b0399455a22d12939e34891f857e9bdfaf4f1ef9cac45f9e7cd6",
+  "encoding": "utf-8-sig",
+  "ingested_at": "2026-11-17T12:02:58.212874",
+  "history": [
+    {
+      "from": "S0",
+      "to": "X9",
+      "at": "2026-11-19T16:47:37.326947"
+    },
+    {
+      "from": "X9",
+      "to": "S0",
+      "at": "2026-11-19T18:23:41.469318",
+      "retry_reason": "按 2026-11-19 用户裁定（方案甲）重判：非交易系统公式不纳入 B，边界判定已提到白名单之前",
+      "prev_fail_reason": "白名单外函数：[{'func': 'CONST', 'where': 'VLO', 'expr': 'CONST(LLV(MIN(LOW,IF(BRDY,LB,LOW)),NVIEW))'}, {'func': 'CONST', 'where': 'VHI', 'expr': 'CONST(HHV(MAX(HIGH,IF(BRDY,UT,HIGH)),NVIEW))'}]"
+    },
+    {
+      "from": "S0",
+      "to": "X9",
+      "at": "2026-11-19T18:23:42.785395"
+    }
+  ],
+  "updated_at": "2026-11-19T18:23:42.785395",
+  "reason": "非交易系统公式：无买卖信号候选（B 模块边界 2026-11-19：只收有买卖信号的交易系统，指标类公式不纳入）",
+  "boundary": {
+    "class": "indicator_no_trade_signal",
+    "hit_by": "ledger(人工裁定)",
+    "n_bool_candidates": 14,
+    "candidate_names": [
+      "BRDY",
+      "WRDY",
+      "RDY",
+      "RIN",
+      "ROUT",
+      "TUP",
+      "TDN",
+      "UP2",
+      "DN2",
+      "EXP2",
+      "CON2",
+      "PFULL",
+      "PVALID0",
+      "BSHOW"
+    ],
+    "decided_by": "user",
+    "decided_at": "2026-11-19",
+    "doc": "b/BOUNDARY.md",
+    "note": "机器只能数出语法布尔量（n_bool_candidates），其中是否有买卖信号由人工裁定，见 b/BOUNDARY.md。归档不外推：不补 CONST 等函数，指标类公式不纳入 B。"
+  }
+}

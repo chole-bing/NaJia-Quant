@@ -1,0 +1,313 @@
+{
+  "round": 13,
+  "generated_at": "2026-11-25T11:09:50+08:00",
+  "note": "本轮 L2 只拆方案、不动手（唯一例外 HR-02 是 L1 已执行）。所有 evidence 的 out 均为本轮真跑输出，原始日志 quant/logs/loop/r13_collect.log；采集命令统一为 .venv\\Scripts\\python.exe scripts\\collect_r13_evidence.py，下文各条只标它的小节号。dev_lean 是决断超时时的默认动作。",
+  "requests": [
+    {
+      "id": "DR13-01",
+      "issue_id": "HR-06",
+      "queue_item": "T3",
+      "question": "run.kh 里的机器地址怎么处理：只存相对标识由启动器注入，还是保留绝对路径但出包时校验，还是包内附迁移清单在搬机器时重写？",
+      "options": [
+        {
+          "key": "A",
+          "do": "run.kh 只留相对标识（userdata_root=\"kh_data\"、strategy_file=\"strategy.py\"），由启动器运行时用 d/kh_paths.py 探到的根拼成绝对路径再交给 kh；3 个 C 包 + 12 个 w4 包全部重新生成，kh_fills_manifest.json 的 source_file 改成 run 目录名",
+          "cost": "要改出包脚本与启动器的拼路径逻辑（1 处生成 + 1 处消费），并重生成 15 个包的 run.kh；迁移验证脚本要改成对 3 个包逐个跑（现在是 1 个）",
+          "risk": "kh 若只认绝对路径，就得在启动时写临时副本——多一层临时文件，写错目录会让 kh 读到空数据而**回测出 0 笔成交却不报错**（这种「静默空跑」最贵：会让人以为策略没信号）。好处是包真正能搬到别的机器，这是老板 Q06 第 3 项要的能力",
+          "rollback": "把 15 个 run.kh 从 E:\\_NAJIA_ARCHIVE\\r13_run_kh_backup\\ 拷回，删掉启动器的注入分支，跑 python -m b.check_pkg 复核 3 个 C 包回到改动前状态",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §B",
+              "out": "run.kh with abs path = 30\n  c\\packages\\P20261117-C-0001\\run.kh\n    \"userdata_path\": \"E:\\\\Quant\\\\khQuant\\\\data\"\n    \"strategy_file\": \"E:\\\\Deepseek Harness Project\\\\...\\\\P20261117-C-0001\\\\strategy.py\"\nmanifest.source_file= C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_...\\trades.csv"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "run.kh 继续存绝对路径，但出包时校验：路径必须落在本机探测到的 kh 根之下，否则拒绝出包（等于承认「包只在本机能跑」）",
+          "cost": "改动最小（只在 check_pkg 加一条校验），但 12 个 w4 包仍指向 2026-11-24 已删除的旧根，会立刻被自己的校验判死——得先把它们重新生成到新根下才能出包",
+          "risk": "与老板 Q06 第 3 项「换机器还要能读」直接相反：包出了门就是废纸，别人拿到只能重跑一遍出包流程。对钱的影响是——把包交给第二方复核这件事做不成，等于验收永远停在自己人手里",
+          "rollback": "删掉 check_pkg 里新增的根校验分支即可，run.kh 文件本身不动",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §B",
+              "out": "run.kh with abs path = 30（其中 12 个 w4 包指向 E:\\\\量化\\\\khQuant\\\\数据，该根已于 2026-11-24 删除，现在一跑必失败）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "包内保留绝对路径 + 包根放一份 kmigrate.json（记录原始根、需要的相对结构），搬机器时由迁移脚本按清单重写全部 run.kh，原件留一份备份",
+          "cost": "要新写迁移脚本与清单格式；每次搬机器都要跑一次，且搬完的包与原件不再逐字节一致（审计时无法用 sha 比对）",
+          "risk": "迁移脚本一旦漏改某个包，那个包会用旧根的绝对路径去读——若旧根在新机器上恰好存在同名目录，会**读到别人的数据而不报错**，比直接失败更危险。保留绝对路径也让「包内 0 处盘符路径」这条验收永远达不到",
+          "rollback": "删 kmigrate.json 与迁移脚本，包内 run.kh 始终是原件未被改写，回退成本为零",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §B",
+              "out": "manifest.source_file= C:\\Users\\14997\\AppData\\Local\\khQuant\\...\\trades.csv（同一份产物里已经出现三种根：E:\\Quant、E:\\Deepseek…、C:\\Users…，说明「写绝对路径」这件事本身就不可控）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A",
+      "dev_lean_why": "只有 A 能同时满足老板 Q06 第 3 项（换机器仍能读）与「包内 0 处盘符路径」这条可机判的验收；B 等于放弃换机器，C 把失败从「当场报错」变成「可能静默读错数据」。",
+      "blocked_note": "R1-18 是这条的挂人母项（Q06 第 3 项），动手前需主 Agent 确认 HR-06 与 R1-18 的裁决一致，避免同一条被裁两次。"
+    },
+    {
+      "id": "DR13-02",
+      "issue_id": "HR-03",
+      "queue_item": "T5",
+      "question": "参数血缘的「依据条款」存什么：按契约表行号重生成，还是改存契约原文锚点，还是给契约表加显式 ID？",
+      "options": [
+        {
+          "key": "A",
+          "do": "以 P0 §2 决策表行号为准批量重生成 6 条 basis（T_MIN/G4_N_MIN→2、DSR_MIN→3、PBO_MAX→4、CORR_MAX→5、SEGMENT→6），生成脚本加断言：编号对应的门名必须与该参数名同类，否则 exit 2",
+          "cost": "改 build_params_lineage.py 的映射表 + 6 处 basis + 一条断言；重生成 69 条血缘后 sha 变，需同步契约快照两份",
+          "risk": "行号是位置不是身份：契约表以后**插一行**（比如在两个门之间加一条新门），后面所有编号整体平移，血缘会再次系统性错位且不报错——这轮修好、下轮照样错。但它能让本轮「点开参数看到真出处」立刻成立",
+          "rollback": "把 state/params_lineage.json 从 E:\\_NAJIA_ARCHIVE\\r13_lineage_backup.json 拷回，删掉断言，重跑 _selftest_all 复核 370 项",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §C + §D",
+              "out": "gates.T_MIN  P0 §2 决策5（G4 朴素 t 阈值）\ngates.PBO_MAX P0 §2 决策3（G6 PBO）\ngates.CORR_MAX P0 §2 决策6（G8 相关性）\n--- 契约表 ---\nL45: | 4 | `gate_pbo` | **< 0.40** |\nL46: | 5 | `gate_corr` 与已有因子相关 | **< 0.75** |"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "血缘不再存编号，改存「契约文件 + 锚点原文」（basis='P0 §2 | gate_pbo < 0.40'），校验时到契约文本里搜这段原文，搜不到即失效",
+          "cost": "要写一个锚点搜索器（读契约 md、按门名匹配行），并给 69 条里凡指向 P0 的条目重写 basis 文案",
+          "risk": "契约原文改了措辞（如把 `< 0.40` 改成 `＜0.4`）会让锚点全部失效——但**失效是显式红**，而不是像行号那样悄悄指错。代价是契约每次润色都要重跑血缘生成，维护成本转嫁到文档侧",
+          "rollback": "血缘文件从备份拷回；锚点搜索器整个删掉，不影响任何判定（它只服务于血缘展示）",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §D",
+              "out": "L45: | 4 | `gate_pbo` | **< 0.40** |\nL46: | 5 | `gate_corr` 与已有因子相关 | **< 0.75** |\n（门名与阈值同在一行，是可稳定搜到的锚点）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "把 P0 §2 决策表每行加显式 ID（P0-2-02 … P0-2-06），血缘存 ID，契约表插行不再导致平移",
+          "cost": "要改契约正文（P0-公共宪法.md，5 行）+ 两份契约快照逐字节同步 + 交付包 W0/W1/W4/W5 四份副本重建；改动面最大",
+          "risk": "改的是**契约本身**，属于需要会签的规则改动路径：一旦某份副本没同步，验收会报「快照与原件不一致」红条，与真实缺陷混在一起。对钱无直接影响，但会占用一整轮验证窗口",
+          "rollback": "删掉表里的 ID 列、血缘改回 A 的行号，四份副本用重建脚本重新生成（不许手改副本，否则报红）",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §D",
+              "out": "L43: | 2 | `gate_t` t 统计量 | **> 3.5** |\nL44: | 3 | `gate_dsr` | **> 0.95** |\n（表首列现在只有 1..6 的序号，没有任何稳定 ID）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "B",
+      "dev_lean": "B",
+      "dev_lean_why": "行号（A）下轮必再错，因为错位本来就是「按位置数」造成的；C 动契约要会签且四份副本同步风险高；B 把「指错」变成「指向不存在的锚点即红」，失效可发现，且不动契约正文。",
+      "blocked_note": "若选 C，因改的是契约表结构，需走 signoff（§3.1 第 5 类「协议自身的规则」边界），开发方不自行执行。"
+    },
+    {
+      "id": "DR13-03",
+      "issue_id": "R11-02",
+      "queue_item": "T2",
+      "question": "八道门对 106 个 trial 的覆盖：补齐 106×8 全矩阵，还是保留 104 并给 2 条写豁免，还是先只把 G8 的比对对象落成 id？",
+      "options": [
+        {
+          "key": "A",
+          "do": "缺的 2 个 trial（T-fc5a711dc2a7、T-3675528b395a）重跑全部八门，补到 106×8=848 行；G8 落库时一并写 compared_factor_id 与双方 sha12",
+          "cost": "要按 trial 重算 G1–G7（IC、t 值、DSR、有效天数等），每条都要读该 trial 的 ic parquet；预计一次补算 + 一次全量核对",
+          "risk": "补算若复用「批级」参数（比如同一个 N_trials、同一份基准 IC 序列），会把 R13-02 的「门值不随 trial 变」原样搬进这 2 条——表面覆盖率 100%，实际仍是同一份东西。必须同时钉住「分母来自该 trial 自己的样本」",
+          "rollback": "delete from verdicts where trial_id in ('T-fc5a711dc2a7','T-3675528b395a') and gate_id<>'G8'；G8 的 compared_factor_id 置回 NULL",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "[('G1', 104), ('G2', 104), ('G3', 104), ('G4', 104), ('G5', 104), ('G6', 104), ('G7', 104), ('G8', 106)]\n('T-a584ba37a787', 'G8', 0.7373576524116219, None)\n('T-b1d321947066', 'G8', 0.7373576524116219, None)"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留 104 行，为这 2 个 trial 各写一条显式豁免记录（哪道门为什么没判、依据哪条契约、谁批的），覆盖率改报「104 判 + 2 豁免」",
+          "cost": "要新增一张豁免表 + 校验器认可豁免；不需要重算任何门，成本最低",
+          "risk": "账本从此有两种「没有结论」：一种是没跑，一种是被豁免——看板上必须能分开显示，否则「106 个 trial 全部过了八道门」这句话永远说不出口。对钱的影响：这 2 条 trial 若真有优势，等于被无理由放过或误杀，都不会被发现",
+          "rollback": "删豁免表与校验分支，覆盖率回到 104/106 的原始口径",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "G1..G7 各 104，G8 106；缺失的正是同一对 trial（说明补算只补了被判缺失的那一门）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "先把 G8 的 compared_factor_id 落成非空并强制「rho 相等必须 id 不同」，其余七门的缺行留到下一轮",
+          "cost": "只改 G8 写库一处 + 一条唯一性约束，改动面最小",
+          "risk": "两条 ACTIVE 的 rho 到 16 位小数完全相同这件事，可能有两种真相：真的巧合（几乎不可能），或**自己跟自己比**。只补 id 不重算，等于给一个可疑数字贴上身份证——若 id 也是补写时编的，账本会从「缺证据」变成「假证据」，比现在更糟",
+          "rollback": "把 compared_factor_id 置回 NULL 并删约束；不影响其它门",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "('T-a584ba37a787', 'G8', 0.7373576524116219, None)\n('T-b1d321947066', 'G8', 0.7373576524116219, None)\n（两条声称比的是不同因子，rho 却逐位相同，且比对对象为空）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A",
+      "dev_lean_why": "B 让「有没有判过」永久说不清；C 只补标签不重算，有把缺证据变成假证据的风险；A 一次性把覆盖与可比对对象都钉住，代价是一次补算。",
+      "blocked_note": "A 与 DR13-04（R13-02 的 N_trials 口径）强耦合：若 R13-02 判 B/C，A 的补算要用对应的分母，两条裁定需一起下。"
+    },
+    {
+      "id": "DR13-04",
+      "issue_id": "R13-02",
+      "queue_item": "T2",
+      "question": "DSR 的试验次数分母用哪个：全批一次性定值，还是逐条累计，还是批级+单条双列？",
+      "options": [
+        {
+          "key": "A",
+          "do": "批开始时一次性定 N_trials=本批 trial 总数，G5 每条都写同一个整数；PBO 的 CSCV 分块按 trial 各自重算并把块收益哈希落库",
+          "cost": "要改跑批入口传批级 N（b/batch cmd_run_s3_s7 已有 --n-trials，但当前是逐条传）、重算全部 106 条 G5",
+          "risk": "批级分母会随「这一批装了多少个 trial」变化：把两次不同规模的批拼在一起跑，同一个策略的 DSR 会变。对钱的影响最直接——DSR 是「扣掉试错次数后还剩多少真本事」，分母错，能不能过 0.95 这道门就错",
+          "rollback": "verdicts 的 G5 行按 run_id 备份还原；n_trials 回退为逐条写入",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "('T-a584ba37a787', 'G5', 4.696267269294811e-05, None)\n('T-b1d321947066', 'G5', 0.00016238661858490524, None)\n（两条同批，value 差 3.5 倍；reason 里一条 N_trials=2、一条 N_trials=1）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留逐条 N_trials，但明确定义为「截至该 trial 的累计试验次数」，并在报告里按时间序展示递增",
+          "cost": "只改文案与报告展示，不重算；但要保证 trial 的先后顺序真实（tx 时间戳）",
+          "risk": "门槛会随跑批顺序变化——同一个策略，先跑和后跑，DSR 不同、过门结论不同。这在实盘里等于「早提交的更容易过」，是**不可复现**的判定。好处是不用重算",
+          "rollback": "改回固定文案，报告撤掉递增展示，无需动数据",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "同批两条的 reason 分别写 N_trials=2 与 N_trials=1，说明现在的「逐条」已经是这个语义，只是没被承认"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "G5 改两列：批级 DSR（作判据）+ 单条 DSR（仅供参考），账本与看板同时展示，判据只认批级",
+          "cost": "要改 verdicts 表结构（加一列）+ 全线读 verdicts 的地方都要认新列；改动面最大",
+          "risk": "两列并存后，看板上「这个策略 DSR 0.96 过了」与「批级 0.83 没过」会同时出现，需要明确的展示规则，否则老板会看到两个相反结论。对钱的影响是——判据唯一（批级），不会两头下注，但沟通成本上升",
+          "rollback": "drop 新增列，读侧回退到单列；判据不受影响",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §E",
+              "out": "('T-a584ba37a787','G6',0.893,None) 与 ('T-b1d321947066','G6',0.893,None) 完全相同；G7 同为 0.5833333333333334（两道都随批共享，不随 trial 变）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A",
+      "dev_lean_why": "B 会让判定不可复现（先跑先过），最不能接受；C 引入双结论，看板沟通成本高且非本轮必须；A 最贴近 DSR 的定义（试验次数是整批共享的试错成本）。",
+      "blocked_note": "与 DR13-03（补 106×8）同批执行；若先补覆盖再改分母，补算要做两遍。建议一并裁、一次跑完。"
+    },
+    {
+      "id": "DR13-05",
+      "issue_id": "R13-01",
+      "queue_item": "T1",
+      "question": "基线文件的数字怎么保证不自己打架：脚本生成禁止手编，还是保留手写但写入前自校验，还是拆出历史文件只留最新值？",
+      "options": [
+        {
+          "key": "A",
+          "do": "baseline.json 只由脚本写入（跑完 _selftest_all 直接 dump），人手不得编辑；文件头写生成命令与时间",
+          "cost": "要写一个生成脚本并接入收工流程；每次跑完自检多一步",
+          "risk": "脚本自身若读错来源（比如读了缓存结果），会把错的数写得很整齐——但至少有唯一来源可查。对钱无直接影响，对「pass 掉了是环境变了还是代码变了」这个判断有直接影响",
+          "rollback": "从备份拷回 baseline.json，停用生成脚本，恢复手写",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §F",
+              "out": "selftest= {'total': 370, 'pass': 370, 'failed': []}\nself_check= pass(370) + len(failed)(0) == total(370) → 自洽\nbaseline_shift= {'happened': True, 'why': '本轮实测分母 total=370，而第 12 轮 ... 写 368'}\n（本轮文件已被改成自洽 370，但「靠人手改对」这件事本身没有机制约束）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留手写，但写入前跑一段自校验：pass+len(failed)==total、与上版 total 不同必须 happened=true，否则拒写",
+          "cost": "加一个校验函数（可挂在 accept/check.py 里），不改生成方式",
+          "risk": "拒写只保护「写」这一侧，若有人直接编辑文件（本轮就是这么发生的），校验根本没机会跑。等于给门加了锁但没装门框",
+          "rollback": "删掉校验函数，文件格式不变",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §F",
+              "out": "第 12 轮同文件内 370 与 368 并存、baseline_shift 声称 happened=false；本轮才被改成 happened=true——说明手写路径确实会写出自相矛盾的文件"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "拆 baseline_history.json 存每轮 total 与四项 hash，baseline.json 只存最新值 + 指向历史",
+          "cost": "新增一个文件与写入逻辑；所有读 baseline 的地方不用改（仍读 baseline.json）",
+          "risk": "多一个文件就多一处可能不同步；若历史文件没写成功而当前值写了，会出现「最新值无出处」。好处是「分母什么时候变的、变了几项」可追溯，不用再靠人回忆",
+          "rollback": "删 baseline_history.json，baseline.json 保持最新值不动",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §F",
+              "out": "baseline_shift.happened=true 且 why 里靠**文字描述**解释 368→370，没有任何逐轮记录可查（现在只能信这段话）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A+C 组合（先 A 保证单一来源，再 C 留历史）",
+      "dev_lean_why": "B 只防「写」不防「直接编辑」，而本轮的问题正是直接编辑；A 能保证同一文件内只有一个数，C 补上「什么时候变的」。",
+      "blocked_note": "A 会让 baseline.json 的 sha 变化，需同步 accept 的基线指纹流程，否则会新增一条「检查器完整性」告警。"
+    },
+    {
+      "id": "DR13-06",
+      "issue_id": "R13-03",
+      "queue_item": "T1",
+      "question": "人工核对样本怎么抽：按标的等权跨票抽，还是承认只验了一只票、另立跨票任务，还是干脆全量导出？",
+      "options": [
+        {
+          "key": "A",
+          "do": "抽样规则改成「按标的等权、每票最多 3 条、强制含首个买入/首个卖出」，覆盖策略持仓全部标的；manifest 记录抽样规则与票池覆盖数",
+          "cost": "要重写抽样脚本并重新导出；人工核对量从 36 行升到约 60–100 行（按持仓标的数×3）",
+          "risk": "核对行数变多，老板的人工成本上升；但结论能从「这一只票对得上」升级为「这个策略的成交口径对得上」。不改任何判定，只改证据的代表性",
+          "rollback": "把 kh_fills_check.csv 与 manifest 从备份拷回，抽样脚本回退到单票版本",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §G",
+              "out": "n=36 codes=Counter({'510300.SH': 36})\nside=Counter({'buy': 18, 'sell': 18})\n（买卖两侧都有，但票池只有一只）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留 36 行单票样本，但把核对结论的适用范围明确限定为「510300.SH 口径已验证」，另立一条跨票抽样任务排到后续轮次",
+          "cost": "只改结论措辞与 manifest 的 scope 字段，成本最低",
+          "risk": "上线前的最后一道人眼闸，实际只验了一只票——若策略在多标的上有系统性偏差（比如某类票的复权处理不同），这道闸看不见。对钱的影响：这是唯一能发现「kh 算错但我们不知道」的人工环节（见 R13-05）",
+          "rollback": "删 scope 字段，结论措辞改回原文",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §G",
+              "out": "n=36 codes=Counter({'510300.SH': 36})（单票，无跨标的证据）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "不抽样，全量导出 trades.csv 逐笔核对（行数可能上百到上千）",
+          "cost": "人工成本最高；manifest 需记录全量行数与核对完成率",
+          "risk": "全量核对若做不完，会留下「核了一半」的状态，比抽样更难说清覆盖到哪；但覆盖率是 100% 可证的",
+          "rollback": "换回抽样版本，删全量导出文件",
+          "evidence": [
+            {
+              "cmd": "collect_r13_evidence.py §G",
+              "out": "现有样本 36 行；manifest row_count=36 与文件一致（说明当前就是全量导出的一个子集，不是随机抽样）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": "A",
+      "dev_lean": "A",
+      "dev_lean_why": "B 等于把「只验一只票」写进结论，风险的可见度提高了但闸门没变强；C 人工做不完；A 在成本可控的前提下把代表性补上。",
+      "blocked_note": "本条与 R13-05（kh 口径第二方不可验证，已按 L3 挂人）同源：抽样覆盖面直接决定人工闸能拦多少。不动 R13-05 的裁定，只改抽样口径。"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+== R28-06 钩子自检 ==
+-- 幂等：round28 已有 started，再 start 应拒绝
+round=28 已有 started 行，不重复写（幂等）
+-- 新轮 round29 干跑不写：只测 has() 判定
+round29 has started? False
+now() = 2026-11-28T01:16:33+08:00
+-- 守卫复跑
+round  started  ok err gap  verdict
+   26        1   1   0   0  PASS
+   27        0   1   0   1  GAP_REGISTERED
+   28        1   1   0   0  PASS
+不通过 0 轮 / 共 3 轮

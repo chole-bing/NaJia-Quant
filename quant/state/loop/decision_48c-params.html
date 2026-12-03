@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>12 条待补参数 · 逐条说明书（2026-12-02 · r48c）</title>
+<style>
+  :root{--bg:#f7f8fa;--card:#fff;--ink:#1a1d21;--mute:#6b7280;--line:#e5e7eb;
+        --red:#c0392b;--green:#1e7d4f;--amber:#b7791f;--blue:#1d4ed8;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+       font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;padding:28px}
+  .wrap{max-width:1080px;margin:0 auto}
+  h1{font-size:22px;margin:0 0 4px}
+  .sub{color:var(--mute);font-size:13px;margin-bottom:22px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:16px}
+  h2{font-size:16px;margin:0 0 10px;padding-left:10px;border-left:4px solid var(--blue)}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin:8px 0}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+  th{background:#f0f2f6;font-weight:600}
+  .num{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .bad{color:var(--red);font-weight:600}
+  .good{color:var(--green);font-weight:600}
+  .warn{color:var(--amber);font-weight:600}
+  code{background:#eef1f5;padding:1px 5px;border-radius:4px;font-size:12.5px}
+  textarea{width:100%;height:150px;font:12.5px/1.6 ui-monospace,Consolas,monospace;
+           border:1px solid var(--line);border-radius:8px;padding:10px;background:#fbfbfc}
+  .note{font-size:12.5px;color:var(--mute)}
+  .kpi{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 2px}
+  .kpi div{flex:1 1 150px;background:#f4f6fa;border-radius:8px;padding:10px 12px}
+  .kpi b{display:block;font-size:19px}
+  button{background:var(--blue);color:#fff;border:0;border-radius:8px;padding:9px 16px;
+         font-size:14px;cursor:pointer;margin-right:8px}
+  button.ghost{background:#fff;color:var(--blue);border:1px solid var(--blue)}
+  .opt{border:1px solid var(--line);border-radius:8px;padding:12px 14px;margin:10px 0;background:#fcfcfd}
+  .opt.sel{border-color:var(--blue);box-shadow:0 0 0 2px rgba(29,78,216,.12)}
+  .opt label{font-weight:600;cursor:pointer}
+  tr.picked td{background:#f2f7ff}
+  .tag{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;
+       background:#eef1f5;color:var(--mute);margin-left:6px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>12 条待补参数 · 逐条说明书</h1>
+  <div class="sub">2026-12-02 · 送审第 2 次（补的是「每条参数调大调小各会怎样」——上一版只有路径和区间，没法据此判断）<br>
+  全部事实来自 <code>accept/params.yaml</code>、<code>d/config.yaml</code>、<code>d/f/registry.yaml</code> 的官方描述与扣分规则，不是推测</div>
+
+  <div class="card">
+    <h2>一、这个「参数台」是干什么的</h2>
+    <p><b>参数台</b>是界面上一个页面，把策略里可以调的数值列出来，改完点保存就生效，不用改配置文件、不用重启。
+       它的设计目的是：调参这件事不该只有会改 YAML 的人能做。</p>
+    <p><b>为什么要有门槛</b>：策略里 67 个数值，性质完全不同。有的是<b>公式常数</b>（改了等于换公式，比如 CUSUM 的参考值 0.5），
+       有的是<b>结构性开关</b>（改了等于改策略骨架，比如选股池类别、总资产），有的是<b>日常可调的阈值</b>（比如告警灵敏度）。
+       如果全部摊在页面上，手滑改一个公式常数，回测和实盘就悄悄不是同一个策略了。</p>
+    <p class="note">所以页面按 <code>params.yaml</code> 的元数据<b>机械分三类</b>：locked（只读）/ structural（结构性）/ 普通可调。
+       本页只讨论第三类里<b>还没上台面的 12 条</b>。</p>
+    <div class="kpi">
+      <div><b>67</b>参数总数</div>
+      <div><b class="good">18</b>页面上已能改</div>
+      <div><b>29</b>结构性（不建议上）</div>
+      <div><b>5</b>locked 只读</div>
+      <div><b class="warn">12</b>本页要拍的</div>
+    </div>
+    <p class="note">数字口径：<code>scripts/check_param_ui_coverage.py --gap-doc</code>，逐条清册 <code>docs/param_ui_gap.md</code>。
+      以前报告里写的「40 项缺口」是被 <code>src_only[:40]</code> 截断的假数，已废。</p>
+  </div>
+
+  <div class="card">
+    <h2>二、12 条逐条说明（每条都写：它管什么、往大调会怎样、往小调会怎样）</h2>
+    <p class="note">「往大/往小」指在这个参数允许区间内的方向，不是随便填。区间外会被 <code>params.yaml</code> 拒收。</p>
+    <table>
+      <thead><tr>
+        <th style="width:26px">补</th><th style="width:180px">参数</th><th style="width:230px">它管什么（大白话）</th>
+        <th style="width:158px">往大调</th><th style="width:158px">往小调</th><th style="width:84px">我的建议</th>
+      </tr></thead>
+      <tbody>
+        <tr><td><input type="checkbox" name="p" value="anomaly.cusum_h" checked></td>
+          <td><code>anomaly.cusum_h</code><br><span class="note">现值 4.0｜区间 1.0–20.0</span></td>
+          <td><b>异常告警的累积线</b>：每天把「今日 z 值 − 0.5」累加，累计冲过这条线就报一次异常。它管的是「连着几天不对劲」这种慢性问题，不是单日暴涨。</td>
+          <td>更迟钝：只有持续很久的异常才报 → 漏报变多、噪音变少</td>
+          <td>更敏感：日常波动也会累计触发 → 误报变多，告警会被忽略</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="anomaly.drift_threshold" checked></td>
+          <td><code>anomaly.drift_threshold</code><br><span class="note">现值 3.0｜区间 1.5–10.0</span></td>
+          <td><b>漂移告警线</b>：看「N 天累计涨跌 ÷ 波动率」，判断这阵子是不是整体跑偏了。N 由 locked 的 <code>drift_n=20</code> 定死，能调的是这条线。</td>
+          <td>只抓剧烈漂移，温和跑偏不报</td>
+          <td>稍有偏离就报，长期噪音大</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="anomaly.z_threshold" checked></td>
+          <td><code>anomaly.z_threshold</code><br><span class="note">现值 3.0｜区间 1.5–10.0</span></td>
+          <td><b>单日异常线</b>：z = (今天 − 60 日均值) ÷ 60 日标准差。超过这条线算「今天不正常」。</td>
+          <td>只抓极端单日值（3.0→5.0 基本只剩黑天鹅）</td>
+          <td>普通波动日也报</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="events.w_min" checked></td>
+          <td><code>events.w_min</code><br><span class="note">现值 0.0｜区间 0.0–1.0<br><b class="bad">unset=true</b></span></td>
+          <td><b>事件层单个事件的权重下限</b>。但现值 0.0 的含义是<b>「未设置」</b>——<code>config.yaml</code> 里明确标着 <code>unset: true</code>，等 06 文档给权威值。</td>
+          <td colspan="2" class="warn">方向没法讲：现在还没有值，填任何数都是「替 06 定值」。这一条<b>不该跟另外 11 条一起补</b>——补上去等于把一个未定义量摆上台面给人随手填。</td>
+          <td class="bad">建议等 06<br>（或先只读展示）</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_liquid.L1_pct" checked></td>
+          <td><code>f.F_liquid.L1_pct</code><br><span class="note">现值 0.10｜区间 0.05–0.20</span></td>
+          <td><b>流动性第一档</b>：个股自身成交额分位低于此值 → 流动性因子打 <b>0.70</b>（不好买/不好卖）。</td>
+          <td>更多票被判流动性差 → 选股更保守，小票更早出局</td>
+          <td>更宽松 → 冷门票也能进池，实盘成交滑点风险上升</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_liquid.L2_ratio" checked></td>
+          <td><code>f.F_liquid.L2_ratio</code><br><span class="note">现值 0.50｜区间 0.30–0.70</span></td>
+          <td><b>流动性第二档（最狠）</b>：当日成交额 ÷ 20 日均额 低于此值 → 打 <b>0.50</b>，等于腰斩。</td>
+          <td>更容易腰斩（0.70 时几乎天天腰斩）→ 极度保守</td>
+          <td>更难腰斩（0.30 时只有断崖缩量才腰斩）</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_liquid.L3_vs_median" checked></td>
+          <td><code>f.F_liquid.L3_vs_median</code><br><span class="note">现值 0.30｜区间 0.10–0.50</span></td>
+          <td><b>流动性第三档（横向比）</b>：当日成交额 ÷ 池内中位数 低于此值 → 打 <b>0.60</b>。看的是「比同池的票冷多少」。</td>
+          <td>更多票被判相对冷清</td>
+          <td>只有明显冷清的票才打折</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_volume.vol_diverge" checked></td>
+          <td><code>f.F_volume.vol_diverge</code><br><span class="note">现值 0.20｜区间 0.10–0.50</span></td>
+          <td><b>量价背离的判定线（M3 情形）</b>：成交额比基准高 20% <u>且</u> 指数 20 日为负 → 判「放量下跌」，量能因子打 <b>0.85</b>。</td>
+          <td>更难判背离（0.50 = 要放量一半才算）→ 少打折</td>
+          <td>更容易判背离（0.10 = 放量一点就算）→ 常在下跌时打折</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_volume.vol_panic_pct" checked></td>
+          <td><code>f.F_volume.vol_panic_pct</code><br><span class="note">现值 0.97｜区间 0.90–0.99</span></td>
+          <td><b>极端情形的量能门槛（M4）</b>：成交额 250 日分位高于它 <u>且</u> 指数 5 日跌幅超过下一条 → 打 <b>0.80</b>。</td>
+          <td>更苛刻（0.99 几乎是历史天量才认）→ M4 很少触发</td>
+          <td>更松（0.90 = 十天里有一天就算）→ M4 频繁触发</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="f.F_volume.vol_panic_drop" checked></td>
+          <td><code>f.F_volume.vol_panic_drop</code><br><span class="note">现值 −0.03｜区间 −0.08–−0.01</span></td>
+          <td><b>M4 里的「跌多少」</b>：指数 5 日跌幅要低于此值（即跌得更狠）才算极端。<b>注意这是个负数，往「大」调＝往 0 靠＝更容易触发。</b></td>
+          <td>（−0.03→−0.01）跌 1% 就算暴跌 → M4 更常触发</td>
+          <td>（−0.03→−0.08）要跌 8% 才算 → M4 几乎只在崩盘时触发</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="signal.min_history" checked></td>
+          <td><code>signal.min_history</code><br><span class="note">现值 21 条｜区间 5–260</span></td>
+          <td><b>进池的最低历史长度</b>：算分需要至少这么多条历史；不够就 <b>直接剔除</b>（不是补零、不是编造）。</td>
+          <td>新股要等更久才进池（260 = 要一年数据）</td>
+          <td>新股更早进池，但历史太短算出来的分不可靠</td>
+          <td class="good">建议补</td></tr>
+
+        <tr><td><input type="checkbox" name="p" value="signal.momentum_window" checked></td>
+          <td><code>signal.momentum_window</code><br><span class="note">现值 20 交易日｜区间 5–120</span></td>
+          <td><b>占位打分的动量窗口</b>：用「今天收盘 ÷ N 天前收盘 − 1」做横截面排名，这是在上游信号接管前的<b>占位算法</b>。</td>
+          <td>动量更慢（120 天 = 半年趋势），换手低、反应慢</td>
+          <td>动量更快（5 天），换手高、噪音大</td>
+          <td class="good">建议补</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <h2>三、四个选项（改什么／改完会怎样／真实代价／不改会怎样）</h2>
+
+    <div class="opt" id="optA">
+      <label><input type="radio" name="opt" value="A" checked> 选项 A（推荐）：补 11 条，<code>events.w_min</code> 先不上台</label>
+      <table>
+        <tr><th style="width:14%">改什么</th>
+            <td>把上表除 <code>events.w_min</code> 外的 11 条做成页面入口：只许在 <code>range</code> 内改、改完必须过 <code>accept/check.py --params</code>；
+                <code>events.w_min</code> 只在页面上显示「未设置（等 06）」，不可保存。</td></tr>
+        <tr><th>改完会怎样</th>
+            <td>这 11 条调参不再需要动文件、不需要重启；每条都有区间上限兜底，改坏了参数校验会拒。
+                真正想要的效果：告警灵敏度和因子扣分档位能被人看见、被人对照，而不是埋在 YAML 里。</td></tr>
+        <tr><th>真实代价</th>
+            <td><b>误操作成本下降，误操作的频率会上升。</b>以前改这 11 条要先开文件、找到行、改完重跑对拍；现在点两下就生效。
+                补偿措施只有两条：① 区间限幅（caught 越界）；② 保存后强制跑 <code>--params</code> 校验（caught 类型/依赖错误）。
+                <b>拦不住的是「区间内但不当」的值</b>——比如把 <code>L2_ratio</code> 从 0.50 调到 0.70，语法完全合法，但选股会明显变保守。</td></tr>
+        <tr><th>不改会怎样</th>
+            <td>这 11 条继续只有会改 YAML 的人能动。实际影响：想对比「告警线 3.0 vs 4.0 差多少」就得改文件、
+                跑一轮、再改回来——每试一次都是一个手工往返，结果往往是不试，参数一直停在默认值。</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optB">
+      <label><input type="radio" name="opt" value="B"> 选项 B：只补 6 条因子扣分档（<code>F_liquid</code> 3 条 + <code>F_volume</code> 3 条）</label>
+      <table>
+        <tr><th style="width:14%">改什么</th>
+            <td>只把 6 条直接决定「打几折」的阈值上台面，3 条 anomaly 告警线与 2 条 signal 参数维持配置文件改法。</td></tr>
+        <tr><th>改完会怎样</th>
+            <td>最需要「看得见后果」的 6 条能可视化对照（它们直接改选股名单）；告警类参数改动频率本就极低，留在文件里代价小。</td></tr>
+        <tr><th>真实代价</th>
+            <td>页面会出现<b>「为什么这 6 条能改、那 5 条不能」的解释负担</b>——而这个理由（改动频率）是人的判断，不是 <code>params.yaml</code> 里机械的字段。
+                以后每加一条都要再判一次，标准会漂。</td></tr>
+        <tr><th>不改会怎样</th>
+            <td>同 A 项的不改后果，但范围收窄到 6 条。</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optC">
+      <label><input type="radio" name="opt" value="C"> 选项 C：一条都不补，页面维持现在 18 项</label>
+      <table>
+        <tr><th style="width:14%">改什么</th>
+            <td>不动。12 条继续走配置文件，参数台维持 18 项。</td></tr>
+        <tr><th>改完会怎样</th>
+            <td>没有新增误操作入口，策略骨架的风险面不变。缺口的账继续挂着，每轮都出现在队列里。</td></tr>
+        <tr><th>真实代价</th>
+            <td>「参数台覆盖 18/67」这个状态会长期存在；每一轮双 Agent 都会重新看到这条缺口。
+                <b>代价不是风险，是持续的注意力开销。</b></td></tr>
+        <tr><th>不改会怎样</th>
+            <td>—（本选项就是不改）</td></tr>
+      </table>
+    </div>
+
+    <div class="opt" id="optD">
+      <label><input type="radio" name="opt" value="D"> 选项 D：按上面第二节的勾选逐条执行（默认全勾，= 选项 A）</label>
+      <p class="note" style="margin:6px 0 0">勾了哪条就补哪条，没勾的写进 <code>not_now</code>，下一轮不再重复问。</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>四、回执（勾完点按钮，把这段整段复制回来）</h2>
+    <p><button onclick="mk()">生成回执</button>
+       <button class="ghost" onclick="selAll(true)">全勾</button>
+       <button class="ghost" onclick="selAll(false)">全不勾</button></p>
+    <textarea id="rcpt" readonly placeholder="点上面的按钮生成"></textarea>
+    <p class="note">回执是 JSON，机器可以直接读；不带自由文本，避免「大概补几条」这种没法执行的答复。</p>
+  </div>
+
+  <div class="card">
+    <h2>五、选完之后我会怎么落 / 我不会动什么</h2>
+    <p><b>选 A（或 D 且勾 ≥ 8 条）</b>：立一条裁定 <code>DEC48-PARAM-UI-12</code> 写进 <code>human_rulings.json</code>，
+       当轮就把 11 条入口做出来（含区间限幅与 <code>--params</code> 强制校验），版本号同轮升；
+       反例带三个：越界值必须被拒、<code>events.w_min</code> 必须仍不可保存、改值后不跑校验必须不落盘。</p>
+    <p><b>选 B</b>：同样立裁定，但入口只做 6 条；另外 5 条写进 <code>docs/param_ui_gap.md</code> 标「老板裁定暂不上台」，避免下轮重问。</p>
+    <p><b>选 C</b>：把这条缺口从队列里摘掉并注明「老板裁定不补」，不再每轮出现。</p>
+    <p class="bad"><b>我不会动什么</b>：① 5 条 locked 参数一条都不碰（<code>INIT_CAPITAL</code>、<code>MIN_COMMISSION</code>、<code>cusum_k</code>、<code>z_window</code>、<code>drift_n</code>）；
+       ② 29 条结构性参数不上台面；③ <code>events.w_min</code> 在任何选项下都不给可保存入口。</p>
+  </div>
+</div>
+<script>
+function selAll(v){
+  document.querySelectorAll('input[name=p]').forEach(function(e){
+    if(e.value==='events.w_min'){ e.checked=false; return; }   // 这条恒不勾
+    e.checked=v;
+  });
+  mark();
+}
+function mark(){
+  document.querySelectorAll('input[name=p]').forEach(function(e){
+    e.closest('tr').classList.toggle('picked', e.checked);
+  });
+}
+function mk(){
+  var pick=[].slice.call(document.querySelectorAll('input[name=p]:checked')).map(function(e){return e.value});
+  var opt=(document.querySelector('input[name=opt]:checked')||{}).value||'A';
+  var all=[].slice.call(document.querySelectorAll('input[name=p]')).map(function(e){return e.value});
+  var o={decision_id:"PARAMS-PAGE-GAP", round:48, picked_at:new Date().toISOString(),
+         option:opt,
+         open_inputs:pick,
+         not_now:all.filter(function(x){return pick.indexOf(x)<0}),
+         hard_rules:{range_only:true, must_run:["accept/check.py --params"],
+                     never_editable:["events.w_min"],
+                     locked_untouched:["cost.INIT_CAPITAL","cost.MIN_COMMISSION",
+                                       "anomaly.cusum_k","anomaly.z_window","anomaly.drift_n"]},
+         basis:"docs/param_ui_gap.md（67 = 已可改 18 + 结构性 29 + locked 5 + 可调 12）"};
+  document.getElementById('rcpt').value=JSON.stringify(o,null,2);
+}
+document.querySelectorAll('input[name=p]').forEach(function(e){
+  e.addEventListener('change', mark);
+  if(e.value==='events.w_min') e.checked=false;
+});
+mark();
+</script>
+</body>
+</html>

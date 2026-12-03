@@ -1,0 +1,172 @@
+{
+ "route": "A",
+ "round": 36,
+ "task": "TU-sweep-r36",
+ "precondition": "distinct_pkg_sha=12>1（2026-12-01 实测）",
+ "dimension_note": "r36 新维度：持仓周期 BARSLAST(entry)>=N（5/10/15/20）+ 5 日吊灯对照；r34/r34b 扫 MA/HHV 窗口、r35 扫退出语义+EMA，均不重复",
+ "start": "2026-12-01T04:38:55",
+ "end": "2026-12-01T04:39:18",
+ "score_rule": "cagr - abs(mdd)（run_kh_c.metrics 口径，与 r34b/r35 一致）",
+ "n_runs": 6,
+ "n_ok": 6,
+ "runs": [
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "fast5_slow20_BASE",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "CLOSE<MA(CLOSE,20)",
+   "exit_code": 0,
+   "elapsed_s": 3.7,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-8572d078_20200101_20231229_20261201_043857",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 77722.39790999993,
+    "cagr": -0.0634,
+    "mdd": 0.3632,
+    "n_trades": 59,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "23e5c0ad938122e896cd58bf44e18693a7da94f1f6c4d1fb9f04714bfecab267"
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "hold5",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "BARSLAST(CROSS(MA(CLOSE,5),MA(CLOSE,20)))>=5",
+   "exit_code": 0,
+   "elapsed_s": 3.7,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-3481e694_20200101_20231229_20261201_043901",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 70722.72331999996,
+    "cagr": -0.0861,
+    "mdd": 0.3121,
+    "n_trades": 65,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "9fb01e0a69697ff2947b3e47069c51c1eb0b05e1c31c49aeb92a44ebdaca7e74"
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "hold10",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "BARSLAST(CROSS(MA(CLOSE,5),MA(CLOSE,20)))>=10",
+   "exit_code": 0,
+   "elapsed_s": 3.6,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-11510602_20200101_20231229_20261201_043905",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 78505.57606000011,
+    "cagr": -0.0609,
+    "mdd": 0.2985,
+    "n_trades": 57,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "749fc47704830c78038e6365aab9d39bd7dec293491fcc56ea12c38ce24e650b"
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "hold15",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "BARSLAST(CROSS(MA(CLOSE,5),MA(CLOSE,20)))>=15",
+   "exit_code": 0,
+   "elapsed_s": 3.7,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-9779304f_20200101_20231229_20261201_043908",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 82062.6745,
+    "cagr": -0.0501,
+    "mdd": 0.3189,
+    "n_trades": 49,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "339b7c008d309fe47546fbb26f5924571455c43347b70cb1d5e7f6e756af39d0"
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "hold20",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "BARSLAST(CROSS(MA(CLOSE,5),MA(CLOSE,20)))>=20",
+   "exit_code": 0,
+   "elapsed_s": 3.6,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-76544659_20200101_20231229_20261201_043912",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 80053.13227000006,
+    "cagr": -0.0562,
+    "mdd": 0.3453,
+    "n_trades": 39,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "a1f94e0b0bb63f3614ee8f7ad8fa8afa368dfa7462d40594a81d49d79509edaa"
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "params": "chandelier5",
+   "entry": "CROSS(MA(CLOSE,5),MA(CLOSE,20))",
+   "exit": "CLOSE<REF(LLV(CLOSE,5),1)",
+   "exit_code": 0,
+   "elapsed_s": 3.1,
+   "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-51568dc3_20200101_20231229_20261201_043916",
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 67964.46715999994,
+    "cagr": -0.0955,
+    "mdd": 0.338,
+    "n_trades": 67,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   },
+   "strategy_sha256": "775e28f1a41e83732060e894f32d902b3cb0e14b80959a6f388e179d3b9af0fd"
+  }
+ ],
+ "best": {
+  "pkg": "P20261130-C-0001",
+  "params": "hold10",
+  "exit": "BARSLAST(CROSS(MA(CLOSE,5),MA(CLOSE,20)))>=10",
+  "metrics": {
+   "n_days": 970,
+   "equity_start": 100000.0,
+   "equity_end": 78505.57606000011,
+   "cagr": -0.0609,
+   "mdd": 0.2985,
+   "n_trades": 57,
+   "daily_csv": "daily_stats.csv",
+   "trades_csv": "trades.csv"
+  },
+  "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-11510602_20200101_20231229_20261201_043905",
+  "score": -0.3594
+ },
+ "baseline": {
+  "params": "fast5_slow20_BASE",
+  "metrics": {
+   "n_days": 970,
+   "equity_start": 100000.0,
+   "equity_end": 77722.39790999993,
+   "cagr": -0.0634,
+   "mdd": 0.3632,
+   "n_trades": 59,
+   "daily_csv": "daily_stats.csv",
+   "trades_csv": "trades.csv"
+  },
+  "score": -0.42660000000000003
+ },
+ "best_vs_baseline": {
+  "score_best": -0.3594,
+  "score_baseline": -0.4266,
+  "delta_score": 0.0672,
+  "delta_cagr": 0.0025,
+  "delta_mdd": -0.0647
+ }
+}

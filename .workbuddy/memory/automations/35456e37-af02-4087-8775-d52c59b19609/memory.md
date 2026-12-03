@@ -1,0 +1,77 @@
+﻿## 2026-11-25 09:21-09:40 · 第 12 轮续跑（round 12 → 13）
+- 背景：第 12 轮 07:34-07:51 被中断，本轮补 recheck/gate/report。
+- 执行老板 6 条裁定：HR-01、HR-05 闭环；HR-06、HR-03 部分（复核判 still_open）；HR-02 阻塞（3 交易日跑批未起跑）；HR-04 等老板核对。
+- 裁定 DR12-01 选 A（report.py 默认先跑 check），已执行回写 executed=true。
+- 闸门 G01-G15 全绿 exit=0；round 推进到 13；last_round_verdict=REJECT（3 条 still_open）。
+- 踩坑：① 驱动把 HR 写进 result.closed 触发 G03 幽灵 id（已修，属指令分类错误）；② 子 Agent 第三次写未来时间戳（09:49 实际 09:22），已改正留痕。
+- 下一轮必做：HR-02 最优先独占时间盒；修 HR-06 包内 E:\ 写死路径 + 3/3 迁移验证；修 HR-03 两条条款号；补基线文字 368→370。
+
+## 2026-11-25 11:21 · 第 13 轮（round 13 → 14，慢轮）
+- 闸门首跑 G04 红（L2 伪装 deferred：R1-08/R1-10/R1-18），拆集合后确认是开发方把 Q06 豁免项重复记进 result.deferred 的分类错误；移入 frozen_exempt_not_counted 后复跑 exit=0（14 PASS / 1 WARN / 0 FAIL）。
+- 闭环 1 条：HR-03 参数血缘改存契约锚点原文，69/69 可搜。
+- 复核驳回 HR-02：两行日更账吃同一份 e/out 数据、第二跑覆盖第一跑，item_id 事后被改 → 假修复。
+- 6 条裁定全裁完（A/B/A/A/A/A），只执行 DR13-02 与 DR13-05；余 4 条留第 14 轮 5.0。
+- 第 4 次时间戳超前（子 Agent 写 11:19，实际 11:09），已改正留痕。
+- 下一轮必做：HR-02 按日期重放（不许一天数据贴两个日期）；R11-02 计数 3，不执行 DR13-03 将冻结；R13-01 脚本只重算 selftest 未全字段写。
+
+## 2026-11-25 12:22-12:55 · 第 14 轮（round 14 → 15，快轮，约 33 分钟）
+- 协议 v2.7.7。闸门 PASS 15 / 0 WARN / 0 FAIL，exit=0；round→15，verdict=REJECT（10 条仍 open），status=continue。
+- 老板 12:0x 一次答完剩余 6 条（HR-07~HR-12）。本轮闭环 4 条：HR-06（盘符路径 15→0、迁移 3/3）、HR-07（跨境删 207 行+硬拒绝）、HR-08（成本 2×→1×）、HR-11（删顶层 pbo；实测顶层 0.288 掩盖逐轮 0.775 真实超门槛值）。human_rulings 闭环 3→7 条；未动 5 条（HR-02/04/09/10/12）逐条写明原因与排位。
+- 复核 14 条全覆盖：4 closed / 10 still_open / 0 unverifiable；ruling_14 合规 1/1。
+- **自陈错误**：ruling_14 同时写「A5 必须转 PASS」与「不许改 A5 判据」→ 不可同时成立，R14-07 仍 open。A5 真实 SQL 是「全表 snapshot_id 不许为空」，不排除 RETIRED 行。下轮须走 signoff 改判据为「有效集」。
+- G14 由「无豁免条目」通过：R1-08/R1-10/R1-18 因老板已裁定且工作已闭环，豁免前提消失 → 移入 frozen_disposition_history + frozen.json 解冻记录（留 successor 指向，下轮可复议）。非洗绿，待复核。
+- 冻结 2 条：R11-02（major 4）、R13-03（minor 2）；<3 未触发熔断。
+- 踩坑：① 开发第一趟自称「18 分钟到点」实际只跑 5 分钟，产能靠第二趟补；② 误拷 P-A 契约进只读参照目录，无基线哈希 → 判 unverifiable（根因 HR-12 未建指纹）；③ 相对化脚本第一版误碰 b/work 与 packages_bak，已还原（复核 minor）。
+- 下轮顺序：① R14-07 走 signoff 改 A5 判据 → ② R11-02 独占一段执行 DR13-03=A → ③ R13-03 执行 DR13-06=A → ④ HR-09/10/12（HR-10 与 A5 撞车，排其后）。
+
+## 2026-11-25 13:30-14:04 · 第 15 轮（round 15 → 16，协议 v2.8.0 首轮实跑，约 33 分钟）
+- 闸门一次过：PASS=17 WARN=0 FAIL=0，exit=0。G16（七层触达）/ G17（must_carry 必带）首次生效即绿；round 15→16，verdict=REJECT，status=continue。
+- v2.8.0 变化：无快慢轮，七层每层开一次、做不完写 not_reached。审核出题 13 条（含 must_carry 的 R1-15），4 条新发现。
+- 闭环 3 条（第一趟 8'36"）：R1-15 看板首屏改读当日真实产物（今日无产物→source=empty/「今日无数据」，不退回桩值）、14 条未接线动作界面置灰；R15-10 C1 假绿（两守卫日志分流）转真红；R15-11 测试集 fail-open 改先记账再抛错。
+- 5 张 L2 全裁 A（DR15-01~05），驱动各实跑一条证据；第二趟执行 3 条：DR15-02 Q02 核验台 HTML（47853B）、DR15-03 A5 排除 RETIRED 由 FAIL→PASS（signoff_15 pending 未自批）、DR15-05 参数说明覆盖自检 48/48。
+- 复核 13 条：3 closed / 5 still_open / 5 unverifiable；裁定合规 5/5。未闭环主因：3 只票里 159915 只有 28 笔（<30）→ R15-07 仍 open。
+- 冻结 2 条：R15-09（承 R11-02，major 5）、R13-03（minor 2）；未触发熔断。
+- 关键发现（下轮必做）：**issue 编号每轮换新导致熔断计数每次归 1，「major 4 轮」跨号结构上达不到**——本轮手工建 successor_map 承接两条，其余只登记；下一轮须立 issue 并把 successor_map 做成机读字段。另：recheck_15 的 coverage/new_findings 缺失（G16 只查审核报告，管不到 recheck）。
+- 踩坑：① 状态脚本的 carry→setdefault 顺序把已 closed 的 R15-08 又加回 consecutive_open（已手工删除并留痕）；② 归档正则首次只拷到 2 个文件，改 -like 后补到 25 个；③ 子 Agent 第 5 次写未来时间戳（decision_request 13:52 vs 实际 13:45），自行改正已留痕。
+
+## 2026-11-28 08:22-08:45 · 第 29 轮（v2.8.6 · sweep）
+- 必读 G 七项全绿（dsh 7/7、health 0.74s、CLOSE_WAIT 0、四卡非空、研判卡 ok、9 截图）；闸门 PASS 18/WARN 1/FAIL 0 exit=0，round 29→30，REJECT。
+- 闭环 2（R29-06 write_json_safe、R29-B01 假切片撤回）+ 合并 1（R29-07+R29-08）；12 条仍开。
+- 3 条 L2 裁定：DR29-1 B 改判据 / DR29-2 A 本地补跑 / DR29-3 A 四项锁死，均实跑证据后选，executed=true。
+- underload（闭环 2<12，23 分钟收口）；队列 3 条全是 needs_boss/blocked_external，无法背压。
+- 坑：must_carry 字符串数组让 G17 空跑假绿；params.yaml 去重打崩 c/param_ref 已回滚；C 盘 −7.6GB 未查明。
+
+## 2026-11-29 18:21-18:40 · 第 30 轮（v2.8.6 · sweep · 全量）
+- **SCHEDULER_DEAD**：11-28 08:45→11-29 18:20 空窗 33.6h（hourly 应触发~33 次）；按必读 F 走 PAUSED→ACTIVE 复活，nextRunAt 已落未来。
+- 闸门 PASS=18 WARN=1 FAIL=0 exit=0，round 30→31，REJECT。WARN=G18（MOD-UI3/MOD-UI8 无人认领）。
+- 首跑 G03 红（幽灵 id HR-15 / R23-05-fill）+ G12 红（8 条 R30-* 未计入 consecutive_open）：前者按「分类纠正」移出四集合并备份，后者补计后复跑转绿。
+- 必读 G：dsh 5/7（新版已加载 27488B，进程 04:47 启动后退出，62309 无监听）→ not_reached；health 0.62s、CLOSE_WAIT 0、四卡 disp 非空、研判卡 ok/7 策略、9 截图；六维 4/3/3/3/3/3 不打回。
+- 闭环 5：R15-03（挂 15 轮，BarsConfigError 三例全停）、R23-05（14 行入账 date_source=filename）、R23-06（14/14+控制组）、R29-01、R29-B01；R30-01(L3) 切分独立复算成立。
+- 失联 3 条（R15-03/R23-05/R23-06）本轮全部捞回并闭环，must_carry 已移入 history；新承重 R27-01/R30-04/R30-05/R30-01。
+- 坑：① 开发自造编号 R30-01 与审核 R30-01 撞号（一号两用），复核出现同号 closed+still_open；② 复核把 HR-15 判 closed 但自述未做值翻转 → 驱动不认，保持 applied=false；③ 收工写 loop_state 时把 started_at 覆盖成本刻，已还原 18:21:44（同类错第 6 次）。
+- HR：20→19 未 applied；本轮 applied 2 条（HR-13 协议全量、HR-19 看板验收交独立审核）。
+
+## 2026-11-29 19:41-20:15 · 第 31 轮（v2.8.6 · sweep · 约 33 分钟，判 underload）
+- 闸门终态 **PASS 19 / WARN 0 / FAIL 0 exit=0**；但 round **不推进**（保持 31）：审核 19:47 打分时六维「信息清晰度=2」，两条主因 R30-05/R31-04 在 19:57 后才修好，分数只能按打分时刻算 → 下轮须重新打分。
+- 闭环 5：R30-04（验收器退出码把 D/MOD 组排除在硬失败外 → 任何 FAIL→exit 1，控制组双向验）、R31-04（latest_available 取 d/out 目录名致首屏假新 9 天）、R30-05（三日期收敛为 11-19，裁定 A）、R31-03、R31-06。HR-15 回写 applied=true（10/10 成对断言，驱动独立实跑）。
+- 第三趟补做 R31-01（裁定 A 严格 NULL）：G6.4 拆 a/b/c、`_f_state` 三态、45/45 PASS、accept EXIT=0、probe/replay 成交与敞口不变；复核 20:05 先出结论故本轮记「待复核」。
+- 仍 open 6：R30-01(blocker 日更断链，今天没跑)/R27-01/R31-01/R31-02/R31-05/R31-07(L3)。must_carry → [R27-01, R30-01, R31-03]；失联检测 0。
+- dsh 仍 not_reached（19:41 进程无、62309 无监听）；health 0.60-0.70s、CLOSE_WAIT=0、四卡非空、研判卡 ok/7 策略、9 张截图。
+- 闸门首跑 4 红：G03 幽灵 id(HR-15 塞进 result.closed)、G05 缺 request_id（决策请求本身没写 id，补 DR31-1/2）、G19 主表 md 未重生成、G18 MOD-D4 双认领（第三趟修绿后消解）。前三项当场修好。
+- 坑：① 复核方第 8 次写未来时间戳（20:12:40 实际 20:03:48）已改；② 我一度把 loop_state 里 work 时长写成 36 分钟（实际 33），已改判 underload；③ 首读 recheck 拿到的是中间版本（4 closed），终版 5 closed，记账已对齐。
+
+## 2026-12-03 09:32-11:22 · 第 50 轮（v2.8.31 开跑 / 轮中升 v2.8.32 · sweep · 106.6 分钟）
+- 闸门终态 **PASS 26 / WARN 3 / FAIL 0 exit=0**；round 推进 50→51；gate_50.json 带 regate 落章。
+- equivalent_closed=25（门槛 12）｜closed=26｜探针 17/17（开跑时 P02/P04 红，本轮转绿）。
+- 主修：P02 台账 stale + default 双源漂移 3 条归 0；P04 复用 G27 判据（7/7 控制组）；P06 静默截断+
+  基准日九步；**证据四形态统一口径**（applied_evidence_lib，3 个检查器共用）；69 条 applied 真跑
+  回填 22 条 runtime 证据；86 个回测目录迁入 c/w4/_ledger/artifacts；6 条 F 阈值页面可编辑
+  （f__L1_pct 端到端）；tu_precheck=16；consecutive_open 310→15（倒推幂等）；探针解释器守卫
+  （系统 python FATAL exit=2）；C1b 孤儿分母（399 产出脚本不存在 → R50-08）。
+- 新 issue 7 条：R50-02/03/04/05/06 + **R50-07（L2：check.py sha≠人工基线）** + R50-08。
+- 卡上 9 条 blocker 全闭环（PT/TU 走 card_closure_map：PT-RUNTRACE-VERIFY / TU-PRECHECK-SHA）。
+- **结构性发现**：①编排侧 10:53 轮中升协议+写共享台账（并发风险）；②r49 收口顺序病
+  （PASS 验旧快照）→ r50 改为「产物齐→终跑→推进→复跑+regate」；③audit_human_rulings 自测
+  曾因「真表红」从未跑过一次（已改种子行+负控制）。
+- 下轮注意：must_carry 15 条；task_card_51 尚不存在（HR-95 missing_card 停轮线）；
+  R50-03（调度互斥）与 R50-07（基线重签）两条 L2 等老板。

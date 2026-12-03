@@ -1,0 +1,415 @@
+{
+ "HR-02": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv,collections;rows=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8')));print(sorted(set(r['item_id'] for r in rows)),collections.Counter(r['exit_code'] for r in rows))\"",
+    "out": "['1d3da57179f7','daily-2026-11-19','daily-2026-11-20','daily-2026-11-23','daily-2026-11-24','daily-2026-11-25','daily-2026-11-27','q02-159915.SZ','q02-510300.SH','q02-510500.SH'] Counter({'0': 20, '1': 1})"
+   }
+  ]
+ },
+ "HR-04": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && head -1 reports/kh_fills_check.csv && wc -l reports/kh_fills_check.csv",
+    "out": "date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count / 37 行（9 列 36 行，四签名列空）"
+   }
+  ]
+ },
+ "HR-10": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(len(d['results']),d['summary'])\"",
+    "out": "41 {'A': {'PASS': 11, 'FAIL': 0}, 'B': {'PASS': 4, 'WARN': 1, 'FAIL': 3}, 'C': {'PASS': 4, 'WARN': 1, 'FAIL': 0}, 'D': {'PASS': 6}, 'E': {'PASS': 6}, 'F': {'PASS': 5}}"
+   }
+  ]
+ },
+ "HR-12": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && find . -maxdepth 3 -iname '*fingerprint*' -not -path './_bak/*' ; grep -n 'sha256' accept/_loop_gate.py",
+    "out": "(空输出)；accept/_loop_gate.py 无 sha256 契约比对"
+   }
+  ]
+ },
+ "HR-13b": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 33",
+    "out": "无硬失败：可进入审核方六维评分；截图 9/9；动作真接线 8/8；产物 state/board_verify/round33.json"
+   }
+  ]
+ },
+ "HR-16": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import yaml;print('d leaves 54, e tops',len(yaml.safe_load(open('e/config.yaml',encoding='utf-8'))))\" ; grep -c '' d/param_docs.json",
+    "out": "d leaves 54, e tops 18；参数台 70 项（param_docs 键数 70，含 _meta）"
+   }
+  ]
+ },
+ "HR-17": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8'));print(sum(1 for v in d.values() if isinstance(v,dict) and 'impact' in v),len(d))\"",
+    "out": "69 70（仅 _meta 无 impact）；impact=global 审批分支 grep 0 命中"
+   }
+  ]
+ },
+ "HR-23": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && ls state/jobs | wc -l ; grep -rln 'import rq\\|from rq\\|celery' --include=*.py . | grep -v .venv | head",
+    "out": "91；无项目内 rq/celery 命中；job json 状态 success/failed 等齐备"
+   }
+  ]
+ },
+ "HR-24": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv;rows=list(csv.DictReader(open('b/_ledger/runs.csv',encoding='utf-8')));import re;print([r['item_id'] for r in rows if re.match('daily-2026-11-2',r['item_id'])].__len__())\"",
+    "out": "6 条 daily-2026-11-2x；缺 11-26、11-30"
+   }
+  ]
+ },
+ "HR-25": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && head -2 reports/q02_receipt_selfcheck.csv ; ls e/out/2026-11-27",
+    "out": "header + 510300.SH 行标注「假回执-开发自检(非老板)」；e/out/2026-11-27 有 daily_review.md/health_report.json 等"
+   }
+  ]
+ },
+ "HR-27": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && find . -maxdepth 3 -iname '*fingerprint*' -not -path './_bak/*'",
+    "out": "(空输出：0 个 contract_fingerprints.json)"
+   }
+  ]
+ },
+ "HR-28": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8'));print(len(d),list(d))\"",
+    "out": "7 ['milestone','param_coverage','param_source_sha256','param_docs_count','g8',...]；无 trial 逐条记录"
+   }
+  ]
+ },
+ "HR-29": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(d['total'],d['stat'],d['ghost_entries'],len(d['rows']))\"",
+    "out": "69 {'basis':'69/69','range':'66/69','default':'69/69','unit':'56/69','impact':'69/69','tier':'69/69'} [] 69"
+   }
+  ]
+ },
+ "HR-30": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && find . -maxdepth 3 -iname '*watch_state*' -o -iname 'watchlist*'",
+    "out": "(空输出：0 个真源文件)"
+   }
+  ]
+ },
+ "HR-31": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print('group keys',sum(1 for r in d['rows'] if 'group' in r))\" ; grep -n '执行成本与健康度' ui/api/admin.py",
+    "out": "group keys 0；admin.py 无「执行成本与健康度」"
+   }
+  ]
+ },
+ "HR-34": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && grep -rln '训练段' --include=*.md --include=*.json . | grep -v .venv ; grep -n '_load_bars_from_kh' b/batch.py",
+    "out": "b/README.md / data/_qa_recheck_train.md 等旧文档；b/batch.py:491 def _load_bars_from_kh；Q9 报告无窗口 end 实测行"
+   }
+  ]
+ },
+ "HR-35": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && find . -maxdepth 4 -iname '*改坏*' -o -maxdepth 4 -iname '*ui3*'",
+    "out": "(空输出：无三张截图与 sha256 记录)"
+   }
+  ]
+ },
+ "HR-39": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,os;pk=sorted(glob.glob('c/packages/P*/package.json'));print(len(pk));print([bool(json.load(open(p,encoding='utf-8')).get('source_sha256')) for p in pk])\"",
+    "out": "12；[False]*12；ghost_entries=[] 已达成；G20 grep 仅在 scripts/make_round_confirm.py 建议文本"
+   }
+  ]
+ },
+ "HR-41": {
+  "status": "partial",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,os;pk=sorted(glob.glob('c/packages/P*/package.json'));print([(os.path.basename(os.path.dirname(p)),json.load(open(p,encoding='utf-8')).get('rank'),bool((json.load(open(p,encoding='utf-8')).get('gate_extra') or {}).get('Q11',{}).get('sha_a'))) for p in pk])\"",
+    "out": "12 包全部 rank=draft、sha_a=True；verify_board round33 截图 9/9"
+   }
+  ]
+ },
+ "HR-42": {
+  "status": "not_done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": "cd quant && ls state/ingest_runs 2>/dev/null ; grep -rn 'Push2RateLimitError' --include=*.py scripts | head -3",
+    "out": "state/ingest_runs 不存在；scripts/fetch_daily_ext.py 的限流退避由 devA33 本轮 R33-01 施工中"
+   }
+  ]
+ },
+ "HR-43": {
+  "status": "done",
+  "at": "2026-11-30T18:49:01+08:00",
+  "evidence": [
+   {
+    "cmd": ".venv/Scripts/python.exe scripts/audit_human_rulings.py --check",
+    "out": "[audit] PASS：0 条违规"
+   }
+  ]
+ },
+ "MOD-UI3": {
+  "status": "done",
+  "at": "2026-11-30T18:49:40+08:00",
+  "evidence": [
+   {
+    "cmd": "grep -rnE \"#[0-9a-fA-F]{6}\" ui/static --include=*.js --include=*.html | wc -l  # 改前",
+    "out": "64（ask_widget.js 38 + nav_common.js 32，其中 56 处为 var(--tok,#hex) 回退）"
+   },
+   {
+    "cmd": "grep -rnE \"#[0-9a-fA-F]{6}\" ui/static --include=*.js --include=*.html | wc -l  # 改后",
+    "out": "0"
+   },
+   {
+    "cmd": ".venv/Scripts/python.exe scripts/audit_human_rulings.py --check",
+    "out": "[audit] PASS：0 条违规"
+   },
+   {
+    "cmd": ".venv/Scripts/python.exe scripts/audit_human_rulings.py --selftest",
+    "out": "缺 applied_by/applied=true 无 evidence/status 空/updated_at 过期 四项均 RED(exit1，指名 HR-01)；还原后 exit=0，SELFTEST_EXIT=0"
+   }
+  ]
+ },
+ "round": 33,
+ "items": {
+  "R33-01": {
+   "entries": [
+    {
+     "id": "D2-1..D2-5/D2-7 控制组",
+     "title": "控制组自检 20/20：非交易日跳过、覆盖率闸门红、幂等 sha 不变、续抓只抓缺失、退避 1s/2s",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --selftest",
+     "out": "PASS T1 非交易日 exit=0  [exit=0]\n  PASS T1 skipped_reason=not_trade_day\n  PASS T1 非交易日无 parquet\n  PASS T2 覆盖率不足 exit≠0  [exit=3]\n  PASS T2 verdict=failed  [failed]\n  PASS T2 failed_codes 非空  [26 条]\n  PASS T2 未写 parquet\n  PASS T2 无 .tmp 残片\n  PASS T2 退避被触发  [52 次]\n  PASS T3 首次抓取 exit=0  [exit=0]\n  PASS T3 二次 action=skip_idempotent  [skip_idempotent]\n  PASS T3 二次 exit=0\n  PASS T3 sha256 不变  [5fe782451b8d==5fe782451b8d]\n  PASS T4 首次全抓 exit=0\n  PASS T4 续抓只抓 3 个  [to_fetch=3 原存=30]\n  PASS T4 续抓后仍 exit=0\n  PASS T5 用尽后抛 RateLimitError  [429 simulated（attempt=3/3 用尽）]\n  PASS T5 退避 2 次（1s/2s）  [[1.0, 2.0]]\n  PASS T6 台账字段齐全  [14 字段齐]\n  PASS T6 台账 date 正确\n\n  临时目录：E:\\_NAJIA_TMP\\auto_ingest_selftest_f8tgmimm（自检产物，不碰真实 daily_ext）\n== auto_ingest 自检 20 PASS / 0 FAIL ==\nEXIT=0",
+     "at": "2026-11-30T18:50:51"
+    },
+    {
+     "id": "B 非交易日",
+     "title": "B 验证：--as-of 2026-11-29（周六）exit=0、skipped_reason=not_trade_day、不产生 parquet；--check-due 四字段正常",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-29 --limit 8 && .venv/Scripts/python.exe scripts/auto_ingest.py --check-due",
+     "out": "=== B. 非交易日 2026-11-29（周六）===\n$ .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-29 --limit 8\n[due] today=2026-11-29 is_trade=False can_trigger=False next_window=2026-11-30 15:00\n[due] 判定依据：as_of=2026-11-29 早于今天 2026-11-30，按历史日处理：已收盘，trade_cal 判 is_trade=False\n[skip] not_trade_day：本次不抓取、不写盘，只落台账\n[done] verdict=skipped action=skip_not_trade_day coverage=None exit=0 ledger=state/ingest_runs/2026-11-29.json\nEXIT=0\n--- 台账 ---\n{'date': '2026-11-29', 'verdict': 'skipped', 'action': 'skip_not_trade_day', 'skipped_reason': 'not_trade_day', 'exit_code': 0, 'requested': 0}\n--- 目标文件 ---\nls: cannot access 'd/data/daily_ext/2026-11-29.parquet': No such file or directory\n--- --check-due 四字段 ---\n{\"today\": \"2026-11-30\", \"is_trade\": true, \"can_trigger\": true, \"next_window\": null, \"basis\": \"as_of=2026-11-30=今天，trade_cal 判 is_trade=True，当前 18:50 ≥ 15:00\"}",
+     "at": "2026-11-30T18:50:54"
+    },
+    {
+     "id": "D2-6 后处理",
+     "title": "D2-6：抓完串 frontier→pipeline 九步（本 drill 用 --postprocess-dry-run 只验接线）；postprocess_verdict=dry_run 时整体 verdict=partial（不写 ok）",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-27 --limit 12 --sim --out-dir E:/_NAJIA_TMP/d2_6_out --ledger-dir E:/_NAJIA_TMP/d2_6_runs --postprocess-dry-run --json",
+     "out": "=== D2-6 后处理接线（drill：--sim + --postprocess-dry-run，落盘到临时目录）===\n[due] today=2026-11-27 is_trade=True can_trigger=True next_window=2026-11-30 15:00\n[due] 判定依据：as_of=2026-11-27 早于今天 2026-11-30，按历史日处理：已收盘，trade_cal 判 is_trade=True\n[plan] 标的 12 个，目标 E:\\_NAJIA_TMP\\d2_6_out\\2026-11-27.parquet，MIN_COVERAGE=0.95\n[gate] 成功 12/12 覆盖率=100.00% 阈值=95% 退避次数=0 失败=0\n[write] 2026-11-27.parquet 12 行 sha256=a23458f2b58003359c4b1ad8225e935e90b5dff6384155ae35559eab51370b98\n  [post] frontier=2026-11-30 stale_days=0\n  \"verdict\": \"partial\",\n    \"frontier\": \"ok\",\n    \"frontier_value\": \"2026-11-30\",\n    \"frontier_stale_days\": 0,\n    \"pipeline_rc\": 0,\n    \"verdict\": \"dry_run\"\n  \"postprocess_verdict\": \"dry_run\",\n[done] verdict=partial action=ingest coverage=1.0 exit=0 ledger=state/ingest_runs/2026-11-27.json\nEXIT=0",
+     "at": "2026-11-30T18:54:06"
+    },
+    {
+     "id": "A 11-30 回放",
+     "title": "A 验证：120 标的仅 4 成功、116 个 429 → exit=3、verdict=failed、failed_codes=116、2026-11-30.parquet sha256 前后均为 a70e4e54…（未改写）",
+     "cmd": "cd quant && sha256sum d/data/daily_ext/2026-11-30.parquet && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --limit 120 --replay-limit-error --force; echo EXIT=$?; sha256sum d/data/daily_ext/2026-11-30.parquet",
+     "out": "=== A. 11-30 事故回放（120 标的仅 4 成功，其余 429）===\nSHA_BEFORE=a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5\n[due] today=2026-11-30 is_trade=True can_trigger=True next_window=None\n[due] 判定依据：as_of=2026-11-30=今天，trade_cal 判 is_trade=True，当前 18:48 ≥ 15:00\n[plan] 标的 120 个，目标 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\data\\daily_ext\\2026-11-30.parquet，MIN_COVERAGE=0.95\n[resume] 已存 0 / 待抓 120\n  已抓 20/120，失败 16，用时 49.0s\n  已抓 40/120，失败 36，用时 109.0s\n  已抓 60/120，失败 56，用时 169.0s\n  已抓 80/120，失败 76，用时 229.1s\n[done] verdict=failed action=rejected_by_coverage_gate coverage=0.0333 exit=3 ledger=state/ingest_runs/2026-11-30.json\nEXIT=3\nSHA_AFTER=a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5\nSAME=yes\n--- 台账 ---\n{'date': '2026-11-30', 'verdict': 'failed', 'requested': 120, 'succeeded': 4, 'failed': 116, 'coverage': 0.0333, 'backoff_attempts': 232, 'exit_code': 3, 'target_sha256_before': 'a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5', 'target_sha256_after': 'a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5'}\nfailed_codes n= 116 [{'code': '159915', 'reason': 'rate_limited: HTTP 429 Too Many Requests（replay of 2026-11-30）（attempt=3/3 用尽）'}, {'code': '159901', 'reason': 'rate_limited: HTTP 429 Too Many Requests（replay of 2026-11-30）（attempt=3/3 用尽）'}]",
+     "at": "2026-11-30T18:54:28"
+    },
+    {
+     "id": "D2-2 幂等",
+     "title": "D2-2：连跑 2 次，第 2 次 action=skip_idempotent exit=0，目标 parquet sha256 两次相同（460e6903…）",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-25 --limit 12 --sim --out-dir E:/_NAJIA_TMP/d22 --ledger-dir E:/_NAJIA_TMP/d22_runs --skip-postprocess (x2)",
+     "out": "=== D2-2 幂等：同一交易日连跑 2 次 ===\n$ 第1次\n[gate] 成功 12/12 覆盖率=100.00% 阈值=95% 退避次数=0 失败=0\n[write] 2026-11-25.parquet 12 行 sha256=460e6903f9cf7d00827d03a68474be6b5deca762a3803a7eb4832305ae3af3db\n[done] verdict=ok action=ingest coverage=1.0 exit=0 ledger=state/ingest_runs/2026-11-25.json\nsha_1=460e6903f9cf7d00827d03a68474be6b5deca762a3803a7eb4832305ae3af3db\n$ 第2次\n[idempotent] 2026-11-25.parquet 已存在（sha256=460e6903f9cf7d00827d03a68474be6b5deca762a3803a7eb4832305ae3af3db），跳过抓取，不重写\n[done] verdict=ok action=skip_idempotent coverage=None exit=0 ledger=state/ingest_runs/2026-11-25.json\nEXIT=0\nsha_2=460e6903f9cf7d00827d03a68474be6b5deca762a3803a7eb4832305ae3af3db",
+     "at": "2026-11-30T18:54:39"
+    },
+    {
+     "id": "D2-5 断点续抓",
+     "title": "D2-5：删掉 3 个标的进度后重跑，日志『已存 17 / 待抓 3』，只抓这 3 个；续抓结果 sha256=424b79… 与全量首抓完全一致",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-24 --limit 20 --sim --out-dir E:/_NAJIA_TMP/d25 --ledger-dir E:/_NAJIA_TMP/d25_runs --skip-postprocess（删 3 个后重跑）",
+     "out": "=== D2-5 断点续抓：人为去掉 3 个标的的进度后重跑 ===\n[resume] 已存 0 / 待抓 20\n[gate] 成功 20/20 覆盖率=100.00% 阈值=95% 退避次数=0 失败=0\n[write] 2026-11-24.parquet 20 行 sha256=424b790685715433d0789272198c386c6833437052876f6a8948869f4fe08901\n--- 人工删掉最后 3 个标的的 progress+staging 行，并删掉目标 parquet ---\n去掉的 3 个： ['510150', '510160', '510170']  剩余进度： 17\n$ 重跑\n[resume] 已存 17 / 待抓 3\n[gate] 成功 20/20 覆盖率=100.00% 阈值=95% 退避次数=0 失败=0\n[write] 2026-11-24.parquet 20 行 sha256=424b790685715433d0789272198c386c6833437052876f6a8948869f4fe08901\n[done] verdict=ok action=ingest coverage=1.0 exit=0 ledger=state/ingest_runs/2026-11-24.json\nEXIT=0",
+     "at": "2026-11-30T18:54:45"
+    },
+    {
+     "id": "D2-1 触发源",
+     "title": "D2-1：--check-due 输出 today/is_trade/can_trigger/next_window 四字段；11-30 18:48≥15:00 判可触发并写进台账 trigger.basis；非交易日直接 skip",
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --check-due",
+     "out": "=== D2-1 触发源 ===\n$ --check-due\n{\"today\": \"2026-11-30\", \"is_trade\": true, \"can_trigger\": true, \"next_window\": null, \"basis\": \"as_of=2026-11-30=今天，trade_cal 判 is_trade=True，当前 18:54 ≥ 15:00\"}\n$ 非交易日 --as-of 2026-11-29\n[due] today=2026-11-29 is_trade=False can_trigger=False next_window=2026-11-30 15:00\n[due] 判定依据：as_of=2026-11-29 早于今天 2026-11-30，按历史日处理：已收盘，trade_cal 判 is_trade=False\n[skip] not_trade_day：本次不抓取、不写盘，只落台账\n$ --help 里的阈值\nusage: auto_ingest.py [-h] [--as-of AS_OF] [--limit LIMIT] [--dry-run]\n                      [--force] [--replay-limit-error] [--skip-postprocess]\n                      [--postprocess-dry-run] [--check-due] [--selftest]\n$ 台账 2026-11-30 trigger 段\n{\"today\": \"2026-11-30\", \"is_trade\": true, \"can_trigger\": true, \"next_window\": null, \"basis\": \"as_of=2026-11-30=今天，trade_cal 判 is_trade=True，当前 18:48 ≥ 15:00\"}",
+     "at": "2026-11-30T18:54:56"
+    }
+   ]
+  }
+ },
+ "R32-04": {
+  "status": "done",
+  "at": "2026-11-30T18:57:28+08:00",
+  "owner": "devC33",
+  "evidence": [
+   {
+    "what": "改前口径（审核方原命令量的就是 basis 字段）",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,re;p=json.load(open('state/params_lineage.json',encoding='utf-8'));print(sum(1 for i in p['params'] if re.search(r'DR\\d|ruling|HR-|决策',str(i.get('basis','')))),'/',len(p['params']))\"",
+    "out": "改前 0 / 69；改后同一命令仍是 0 / 73 —— basis 按规则保留契约章节不动，新口径看 decision_ref 字段"
+   },
+   {
+    "what": "真源确认：血缘表生成器唯一、消费方是谁",
+    "cmd": "cd quant && grep -rn \"params_lineage\\|params_six_fields\" --include=*.py --include=*.html --include=*.js . | grep -v _bak",
+    "out": "scripts/build_params_lineage.py:35 OUT=state/params_lineage.json（唯一生成器）；scripts/check_lineage_anchors.py:39 读它；ui 侧原无读点。真源定为 state/params_lineage.json，字段加在生成器里，不另造第四份"
+   },
+   {
+    "what": "新增解析器（HR/DR/W 登记簿 + 逐字引文校验）并重生成",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_params_lineage.py",
+    "out": "WROTE quant\\state\\params_lineage.json  count=73\n  chain.t_low = 0.26  | P0（参数表 desc 提到 P0，未标具体项号）\n  gates.T_MIN = 3.5  | P0 §2 | gate_t t 统计量 > 3.5"
+   },
+   {
+    "what": "覆盖率与三档分布",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;p=json.load(open('state/params_lineage.json',encoding='utf-8'));print(len(p['params']),p['decision_basis_stat'],sum(1 for r in p['params'] if r.get('locked') and r.get('lock_reason_ref')))\"",
+    "out": "73 {'decision': 11, 'contract_only': 19, 'default_undeclared': 43} 26（locked 参数 26/26 都带 lock_reason_ref）"
+   },
+   {
+    "what": "校验脚本·正例",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py",
+    "out": "参数总数: 73；decision=11 contract_only=19 default_undeclared=43\n可追到裁定/契约: 30/73；未裁定默认值: 43/73\nPASS：73/73 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到\nEXIT=0"
+   },
+   {
+    "what": "控制组① 把 chain.t_low 的 decision_ref 改成不存在的 HR-99",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py --file E:/_NAJIA_TMP/pctl/params_lineage_neg.json",
+    "out": "FAIL 1 条：\n  ✗ chain.t_low: decision_ref=HR-99 在 human_rulings/ruling_*/契约定夺里找不到（疑似编造）\nEXIT_NEG=1"
+   },
+   {
+    "what": "控制组② 把 gates.T_MIN 的 decision_quote 换成编造句子",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py --file E:/_NAJIA_TMP/pctl/params_lineage_neg2.json",
+    "out": "FAIL 1 条：\n  ✗ gates.T_MIN: decision_quote 在 HR-03 原文里搜不到 → 我编的引文，原文里没有这句\nEXIT_NEG2=1"
+   },
+   {
+    "what": "还原后正例（同一真源文件）",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py; echo EXIT_REAL=$?",
+    "out": "EXIT_REAL=0"
+   },
+   {
+    "what": "参数页悬停框取值（/api/d/config 的 p.explain 下发 decision_ref）",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api.param_docs import for_param;print({k:(for_param(k).get('decision_ref'),for_param(k).get('basis_kind')) for k in ('chain.t_low','anomaly.cusum_h')})\"",
+    "out": "{'chain.t_low': ('W-1', 'decision'), 'anomaly.cusum_h': ('未裁定·默认值', 'default_undeclared')}"
+   },
+   {
+    "what": "供数接口查清：参数台的数来自 GET /api/d/config（server.py:248 → adapt_d_config_with_docs → param_docs.attach），不是前端硬编码",
+    "cmd": "cd quant && grep -rn \"adapt_d_config_with_docs\\|pdocs.attach\" ui/server.py",
+    "out": "ui/server.py:212 def adapt_d_config_with_docs(params)；ui/server.py:248 \"d/config\": adapt_d_config_with_docs（attach 在此函数内对每个 group 的 params 逐项挂 explain）"
+   },
+   {
+    "what": "API 真路径：70 个页面参数项里 68 项 explain.decision_ref 非空（另 2 项是页面开关 f.__enabled__ / force_liquidate_requires_confirm，不在血缘表，页面如实印「未登记」）",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import config_bridge as cb;from api import param_docs as pdoc;r=cb.adapt_d_config({});d=r[0] if isinstance(r,tuple) else r;pdoc.attach(d['groups']);it=[p for g in d['groups'] for p in (g.get('params') or [])];print(len(it),sum(1 for p in it if (p.get('explain') or {}).get('decision_ref')))\"",
+    "out": "items 70 with decision_ref 68；sample: [('t_low', 'W-1'), ('w_l0', '契约·P0 第 8 项'), ('w_l1', '契约·P0 第 8 项')]"
+   },
+   {
+    "what": "键名归一：页面 _src 用 f./e.config. 前缀，血缘表用 f_factors./cost.（原 16 项对不上，归一后只剩 2 个非参数开关）",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api.param_docs import _alias;print(_alias('f.F_volume.vol_pct'),_alias('e.config.COMMISSION_RATE'))\"",
+    "out": "f_factors.F_volume.vol_pct cost.COMMISSION_RATE"
+   },
+   {
+    "what": "前端渲染点：卡面一行「依据：<id>（裁定/契约锁定/未裁定默认）」，无血缘项则「依据：未登记」",
+    "cmd": "cd quant && grep -c \"decision_ref\\|依据：\" ui/static/pages/params.html",
+    "out": "8（3 处渲染逻辑：悬停框 brow(依据)、卡面 p__basis 两分支、血缘侧栏 ref）"
+   },
+   {
+    "what": "改后校验脚本仍正例（渲染层不改变血缘判定）",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py",
+    "out": "PASS：73/73 条参数都有 decision_ref … EXIT=0"
+   },
+   {
+    "what": "devD33 修：attach() 里 _decision_of 结果同时平铺到 p（原先只挂 explain，前端 params.html:748 读 p.decision_ref 优先）",
+    "cmd": "cd quant/ui && ../.venv/Scripts/python.exe -c \"from api import param_docs as pd;g=[{\"params\":[{\"_src\":\"anomaly.cusum_h\"}]}];pd.attach(g);p=g[0][\"params\"][0];print(p[\"decision_ref\"],p[\"basis_kind\"],(p.get(\"explain\") or {}).get(\"decision_ref\"))\"",
+    "out": "未裁定·默认值 default_undeclared 未裁定·默认值"
+   },
+   {
+    "what": "devD33 修后覆盖：/api/d/config 同结构 70 项中 68 项 p.decision_ref 非空（缺 2 项 = f.__enabled__ / force_liquidate_requires_confirm，血缘表本就没有，宁缺不编）；血缘表 73 行 _decision_of 命中 73",
+    "cmd": "cd quant/ui && ../.venv/Scripts/python.exe -c \"...统计 p.decision_ref 非空数 + 对 lineage 73 行跑 _decision_of\"",
+    "out": "CONFIG params=70 with_p_decision_ref=68 with_explain_ref=68 missing_both=['f.__enabled__', None]  LINEAGE rows=73 _decision_of_hit=73"
+   }
+  ],
+  "devD33_patch": {
+   "at": "2026-11-30T19:01:33+08:00",
+   "file": "ui/api/param_docs.py",
+   "lines": "136-145",
+   "what": "attach() 逐项把 _decision_of(path) 的五个字段平铺到 p（setdefault，不覆盖真源值），因为前端 params.html:748 优先读 p.decision_ref"
+  }
+ },
+ "R32-B5": {
+  "status": "done",
+  "at": "2026-11-30T18:55:56+08:00",
+  "owner": "devC33",
+  "evidence": [
+   {
+    "what": "Q11 读点全清点（历史教训：改一处等于没改）",
+    "cmd": "cd quant && grep -rn \"Q11\" accept/check.py b/batch.py scripts/*.py | head -40",
+    "out": "共 4 个读点：accept/check.py:647 q11_record()（gate_extra 优先，上一轮已改）、accept/check.py:839 B5 判定（走 q11_record）、b/batch.py:1449 _gate_dual_sha（只读 gates.Q11，本轮修）、scripts/b_runs_evidence_gap.py:22/82（诊断表只读 gates.Q11，本轮一并修）"
+   },
+   {
+    "what": "正例控制组·改前：真实包被判缺 sha",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,sys;sys.path.insert(0,'.');from b.batch import _gate_dual_sha,ContractGap;pj=json.load(open('c/packages/P20261126-C-0001/package.json',encoding='utf-8'));print(repr(pj.get('sha256')),(pj.get('gates') or {}).get('Q11'));print(_gate_dual_sha(pj))\"",
+    "out": "顶层 sha256=None；gates.Q11=None；gate_extra.Q11={sha_a:30f9ee7a…, sha_b:30f9ee7a…, equal:true, n_renders:2}\nBEFORE 判定: ContractGap -> P20261126-C-0001 缺 gates.Q11.sha_a/sha_b（双 sha 自证缺失），不许升 official"
+   },
+   {
+    "what": "正例控制组·改后：同一真实包通过",
+    "cmd": "改完 b/batch.py 再跑同一段",
+    "out": "AFTER 真包: {'sha_a': '30f9ee7ac315d3539c88683bfb00b3ae89732c503eb67b021bf57cae711e37f2', 'sha_b': '30f9ee7ac315d3539c88683bfb00b3ae89732c503eb67b021bf57cae711e37f2', 'equal': True}"
+   },
+   {
+    "what": "反例控制组：真缺 sha_b / sha 不一致 / 三处全空 → 必须仍拦（证明放宽没把真缺失放过去）",
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"…三个 deepcopy 副本分别跑 _gate_dual_sha…\"",
+    "out": "NEG 缺 sha_b: ContractGap -> NEG-缺sha_b 缺 Q11.sha_b（gate_extra.Q11 与 gates.Q11、顶层 sha256/sha256_b 三处均无），不许升 official\nNEG sha 不一致: ContractGap -> …sha_a=30f9ee… != sha_b=xxxx…\nNEG 全空: ContractGap -> NEG-全空 缺 Q11.sha_a/sha_b（三处均无）"
+   },
+   {
+    "what": "B 组实跑，B5 当前判定",
+    "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B --json logs/loop/R33-B5.check.json",
+    "out": "PASS  | B5   | 12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致（B 组 EXIT=1 由 B1/B4 造成，不属本段）"
+   }
+  ]
+ }
+}

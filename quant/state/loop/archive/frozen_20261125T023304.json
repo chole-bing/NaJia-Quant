@@ -1,0 +1,50 @@
+{
+  "generated_at": "2026-11-25T02:31:14+08:00",
+  "round": 8,
+  "criterion": "00 §六 局部熔断：blocker 连续 6 轮 / major 4 轮 / minor 2 轮 open，触发即冻结该条（只冻该条，其余继续）",
+  "frozen": [
+    {
+      "id": "R1-13",
+      "severity": "major",
+      "consecutive_open": 6,
+      "queue_item": "T1",
+      "frozen_at": "2026-11-25T02:31:14+08:00",
+      "why": "「自检数字只允许在一处出现」连续 6 轮未满足。本轮审核方实跑：全仓 42 处命中、散在 15 份文件（含 archive 历史副本 5 份）；baseline 已由本轮重定版为 368/368、23 组，写死的 360 已过期。第 8 轮已裁 DR8-03=A（全部改成不带数字的表述），但本轮未施工。",
+      "unfreeze_condition": "DR8-03=A 执行完（判据语境零命中、历史段保留原数字加注），recheck 判 closed 即解冻并清零。"
+    },
+    {
+      "id": "R6-01",
+      "severity": "major",
+      "consecutive_open": 4,
+      "queue_item": "T2",
+      "frozen_at": "2026-11-25T02:31:14+08:00",
+      "why": "G8 相关性门连续 4 轮（major 阈值）账本里 102 行全是 passed=True / value=0.0 / 理由「首个因子」。本轮驱动亲自重跑确认：非零值门只有 G1/G3/G4/G5/G6/G7，G8 结构上算不出可比对象。第 8 轮已裁 DR8-01=C，本轮未施工。",
+      "unfreeze_condition": "DR8-01=C 执行完（首因子落 null + 收尾补真实秩相关），recheck 判 closed 即解冻并清零。"
+    }
+  ],
+  "not_counted": [
+    {
+      "id": "R1-07",
+      "severity": "blocker",
+      "consecutive_open": 7,
+      "why": "escalate=L3（移出测试集 / 改切分点属不可逆，命中 §2.6①），已在问题单 Q08。按 §六「deferred 不计熔断」语义，L3 且已进问题单 = 已交接给人，不属「自动循环修不动」的冻结对象。计数原值保留供审计。"
+    },
+    {
+      "id": "R3-04",
+      "severity": "major",
+      "consecutive_open": 6,
+      "why": "同上：escalate=L3、已在 Q03（kh 成交人眼核对，只能人在终端前做）。计数原值保留。"
+    }
+  ],
+  "unfrozen": [
+    {
+      "id": "R5-01",
+      "was": "major / consecutive_open 4 / 第 7 轮冻结",
+      "unfrozen_at": "2026-11-25T02:31:14+08:00",
+      "why": "第 8 轮审核方对 signoff_6 判 approve_with_conditions（亲手重跑 gate 坏输入 5/5 能红、干净输入不误红、_loop_gate.py 哈希 BD2782D67724 未变），「第二方见证」这件事已发生；recheck 判 closed。"
+    }
+  ],
+  "frozen_count_this_round": 2,
+  "circuit_breaker_triggered": false,
+  "circuit_breaker_note": "本轮冻结 2 条（R1-13 / R6-01），< 3 条阈值，不触发全局 paused。两条都有已出的裁定（DR8-03 / DR8-01）挂着待执行——若下一轮仍不施工，就是「裁定连续未执行」而非「修不动」。"
+}

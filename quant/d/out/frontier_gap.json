@@ -1,0 +1,61 @@
+{
+ "generated_at": "2026-11-28T08:37:40+08:00",
+ "frontier": "2026-11-19",
+ "calendar_end": "2026-11-27",
+ "stale_trading_days": 6,
+ "where": {
+  "derived_scores_latest": "d/out/scores_20261118.parquet",
+  "e_db_trades_max_date": "2026-11-19",
+  "raw_source_coverage_end": "20261125",
+  "raw_source_updated_at": "2026-11-26 05:31:49"
+ },
+ "missing_trading_days": [
+  "2026-11-20",
+  "2026-11-23",
+  "2026-11-24",
+  "2026-11-25",
+  "2026-11-26",
+  "2026-11-27"
+ ],
+ "missing_day_count": 6,
+ "missing_symbols": "未逐只统计：d/data/daily_ext 只有 3 个全市场切片；个股原始库为 tdx 二进制 db（SZ/000001.db），非 sqlite，本轮未解析",
+ "source_has_data_until": "2026-11-25",
+ "source_verdict": "PIPELINE_NOT_RUN",
+ "source_verdict_plain": "行情台账显示 11-20~11-25 已下载到本地（2026-11-26 05:31 更新），缺的不是数据是流水线没跑；只有 11-26、11-27 源里确实还没有。",
+ "affected_indicators": [
+  "夏普(rolling)",
+  "IC/RankIC",
+  "连亏计数 CONSEC_*",
+  "MDD_*",
+  "健康度四档降权",
+  "事件过期 EXPIRE_HOURS 判定"
+ ],
+ "affected_indicators_plain": "这些指标都按「最近 N 个交易日」算。前沿停在 11-19，等于用 6 个交易日前的世界判断现在该不该降权、该不该报警。",
+ "not_done": "本轮只做诊断，未跑流水线（时间盒装不下九步）",
+ "next_action": "先跑一次日更把前沿推到 11-25（数据已在本地，不需外购）；11-26/11-27 待源更新，记 blocked_external，不伪造日期。",
+ "coverage_rows_per_day": {
+  "2026-11-19": 52710,
+  "2026-11-20": 0,
+  "2026-11-23": 0,
+  "2026-11-24": 0,
+  "2026-11-25": 0,
+  "2026-11-26": 0,
+  "2026-11-27": 0,
+  "_note": "撤回前这 6 天各 50 行（占全市场 0.09%），已被隔离至 _bak/r29-thin-slices/，不计入前沿；0 = 当前 d/data/daily_ext 无该日切片",
+  "_threshold": 10000,
+  "_threshold_plain": "单日切片 <10000 行不得计入 frontier 新鲜度（DR29-2 附加硬条件）"
+ },
+ "thin_slice_incident": {
+  "what": "08:29 落盘 6 个 (50 行,7 列) 切片，导致 frontier 假报 2026-11-27 / stale_days=0",
+  "who": "本轮第一趟开发 Agent（fetch_daily_ext.py 默认标的集 N=50）",
+  "why_false": "frontier 只看文件名最大日期，不看行数覆盖率 → 0.09% 市场的切片也能把前沿顶到最新",
+  "recovered_by": "08:38 移出 d/data/daily_ext → _bak/r29-thin-slices/",
+  "verdict": "已恢复真值 2026-11-19 / stale_days=6，后续加行数门槛"
+ },
+ "backfill_blocker": {
+  "status": "partially_feasible_not_executed",
+  "evidence": "本地 khQuant 台账 coverage 20955 行，其中 20940 条 ranges 覆盖到 20261125 → 源里 11-25 前有全市场数据",
+  "why_not_done": "52710 标的全量回补在时间盒内跑不完（akshare 实测 0.72s/标的 ≈ 10 小时；本地 tdx 库需另写导出器）",
+  "next_action": "写全市场导出器从本地 SZ/SH/BJ 库直读（不走网络），再跑九步；本轮不产出半份切片"
+ }
+}

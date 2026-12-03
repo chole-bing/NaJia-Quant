@@ -1,0 +1,58 @@
+{
+  "agent": "C",
+  "round": 35,
+  "items": [
+    {
+      "id": "M-D",
+      "status": "closed",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 35",
+      "out": "页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0（后端 53/前端 52）；POST 键对账错位 0（27/27）；插件三页账 10/10/10；运行时前置已执行（status 200，契约字段 4/4）；探活自检通过；13 动作作业已建（b/package 内层 failed 如实记录，非硬失败）；动作真接线 8/8；空态词频 45；截图 9/9 -> state/board_shots/round35/。无硬失败。产物 state/board_verify/round35.json，hard_fail=[]（已用 python 读 JSON 复核）。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "里程碑验收通过，exit=0 且 hard_fail=[]。"
+    },
+    {
+      "id": "M-B",
+      "status": "closed",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py",
+      "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5；PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5（非法值反例 verdict=red 在场）。共 2 个 trace，问题 0 个。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "运行时参数血缘 trace 复验通过。"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "status": "closed",
+      "cmd": "cd quant && grep -o \"#[0-9a-fA-F]\\{3,8\\}\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | sort | uniq -c ; grep -c \"rgba(\\|rgb(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html ; grep -c \"var(--\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html",
+      "out": "与 r34 基线（evidence_r34_agentC.json FUNC-05：nav hex=0 rgba=0；ask hex=0 rgba=0；_start_failed 使用处 0、:root 定义 8 hex 豁免）完全一致，无回潮：nav_common.js hex=0 rgba=0 var(--)=34；ask_widget.js hex=0 rgba=0 var(--)=50；_start_failed.html 使用处裸色值=0，仅剩 :root 令牌定义行 8 个 hex（#0A0C0B/#111614/#0E1210/#1F2724/#E9EDE9/#A8B3AD/#FF5C7A/#C9F16A，令牌本体，与 r34 豁免登记同性质），var(--)=11。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "无需修改，r34 令牌化成果保持。"
+    },
+    {
+      "id": "R16-04",
+      "status": "closed",
+      "cmd": "cd quant/ui && ../.venv/Scripts/python.exe -c \"from api import config_bridge as cbridge; d=cbridge.adapt_d_config({}); print(d['drift']['mismatch_count'], d['drift']['mismatch'], len(d['drift'].get('ui_only',[])))\" ; （服务侧复核：curl -s http://127.0.0.1:8899/api/d/config 取 data.drift）",
+      "out": "当前不一致计数 mismatch_count=0，mismatch=[]，ui_only=1（force_liquidate_requires_confirm，页面交互约束，非真源参数，r34 已登记）。params.html 顶部横幅「真源漂移 N 项」取自 drift.mismatch（ui/static/pages/params.html:587），当前 N=0，与 r34 收敛后数字一致，无回潮。当前生成物 state/board_shots/round35/params.png 由本轮 verify_board 于 2026-12-01 02:58 生成（517KB），内容即为横幅 0 项状态的页面。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "params.png 生成脚本（verify_board 截图环节）不在本域内，本轮只做读取与复核。"
+    },
+    {
+      "id": "TRACE-PAGE",
+      "status": "closed",
+      "cmd": "cd quant && (.venv/Scripts/python.exe ui/server.py --port 8899 &) && sleep 4 && curl -s -o /dev/null -w \"%{http_code}\" http://127.0.0.1:8899/trace && curl -s http://127.0.0.1:8899/api/trace/runs && curl -s \"http://127.0.0.1:8899/api/trace?run_id=PT-R34-001-normal\" ; # 验完 kill 进程",
+      "out": "GET /trace → HTTP 200。GET /api/trace/runs → source=real，count=2（PT-R34-001-normal / PT-R34-002-illegal-total-asset）。GET /api/trace?run_id=PT-R34-001-normal → effective_params 数量 5，首条 {path: chain.max_total_pos, value: 1.0, source: yaml_default, callsite: d/gate/limits.py:63, in_range: true}。验证后已 kill 服务进程并 curl 复核端口关闭：server stopped。无常驻进程残留。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "路由：/trace 页 + /api/trace、/api/trace/runs（ui/server.py:265-267,522-523）。服务启动日志临时文件 state/loop/_tmp_r35_agentC_server.log。"
+    }
+  ],
+  "final_gate": {
+    "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 35",
+    "exit_code": 0,
+    "key_output": "无硬失败，hard_fail=[]，产物 state/board_verify/round35.json。"
+  },
+  "files_changed_this_round": [],
+  "notes": "本轮为纯复核轮：5 项全部 closed，无需改文件（R32-MOD-UI3 与 R16-04 的 r34 修复均无回潮）。看板服务验证后已停，无残留进程。"
+}

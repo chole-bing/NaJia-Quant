@@ -1,0 +1,73 @@
+{
+  "agent": "devB42",
+  "round": 42,
+  "items": [
+    {
+      "id": "FUNC-05",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/pa3_caliber.py; echo EXIT=$?",
+          "out": "==============================================================================\nP-A.3 回测口径自证\n==============================================================================\n[PASS] A 成交时点 = t+1 开盘  entry[t] = open[t+1]\n[PASS] B 收益 = open[t+2]/open[t+1]-1  ret[0]=0.090909 == open[2]/open[1]-1\n[PASS] C t+1 开盘涨停剔除  开板涨幅 14.29% >= 9.8% → 剔除\n[PASS] D 停牌剔除  volume[t+1]=0 → 剔除\n[PASS] E 成本 = 单边换手 × 单次成本（只乘 1 次）  单边换手 1 → 成本 0.000350（佣金 0.00025 + 滑点 0.00010，各乘 1 次）\n[PASS] H 成本 == 换手率 × 单次成本（逐日对拍）  换手 1 → 1×unit；换手 2/3 → 2/3×unit；换手 0 → 0（逐日对拍通过）\n[PASS] F 最小截面 20  截面 1 < 20 → 0 个有效日\n[PASS] G winsorize 1%/99%  按日截面 1%/99% 截尾，不产生 NaN\n\n==============================================================================\n真实数据：ts_delta(close, 5)（2019-01 ~ 2023-12）\n==============================================================================\n窗口交易日      : 1214（G2 门槛 = 1214 × 0.85 = 1032）\n不套池子(错口径): 1207 天  ← 会把池外标的算进截面\n套池子(正确口径): 994 天  < 1032 ❌\nIC 均值         : +0.00503\nRankIC 均值     : +0.00169\n换手率(均值)    : 0.459\n扣成本累计收益  : -0.4365\n\n------------------------------------------------------------------------------\n8/9 PASS\n  FAIL 真实数据 有效天数 >= 窗口×0.85（套池子口径）: 994/1214 = 81.9%，门槛 1032\nEXIT=1",
+          "exit": 1
+        },
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/compare_gap_r36.py; echo EXIT=$?",
+          "out": "  ! 警告：对拍窗口重叠仅 9/250 天，一致率代表性不足\n========================================================================\n【复跑当前精确值】r36 窗口修正后（bars_research.csv tail(250)）\n  n_bars=250 window 首日=2022-12-21 末日=2023-12-29\n  [buy] consistency=0.984 consistency_on_union=0.5 recall=0.571429 false_pos=0.2 orig_days=7 strat_days=5 verdict=FAIL\n  [sell] consistency=0.984 consistency_on_union=0.428571 recall=0.5 false_pos=0.25 orig_days=6 strat_days=4 verdict=FAIL\n  门禁用（取差侧 sell）：consistency=0.984 verdict=FAIL\n  reason=原公式仅触发 6 天（< 30），一致率无意义\n========================================================================\n【与验收边界差值】边界：consistency≥0.90 / recall≥0.90 / false_pos≤0.10 / orig_days≥30\n  [buy] recall 差 0.328571; false_pos 超 0.100000; orig_days 缺 23 天\n  [sell] recall 差 0.400000; false_pos 超 0.150000; orig_days 缺 24 天\n========================================================================\n【字段级分解】每 1 天不一致 = 拉低 consistency 1/n_bars = 0.004000\n  [buy] consistency=(7-4漏+5-4多+250-8双空)/250\n  [sell] consistency=(6-3漏+4-3多+250-7双空)/250\n========================================================================\n【样本级定位·门禁侧 sell】\n  missed_by_strategy（原公式触发、策略漏）3 天: ['2023-04-21', '2023-08-09', '2023-11-16']\n  extra_by_strategy（策略多触发）1 天: ['2023-02-06']\n========================================================================\n【历史 0.992 来历】（b/work/1d3da57179f7/terminal_reason.json，250 天窗口，R16-13 修复前 = tail(250) 落在测试段）\n  n_bars=250 orig=3 strat=1 both=1 neither=247 missed=2 → consistency=0.992 recall=0.333333\n  分解：(both 1 + neither 247) / 250 = 0.992000；3 次漏 2 次贡献 2/250 = 0.008000 的扣分\n  FAIL 判据字段：gates.orig_days_ok=False（3<30）、gates.recall_ok=False（0.333<0.90）——不是 consistency 不达 0.90\n========================================================================\n【算子/字段证据】\n  signal_map: buy_vars=['B1'] sell_vars=['S1'] combine=and\n  emit_warning: 用到 STD：本运行时取 ddof=1（估算标准差）。MyTT 的 STD 是 ddof=0，两者差 √(N/(N−1))，不要混用\n  MIN_ORIG_DAYS=30 RECALL_MIN=0.9 FALSE_POS_MAX=0.1 THRESH_OFFICIAL=0.9\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe b/check_compare_window.py; echo EXIT=$?",
+          "out": "对拍窗口：first=2022-12-21 last=2023-12-29 n=250 切分点=20231229\nPASS | 窗口末日期 ≤ 切分点 → exit 0\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/terminal_reason.json',encoding='utf-8'));print('verdict=',d.get('verdict'));print('numbers=',json.dumps(d.get('numbers'),ensure_ascii=False));print('gates=',json.dumps(d.get('gates'),ensure_ascii=False))\"; echo EXIT=$?",
+          "out": "verdict= unverifiable\nnumbers= {\"n_bars\": 250, \"orig_signal_days\": 3, \"strat_signal_days\": 1, \"both\": 1, \"missed_by_strategy\": 2, \"extra_by_strategy\": 0, \"neither\": 247, \"consistency\": 0.992, \"recall\": 0.333333, \"min_triggers_threshold\": 30, \"consistency_plain\": \"一致率 = 两个系统「同一天做同样决定」的比例。0.992 是因为 247 天两边都空仓，不是算对了。\", \"recall_plain\": \"召回 = 原公式发出的信号里我们抓到几个。3 个抓 1 个 = 0.333，漏 2 个。\"}\ngates= null\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "字段级原因已定位并真实复现，判 closed。结论：0.992 本身不是失败字段——consistency=0.992 > THRESH_OFFICIAL=0.90（超 +0.092），该项达标；造成 FAIL 的是三硬约束里的另外两个字段：gates.orig_days_ok=False（orig_signal_days=3 < MIN_ORIG_DAYS=30，缺 27 天，为第一判定字段）与 gates.recall_ok=False（recall=0.333333 < RECALL_MIN=0.90，差 0.566667），false_pos_ok=True（0.0≤0.10）。精确构成：0.992=(both 1 + neither 247)/250，250 天里 247 天双空仓，3 次原公式信号漏 2 次贡献 2/250=0.008，recall=1/3。根因是稀疏信号下 consistency 口径被双空仓日撑高而失效，样本量门 orig_days 先挡住，属已登记残余（terminal_reason verdict=unverifiable，等公式作者补信号密度，不改对拍算法）。窗口修正后现跑 sell 侧 consistency=0.984>0.90 仍达标，FAIL 仍由 recall=0.5/false_pos=0.25/orig_days=6 三字段造成；样本级 sell 漏 3 天 2023-04-21/08-09/11-16、多 1 天 2023-02-06；算子级嫌疑 STD ddof=1 vs MyTT ddof=0 但非主因。交叉验证直接读 terminal_reason.json numbers 字段实测 consistency=0.992/orig_signal_days=3/recall=0.333333/neither=247，与脚本一致。pa3_caliber.py 为口径自证（8/9 PASS，FAIL 真实数据 994/1214=81.9%<85%，系另一条 G2 判据，与对拍 0.992 无直接字段关系），按任务书要求如实贴出。未改任何代码（白名单 d/**、engine/** 无改动），无需修对拍算法。"
+    },
+    {
+      "id": "P08",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py; echo EXIT=$?",
+          "out": "{\n \"probe\": \"P08\",\n \"verdict\": \"GREEN\",\n \"title\": \"f_daily 覆盖最新已收盘交易日\",\n \"fact\": \"最新已收盘交易日 T=2026-11-30（阈值：now > T 15:30，now=2026-12-01 14:31）；f_daily 最新行 2026-11-30（共 300 行）；日历交易日 3620 天\",\n \"expect\": \"含 T=2026-11-30 当日行\",\n \"actual\": \"已含，最新行 2026-11-30\",\n \"source\": \"quant/d/out/f_daily.parquet\",\n \"repro\": \"python scripts/probes/p08_f_daily_freshness.py\",\n \"impact\": \"无\"\n}\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "真实跑探针 exit=0、verdict=GREEN。f_daily 最新行 2026-11-30 覆盖最新已收盘交易日 T=2026-11-30（共 300 行），新鲜度达标，记 closed。未改 f_daily 数据或探针。"
+    },
+    {
+      "id": "FUNC-06",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py; echo EXIT=$?",
+          "out": "{\n \"probe\": \"P06\",\n \"verdict\": \"RED\",\n \"title\": \"日更九步 state 历史完整性\",\n \"fact\": \"检查 7 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）\",\n \"expect\": \"每个 <date>.json 有 9 步 status==ok（不是 9 条记录，是 9 步真成功）\",\n \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\",\n \"source\": \"state/pipeline/<date>.json\",\n \"repro\": \"python scripts/probes/p06_pipeline_state_integrity.py\",\n \"impact\": \"九步没有真跑完（skipped/failed），日更连续达标判据失真（R30-01 根因）；注意：补跑把记录补成 9 条也会被这条判据挡住，不会再有「条数凑齐就变绿」\"\n}\nEXIT=1",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "如实红，记 still_open，绝不洗绿。真实跑探针 exit=1、verdict=RED。堵点=12-01 15:30 盘后包 + 历史不可回填：探针运行时刻 now=2026-12-01 14:31（P08 实测），尚未到 15:30 盘后包产出时间，2026-12-01.json 当前 ok=7/9（failed=['chain']、skipped=['accept']）；11-20/26/27/28 多日 skipped/failed 属历史缺失日，协议规定历史不可回填、只续当日——flow/ingest 是实时采集步（资金流/财联社快讯），管线 SkipStep 按设计拒绝补历史日、无历史快照可回填；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。未伪造 9/9、未改 e.db、未补记录凑数、未改 state/loop 以外的任何文件。"
+    },
+    {
+      "id": "FIX-PROBE-P11",
+      "verdict": "still_open",
+      "evidence": [
+        {
+          "cmd": "cd \"E:/Deepseek Harness Project/纳佳量化工作台/quant\" && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py; echo EXIT=$?",
+          "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}\nEXIT=1",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "如实红，记 still_open，观察期内不洗绿。真实跑探针 exit=1、verdict=RED：dry=300 > 180（超期 240 个交易日），f_total 恒 1.0，94 天该折未折。F 折减超期 240 天是 HR-65/HR-75 交付物本身，待老板审批转正；不得为变绿改判据、不得改 f_daily 数据。未改任何代码或数据。"
+    }
+  ]
+}

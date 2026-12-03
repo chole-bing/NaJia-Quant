@@ -1,0 +1,157 @@
+{
+  "generated_at": "2026-11-19T16:47:26",
+  "purpose": "A4 可复现性：同表达式 + 同日期窗口 + 同数据指纹，新 run 真重算后比对 results",
+  "source_run": "RUN-001",
+  "rerun_run": "RUN-002",
+  "at_least_two_expr_hashes": true,
+  "all_consistent": false,
+  "verdict": "NOT_CONSISTENT",
+  "code_era_note": "源 run RUN-001 与今日代码**不同代**：engine/panel.py 的复权基期修订发生在 2026-11-18（原公式 price*f/f.iloc[-1]，改为 price*f），而 RUN-001 的 trial 起跑于 2026-11-16。数据侧已证明未变（data/_manifest.json 里 etf_daily.parquet 等 sha256 与磁盘逐字节一致，见 scripts/a4_diag_basis.py 输出）。因此本段的不一致 = 代码版本差异，不是随机性。判定建议：RUN-001 记探索期，正式统计以 RUN-002 起的同代重跑为准。",
+  "panel_fingerprint": "f08d42634021db175172ac0e450ebbb302a41516a53d50664c20301e6eddf447",
+  "pool_mask_fingerprint": "524d7cb1145e2e948ff9824b76c5e8f3e25eaf40dcae5271dc1b6d724074711b",
+  "window": [
+    "2019-01-01",
+    "2023-12-31"
+  ],
+  "pool_snapshot": "runs/RUN-001/pool_snapshot.parquet",
+  "panel": {
+    "n_dates": 1214,
+    "n_codes": 441
+  },
+  "items": [
+    {
+      "origin_trial_id": "T-bf2d5e8a20f6",
+      "rerun_trial_id": "T-12be4acf24f6",
+      "round_no": 1,
+      "expr": "rank(ts_delta(close, 5))",
+      "expr_hash": "b2a992b7f9ca3b9f2f3cbc65dd3651e1bbb21400b09149a4c4722a07f4947a94",
+      "origin_snapshot_id": "pool_snapshot:v2-2019",
+      "rerun_snapshot_id": "pool_snapshot:v2-2019#repro-20261119T164726",
+      "origin_results": {
+        "ic_mean": 0.001554965788732802,
+        "rank_ic_mean": -0.0012645230706032503,
+        "icir": 0.004906492512522401,
+        "sharpe": -1.03873289998509,
+        "mdd": -0.7649161080229803,
+        "turnover": 0.5598648313492063,
+        "trades": 2866.507936507915,
+        "cost_adj_ret": -0.7252321702472537
+      },
+      "rerun_results": {
+        "ic_mean": 0.0011962735660708491,
+        "rank_ic_mean": -0.0015975740568283962,
+        "icir": 0.0038001524253235388,
+        "sharpe": -0.8931326429475697,
+        "mdd": -0.7420883005492414,
+        "turnover": 0.5611087859623015,
+        "trades": 2872.876984126962,
+        "cost_adj_ret": -0.6619271090088662
+      },
+      "rank_ic_mean_equal": false,
+      "all_metrics_equal": false,
+      "diffs": {
+        "ic_mean": [
+          0.001554965788732802,
+          0.0011962735660708491
+        ],
+        "rank_ic_mean": [
+          -0.0012645230706032503,
+          -0.0015975740568283962
+        ],
+        "icir": [
+          0.004906492512522401,
+          0.0038001524253235388
+        ],
+        "sharpe": [
+          -1.03873289998509,
+          -0.8931326429475697
+        ],
+        "mdd": [
+          -0.7649161080229803,
+          -0.7420883005492414
+        ],
+        "turnover": [
+          0.5598648313492063,
+          0.5611087859623015
+        ],
+        "trades": [
+          2866.507936507915,
+          2872.876984126962
+        ],
+        "cost_adj_ret": [
+          -0.7252321702472537,
+          -0.6619271090088662
+        ]
+      },
+      "status": "FAIL",
+      "reused_existing_rerun": true
+    },
+    {
+      "origin_trial_id": "T-ddda25f8aee5",
+      "rerun_trial_id": "T-7e36fbd8cdf1",
+      "round_no": 6,
+      "expr": "rank(decay_linear(low, 20))",
+      "expr_hash": "021877b3937a5655dec811aa42135ce937eb461b7120f161a8438243bf11b250",
+      "origin_snapshot_id": "pool_snapshot:v2-2019",
+      "rerun_snapshot_id": "pool_snapshot:v2-2019#repro-20261119T164726",
+      "origin_results": {
+        "ic_mean": 0.0017498812807198493,
+        "rank_ic_mean": 0.015684103727740296,
+        "icir": 0.008691976674312962,
+        "sharpe": -0.29535320524694847,
+        "mdd": -0.48859821600292275,
+        "turnover": 0.005208333333333334,
+        "trades": 26.66666666666668,
+        "cost_adj_ret": -0.28604763892448426
+      },
+      "rerun_results": {
+        "ic_mean": 0.003370743283758963,
+        "rank_ic_mean": 0.016611475055370507,
+        "icir": 0.016424624850906868,
+        "sharpe": -0.06862221849800255,
+        "mdd": -0.3771591946554472,
+        "turnover": 0.00390625,
+        "trades": 20.000000000000007,
+        "cost_adj_ret": -0.1194903939687173
+      },
+      "rank_ic_mean_equal": false,
+      "all_metrics_equal": false,
+      "diffs": {
+        "ic_mean": [
+          0.0017498812807198493,
+          0.003370743283758963
+        ],
+        "rank_ic_mean": [
+          0.015684103727740296,
+          0.016611475055370507
+        ],
+        "icir": [
+          0.008691976674312962,
+          0.016424624850906868
+        ],
+        "sharpe": [
+          -0.29535320524694847,
+          -0.06862221849800255
+        ],
+        "mdd": [
+          -0.48859821600292275,
+          -0.3771591946554472
+        ],
+        "turnover": [
+          0.005208333333333334,
+          0.00390625
+        ],
+        "trades": [
+          26.66666666666668,
+          20.000000000000007
+        ],
+        "cost_adj_ret": [
+          -0.28604763892448426,
+          -0.1194903939687173
+        ]
+      },
+      "status": "FAIL",
+      "reused_existing_rerun": true
+    }
+  ]
+}

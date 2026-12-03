@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纳佳 · 待老板定夺事项（2026-12-03）</title>
+<style>
+  :root{
+    --bg:#0f1216; --panel:#161b22; --panel2:#1b2129; --line:#2a323d;
+    --t1:#e9eef5; --t2:#a9b6c6; --t3:#7b8896;
+    --up:#e04b4b; --dn:#25a06a; --warn:#d99a2b; --info:#4a90d9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--t1);
+       font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif;}
+  .wrap{max-width:1080px;margin:0 auto;padding:32px 24px 72px}
+  h1{font-size:24px;margin:0 0 6px;letter-spacing:.5px}
+  .sub{color:var(--t3);font-size:13px;margin-bottom:26px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+        padding:22px 24px;margin-bottom:20px}
+  .card h2{font-size:17px;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+  .badge{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--t2)}
+  .badge.red{border-color:#5c2b2b;background:#2a1a1a;color:#f0a0a0}
+  .badge.amber{border-color:#5a4520;background:#2a2318;color:#e8c07a}
+  .badge.blue{border-color:#22405c;background:#17222c;color:#8fc0ea}
+  .lead{color:var(--t2);margin:10px 0 16px}
+  .num{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left}
+  th{color:var(--t3);font-weight:500;font-size:12.5px}
+  td.r,th.r{text-align:right}
+  tr.cut td{color:var(--warn)}
+  .opts{display:grid;gap:12px;margin-top:14px}
+  .opt{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel2)}
+  .opt.sel{border-color:#3d6b4d;box-shadow:inset 3px 0 0 var(--dn)}
+  .opt h3{margin:0 0 6px;font-size:15px}
+  .opt p{margin:4px 0;color:var(--t2);font-size:14px}
+  .tagline{font-size:12.5px;color:var(--t3);margin-top:6px}
+  .pick{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+  .pick button{background:#20272f;color:var(--t1);border:1px solid var(--line);
+               border-radius:8px;padding:7px 14px;cursor:pointer;font-size:13.5px}
+  .pick button:hover{border-color:#4a5a6b}
+  .pick button.on{background:#22303a;border-color:var(--info);color:#cfe5fb}
+  .q{margin:12px 0 4px;font-weight:600}
+  .hint{background:#221d14;border:1px solid #4d3d1f;color:#e0c48c;
+        border-radius:8px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+  .foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+  .foot button{background:#233042;border:1px solid #33506e;color:#cfe5fb;
+               border-radius:8px;padding:10px 18px;cursor:pointer;font-size:14px}
+  .foot button.ghost{background:transparent;border-color:var(--line);color:var(--t2)}
+  pre{background:#0b0f13;border:1px solid var(--line);border-radius:10px;padding:14px;
+      white-space:pre-wrap;font-size:13px;color:#c8d4e0;margin-top:14px;display:none}
+  .small{font-size:12.5px;color:var(--t3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>待你定夺的三件事</h1>
+  <div class="sub">纳佳量化工作台 · 2026-12-03 08:30 · 协议 v2.8.30 · 本文所有数字均为当日实测，可当场复跑</div>
+
+  <!-- D1 -->
+  <div class="card">
+    <h2>D1 · 40% 的「行业硬顶」把档位整个吃掉了
+      <span class="badge red">必须定，否则档位等于没做</span></h2>
+    <p class="lead">
+      名义上它是「单行业上限 40%」，但 2026-11-26 的裁定把它改成了<strong>全局累计口径</strong>——
+      所有持仓不分行业合计不得超过 40%。于是它事实上变成了「总仓位天花板」：
+      四档档位算出来的「总共投多少钱」<strong>完全一样</strong>，档位只改了单票怎么分。
+    </p>
+
+    <table>
+      <thead><tr><th>档位</th><th class="r">系数 λ</th><th class="r">意图总敞口</th>
+        <th class="r">实际生效</th><th class="r">单票上限</th><th>结果</th></tr></thead>
+      <tbody>
+        <tr class="cut"><td>L4 正常</td><td class="r num">1.00</td><td class="r num">100%</td>
+          <td class="r num">40%</td><td class="r num">25.00%</td><td>被截断</td></tr>
+        <tr class="cut"><td>L3 偏冷</td><td class="r num">0.85</td><td class="r num">85%</td>
+          <td class="r num">40%</td><td class="r num">21.25%</td><td>被截断</td></tr>
+        <tr class="cut"><td>L2 冷</td><td class="r num">0.65</td><td class="r num">65%</td>
+          <td class="r num">40%</td><td class="r num">16.25%</td><td>被截断</td></tr>
+        <tr class="cut"><td>L1 很冷</td><td class="r num">0.50</td><td class="r num">50%</td>
+          <td class="r num">40%</td><td class="r num">12.50%</td><td>被截断</td></tr>
+      </tbody>
+    </table>
+    <p class="small">复跑：<span class="num">python scripts/probes/p17_trade_channel.py</span>，或看风控页第 ⑤ 张卡片的黄条。</p>
+
+    <div class="opts">
+      <div class="opt" data-d="D1" data-v="A">
+        <h3>A · 把硬顶提到 100%（等价于关掉这道门）</h3>
+        <p>档位立刻真正生效（100 / 85 / 65 / 50%），你 12-02 说的「最多可用 100% 资金」落地。</p>
+        <p class="tagline">代价：彻底没有行业分散约束——但现在其实也没有，只是拿 40% 冒充。</p>
+        <div class="pick"><button data-pick="D1=A">选 A</button></div>
+      </div>
+      <div class="opt" data-d="D1" data-v="B">
+        <h3>B · 保持 40%（现状）</h3>
+        <p>风险最小，但「100% 资金」授权作废，四个档位永远一个样，档位功能白做。</p>
+        <div class="pick"><button data-pick="D1=B">选 B</button></div>
+      </div>
+      <div class="opt" data-d="D1" data-v="C">
+        <h3>C · 拆成两道门：行业按类别各 40% + 总仓位 100%</h3>
+        <p>最符合「既分散又能用满」的本意。</p>
+        <p class="tagline">要先补权威行业分类源，并重新设计分桶规则——历史按类别分桶时曾允许到 78%，那正是当初改成全局口径的原因。</p>
+        <div class="pick"><button data-pick="D1=C">选 C</button></div>
+      </div>
+    </div>
+    <div class="hint">我的建议：短期 A（先让档位和 100% 授权跑通），中期做 C。但这是宪法参数，我不擅自改——现在是把它算清楚挂上看板。</div>
+  </div>
+
+  <!-- D2 -->
+  <div class="card">
+    <h2>D2 · 「见底加仓」的口径怎么定
+      <span class="badge amber">已预留，未启用</span></h2>
+    <p class="lead">
+      你 12-02 说「大盘出现特定见底信号时要提高仓位，先把这个功能预留好」。预留位已就位
+      （<span class="num">UPSIDE_WINDOW</span>，<span class="num">enabled=false</span>，标 <span class="num">untested</span>），
+      但它现在<strong>不会做任何事</strong>——因为触发条件与加仓幅度都没定。我不会先用自己编的口径去跑。
+    </p>
+    <div class="q">① 什么算「见底信号」？（可多选或直接写你的口径）</div>
+    <div class="opts">
+      <div class="opt"><p>指数 20 日跌幅 &gt; X%，且成交额处于近一年低分位（例：X=10%，分位&lt;20%）</p>
+        <div class="pick"><button data-pick="D2-1=跌幅+地量">用这条</button></div></div>
+      <div class="opt"><p>连续 N 日创新低后，首次放量上涨（例：N=5，成交量 &gt; 20 日均量 1.5 倍）</p>
+        <div class="pick"><button data-pick="D2-1=新低后放量">用这条</button></div></div>
+      <div class="opt"><p>波动率见顶回落（例：20 日年化波动从 &gt;35% 回落到 &lt;25%）</p>
+        <div class="pick"><button data-pick="D2-1=波动回落">用这条</button></div></div>
+    </div>
+    <div class="q">② 触发后仓位提高到多少？</div>
+    <div class="opts">
+      <div class="opt"><p>档位目标 × 1.2（例：40% → 48%），上限不超过 100%</p>
+        <div class="pick"><button data-pick="D2-2=×1.2">用这条</button></div></div>
+      <div class="opt"><p>直接提到满仓基准（100%），不管档位</p>
+        <div class="pick"><button data-pick="D2-2=直接满仓">用这条</button></div></div>
+      <div class="opt"><p>你先给个数，我按数实现</p>
+        <div class="pick"><button data-pick="D2-2=另给数">用这条</button></div></div>
+    </div>
+  </div>
+
+  <!-- D3 -->
+  <div class="card">
+    <h2>D3 · 我这次做的一处收紧，要不要追认
+      <span class="badge blue">已实施 · 待追认</span></h2>
+    <p class="lead">
+      原来档位一关，单票上限就退回配置里的兜底 <span class="num">0.5</span>（=可以买到半个仓位）。
+      按你给的公式（单票 = 满仓基准 × λ ÷ N），N=4 时应该是 25%，兜底 50% 与之矛盾。
+      我已改成 <span class="num">min(兜底, base ÷ N)</span>——只收紧、不放大。实测档位关闭时单票上限由 50% → <strong>25.00%</strong>。
+    </p>
+    <div class="opts">
+      <div class="opt"><h3>追认（保持 25%）</h3>
+        <p>与你 12-02 的四条举例一致：4 只满仓单票 ≤25%。</p>
+        <div class="pick"><button data-pick="D3=追认">选这个</button></div></div>
+      <div class="opt"><h3>改回 50%</h3>
+        <p>若你打算长期只持 2 只，50% 才是对的上限。我会改回并登记偏差。</p>
+        <div class="pick"><button data-pick="D3=改回50%">选这个</button></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>知情项 · 平台又把自动化重建了一次（第 3 次）</h2>
+    <p class="lead" style="margin-bottom:6px">
+      自动化 id 由 <span class="num">2b443d03…</span> 变为 <span class="num">35456e37…</span>（平台重建，不是我改的）；
+      我上轮设的「每 2 小时」被回退成「每 1 小时」，<strong>已改回 2 小时</strong>；
+      工作目录仍是项目根；prompt 版本闸提到 v2.8.30。下次触发：<strong>2026-12-03 10:26</strong>。
+    </p>
+    <p class="small">改调度会重置下一次触发时间，如实登记；上轮那次重置曾导致一轮没跑。</p>
+  </div>
+
+  <div class="foot">
+    <button id="btn-export">生成回执（可复制发我）</button>
+    <button class="ghost" id="btn-copy">复制</button>
+  </div>
+  <pre id="out"></pre>
+</div>
+
+<script>
+(function () {
+  var picked = {};
+  document.querySelectorAll('[data-pick]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var key = b.getAttribute('data-pick');
+      var d = key.split('=')[0];
+      picked[d] = key.split('=')[1];
+      document.querySelectorAll('[data-pick^="' + d + '="]').forEach(function (x) {
+        x.classList.remove('on'); x.textContent = '选这个';
+      });
+      b.classList.add('on'); b.textContent = '✓ 已选';
+      document.querySelectorAll('.opt[data-d="' + d + '"]').forEach(function (o) {
+        o.classList.toggle('sel', o.getAttribute('data-v') === picked[d]);
+      });
+    });
+  });
+
+  function build() {
+    var L = [];
+    L.push('纳佳量化工作台 · 老板回执（' + new Date().toLocaleString('zh-CN') + '）');
+    L.push('');
+    L.push('D1_硬顶与档位 = ' + (picked['D1'] || '未选'));
+    L.push('D2-1_见底信号口径 = ' + (picked['D2-1'] || '未选'));
+    L.push('D2-2_加仓幅度 = ' + (picked['D2-2'] || '未选'));
+    L.push('D3_单票兜底是否追认 = ' + (picked['D3'] || '未选'));
+    L.push('');
+    L.push('补充说明：（如需修正请直接写在这行下面）');
+    return L.join('\n');
+  }
+
+  var out = document.getElementById('out');
+  document.getElementById('btn-export').addEventListener('click', function () {
+    out.style.display = 'block';
+    out.textContent = build();
+  });
+  document.getElementById('btn-copy').addEventListener('click', function () {
+    out.style.display = 'block';
+    out.textContent = build();
+    navigator.clipboard.writeText(out.textContent).then(function () {
+      document.getElementById('btn-copy').textContent = '已复制';
+    });
+  });
+})();
+</script>
+</body>
+</html>

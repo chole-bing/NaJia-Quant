@@ -1,0 +1,252 @@
+{
+ "round": 40,
+ "by": "编排方机械生成（D 路卡死接管；复用 r39 判定 + r40 applied 实测核对）",
+ "ts": "2026-12-01T11:29:25.756123+08:00",
+ "policy": "HR-43：applied=false 逐条核完销账，done/partial/not_done 三选一，不许留空",
+ "counts": {
+  "partial": 23,
+  "not_done": 8,
+  "done": 3
+ },
+ "items": [
+  {
+   "id": "HR-02",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "evidence_exit": 1,
+   "note": "沿用 r38 判定：九步历史缺口已登记接受，probe_report_39 P06 仍 RED（当前盘后 state 未连续达标）；本轮 D 路无新增取证，剩余项=缺口清零与连续 3 日达标｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-04",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 38",
+   "evidence_exit": 0,
+   "note": "沿用 r38：三票 HTML 工具与回执在案，老板逐笔签收 txt 未回传，等人工，本轮无新证据｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-13b",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 38",
+   "evidence_exit": 0,
+   "note": "沿用 r38：stub_mode=false、六维 9/9 复跑通过；剩余项=六维评分≥4 与空态词频清零，本轮未动｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-16",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p02_params_vs_source.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：可比对 65 条不一致 0；剩余项=89 项目标尚缺约 20（部分组未进台），本轮未动｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-17",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 38",
+   "evidence_exit": 0,
+   "note": "沿用 r38：参数分层权限维在案，影响面未独立成列，本轮未动｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-24",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "evidence_exit": 1,
+   "note": "沿用 r38：runs.csv 补至 11-30，单调性未整体验证；probe_report_39 P06 仍 RED，本轮未新取证｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-25",
+   "verdict": "not_done",
+   "evidence_cmd": "ls state/loop/q02_kh_vs_local.csv",
+   "evidence_exit": 0,
+   "note": "沿用 r38：老板逐笔签收 txt 未回传，阻塞=等老板人工操作，系统侧无剩余项｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-27",
+   "verdict": "partial",
+   "evidence_cmd": "grep -c v2.8.19 ../_AGENT-LOOP/protocol_changelog.md",
+   "evidence_exit": 0,
+   "note": "沿用 r38：preflight 指纹覆盖协议版本在案；剩余项=00/01/02/03 逐文件 sha 清单未独立建｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-28",
+   "verdict": "not_done",
+   "evidence_cmd": "ls state/loop | grep -c rho",
+   "evidence_exit": 0,
+   "note": "沿用 r38：无 rho 缺口 8 条补算新证据，阻塞=未排入本轮｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-29",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p02_params_vs_source.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：param_basis 69 条 basis_for 已挂；剩余项=上游条款覆盖率未达全量｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-30",
+   "verdict": "not_done",
+   "evidence_cmd": "ls state/loop | grep -c HR-30",
+   "evidence_exit": 0,
+   "note": "沿用 r38：真源接入为外部等待项，阻塞=等数据源可用｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-31",
+   "verdict": "not_done",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 38",
+   "evidence_exit": 0,
+   "note": "沿用 r38：参数台 7 组导航专项本轮未做，阻塞=未排入本轮｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-34",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：历史轮 Q9 重跑记录在案；剩余项=训练段窗口复验本轮未重跑｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-35",
+   "verdict": "not_done",
+   "evidence_cmd": "ls state/loop | grep -c HR-35",
+   "evidence_exit": 0,
+   "note": "沿用 r38：故意改坏让审核打低分的反向测试无执行记录，阻塞=需专门轮次｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-39",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：真源唯一权威口径已入协议；剩余项=c/packages kh_ 手抄副本字段清理未完成｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-42",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p05_calendar_freshness.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：trade_cal 补覆盖 2026-12-01（3620 天）+ auto_ingest 幂等；剩余项=4/120 限流回放整体验收｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-51",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：rank official=15；剩余项=promotion 到 production 级仍未发生（可交付生产 0 套）｜本轮核对：老板已拍板 A（A）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  },
+  {
+   "id": "HR-52",
+   "verdict": "partial",
+   "evidence_cmd": "grep -c 12-15 ../_AGENT-LOOP/protocol_changelog.md",
+   "evidence_exit": 0,
+   "note": "沿用 r38：协议记录 12-15 节点在案；剩余项=automation validUntil 平台侧字段待核验｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-53",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py",
+   "evidence_exit": 0,
+   "note": "沿用 r38：S0→S7 真实行情重跑未完成，阻塞=12-01 盘后包未发布｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-56",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "evidence_exit": 1,
+   "note": "沿用 r38：连续达标仍 1 天；probe_report_39 P06 RED，剩余项=连续 3 交易日 9/9，本轮未动｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-61",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe -c \"import json,io; a=json.load(io.open('state/loop/human_rulings.json',encoding='utf-8-sig')); print([r['id'] for r in a['rulings'] if r['id']=='HR-61'])\"",
+   "evidence_exit": 0,
+   "note": "沿用 r38：R16-04/R15-09/R32-MOD-UI3 带回 issues_38；R35-01 源头修复 A 路已取证（evidence_r39_agentA.json#PKG-SHA 四步），本条按分工仍 partial 待复核翻 done｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-64",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe -c \"import json,io; d=json.load(io.open('state/loop/human_rulings.json',encoding='utf-8-sig')); r=next(x for x in d['rulings'] if x['id']=='HR-64'); print(r['applied'], r['boss_answer'])\"",
+   "evidence_exit": 0,
+   "note": "本轮确认：编排方已回滚 applied=false、boss_answer 改为已拍板 A（输出 False + A（老板 08:52 勾选 A））；未改 accept/check.py（D 路文件域禁止、属 B/accept 路执行），剩余项=D1 豁免白名单落地+三条反例+升协议版本。P10 探针已能防其再被假销账｜本轮核对：老板已拍板 A（A（老板 2026-12-01 08:52 勾选 A = D1 加豁免白名单入口）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  },
+  {
+   "id": "HR-65",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+   "evidence_exit": 1,
+   "note": "本轮 D 路建 P11 探针（P09 编号已被 p09_emit_kh_gates 占用）：真实状态 RED exit=1，fact 含超期 240 交易日/已压低未生效 94 天/若生效多剔除 20 只；反例 200 行 RED、30 行 GREEN。剩余项=看板两页显示超期、D3 判据扩容、转正对照（u/api/accept 路域，D 不碰）｜本轮核对：老板已拍板 A（我选A）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  },
+  {
+   "id": "HR-66",
+   "verdict": "done",
+   "evidence_cmd": ".venv/Scripts/python.exe ui/api/ask.py --selftest",
+   "evidence_exit": 0,
+   "note": "本轮实测 selftest PASS 18/FAIL 0 + 五反例 PASS 5/FAIL 0（aware-Z 判在线、naive 不误判、缺失 beat 报 unknown、5 分钟前判离线、坏格式带原文）；ask.py 已 timezone-aware 归一，except 不再静默。代码属 ui 域（前序轮已改），本轮 D 路只复核取证｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-67",
+   "verdict": "partial",
+   "evidence_cmd": "grep -cE '^:root\\[data-theme=' ui/static/tokens.css",
+   "evidence_exit": 0,
+   "note": "本轮实测 tokens.css 仅 4 组主题（ink/neon/tool/paper），裁定要求 5 组；风格选择器、localStorage、/api/pref、check_theme_contrast.py、四套截图均未见（ui 域，D 不碰）。剩余项=第 5 组+对比度脚本+截图｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-68",
+   "verdict": "not_done",
+   "evidence_cmd": "ls ui/static/*.js ui/*.html 2>/dev/null | wc -l",
+   "evidence_exit": 0,
+   "note": "本轮未动：7 块稳定 id（ov-advice/ov-events/...）grep 无命中，ui 域由 C 路负责；阻塞=未排入 D 路本轮四项｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-69",
+   "verdict": "partial",
+   "evidence_cmd": "ls scripts/gen_param_docs.py 2>&1",
+   "evidence_exit": 2,
+   "note": "本轮未动：裁定要求新建 scripts/gen_param_docs.py（六字段 gen_param_docs.json），现仅有旧的 gen_params_doc.py（四字段）；阻塞=属 NF69 专门任务，D 路本轮按 team-lead 四项优先级排在其后｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-70",
+   "verdict": "not_done",
+   "evidence_cmd": "ls ui/static/*.js 2>/dev/null | wc -l",
+   "evidence_exit": 0,
+   "note": "本轮未动：工具说明代码扫描+链路可视化读 state 记录未见产物，ui 域；阻塞=未排入本轮｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-71",
+   "verdict": "done",
+   "evidence_cmd": "cd quant && PYTHONPATH=. .venv/Scripts/python.exe -m c.methods_loader",
+   "evidence_exit": 0,
+   "note": "A 路本轮闭环（evidence_r39_agentA.json#NF71-HR-71）：c/methods/ 5 种方法论 yaml + 只读 loader 5/5 PASS，反例缺字段/未登记槽位 exit=1。D 路不冒领，引用交叉证据｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-72",
+   "verdict": "not_done",
+   "evidence_cmd": "ls scripts/check_actions.py 2>&1",
+   "evidence_exit": 2,
+   "note": "本轮未动：裁定要求新建 scripts/check_actions.py（13 动作 dry-run），文件不存在；阻塞=属 NF72 专门任务，未排入 D 路本轮四项｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-74",
+   "verdict": "done",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p10_ruling_honesty.py",
+   "evidence_exit": 0,
+   "note": "本轮 D 路建 P10 探针：正常态 GREEN exit=0 扫描 79 条（≥75）；反例注入待老板+applied=true → RED exit=1 列出 FAKE-P10/applied_by，改 applied=false → GREEN exit=0；抽查 HR-01/03/05 三条 applied=true 的 evidence 均含可重跑 cmd。HR-64 实例已由编排方回滚佐证｜本轮核对：applied=false 仍未闭环。"
+  },
+  {
+   "id": "HR-75",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py",
+   "evidence_exit": 1,
+   "note": "与 HR-65 合并落地：本轮 P11 探针已建（与 HR-65 同一探针，未重复建两次），fact 含 dry 持续 300/超期 240 交易日；裁定另需的转正观察 10 个交易日、书面批+升协议版本未执行（12-15 前不许转正）。剩余项=观察期与转正对照｜本轮核对：老板已拍板 A（A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 1）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  },
+  {
+   "id": "HR-76",
+   "verdict": "partial",
+   "evidence_cmd": ".venv/Scripts/python.exe scripts/gen_me_material_check.py --round 39 --check-only",
+   "evidence_exit": 2,
+   "note": "本轮 D 路建校验脚本：本轮 task_card 含且仅含 0 条 ME- 条目 → 如实记 not_started/BLOCKED exit=2 并建议下轮补，不编造资料文档；反例 2 条 ME- → RED exit=1、1 条+三列文档 → GREEN exit=0。剩余项=下轮 task_card 补 1 条 ME- 并产出 docs/m-e/ 三列表文档｜本轮核对：老板已拍板 A（A（老板 2026-12-01 08:52 勾选 A = 12-15 交付完成后）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  },
+  {
+   "id": "HR-77",
+   "verdict": "partial",
+   "evidence_cmd": "cd quant && PYTHONPATH=. .venv/Scripts/python.exe -m c.verify.verify_strategy_naming",
+   "evidence_exit": 0,
+   "note": "A 路本轮闭环 c/verify 命名校验 5/5 PASS（三分口径：已开发 2 套/用途分级 test_scaffold 16/可交付生产 0）；剩余项=对外材料与报告首段单飞句子改写、看板策略页同步、P03 三态（B/C 路域），D 路不冒领｜本轮核对：老板已拍板 A（A（老板 2026-12-01 08:52 勾选 A = 严格三分口径，对外只报）但 applied=false 未回写，属账目滞后；无执行 evidence 不擅自标 true。"
+  }
+ ],
+ "scope_note": "34 条 applied=false 逐条给出 verdict（沿用 r39，见各条 note 的本轮核对）；其中 boss_answer 已拍板 A 但 applied=false 的条目属账目滞后，按协议必读 A「没有 evidence 不许标 applied=true」，本产物只记账不回写主账。"
+}

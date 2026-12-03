@@ -1,0 +1,31 @@
+{
+  "agent": "B",
+  "items": [
+    {
+      "id": "R30-01",
+      "status": "partial",
+      "cmd": "./.venv/Scripts/python.exe -m d.verify.streak",
+      "out": "口径：state/pipeline/<交易日>.json 九步全部 status=ok（skipped≠ok）\r\n判至 2026-11-30（含），目标连续 3 个交易日\r\n  ✓ 2026-11-30  9/9 ok（updated_at=2026-11-30T17:34:14）\r\n  ✗ 2026-11-27  flow=skipped；ingest=skipped\r\n  - 2026-11-28（非交易日，忽略）\r\n→ streak=1  met=False",
+      "exit": 0,
+      "files": [
+        "d/verify/streak.py",
+        "d/verify/test_streak.py",
+        "d/pipeline.py",
+        "d/test_backfill_guard.py"
+      ],
+      "note": "根因A(数据缺口,不可修)：11-27/11-28 的 state 文件是 2026-11-29T21:27-21:28 补跑写的（updated_at 为证）。flow/ingest 是当日采集步（北向分钟、两市成交额为实时快照无 trade_date，财联社快讯为实时流），历史日无快照可回补，SkipStep 是正确防护；缺 2026-11-27 的三类采集数据，如实列明、不编数。根因B(判据问题,已修)：①口径此前无机械判定，非交易日(11-28周六)残缺 state 文件会混入人工判读——新增 d/verify/streak.py 机械计算连续交易日 9/9 ok（skipped≠ok、非交易日忽略、缺文件=断点），反例测试 6/6；②非 resume 补跑会先清空已有 state 文件（11-27 记录被 11-29 补跑覆盖的机制），新增补跑守卫 _guard_backfill：历史日已有 state 时拒绝静默清空（exit 2），--resume/--force-backfill/首次补跑放行。streak 现值=1（仅 11-30 达标），met=False；达 3 需未来 3 个连续交易日全 9/9（最早 12-02），机制上已能真实推进。"
+    },
+    {
+      "id": "DEVB-FUNC-BACKFILL-GUARD",
+      "status": "closed",
+      "cmd": "./.venv/Scripts/python.exe -m d.test_backfill_guard；./.venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-20；./.venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-20 --force-backfill --dry-run",
+      "out": "守卫测试 合计 4/4 通过 (exit=0)；裸补跑 2026-11-20 → exit=0，拒绝输出：补跑守卫：state/pipeline/2026-11-20.json 已存在，非 --resume 的补跑会先清空它再逐步覆盖——历史日的 flow/ingest 采集步无法重跑（只有当日快照），覆盖只会让记录变差。要增量补齐缺的步加 --resume；确认覆盖加 --force-backfill。，state 文件 sha256 前后一致；--force-backfill --dry-run → exit=0：--dry-run：未执行、未写 state",
+      "exit": 0,
+      "files": [
+        "d/pipeline.py",
+        "d/test_backfill_guard.py"
+      ],
+      "note": "真实缺陷闭环：修复前，任何非 resume 的历史日补跑都会先清空 state/pipeline/<as_of>.json 再逐步覆盖（_run 非 resume 分支先 flush 空记录），历史采集步无法重跑，覆盖只会毁记录——11-27/11-28 就是这么劣化的。修复后：守卫测试 4/4、streak 测试 6/6、当日 dry-run 回归 exit=0。"
+    }
+  ]
+}

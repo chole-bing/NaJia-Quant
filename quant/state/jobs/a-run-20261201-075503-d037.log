@@ -1,0 +1,42 @@
+[job] a-run-20261201-075503-d037
+[job] action=a/run date=2026-12-01
+[job] argv=E:\Deepseek Harness Project\纳佳量化工作台\quant\.venv\Scripts\python.exe -m d.pipeline --as-of 2026-12-01
+[job] started_at=2026-12-01T07:55:03
+
+[1/9] probe 数据源连通性 …
+[1/9] probe 数据源连通性 ok 45.8s rows=34
+[2/9] flow 资金流落盘 …
+!! ths_hsgt sgt 只给 35/262 个点（源侧缺口，不补齐、不插值）
+    → d\out\flow_20261201.parquet
+[2/9] flow 资金流落盘 ok 0.6s rows=305
+[3/9] ingest 事件候选采集 …
+    → d\out\events_20261201.parquet
+[3/9] ingest 事件候选采集 ok 0.3s rows=20
+[4/9] events 事件层 E_score …
+    E_score=1.0000
+[4/9] events 事件层 E_score ok 0.1s rows=0
+[5/9] breadth 市场广度 …
+[5/9] breadth 市场广度 ok 22.7s rows=328
+[6/9] factors F 因子 …
+[6/9] factors F 因子 ok 39.0s rows=300
+[7/9] config 配置闸门 …
+[7/9] config 配置闸门 ok 0.0s rows=54
+[8/9] chain 九步传导链 …
+[8/9] chain 九步传导链 failed 5.2s rows=None  ← RuntimeError: 盘后包 20261201 不可用：status=404
+[9/9] accept 验收 D 组 跳过（依赖 chain 未 ok）
+
+step     status     duration    rows  error
+------------------------------------------------------------------------------
+probe    ok            45.8s      34  
+flow     ok             0.6s     305  
+ingest   ok             0.3s      20  
+events   ok             0.1s       0  
+breadth  ok            22.7s     328  
+factors  ok            39.0s     300  
+config   ok             0.0s      54  
+chain    failed         5.2s       -  RuntimeError: 盘后包 20261201 不可用：status=404
+accept   skipped        0.0s       -  依赖未完成：chain
+------------------------------------------------------------------------------
+合计 ok=7 failed=1 skipped=1  耗时 113.7s  → state\pipeline\2026-12-01.json
+
+[job] status=failed exit_code=1 finished_at=2026-12-01T07:56:57

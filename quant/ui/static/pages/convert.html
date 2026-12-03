@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>通达信转换 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<script src="/static/pkg_gate.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">B 屏 · 七步：贴公式 → 变量树 → 翻译 → 复核回测 → 差异 → 网格 → 出包</div>
+      <h1>通达信公式转换</h1>
+      <p>把通达信选股/择时公式翻成 khQuant 代码；第 4 步没跑过 <code>kh run</code> 的公式不许出包。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="pill-note" id="b-state">状态 未解析</span>
+      <span class="pill-note" id="b-src"></span>
+    </div>
+  </header>
+
+  <!-- 问 dsh 内联对话条：公式转换。放在流程最前，先问「这公式该翻成什么」再贴 -->
+  <div data-ask-slot="convert"></div>
+
+  <div class="stack">
+    <!-- ① 贴公式 -->
+    <article class="card">
+      <div class="card__head"><h2>① 贴公式</h2>
+        <div class="card__head-right" id="b-step1-right">公式留空则使用后端示例</div></div>
+      <div class="card__body">
+        <div class="field">
+          <label for="b-formula">通达信公式原文</label>
+          <textarea id="b-formula" spellcheck="false" placeholder="MA5:=MA(CLOSE,5);&#10;BUY:CROSS(MA5,MA(CLOSE,20));"></textarea>
+          <span class="hint">支持 := 变量、BUY/SELL 行；白名单外函数会被点名（函数名 + 行号）。</span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="parse">解析</button>
+          <button class="btn" data-act="translate" disabled>③ 翻译成代码</button>
+          <span class="pill-note" id="b-parse-hint">下一步：点「解析」拿到买卖条件与中间变量。</span>
+        </div>
+        <div id="b-parse-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ② 变量树 -->
+    <article class="card" id="b-treecard" hidden>
+      <div class="card__head"><h2>② 变量树</h2>
+        <div class="card__head-right">纯前端展开，不额外请求</div></div>
+      <div class="card__body" id="b-tree"></div>
+    </article>
+
+    <!-- ③ 代码 -->
+    <article class="card" id="b-codecard" hidden>
+      <div class="card__head"><h2>③ 生成的 khQuant 代码</h2>
+        <div class="card__head-right" id="b-code-right"></div></div>
+      <div class="card__body" id="b-code"></div>
+    </article>
+
+    <!-- ④ 复核回测 -->
+    <article class="card">
+      <div class="card__head"><h2>④ 复核回测（硬门槛）</h2>
+        <div class="card__head-right">调 kh run，约 5 秒</div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="verify" disabled>跑一次 kh run 复核</button>
+          <span class="pill-note" id="b-verify-hint">先解析并翻译，才能复核。</span>
+        </div>
+        <div id="b-verify-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑤ 差异报告 -->
+    <article class="card">
+      <div class="card__head"><h2>⑤ 差异报告</h2>
+        <div class="card__head-right">只高亮不一致的格子</div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn" data-act="report">取差异报告</button>
+          <span class="pill-note">四项对比：通达信口径 vs khQuant 口径</span>
+        </div>
+        <div id="b-report-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑥ 参数网格 -->
+    <article class="card">
+      <div class="card__head"><h2>⑥ 参数网格</h2>
+        <div class="card__head-right">上限 200 组</div></div>
+      <div class="card__body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="b-grid-count">网格组数</label>
+            <input id="b-grid-count" type="number" value="12" min="1" max="500" step="1">
+            <span class="hint">超过 200 组会被服务端拒绝（不是前端拦）。</span>
+          </div>
+          <div class="field">
+            <label>说明</label>
+            <span class="hint">每组参数一条 trial，实回测次数从预算里扣。</span>
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn" data-act="grid">生成网格</button>
+        </div>
+        <div id="b-grid-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑦ 出包 -->
+    <article class="card">
+      <div class="card__head"><h2>⑦ 出包</h2>
+        <div class="card__head-right" id="b-pkg-right"></div></div>
+      <div class="card__body">
+        <!-- R27-01/B：0 包事实常驻可见，不许静默当通过；按钮前置校验在后端回 409 -->
+        <!-- R45：这段横幅原来是写死的「当前 0 个包可升级」——b/packages 里其实已有包，
+             等于每天在客户面前说一句假话。现在由 loadPkgGate() 按 /api/b/report 的
+             packages 真实渲染，三种情形分开说。 -->
+        <div class="banner banner--danger" id="b-pkg-gate" style="margin-bottom:10px" hidden><div class="banner__body">
+          <div class="banner__title" id="b-pkg-gate-title" style="color:var(--danger);font-weight:700"></div>
+          <div class="small" id="b-pkg-gate-note"></div>
+        </div></div>
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="package" disabled>出包</button>
+          <button class="btn" data-act="tod" disabled aria-disabled="true">去风控预览</button>
+          <span class="pill-note" id="b-pkg-hint">必须先跑过 kh run（第 4 步），否则这一步是灰的。</span>
+        </div>
+        <div id="b-pkg-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = { parsed: false, translated: false, verified: false, packaged: null };
+
+  function $(id) { return document.getElementById(id); }
+  function btn(act) { return document.querySelector('[data-act="' + act + '"]'); }
+  function setState() {
+    btn('translate').disabled = !state.parsed;
+    btn('verify').disabled = !state.translated;
+    btn('package').disabled = !state.verified;
+    var toD = btn('tod');
+    var canToD = state.packaged && state.packaged.rank === 'official' && state.packaged.d_entry_enabled;
+    toD.disabled = !canToD;
+    toD.setAttribute('aria-disabled', canToD ? 'false' : 'true');
+    $('b-state').textContent = '状态 ' + (state.verified ? '已复核' : (state.translated ? '已翻译' :
+      (state.parsed ? '已解析' : '未解析')));
+    if (!state.translated) $('b-verify-hint').textContent = '先解析并翻译，才能复核。';
+    else if (!state.verified) $('b-verify-hint').textContent = '点上面的按钮跑 kh run；跑过才能出包。';
+    else $('b-verify-hint').textContent = '已复核，可以出包。';
+    if (!state.verified) $('b-pkg-hint').textContent = '必须先跑过 kh run（第 4 步），否则这一步是灰的。';
+  }
+
+  /* ① 解析 */
+  function parse() {
+    $('b-parse-out').innerHTML = UI.loadingHtml('解析中');
+    UI.api('/api/b/parse', { method: 'POST', body: { formula: $('b-formula').value } })
+      .then(function (d) {
+        state.parsed = true;
+        $('b-formula').value = d.formula || $('b-formula').value;
+        var errs = (d.errors || []);
+        var lines = (d.lines || []).map(function (ln) {
+          var cls = ln.kind === 'buy' ? 'tag' : 'tag tag--line';
+          return '<tr><td class="num mono">' + ln.n + '</td>' +
+            '<td class="mono">' + (ln.text ? UI.esc(ln.text) : '<span class="muted">（空行）</span>') + '</td>' +
+            '<td><span class="' + cls + '">' + UI.esc(ln.kind) + '</span></td></tr>';
+        }).join('');
+        var errHtml = errs.length
+          ? '<div class="banner banner--danger"><div class="banner__body"><div class="banner__title">白名单外函数（' +
+            errs.length + ' 处）</div><ul class="small">' + errs.map(function (e) {
+              return '<li>第 ' + e.line + ' 行：<span class="mono">' + UI.esc(e.fn) + '()</span> — ' + UI.esc(e.message) + '</li>';
+            }).join('') + '</ul></div></div>'
+          : '<div class="banner banner--ok"><div class="banner__body">全部函数都在白名单内。</div></div>';
+        $('b-parse-out').innerHTML =
+          '<div class="grid grid--split">' +
+          '<div><div class="small muted" style="margin-bottom:6px">' + UI.dash(d.summary) + '</div>' +
+          '<div class="table-wrap"><table class="table table--tight"><thead><tr>' +
+          '<th class="num">行</th><th>原文</th><th>类型</th></tr></thead><tbody>' + lines + '</tbody></table></div></div>' +
+          '<div>' + errHtml + '<dl class="kv" style="margin-top:12px">' +
+          '<dt>买条件</dt><dd>' + ((d.buy || []).length ? (d.buy || []).map(function (x) {
+            return '<div class="mono small">L' + x.line + ' ' + UI.esc(x.expr) + '</div>';
+          }).join('') : '暂无') + '</dd>' +
+          '<dt>卖条件</dt><dd>' + ((d.sell || []).length ? (d.sell || []).map(function (x) {
+            return '<div class="mono small">L' + x.line + ' ' + UI.esc(x.expr) + '</div>';
+          }).join('') : '暂无') + '</dd></dl></div></div>';
+
+        // ② 变量树
+        $('b-treecard').hidden = false;
+        var vars = d.vars || [];
+        $('b-tree').innerHTML = vars.length ? vars.map(function (v) {
+          var kids = (v.children || []).map(function (c) {
+            return '<div class="small mono">' + UI.esc(c.name) + ' = ' + UI.esc(c.expr) + '</div>';
+          }).join('');
+          return '<details class="tree" open><summary><span class="mono">' + UI.esc(v.name) + '</span>' +
+            ' = ' + UI.esc(v.expr) + '</summary><div class="tree-body">' + (kids || '暂无子节点') + '</div></details>';
+        }).join('') : UI.emptyHtml({ title: '没有中间变量', hint: '公式里没有 := 定义的变量，直接写买卖条件也可以。' });
+        setState();
+      }).catch(function (e) {
+        UI.renderError($('b-parse-out'), e, parse, { title: '解析失败' });
+      });
+  }
+
+  /* ③ 翻译 */
+  function translate() {
+    $('b-codecard').hidden = false;
+    $('b-code').innerHTML = UI.loadingHtml('生成代码');
+    UI.api('/api/b/translate', { method: 'POST', body: {} }).then(function (d) {
+      if (d && d.ok === false) {
+        $('b-code').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+        return;
+      }
+      state.translated = true;
+      $('b-code-right').textContent = '目标 ' + UI.dash(d.target);
+      $('b-code').innerHTML = '<pre class="code">' + (d.lines || []).map(function (ln) {
+        return '<span class="code-line"><span class="ln">' + ln.n + '</span>' + UI.esc(ln.text) + '</span>';
+      }).join('') + '</pre>' +
+        '<div class="row" style="margin-top:10px"><span class="pill-note">' + UI.dash(d.note) + '</span></div>';
+      setState();
+    }).catch(function (e) {
+      UI.renderError($('b-code'), e, translate, { title: '翻译失败' });
+    });
+  }
+
+  /* ④ 复核 */
+  function verify() {
+    $('b-verify-out').innerHTML = UI.loadingHtml('kh run 复核中（约 5 秒）');
+    UI.api('/api/b/verify', { method: 'POST', body: {} }).then(function (d) {
+      if (d && d.ok === false) {
+        $('b-verify-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+        return;
+      }
+      state.verified = true;
+      var m = d.metrics || {};
+      $('b-verify-out').innerHTML =
+        '<dl class="kv">' +
+        '<dt>run_id</dt><dd class="mono">' + UI.dash(d.run_id) + '</dd>' +
+        '<dt>exit code</dt><dd class="mono">' + UI.dash(d.exit_code) + '</dd>' +
+        '<dt>耗时</dt><dd>' + UI.dash(d.elapsed_sec) + ' 秒</dd>' +
+        '<dt>区间收益</dt><dd class="mono-num">' + UI.dash(m.return_disp) + '</dd>' +
+        '<dt>Sharpe</dt><dd class="mono-num">' + UI.dash(m.sharpe_disp) + '</dd>' +
+        '<dt>最大回撤</dt><dd class="mono-num">' + UI.dash(m.mdd_disp) + '</dd>' +
+        '<dt>胜率</dt><dd class="mono-num">' + UI.dash(m.win_rate_disp) + '</dd>' +
+        '<dt>最后一行日志</dt><dd class="mono small">' + UI.dash(d.last_log) + '</dd>' +
+        '<dt>结果目录</dt><dd class="mono small">' + UI.dash(d.result_dir) + '</dd>' +
+        '</dl>';
+      setState();
+      UI.toast('kh run 复核完成，可以出包', 'ok');
+    }).catch(function (e) {
+      UI.renderError($('b-verify-out'), e, verify, { title: '复核失败（kh run）' });
+    });
+  }
+
+  /* ⑤ 差异报告 */
+  function report() {
+    $('b-report-out').innerHTML = UI.loadingHtml('取差异报告');
+    UI.api('/api/b/report').then(function (d) {
+      var rows = (d.items || []).map(function (it) {
+        // 只高亮不一致的格子
+        var a = '<td class="num mono-num' + (it.same ? '' : ' cell-diff') + '">' + UI.dash(it.tdx_disp) + '</td>';
+        var b = '<td class="num mono-num' + (it.same ? '' : ' cell-diff cell-diff--bad') + '">' + UI.dash(it.kh_disp) + '</td>';
+        return '<tr><td>' + UI.esc(it.label) + '</td>' + a + b +
+          '<td>' + (it.same ? '一致' : '不一致') + '</td></tr>';
+      }).join('');
+      $('b-report-out').innerHTML =
+        '<div class="table-wrap"><table class="table table--tight"><thead><tr>' +
+        '<th>项</th><th class="num">通达信口径</th><th class="num">khQuant 口径</th><th>结论</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="row" style="margin-top:12px">' +
+        '<span class="tag tag--line">一致率 ' + UI.dash(d.pass_rate_disp) + '</span>' +
+        '<span class="tag tag--line">不一致 ' + UI.dash(d.diff_count_disp) + ' 项</span>' +
+        '<span class="pill-note">' + UI.dash(d.note) + '</span></div>';
+    }).catch(function (e) {
+      UI.renderError($('b-report-out'), e, report, { title: '差异报告加载失败' });
+    });
+  }
+
+  /* ⑥ 网格 */
+  function grid() {
+    $('b-grid-out').innerHTML = UI.loadingHtml('生成网格');
+    var n = Number($('b-grid-count').value || 0);
+    UI.api('/api/b/grid', { method: 'POST', body: { count: n } }).then(function (d) {
+      if (d && d.ok === false) {
+        $('b-grid-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+        return;
+      }
+      var rows = (d.trials || []).map(function (t) {
+        return '<tr><td class="mono">' + UI.esc(t.id) + '</td><td class="mono small">' + UI.esc(t.params_disp) + '</td>' +
+          '<td><span class="tag tag--line">' + UI.esc(t.status) + '</span></td></tr>';
+      }).join('');
+      $('b-grid-out').innerHTML = '<div class="row"><span class="tag tag--line">共 ' + UI.dash(d.count_disp) +
+        ' 组</span><span class="pill-note">' + UI.dash(d.note) + '</span></div>' +
+        '<div class="table-wrap" style="margin-top:10px"><table class="table table--tight">' +
+        '<thead><tr><th>trial</th><th>参数</th><th>状态</th></tr></thead><tbody>' + rows +
+        '</tbody></table></div>';
+    }).catch(function (e) {
+      UI.renderError($('b-grid-out'), e, grid, { title: '网格生成失败' });
+    });
+  }
+
+  /* ⑦ 出包前置闸门：文案由 /static/pkg_gate.js 的纯函数决定（可被 node 直接测） */
+  function renderPkgGate(pkgs) {
+    var box = $('b-pkg-gate');
+    var v = window.PkgGate.text(pkgs);
+    box.hidden = v.hidden;
+    box.className = v.cls;
+    if (v.hidden) return;
+    $('b-pkg-gate-title').textContent = v.title;
+    $('b-pkg-gate-note').textContent = v.note;
+  }
+
+  function loadPkgGate() {
+    UI.api('/api/b/report').then(function (d) {
+      renderPkgGate((d && d.packages) || []);
+    }).catch(function () {
+      // 拿不到包列表就不要编一个：保留横幅但说清是「读不到」，不冒充「0 个」
+      var box = $('b-pkg-gate');
+      box.hidden = false;
+      box.className = 'banner banner--warn';
+      $('b-pkg-gate-title').textContent = '读不到包列表（/api/b/report 失败）';
+      $('b-pkg-gate-note').textContent = '包数量未知，不等于 0 个；出包前请先确认服务端是否正常。';
+    });
+  }
+
+  /* ⑦ 出包 */
+  function pkg() {
+    $('b-pkg-out').innerHTML = UI.loadingHtml('出包中');
+    UI.api('/api/b/package', { method: 'POST', body: {} }).then(function (d) {
+      if (d && d.ok === false) {
+        $('b-pkg-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">不能出包：' + UI.esc(d.error_code) + '</div>' +
+          UI.esc(d.blocked_reason || d.message) + '</div></div>';
+        return;
+      }
+      state.packaged = d;
+      $('b-pkg-right').innerHTML = d.rank_badge ? UI.badge(d.rank, d.rank_label) : '';
+      $('b-pkg-out').innerHTML = '<dl class="kv">' +
+        '<dt>包号</dt><dd class="mono">' + UI.dash(d.package_id) + '</dd>' +
+        '<dt>rank</dt><dd>' + (d.rank_badge ? UI.badge(d.rank, d.rank_label) : UI.dash(d.rank)) + '</dd>' +
+        '<dt>一致率</dt><dd class="mono-num">' + UI.dash(d.pass_rate_disp) + '</dd>' +
+        '<dt>风控入口</dt><dd>' + (d.d_entry_enabled ? '可用' : '置灰') + '</dd>' +
+        '</dl>' + (d.blocked_reason
+          ? '<div class="banner banner--warn" style="margin-top:12px"><div class="banner__body">' +
+            '<div class="banner__title">去风控为什么是灰的</div>' + UI.esc(d.blocked_reason) + '</div></div>'
+          : '<div class="banner banner--ok" style="margin-top:12px"><div class="banner__body">' +
+            '<div class="banner__title">一致率 ≥ 90%，可以进风控预览</div></div></div>');
+      $('b-pkg-hint').textContent = d.d_entry_enabled ? '已出正式包，可去风控。' : '只能出 draft：风控入口在服务端也会被拒。';
+      setState();
+      UI.toast('出包完成：' + d.package_id + '（' + (d.rank_label || d.rank) + '）', d.d_entry_enabled ? 'ok' : 'warn');
+    }).catch(function (e) {
+      UI.renderError($('b-pkg-out'), e, pkg, { title: '出包失败' });
+    });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el || el.disabled) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'parse') { ev.preventDefault(); parse(); }
+    else if (act === 'translate') { ev.preventDefault(); translate(); }
+    else if (act === 'verify') { ev.preventDefault(); verify(); }
+    else if (act === 'report') { ev.preventDefault(); report(); }
+    else if (act === 'grid') { ev.preventDefault(); grid(); }
+    else if (act === 'package') { ev.preventDefault(); pkg(); }
+    else if (act === 'tod') {
+      ev.preventDefault();
+      if (!el.disabled) window.location.href = '/d';
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () { setState(); loadPkgGate(); });
+})();
+</script>
+</body>
+</html>

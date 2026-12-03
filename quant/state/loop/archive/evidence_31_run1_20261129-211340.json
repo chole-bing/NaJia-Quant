@@ -1,0 +1,179 @@
+{
+ "round": 31,
+ "ts": "2026-11-29T20:10:50+08:00",
+ "items": [
+  {
+   "ref": "E1",
+   "id": "R30-04",
+   "title": "验收器把 MOD/D 组 FAIL 排除在退出码之外（假绿）",
+   "before": "accept/check.py:1932 `hard_fail = any(r[\"status\"]==\"FAIL\" for r in RESULTS if r[\"group\"] in \"ABCEF\")` —— MODULES 根本不在循环里，D 组也被 'ABCEF' 漏掉；MOD-D4 红时整脚本 EXIT=0",
+   "fix": "改为 `list(RESULTS)+list(MODULES)` 里任一条 FAIL 即 hard_fail，并打印硬失败 id 清单",
+   "script": "accept/check.py（尾段，改 3 行 + 4 行提示）",
+   "backup": "quant/_bak/r31/check.py.bak",
+   "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules; echo EXIT=$?",
+   "out": "合计 41 条 → {'PASS': 36, 'WARN': 5, 'FAIL': 0, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 26, 'WARN': 2, 'FAIL': 1, 'BLOCKED': 0}\n耗时 70.0s\n结果 → accept/_last_check.json\n✗ 硬失败 1 条 → 退出码 1：MOD-D4\nEXIT=1",
+   "log": "logs/loop/R30-04.log",
+   "control_group": {
+    "goal": "人为让 MOD 全绿 → 退出码必须回到 0（证明 1 不是恒为 1）",
+    "cmd": "cd quant && .venv/Scripts/python.exe E:/_NAJIA_TMP/ctrl_r3004.py; echo CTRL_EXIT=$?",
+    "out": "合计 41 条 → {'PASS': 36, 'WARN': 5, 'FAIL': 0, 'BLOCKED': 0}\n  MOD 29 条 → {'PASS': 29, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}\nCTRL_EXIT=0",
+    "log": "logs/loop/R30-04-ctrl.log",
+    "note": "桩脚本把 chk_modules 替换为 29 条 PASS（数量与真实 MOD 条数一致），其余 A–F 真跑，未改任何判据"
+   }
+  },
+  {
+   "ref": "E2",
+   "id": "R31-04",
+   "title": "首屏『最新可用 11-27』是假新鲜（11-27 目录只有 health_report）",
+   "before": "today_artifacts() 把 latest(scores 11-18)、e.db(11-19)、breadth_daily(11-27)、market_frontier(11-27) 取 max → latest_available=11-27；而 scores 停 11-18、daily_ext 停 11-19，首屏比真实可用数据新 9 天",
+   "fix": "latest_available 只取策略真产物（scores_<date>.parquet 或 e.db 当日成交）→ 11-19；breadth/frontier 改为 render_available（只决定历史块按哪天渲染）；新增 market_date（daily_ext 最新）；adapt_overview 的 tag/headline 改成『策略日 X（落后 N 天） · 行情日 Y』",
+   "script": "ui/api/overview_today.py::today_artifacts, ui/api/adapt_overview.py::adapt_overview",
+   "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"...print(staleness, headline)\"",
+   "out": "staleness {\"today\": \"20261129\", \"latest_available\": \"2026-11-19\", \"behind_days\": 10, \"strategy_date\": \"2026-11-19\", \"market_date\": \"2026-11-19\", \"render_available\": \"2026-11-27\", ...}\nheadline 今日 20261129 无产物，以下为策略日 2026-11-19（落后 10 天） · 行情日 2026-11-19：3 条告警（1 条需人工处理）；sim 盈亏 163.08 元；涨跌 5384 / 181",
+   "log": "logs/loop/R31-04.log",
+   "cross_check": {
+    "cmd": "ls d/out | grep scores | tail -2 ; ls d/data/daily_ext | tail -2",
+    "out": "scores_20261116.parquet / scores_20261118.parquet ; 2026-11-18.parquet / 2026-11-19.parquet —— 与 staleness.strategy_date=11-19(e.db 成交 11-19 为策略侧最新真产物)、market_date=11-19 一致"
+   },
+   "not_done": "pnl 卡的 valuation.as_of=11-19 与 health.freshness=11-19 现已同源；但 overview.as_of 仍为 11-16（analysis 窗口起点），属 R30-05 L2 口径问题，本轮未自裁"
+  },
+  {
+   "ref": "E3",
+   "id": "HR-15",
+   "title": "5 个『看着像开关其实写死』的参数，补成对断言实跑证据",
+   "before": "accept/params_pair_selftest.py 只覆盖 3 个参数（w_min / sources_registry / blacklist_force_liquidate），且从 quant/ 直接跑会 `ModuleNotFoundError: No module named 'd'`，6 条全 FAIL；缺 blacklist_block_buy 与 levels.enforce_monotone",
+   "fix": "① 顶部把仓库根与 ui/ 显式并入 sys.path；② 新增 _block_buy_pair / _enforce_monotone_pair 及各自越界拦截，共 10 条；③ 全部走真实消费方（d.gate.load_config / _watch_state / d.events.resolve / d.f.anomaly.load_source_tiers），未重抄判据",
+   "script": "accept/params_pair_selftest.py",
+   "cmd": "cd quant && .venv/Scripts/python.exe accept/params_pair_selftest.py; echo EXIT=$?",
+   "out": "PASS w_min 行为成对（0.0 vs 0.5 改变层内强度与 E_score）  [w_min=0.0 → 层内有效强度 0.2、E_score 0.920000；w_min=0.5 → 0.5（w_min_clamped=True）、E_score 0.808000]\nPASS w_min 越界拦截  [events.w_min=1.5 → ConfigError: 不在 range [0.0, 1.0] 内]\nPASS sources_registry 生效值成对  [默认 registry → 34 源；cfg 指向 1 源临时表 → 1 源 (['only_one'])]\nPASS sources_registry 越界拦截  [→ ConfigError: 不在允许集合]\nPASS blacklist_force_liquidate 行为成对  [default=false → force_liquidate=False；true → True]\nPASS blacklist_force_liquidate 越界拦截  [default='yes' → ConfigError]\nPASS blacklist_block_buy 行为成对  [true → block_buy=True；false → False]\nPASS blacklist_block_buy 越界拦截  [default='yes' → ConfigError]\nPASS enforce_monotone 行为成对  [倒挂 W_L0=0.1<W_L1=0.9：enforce=True → ConfigError: W_Lx 倒挂…拒绝启动；enforce=False → 放行]\nPASS enforce_monotone 越界拦截  [default='maybe' → ConfigError]\n\n10/10 PASS\nEXIT=0",
+   "log": "logs/loop/HR-15.log",
+   "pairs_summary": [
+    {
+     "param": "watchlist.blacklist_block_buy",
+     "A": "true → block_buy=True",
+     "B": "false → block_buy=False",
+     "X≠Y": true
+    },
+    {
+     "param": "watchlist.blacklist_force_liquidate",
+     "A": "false → force_liquidate=False",
+     "B": "true → True",
+     "X≠Y": true
+    },
+    {
+     "param": "events.w_min",
+     "A": "0.0 → effective=0.2, E_score=0.920000",
+     "B": "0.5 → effective=0.5(clamped), E_score=0.808000",
+     "X≠Y": true
+    },
+    {
+     "param": "levels.enforce_monotone",
+     "A": "True + 倒挂配置 → ConfigError",
+     "B": "False + 同一倒挂配置 → 放行",
+     "X≠Y": true
+    },
+    {
+     "param": "anomaly.sources_registry",
+     "A": "默认表 → 34 源",
+     "B": "cfg 指 1 源表 → 1 源",
+     "X≠Y": true
+    }
+   ]
+  },
+  {
+   "ref": "E4",
+   "id": "R31-03",
+   "title": "b/package 作业 failed，页面无任何红字（用户以为出包成功）",
+   "before": "13 个动作的最近作业状态只存在 state/jobs/*.json 与 verify_board 输出里，首屏/按钮都不显示；b/package=failed、a/run=stopped 用户完全看不到",
+   "fix": "新增 ui/api/adapt_overview._job_alerts()：按 action 取 state/jobs 下最近一次作业，failed/timeout→broken（严重）、stopped→warn（提示），标题带作业日志末行的真实原因与 exit_code，href 指 /admin#job-<id>，并接入 _alerts() 输出到首屏告警条",
+   "script": "ui/api/adapt_overview.py::_job_alerts / _alerts",
+   "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"...打印 alert_count 与每条 level+title\"",
+   "out": "alert_count 5\nbroken | sim · P20260803-A-0004：已于 2026-11-29T11:51:14 判 broken，需人工恢复\nwatch | sim · P20260803-B-0002：连亏2笔\ndegraded | sim · P20260803-C-0003：连亏4笔\nwarn | 动作 a/run 上次作业被停止：[job] status=failed exit_code=1 finished_at=2026-11-26T05:50:42\nbroken | 动作 b/package 上次作业失败：[job] status=failed exit_code=3 finished_at=2026-11-26T05:50:44",
+   "log": "logs/loop/R31-03.log",
+   "note": "b/package 由『后台无提示』变成首屏『严重』级红条，并给出 exit_code=3"
+  },
+  {
+   "ref": "E5",
+   "id": "R31-06",
+   "title": "复盘页三个成交分母只显示一个（98），用户不知道胜率分母是谁",
+   "before": "e.db 原始成交 218 行、API filled_trades=213（含未平仓）、closed_trades=98（胜率/盈亏比分母），页面只写 98 笔且无任何注释",
+   "fix": "ui/api/live_adapters 新增 _raw_trades(account) 与 _denominator_note()，在 /api/e/report 顶层下发 denominator_note；review.html 在口径表下渲染『分母口径：…』一行",
+   "script": "ui/api/live_adapters.py::_raw_trades/_denominator_note, ui/static/pages/review.html::renderSummary",
+   "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/e/report | python -c \"print(data['denominator_note'], data['summary']['sim'])\"",
+   "out": "胜率/盈亏比分母 = 已平仓 98 笔；成交 213 笔（含未平仓，比已平仓多 115）；e.db 原始 218 行（同笔合并去重 5 行）。三个数不是矛盾，是三种口径。\nsim = {closed_trades: 98, filled_trades: 213, trades: 98}",
+   "log": "logs/loop/R31-06.log"
+  },
+  {
+   "ref": "E6",
+   "id": "R30-05",
+   "title": "首屏三个数据日期收敛到策略真产物日 2026-11-19（裁定 choose=A）",
+   "before": "overview.as_of=2026-11-16（取 pnl/strategy/market 三块最早值，落到 analysis 窗口起点）、as_of_range=2026-11-16 ~ 2026-11-27（跨 11 天）、staleness.latest_available=2026-11-19、headline『策略日 11-19 · 行情日 11-19』；meta/health.freshness.latest_available 由 max(daily_ext, scores)=11-19 得出，与 overview 只是数值巧合，算法是两套。",
+   "fix": "① ui/api/overview_today.py 新增 strategy_product_date()：策略真产物日 = max(scores_*.parquet 日期, e.db max(trade_date))，成为唯一口径；today_artifacts 的 strat_pool 改为调它，并在返回值里带 strategy_product 分解。② ui/api/adapt_overview.py：stale（当日无产物）时顶层 as_of 与 as_of_range 均 = staleness.latest_available（单日，不再取三块最早值、不再跨天区间）；headline 与四张卡的 sub 里行情块标明『参考·非策略日（切片 2026-11-27 / 行情日 2026-11-19）』。③ ui/api/freshness.py：latest_available 改为 strategy_product_date()，daily_ext 只进 evidence，新增 latest_source=strategy_product 与 evidence.strategy。behind_days=10、lag_trading_days=6 一个数字都没改小；has_today 闸门未放宽；HR-14 的 calendar_expired/calendar_end/calendar_lag_days 三字段未动。",
+   "script": "quant/ui/api/overview_today.py::strategy_product_date, quant/ui/api/adapt_overview.py::adapt_overview, quant/ui/api/freshness.py::_latest_strategy_date/build",
+   "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/overview | python -c \"d=json.load(sys.stdin)['data'];print(d['as_of'],d['as_of_range'],d['staleness']['latest_available'])\" ; curl -s http://127.0.0.1:8877/api/meta/health | python -c \"print(json.load(sys.stdin)['data']['freshness']['latest_available'])\"",
+   "out": "as_of        = 2026-11-19\nas_of_range  = 2026-11-19\nlatest_avail = 2026-11-19\nbehind_days  = 10\nstrategy_date= 2026-11-19 market_date= 2026-11-19 render_available= 2026-11-27\nheadline     = 今日 20261129 无产物，以下为策略日 2026-11-19（落后 10 天） · 行情块 参考·非策略日（切片 2026-11-27 / 行情日 2026-11-19）：5 条告警（2 条需人工处理）；sim 盈亏 163.08 元；涨跌 5384 / 181\n--- health ---\nlatest_available = 2026-11-19\nlatest_source = strategy_product\nevidence = {'daily_ext': '2026-11-19', 'scores': '2026-11-18', 'strategy': '2026-11-19'}\ncalendar_expired = False / calendar_end = 2026-11-27 / calendar_lag_days = 0",
+   "log": "logs/loop/R30-05.log"
+  },
+  {
+   "ref": "E7",
+   "id": "R30-05",
+   "title": "控制组：把策略日临时改回 2026-11-16 → 断言必须报红（4 条 FAIL、exit=1）",
+   "before": "N/A（新增断言的首次控制组验证）",
+   "fix": "新增 E:/_NAJIA_TMP/chk_r30_05.py：断言 as_of / as_of_range / staleness.latest_available 三者都等于 2026-11-19、as_of_range 不含 '~'、headline 含『参考·非策略日』、behind_days==10。--ctrl 时仅内存 monkeypatch strategy_product_date 返回 2026-11-16（不改磁盘、不重启）。",
+   "script": "E:/_NAJIA_TMP/chk_r30_05.py",
+   "cmd": "cd quant/ui && ../.venv/Scripts/python.exe E:/_NAJIA_TMP/chk_r30_05.py ; ../.venv/Scripts/python.exe E:/_NAJIA_TMP/chk_r30_05.py --ctrl ; echo exit=$?",
+   "out": "正常：PASS×6 {\"bad\":0,\"verdict\":\"GREEN\"} exit=0\n控制组：[控制组] 已把 strategy_product_date 临时改回 2026-11-16（仅内存）\nFAIL as_of=2026-11-16 期望 2026-11-19\nFAIL as_of_range=2026-11-16 期望 2026-11-19\nFAIL staleness.latest_available=2026-11-16 期望 2026-11-19\nFAIL behind_days=13，应为 10（不许为好看改小）\n{\"bad\":4,\"verdict\":\"RED\"} exit=1",
+   "log": "logs/loop/R30-05.log"
+  },
+  {
+   "ref": "E8",
+   "id": "R31-01",
+   "title": "G6.4 由 FAIL 转 PASS：strict-NULL 三路断言（selftest）",
+   "before": "G6.4 `bool(sc['f_raw'].isna().all())` 无条件下断言当日 f_raw 全 NULL；但 2026-11-19 的 f_daily 行真实存在（f_raw=0.85，= min(F_volume 0.9, F_breadth 0.85, F_limit 0.9)），f_source='dry_forced_f_daily_present'，于是断言误报红。",
+   "fix": "_f_state 三态区分：无当日行→dry_forced_no_f_daily/None；行在但 f_raw 空→dry_forced_no_f_raw/None（旧实现错标 present）；有真值→保真。G6.4 拆 G6.4a(无行须 NULL)/G6.4b(空 f_raw 须 NULL 且不标 present)/G6.4c(有覆盖须=f_daily 真值)，三条都能独立变红。",
+   "cmd": ".venv/Scripts/python.exe -m d.gate.selftest > logs/loop/R31-01.log 2>&1; echo RC=$?",
+   "out": "RC=0\nPASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None f_source=dry_forced_no_f_daily\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None f_source=dry_forced_no_f_raw\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值（不置空/不篡改） | as_of=2026-11-19 f_daily.f_raw=0.85 scores.f_raw=0.85\n共 45 项，PASS 45，FAIL 0 / PASS",
+   "log": "logs/loop/R31-01.log"
+  },
+  {
+   "ref": "E9",
+   "id": "R31-01",
+   "title": "全量验收退出码 0 且 FAIL 0（MOD-D4 由红转绿）",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --all --modules > logs/loop/R31-01-check.log 2>&1; echo EXIT=$?",
+   "out": "EXIT=0\nA 11/B 8/C 5/D 6/E 6/F 5\n合计 41 条 → {'PASS':36,'WARN':5,'FAIL':0,'BLOCKED':0}\nMOD 29 条 → {'PASS':27,'WARN':2,'FAIL':0,'BLOCKED':0}\n耗时 62.0s",
+   "note": "MOD-D4 现 PASS（前一轮 FAIL 因 d.gate.selftest rc=1）；本轮已把退出码改成任何 FAIL→1，此处 EXIT=0 是真绿。",
+   "log": "logs/loop/R31-01-check.log"
+  },
+  {
+   "ref": "E10",
+   "id": "R31-01",
+   "title": "probe_sim_risk + replay_risk 回归（确认订单/敞口未被拦死或全放行）",
+   "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py; echo PROBE_RC=$? ; .venv/Scripts/python.exe scripts/replay_risk.py; echo REPLAY_RC=$?",
+   "out": "PROBE_RC=0 —— [OK] 生产路径风控：4 类越界全拦=True 关闸全放=True 无旁路=True 现金门=True\nREPLAY_RC=0 —— account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos':84,'oversell':67} / cash=61688.0 exposure=0.387048 / cash>=0=True exposure<=1.0=True",
+   "note": "订单量关键数字：selftest 端到端仍 435 行 / 发单 2 / zero_weight 113 / max_industry_pos 320，与改动前完全一致——dry 期 S_final 用 f_total(强制1.0) 而非 f_raw，故 f_raw 语义收紧不影响发单数。",
+   "log": "logs/loop/R31-01-probe.log, logs/loop/R31-01-replay.log"
+  },
+  {
+   "ref": "E11",
+   "id": "R31-01",
+   "title": "控制组：forced 填充则红、还原则绿（三步）",
+   "cmd": "① 把 _f_state 的 `if row.empty: return out` 临时改成 f_raw=1.0 forced 填充 → 跑 selftest；② 还原 → 再跑",
+   "out": "① forced: FAIL | G6.4a ... f_raw=1.0 ；共 45 项 PASS 44 FAIL 1；CTRL_RC=1\n② 还原: PASS | G6.4a ... f_raw=None ；共 45 项 PASS 45 FAIL 0；RESTORE_RC=0",
+   "note": "证明 G6.4a 不是恒绿：只有真的 strict-NULL 分支才绿；改回强制填充立刻变红。",
+   "log": "logs/loop/R31-01.log"
+  }
+ ],
+ "not_closed_evidence": [
+  {
+   "id": "R30-05",
+   "cmd": "curl -s :8877/api/overview | ... ; curl -s :8877/api/meta/health | ...",
+   "out": "staleness.latest_available=2026-11-27 / behind_days=2 / as_of=2026-11-16 / range=2026-11-16 ~ 2026-11-27；freshness.last_trade_date=2026-11-27, latest_available=2026-11-19, lag_trading_days=6, evidence={daily_ext:2026-11-19, scores:2026-11-18}",
+   "log": "logs/loop/R30-05.log",
+   "why": "L2，只出方案（见 decision_request_31.json），不自裁"
+  }
+ ],
+ "env": {
+  "board_8877": "重启：旧 PID 8900 → taskkill 后 .venv\\Scripts\\python.exe ui/server.py --port 8877 --quiet（新 PID 35124），日志 E:/_NAJIA_TMP/board_8877_r31.log，9 页全 200",
+  "bak": "quant/_bak/r31/{adapt_overview.py,overview_today.py,freshness.py}.r31b.bak"
+ }
+}

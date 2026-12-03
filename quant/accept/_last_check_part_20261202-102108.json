@@ -1,0 +1,113 @@
+{
+  "generated_at": "2026-12-02T10:21:08",
+  "quant": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+  "checker_sha256": "577009718f5e93d3dd2427d9405417405044fbfc2df90b1ebc921a744c0fbbb3",
+  "checker_path": "accept/check.py",
+  "results": [
+    {
+      "id": "A1",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "trials=106 = results=106"
+    },
+    {
+      "id": "A2",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "runs/RUN-001/gate_report.json n_trials=98 = RUN-001 账本 98；账本 106"
+    },
+    {
+      "id": "A3",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "trials 无 split 列，按 P-A 分段语义用 (expr_hash,start_date,end_date,snapshot_id) 作 split 代理；重复 0 组（106 条唯一）"
+    },
+    {
+      "id": "A4",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "2 个 expr_hash 在正式 run 内有多行记录，rank_ic_mean 全部一致（不一致 0 处）；历史差异（探索期 run，已被取代，不计入正式统计）：b2a992b7… 跨 run 有 2 种结果（3 行）；021877b3… 跨 run 有 2 种结果（3 行）"
+    },
+    {
+      "id": "A5",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "在役 102 条全部有 snapshot_id；distinct=['pool_snapshot:v2-2019#repro-20261119T163550', 'pool_snapshot:v2-2019', 'pool_snapshot:v2-2019#repro-20261119T163550#repro-20261119T164320']；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入）"
+    },
+    {
+      "id": "A6",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "正式 run RUN-003 锁 2026-11-19T16:42:45 早于其首条 trial 2026-11-19 16:43:20（该 run 已记 2 条 trial；账本按 run_id 作用域判定）；历史例外：RUN-001(2026-11-18T00:25:34 晚于首跑 2026-11-16 18:05:51)（探索期，不入正式统计）；参数可重放：每 run 内 (expr_hash+params+起止日+快照) 唯一组数/条数 = R10G8-20261125T045904 2/2、RUN-001 98/98、RUN-002 4/4、RUN-003 2/2，无重复参数组合（即不存在同一条因子反复调参挑好结果）；⚠ 已知限制（如实记录，非豁免）：结论 run RUN-001（98 条 trial）的锁 2026-11-18T00:25:34 晚于其首跑 2026-11-16 18:05:51，属事后补写，期间假设池扩过一次；详见 runs/RUN-001/params_lock_audit.json，其合规性由「参数可重放」承担而非锁时间戳"
+    },
+    {
+      "id": "A7",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "2 条 dryrun 的 results 全 NULL"
+    },
+    {
+      "id": "A8",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "扫描 644 个 .py（排除 ui/presenter.py / .venv / __pycache__ / _bak）；字面 [*/]100 命中 78 处，其中代码级 44 处、分数链（t_low/F_*/S_final/w_*）转换 0 处；白名单：allowed(presenter.py·宪法唯一允许点)×3, checker(验收器自身正则/统计)×3, display(百分比格式化)×2, formula/fixture(公式字符串/夹具/审计打印)×29, lot(整手换算)×3, unit(pct_chg 百分比列)×1, unit(手→股)×1, unit(日期/整数拆分)×2"
+    },
+    {
+      "id": "A9",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "DSR 双口径逐值一致（|Δ|≤1e-12）；反证：退化口径差 0.597325。online=0.373412 offline=0.373412 naive(var=0)=0.970737；N_trials 出现在 reason=True"
+    },
+    {
+      "id": "A10",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "缺门草稿 promote 被 ContractGap 拦下；脚本 rc=0，PASS 7 / FAIL 0（坏输入用例在 scripts/t2_r103_promote_gate.py 内构造）"
+    },
+    {
+      "id": "A11",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "PBO 块内统计量=夏普；脚本 rc=0，PASS 7 / FAIL 0，含 legacy(nanmean) 反证用例"
+    }
+  ],
+  "modules": [],
+  "summary": {
+    "A": {
+      "PASS": 11,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "B": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "C": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "D": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "E": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "F": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

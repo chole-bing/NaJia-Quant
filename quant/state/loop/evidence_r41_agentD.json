@@ -1,0 +1,126 @@
+{
+  "agent": "D41",
+  "items": [
+    {
+      "id": "PROBE-P04",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+          "out": "基线 RED：第40轮 recheck 判 closed 19 条；result.closed_count=20；result.closed 数组长度=20。title=result 与 recheck 的闭环数不一致。",
+          "exit": 1
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c '分析 recheck_40/result_40 重复条目'",
+          "out": "recheck closed raw=20 distinct=19；DUPLICATES=[('PT-运行追踪最小闭环',2)]（下标60、67两条均verdict=closed）；result.closed_count=20。",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py  (修账后复跑)",
+          "out": "复跑仍 RED（exit=1）：recheck closed 19；result.closed_count=19；result.closed 长度=19（闭环数已对齐）；但探针推进到下一判据——title=recheck 说已闭环，issues 里仍是 open；issues_40.json 中 19 条 closed id 全部 status=doing/open（含 PT-运行追踪最小闭环、PKG-SHA1..12、FUNC-03 等）。probe_report.red=[P04,P06,P11] 与 result.probe.red 集合一致。",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "根因（closed_count 19 vs 20）已修复对齐，但 P04 未转 GREEN：探针下一判据暴露 issues_40 里 19 条 closed id 全是 doing/open，属 issues_40 状态层问题，超出本任务白名单（禁改 issues_40），如实记录不硬改。"
+    },
+    {
+      "id": "FIX-PROBE-P04",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cp state/loop/recheck_40.json state/loop/recheck_40.json.bak-r41 && cp state/loop/result_40.json state/loop/result_40.json.bak-r41",
+          "out": "备份完成：recheck_40.json.bak-r41 (90083B)、result_40.json.bak-r41 (5715B) 均保留未删。",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe - <<PY (删除 recheck 第二条重复 PT 并按19重算 result)",
+          "out": "PT closed 条目原始下标=[60,67]，删除第二条（保留证据完整首条）。修后 recheck closed raw/distinct=19/19；PT 条目数=1。result 修前 closed_count=20/len=20/distinct=20/min_per_close=0.68/min_per_close_legacy=0.15；修后 closed_count=19/len=19/distinct=19/min_per_close=0.72/min_per_close_legacy=0.16；写入 r41_note。",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c '最终复核 recheck_40/result_40'",
+          "out": "recheck closed raw/distinct=19/19；result closed_count/len/distinct=19/19/19；distinct_close_count=19；min_per_close=0.72；min_per_close_legacy=0.16；r41_note present=True。",
+          "exit": 0
+        },
+        {
+          "cmd": "cat state/loop/audit_p04_fix_41.json",
+          "out": "{\"before\":\"closed entries=20 distinct=19, result.closed_count=20\",\"after\":\"distinct=19, closed_count=19\",\"backup\":\"state/loop/recheck_40.json.bak-r41, state/loop/result_40.json.bak-r41\",\"reason\":\"重复登记 PT-运行追踪最小闭环\",\"fix_round\":41} 已落盘。",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "state/loop/recheck_40.json",
+        "state/loop/result_40.json",
+        "state/loop/audit_p04_fix_41.json",
+        "state/loop/recheck_40.json.bak-r41 (备份)",
+        "state/loop/result_40.json.bak-r41 (备份)"
+      ],
+      "note": "机械修账完成：两本账 closed 数对齐为19，依赖字段按19重算，备份与修账记录都在。未能达 GREEN 是因 issues_40 状态层另有不一致（白名单外），非修账动作未完成，故判 partial。"
+    },
+    {
+      "id": "NF69-74-HR43-AUDIT",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_hr43_audit_41.py",
+          "out": "hr43_audit_41.json 写入 42 条；done=4 partial=26 not_done=11；EXIT=0。",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c '核验 hr43_audit_41.json'",
+          "out": "total=42；counts={'partial':26,'not_done':12,'done':4}（注：二次修正 HR-83 为 partial 后统计）；8条新增判定 HR-78=partial/HR-79=not_done/HR-80=partial/HR-81=partial/HR-82=not_done/HR-83=partial/HR-84=not_done/HR-85=done；空判定数=0。",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_docs_coverage.py  (HR-81 实测)",
+          "out": "结论：FAIL（有参数没有任何说明）；实测 exit=1（已修为 FAIL→非0）。",
+          "exit": 1
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_task_card.py --round 41 (HR-85 dry-run)",
+          "out": "HR-FEED 分批：本轮入卡 12 条，顺延 10 条；FEED_LIMIT=12、hrfed_rotation.json 在；exit=0。",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "scripts/build_hr43_audit_41.py (新建)",
+        "state/loop/hr43_audit_41.json (新建)"
+      ],
+      "note": "HR-43 销账完成：human_rulings 全部 applied=false 共42条（34历史+8新增 HR-78..85）逐条给 done/partial/not_done，无空判定。34条沿用r40判定+r41复核，8条新增脚本内复跑真实命令取证机械映射。未改 human_rulings.json。"
+    },
+    {
+      "id": "REG-LOST41",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+          "out": "当前轮 round=41 | issues 快照 40 份 | 历史 id 465 个；已收口 301 / 仍活跃 154 / 失联 10。失联：B-SMOKE-R37、HR-50、HR-54-NF54、HR-56-NF56、HR-57-NF57、HR-58-NF58、HR-59-NF59、OVERVIEW-GATE、PROBE-P08、UI-TOKENS-KEEP（均 r38 最后出现、deferred、间隔3轮）。",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "失联基线检查完成：当前失联条数=10（脚本设计：有失联即 exit=1 告警，非脚本失败）。仅取证记录，未改任何账目文件。"
+    },
+    {
+      "id": "REG-ISSGEN41",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_issues_41.py --dry-run",
+          "out": "[DRY-RUN] issues_41: 总 82 条（card 80 映射 + must_carry 带回 5）；status 分布 {'open':8,'doing':74}；PROBE RED 立账（排最前）['PROBE-P04','PROBE-P06','PROBE-P11']；元规则34 沿用老号 9 条；四路 evidence 条目数 {'evidence_r41_agentA.json':12,'evidence_r41_agentB.json':4,'evidence_r41_agentC.json':4,'evidence_r41_agentD.json':0}；[dry-run] 未写盘。EXIT=0。",
+          "exit": 0
+        },
+        {
+          "cmd": "ls state/loop/issues_41.json",
+          "out": "ls: cannot access 'state/loop/issues_41.json': No such file or directory（dry-run 未生成 issues_41.json，符合任务书要求）。",
+          "exit": 2
+        }
+      ],
+      "changed_files": [
+        "scripts/build_issues_41.py (新建)"
+      ],
+      "note": "issues_41 机械生成器已建并 dry-run 自测通过：82条、P00三条PROBE-*排最前、字段口径与issues_40一致、四路evidence统计留痕。按任务书只交付脚本+--dry-run，未真正写 issues_41.json（由编排方证据齐后加 --write 跑）。"
+    }
+  ]
+}

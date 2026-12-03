@@ -1,0 +1,77 @@
+{
+  "generated_at": "2026-11-27T23:47:16",
+  "quant": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+  "checker_sha256": "6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b",
+  "checker_path": "accept/check.py",
+  "results": [
+    {
+      "id": "C1",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "访问日志 30 条，未登记 0 条（不可归因 2 条，口径见 check_test_isolation.classify_access_log）"
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；13 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\\\RUN-001\\\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\\\packages\\\\P20261117-C-0001\\\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\\\packages\\\\P20261117-C-0002\\\\kh_plan.json: end_time=2023-12-29→2023-12-29']）"
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）"
+    },
+    {
+      "id": "C5",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "开锁 0/1；history 1 条"
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "status": "WARN",
+      "evidence": "研发输入含切分点 2023-12-29（来源 yaml） 之后的日期：1 个 / 扫描 1298；Top: b/_ledger/bars.csv×693（如 2024-01-02, 2024-01-03, 2024-01-04） → 这是真泄漏嫌疑（对拍的输入行情吃了测试段），必须处理"
+    }
+  ],
+  "modules": [],
+  "summary": {
+    "A": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "B": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "C": {
+      "PASS": 4,
+      "WARN": 1,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "D": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "E": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "F": {
+      "PASS": 0,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}

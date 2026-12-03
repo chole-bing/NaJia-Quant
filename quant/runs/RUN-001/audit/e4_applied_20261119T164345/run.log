@@ -1,0 +1,32 @@
+== E4 applied 链路 · sim · IV-797fd11e57a2 ==
+DB=E:\Deepseek Harness Project\纳佳量化工作台\quant\e\e.db  sha256=102054b1dfe1d7bfa9c90855d03463c127951fd8b170a5176528ea3bf9c5f290
+快照目录=E:\Deepseek Harness Project\纳佳量化工作台\quant\e\snapshots
+前置：策略 6 个；指令 3 条；已有快照 0 份
+前置权重：{"P20260803-A-0001": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-A-0004": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-B-0002": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-C-0003": {"weight_coeff": 1.0, "enabled": 1}, "PKG-A-001": {"weight_coeff": 1.0, "enabled": 1}, "PKG-B-002": {"weight_coeff": 1.0, "enabled": 1}}
+指令：state=pending strategy=P20260803-B-0002 action=adjust_weight params={"from": 1.0, "verdict": "watch", "weight_coeff": 0.7}
+  created_at=2026-11-17T06:58:08+00:00 cooling_until=2026-11-17T10:58:08+00:00 expire_at=2026-11-18T06:58:08+00:00
+  过期判定：now=2026-11-19T08:43:45+00:00 vs expire_at=2026-11-18T06:58:08+00:00 → 已过 24h 窗口（按 tick 会被置 expired，本次跳过 tick）
+
+-- 状态机（唯一入口 queue.transition / approve）--
+  pending → cooling     ok  cooling_until=2026-11-17T10:58:08+00:00
+  cooling → verifying   ok
+  verifying → approved  ok  approved_by=p3-parity-de/E4-accept
+
+-- apply：快照 → 改权重 → 读回验证 --
+  快照 E:\Deepseek Harness Project\纳佳量化工作台\quant\e\snapshots\20261119T084345Z_sim_ac7aa20a0972ae64.json
+  effect {"verified": true, "actual": 0.7, "checked_at": "2026-11-19T08:43:45+00:00"}
+  终态 verified（applied → verified）
+  快照 sha256=6cef7dd3f93758f76433b483d21621522dae60e43762aa25bb808117361464bd
+  下发后权重：{"weight_coeff": 0.7, "enabled": 1}
+  state_hist=[{"state": "pending", "at": "2026-11-17T06:58:08+00:00", "operator": "", "note": "规则生成"}, {"state": "cooling", "at": "2026-11-19T08:43:45+00:00", "operator": "", "note": "进入冷却"}, {"state": "verifying", "at": "2026-11-19T08:43:45+00:00", "operator": "", "note": "冷却结束，进入三重校验"}, {"state": "approved", "at": "2026-11-19T08:43:45+00:00", "operator": "p3-parity-de/E4-accept", "note": "E4 验收：人工批准（sim）"}, {"state": "applying", "at": "2026-11-19T08:43:45+00:00", "operator": "", "note": "快照已生成，开始下发"}, {"state": "applied", "at": "2026-11-19T08:43:45+00:00", "operator": "", "note": "生效已验证 0.7"}, {"state": "verified", "at": "2026-11-19T08:43:45+00:00", "operator": "", "note": "读回一致，验证通过"}]
+
+-- rollback：按快照回滚 --
+  回滚终态 rolled_back；恢复 6 个策略权重
+  权重是否回到注入前：True
+  回滚后权重：{"P20260803-A-0001": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-A-0004": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-B-0002": {"weight_coeff": 1.0, "enabled": 1}, "P20260803-C-0003": {"weight_coeff": 1.0, "enabled": 1}, "PKG-A-001": {"weight_coeff": 1.0, "enabled": 1}, "PKG-B-002": {"weight_coeff": 1.0, "enabled": 1}}
+
+审计轨迹 8 条：['enqueue', 'transition:cooling', 'transition:verifying', 'transition:approved', 'transition:applying', 'transition:applied', 'transition:verified', 'transition:rolled_back']
+快照目录：注入前 0 份 → 现在 1 份：['20261119T084345Z_sim_ac7aa20a0972ae64.json']
+最终 state_hist：['pending', 'cooling', 'verifying', 'approved', 'applying', 'applied', 'verified', 'rolled_back']
+
+OK 证据 → E:\Deepseek Harness Project\纳佳量化工作台\quant\runs\RUN-001\audit\e4_applied_20261119T164345\evidence.json

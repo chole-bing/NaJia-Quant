@@ -1,0 +1,100 @@
+== P-Z 验收检查 · 2026-11-26T08:59:56 ==
+工作根：E:\Deepseek Harness Project\纳佳量化工作台\quant
+
+--- A 组 · 账本与可复现 ---
+PASS  | A1   | trials=106 = results=106
+PASS  | A2   | runs/RUN-001/gate_report.json n_trials=98 = RUN-001 账本 98；账本 106
+PASS  | A3   | trials 无 split 列，按 P-A 分段语义用 (expr_hash,start_date,end_date,snapshot_id) 作 split 代理；重复 0 组（106 条唯一）
+PASS  | A4   | 2 个 expr_hash 在正式 run 内有多行记录，rank_ic_mean 全部一致（不一致 0 处）；历史差异（探索期 run，已被取代，不计入正式统计）：b2a992b7… 跨 run 有 2 种结果（3 行）；021877b3… 跨 run 有 2 种结果（3 行）
+PASS  | A5   | 在役 102 条全部有 snapshot_id；distinct=['pool_snapshot:v2-2019#repro-20261119T163550', 'pool_snapshot:v2-2019#repro-20261119T163550#repro-20261119T164320', 'pool_snapshot:v2-2019']；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入）
+PASS  | A6   | 正式 run RUN-003 锁 2026-11-19T16:42:45 早于其首条 trial 2026-11-19 16:43:20（该 run 已记 2 条 trial；账本按 run_id 作用域判定）；历史例外：RUN-001(2026-11-18T00:25:34 晚于首跑 2026-11-16 18:05:51)（探索期，不入正式统计）；参数可重放：每 run 内 (expr_hash+params+起止日+快照) 唯一组数/条数 = R10G8-20261125T045904 2/2、RUN-001 98/98、RUN-002 4/4、RUN-003 2/2，无重复参数组合（即不存在同一条因子反复调参挑好结果）；⚠ 已知限制（如实记录，非豁免）：结论 run RUN-001（98 条 trial）的锁 2026-11-18T00:25:34 晚于其首跑 2026-11-16 18:05:51，属事后补写，期间假设池扩过一次；详见 runs/RUN-001/params_lock_audit.json，其合规性由「参数可重放」承担而非锁时间戳
+PASS  | A7   | 2 条 dryrun 的 results 全 NULL
+PASS  | A8   | 扫描 368 个 .py（排除 ui/presenter.py / .venv / __pycache__ / _bak）；字面 [*/]100 命中 68 处，其中代码级 40 处、分数链（t_low/F_*/S_final/w_*）转换 0 处；白名单：allowed(presenter.py·宪法唯一允许点)×3, checker(验收器自身正则/统计)×1, display(百分比格式化)×2, formula/fixture(公式字符串/夹具/审计打印)×27, lot(整手换算)×3, unit(pct_chg 百分比列)×1, unit(手→股)×1, unit(日期/整数拆分)×2
+PASS  | A9   | DSR 双口径逐值一致（|Δ|≤1e-12）；反证：退化口径差 0.597325。online=0.373412 offline=0.373412 naive(var=0)=0.970737；N_trials 出现在 reason=True
+PASS  | A10  | 缺门草稿 promote 被 ContractGap 拦下；脚本 rc=0，PASS 7 / FAIL 0（坏输入用例在 scripts/t2_r103_promote_gate.py 内构造）
+PASS  | A11  | PBO 块内统计量=夏普；脚本 rc=0，PASS 7 / FAIL 0，含 legacy(nanmean) 反证用例
+
+--- B 组 · 闸门是否真执行 ---
+FAIL  | B1   | c/packages/P20261126-C-0001/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0001/package.json G2 status=None passed=None（应 RETIRED + null）; c/packages/P20261126-C-0003/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0003/package.json G2 status=None passed=None（应 RETIRED + null）; c/packages/P20261126-C-0004/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0004/package.json G2 status=None passed=None（应 RETIRED + null）; c/packages/P20261126-C-0006/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0006/package.json G2 status=None passed=None（应 RETIRED + null）; c/packages/P20261126-C-0007/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0007/package.json G2 status=None passed=None（应 RETIRED + null）; c/packages/P20261126-C-0009/package.json gates 键数=10（应 8）; c/packages/P20261126-C-0009/package.json G2 status=None passed=None（应 RETIRED + null）
+PASS  | B2   | runs/RUN-001/gate_report.json N_trials=[98]（RUN-001）
+PASS  | B3   | gate_report 中未过闸门 98 条，全部仍在 trials（账本共 106 条，含淘汰者）
+WARN  | B4   | B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对
+PASS  | B5   | 12 个 C 包 gates.Q11 均落了两次 sha256 且一致，C6 重渲亦一致
+PASS  | B6   | e/out/health_report.json 顶层 4 键齐、6 个策略各 8 字段齐；sha256=ceed7c1c817d1f9a
+FAIL  | B7   | official 包使用了 F1–F5 未覆盖算子但 accept/golden_case_ext_*.json 缺失
+PASS  | B8   | 结论级 N 唯一=[98]（runs/RUN-001/W2-收口报告.md=[98]; runs/RUN-001/audit/dsr_detail.csv=[98]; runs/RUN-001/gate_report.json=[98]）
+
+--- C 组 · 测试集有没有被偷看 ---
+FAIL  | C1   | 未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=E:\Deepseek Harness Project\纳佳量化工作台\quant\logs\loop\test_access.jsonl
+FAIL  | C2   | 上限 2023-12-29（来源 yaml，3612 个交易日）；扫描 59 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 9 处 → ['c\\packages\\P20261126-C-0001\\kh_plan.json: end_time=20241231', 'c\\packages\\P20261126-C-0002\\kh_plan.json: end_time=20241231', 'c\\packages\\P20261126-C-0003\\kh_plan.json: end_time=20241231']；4 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\RUN-001\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\packages\\P20261117-C-0001\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\packages\\P20261117-C-0002\\kh_plan.json: end_time=2023-12-29→2023-12-29']）
+PASS  | C4   | 测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）
+PASS  | C5   | 开锁 0/1；history 1 条
+WARN  | C3   | 研发输入含切分点 2023-12-29（来源 yaml） 之后的日期：1 个 / 扫描 1174；Top: b/_ledger/bars.csv×693（如 2024-01-02, 2024-01-03, 2024-01-04） → 这是真泄漏嫌疑（对拍的输入行情吃了测试段），必须处理
+
+--- D 组 · 数据与口径 ---
+PASS  | D1   | 4 个源可证间隔合规（每源 ≥2 次可比请求、0 违规）：baidu_gst: 0次可比/最低间隔None/声明1.0, bse: 1次可比/最低间隔1.0/声明1.0, cctv: 0次可比/最低间隔None/声明1.0, cffex: 0次可比/最低间隔None/声明1.0, chinabond: 0次可比/最低间隔None/声明1.0, chinamoney: 1次可比/最低间隔1.0/声明1.0, cls: 0次可比/最低间隔None/声明1.0, cnindex: 2次可比/最低间隔1.0/声明1.0, cninfo: 0次可比/最低间隔None/声明1.0, csindex: 0次可比/最低间隔None/声明1.0, czce: 0次可比/最低间隔None/声明1.0, em_datacenter: 0次可比/最低间隔None/声明1.5, em_push2: 1次可比/最低间隔1.828/声明1.5, em_reportapi: 0次可比/最低间隔None/声明1.5, gfex: 0次可比/最低间隔None/声明1.0, ine: 0次可比/最低间隔None/声明1.0, pbc: 0次可比/最低间隔None/声明1.0, sge: 0次可比/最低间隔None/声明1.0, shfe: 0次可比/最低间隔None/声明1.0, sina: 1次可比/最低间隔0.328/声明0.3, sse: 0次可比/最低间隔None/声明1.0, sseinfo: 2次可比/最低间隔1.0/声明1.0, stats: 0次可比/最低间隔None/声明1.0, sw: 0次可比/最低间隔None/声明1.0, szse: 46次可比/最低间隔1.0/声明1.0, tdx: 1次可比/最低间隔44.687/声明0.0, tencent: 143次可比/最低间隔0.25/声明0.25, ths_basic: 0次可比/最低间隔None/声明1.0, ths_hot: 0次可比/最低间隔None/声明1.0, ths_hsgt: 0次可比/最低间隔None/声明1.0, wallstreetcn: 0次可比/最低间隔None/声明1.0；登记 255 条 / 4 个文件
+PASS  | D2   | 闸门实装且路径被真实触发（注入 drill）：runs/RUN-001/audit/d2_injection_20261119T164815/evidence.json：注入 ['510010'] 越界 → 丢弃 1 行、越界码未进 scores（池 436 只）、干净重跑 suspect 归 0、目录逐字节复原 True
+PASS  | D3   | f_dry_run=true 共 300 行，f_total 全 1.0；f_raw 有 90 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.0』成立；⚠ dry 已持续 300 个交易日（2025-08-21~2026-11-18），远超 P0 第 25 项的 3 个月校准期 → F 折减实际长期未生效
+PASS  | D4   | baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）
+PASS  | D5   | 1 份对账产物交易日数一致；样本 runs/RUN-001/audit/parity_20261119.json a=b=317（archive × tencent_kline+breadth_panel，窗口 2025-07-24~2026-11-13）
+PASS  | D6   | runs/RUN-001/audit/parity_20261119.json 收益差 0.1027pp / MDD 差 0.1191pp（阈值 2pp / 1pp）
+
+--- E 组 · 流程与红线 ---
+PASS  | E1   | 3 条 pending 全部有 source_channel（['paper']）；suppressed 3 条
+PASS  | E2   | 队列无 ocr_screenshot 指令（pending=3 全 paper）；OCR 侧 can_drive_intervention=False、backend=sidecar_text；e.selftest 另有 PermissionError 拦截用例
+PASS  | E3   | e/store.py 的 _query 强制 account 条件（缺则 PermissionError）；e/ 下无 UNION / 跨账户聚合；e.selftest §九-3 另有『混算守卫 E_ACCOUNT_MIX_FORBIDDEN』用例
+PASS  | E4   | 账本 2 条发生过下发（其中 2 条已回滚），e/snapshots 有 2 份快照 → 每次 applied 前都有快照；导出文件里的 pending=3 只是未决队列，不含已关闭记录
+PASS  | E5   | e.selftest §九-6 PASS：锁 on/off 两次 run 的 health_report 完全一致（6 策略），锁下新增指令 0 条、建议全记 suppressed；正式产物 lock.global=False
+PASS  | E6   | 3 个降权策略（['P20260803-A-0004', 'P20260803-B-0002', 'P20260803-C-0003']）reasons 全部非空；suppressed 也逐条带 reason
+
+--- F 组 · 金标准样本 ---
+PASS  | F1   | run_golden_f1.py 11/11 PASS（含 NaN 保持、rank 并列、截断负向自检）
+PASS  | F2   | F2 10 项 PASS / 0 FAIL，INDET 2（该 case 折减后未跌破 t_low，断言无区分力，由 F5 覆盖）（总计 40 项 40 PASS 0 FAIL，rc=0）
+PASS  | F3   | F3 8 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）
+PASS  | F4   | F4 10 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）
+PASS  | F5   | F5 12 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）
+
+--- MOD · 模块完成定义核对 ---
+PASS  | MOD-D1 | d/out/probe_20261117_114513.json: total=34 rows=34 每行有 verdict=True；summary={'available': 26, 'degraded': 4, 'unavailable': 4} tier={'必选': {'total': 7, 'available': 7, 'degraded': 0}, '建议': {'total': 6, 'available': 6, 'degraded': 0}, '可选': {'total': 21, 'available': 13, 'degraded': 4}}
+PASS  | MOD-D2 | d/out/f_daily.parquet: (300, 22)；因子列 16（应 16）；关闭 13 列全 NULL=True；日期重复 0 行；区间 2025-08-21~2026-11-18
+PASS  | MOD-D3 | dry 行 300，f_total 全 1.0=True；f_raw 非 1.0 90 行
+PASS  | MOD-D4 | d.gate.selftest rc=0；三层突变 types='cusum', 'drift', 'single' tier=3；42 项自检 未全过
+PASS  | MOD-D5 | d/out/scores_20261118.parquet: (436, 32)；十列缺 无；自检含手算复现=True；发单 5 只 / 池 436
+E:\Deepseek Harness Project\纳佳量化工作台\quant\accept\check.py:1593: Pandas4Warning: 'str' is not supported as a fill value for float64 dtype. In a future version, calling fillna with an incompatible value will raise. Explicitly cast to a common dtype before filling.
+  dist = odf[reason_col].fillna("").value_counts().to_dict() if reason_col else None
+PASS  | MOD-D6 | d/out/orders_20261126_liquidate.csv: (14, 9)；原因列=reason；已发单 14 行、未发单 0 行；原因分布={'': 14}
+PASS  | MOD-D7 | d/config.yaml 参数 50 个；缺 default/range/desc 的 0 个[]
+PASS  | MOD-D8 | 注入 W_L2=0.5 > W_L1=0.4 后独立进程 rc=0：REJECTED: W_Lx 倒挂：L1=0.4 < L2=0.5，必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，拒绝启动
+PASS  | MOD-E1 | [PASS] P-E §九-1 三通道入账 + 去重笔数 :: paper=11 csv=3 ocr=3 → kept=13 shadowed=4 （paper 11 / csv 1 / ocr 1），OCR 未覆盖任何驱动记录
+PASS  | MOD-E2 | [PASS] P-E §九-2 OCR 来源 enqueue 抛 PermissionError :: ocr_screenshot→PermissionError(E_OCR_CANNOT_TRIGGER: …)；manual_external→PermissionError(E_OCR_CANNOT_TRIGGER: …)；ocr.to_intervention→PermissionError；缺 channel/空理由/force
+PASS  | MOD-E3 | [PASS] P-E §九-3 sim/live 各 10 笔，指标隔离 :: sim 10 胜(胜率100%,权益100,400) / live 10 负(胜率0%,权益99,600)；混算守卫 E_ACCOUNT_MIX_FORBIDDEN: 指…；SQL 守卫生效
+PASS  | MOD-E4 | [PASS] P-E §九-4 health_report 四档 verdict 各 1 例 :: 4 档各 1 例（权重 {'healthy': 1.0, 'watch': 0.7, 'degraded': 0.4, 'broken': 0.0}）+ 冷启动 N=5 强制 warmup + broken 锁 + 无原因降权被拒；health_report.json 字段严格 §3.1
+PASS  | MOD-E5 | [PASS] P-E §九-5 队列 pending→applied→verified + 回滚 :: pending→cooling→verifying→approved→applying→applied→verified→rolled_back；快照 20261116T130200Z_sim_50c4d31c86716252.json；回滚后权重 1.0
+PASS  | MOD-E6 | [PASS] P-E §九-6 全局锁：信号照常 / 调参停止 :: 锁 on/off 两次 run 的 health_report 完全一致（6 策略）；锁下新增指令 0 条、建议全部记 suppressed；apply 抛 LockActiveError，解锁后可继续
+PASS  | MOD-E7 | [PASS] P-E §九-7 daily_review 五节齐全 :: 五节齐全（3940 字符），第 2 节含 S₀→S_final 推导 + 不买原因
+PASS  | MOD-E0 | e.selftest 合计 11/11 PASS（rc=0）
+PASS  | MOD-UI1 | port=8878；7 页状态={'/': 200, '/a': 200, '/b': 200, '/c': 200, '/d': 200, '/e': 200, '/help': 200}
+PASS  | MOD-UI5 | /api/meta/enums count=13（应 ≥6）；enums 键=['strategy_type', 'timeframe', 'status', 'level', 'channel', 'verdict', 'rank', 'side', 'alert_level', 'mode', 'gate', 'factor']
+FAIL  | MOD-UI3 | pages/ 硬编码 #RRGGBB 色值 4 处['lab.html:152', 'lab2.html:310', 'lab2.html:311']
+WARN  | MOD-UI4 | @keyframes 出现在 ['ui/static/ui_common.css', 'ui/static/pages/lab2.html', 'ui/static/pages/params.html']（应只有 ui/static/ui_common.css）
+PASS  | MOD-UI6 | nav_common.js 统一错误态含『加载失败+重试』=True（全站共用，不白屏）
+WARN  | MOD-UI7 | 实际发起 fetch 但无 .catch 的页面 ['params.html']（help.html 的 /api/ 只是文档表格文字，不 fetch，不计入）
+FAIL  | MOD-UI8 | overview.html 内 input/button/select/textarea 数量=1（应为 0，只允许跳转链接）
+FAIL  | MOD-UI2 | 每页 /api/ 引用数={'admin.html': 7, 'convert.html': 6, 'help.html': 12, 'lab.html': 0, 'lab2.html': 4, 'mining.html': 8, 'overview.html': 5, 'params.html': 20, 'pitch.html': 8, 'review.html': 6, 'risk.html': 6}
+PASS  | MOD-C1 | c.build --selftest 26/26 PASS（rc=0）
+WARN  | MOD-C2 | c/packages 共 12 个，--check 全 PASS 6 个：P20261117-C-0001: PASS pass=14 fail=0; P20261117-C-0002: PASS pass=14 fail=0; P20261117-C-0003: PASS pass=14 fail=0; P20261126-C-0001: FAIL pass=13 fail=1; P20261126-C-0002: PASS pass=14 fail=0; P20261126-C-0003: FAIL pass=13 fail=1; P20261126-C-0004: FAIL pass=13 fail=1; P20261126-C-0005: PASS pass=14 fail=0; P20261126-C-0006: FAIL pass=13 fail=1; P20261126-C-0007: FAIL pass=13 fail=1; P20261126-C-0008: PASS pass=14 fail=0; P20261126-C-0009: FAIL pass=13 fail=1
+PASS  | MOD-C3 | c/verify 落地文件：['c/verify/q12.py', 'c/verify/q8_trace.py', 'c/verify/run_kh.py', 'c/verify/__init__.py']（P-C 状态表仍写 run_kh.py / q8_trace.py『未实现』→ 文档滞后）
+PASS  | MOD-C4 | c/slots/extract.py 存在=True（P-C 状态表标『未实现』）
+PASS  | MOD-POOL | check_pool.py 22/22 PASS、FAIL 0（rc=0）；含量纲逐点对拍、in_pool 独立重算、池宽红线
+
+== 汇总（A–F）==
+  A: 11 条 → PASS 11 / WARN 0 / FAIL 0 / BLOCKED 0
+  B: 8 条 → PASS 5 / WARN 1 / FAIL 2 / BLOCKED 0
+  C: 5 条 → PASS 2 / WARN 1 / FAIL 2 / BLOCKED 0
+  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0
+  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0
+  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0
+  合计 41 条 → {'PASS': 35, 'WARN': 2, 'FAIL': 4, 'BLOCKED': 0}
+  MOD 29 条 → {'PASS': 23, 'WARN': 3, 'FAIL': 3, 'BLOCKED': 0}
+耗时 83.9s
+结果 → accept/_last_check.json

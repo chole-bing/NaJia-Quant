@@ -1,0 +1,126 @@
+{
+  "round": 22,
+  "mode": "backbone",
+  "milestone": "M4",
+  "milestone_verdict": "delivered_pending_audit",
+  "milestone_detail": "13 个动作全部真接线：POST /api/job/<action> 起真实子进程并返回 job_id；GET /api/job/<id> 返回 status/started_at/finished_at/exit_code/log_tail 五字段；state/jobs/ 落盘（每 job 一 JSON + 一 log）；单飞锁 409、非法 action/日期 400 实测通过；前端 13 按钮统一走 UI.api → 自动轮询，未接线横幅已删除。验收权在审核 Agent，本文件不自评 PASS。",
+  "verdict_note": "按 02 §v2.8.1：开发方不得自评「已通过」；本字段只表示交付待审。",
+  "closed": [
+    {
+      "id": "R1-15",
+      "title": "看板 13 动作 HTTP 入口（M4）",
+      "evidence": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E06",
+        "E07",
+        "E08",
+        "E09",
+        "E10",
+        "E11",
+        "E12"
+      ],
+      "log": "logs/loop/R1-15.log",
+      "progress": "100%",
+      "note": "13/13 可提交、可查状态、页面可点；b/package 真实失败（b/packages 无 package.json，属 B 模块数据缺口，不是接线缺陷），其余 12 个动作成功或按设计停止。"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R21-01",
+      "reason": "时间盒全部用于 M4 主项（R1-15）；该条是 L2 岔路口（A 回填历史映射 / B 冻结历史并只约束新成交），已按 §2.9 拆成两方案写入 decision_request_22.json，本轮未动业务库，等 ruling。",
+      "progress": "0%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R1-15",
+      "level": "L1",
+      "question": "13 个动作怎么接：内存状态机 / 同步阻塞执行 / 异步子进程作业模型",
+      "chose": "新增 ui/api/jobs.py：13 条固定 argv 白名单 + subprocess.Popen + state/jobs/<job_id>.{json,log} + 单飞锁文件 + 超时杀进程树；ui/server.py 增加 /api/job 与 /api/job/<id> 扁平响应；adapt_actions 13 个 post_* 统一转 jobs.submit；新增 scripts/ui_job_actions.py 承载 c/mode、c/answer、d/liquidate 三个原本无 CLI 的真实动作。",
+      "why": "不是岔路口：HR-18 与主干攻坚清单 M4「做什么」1–4 已逐条规定作业模型、单飞锁、命令白名单、超时（跑批 900s/其余 120s）与清仓只生成清单，无第二个选项。",
+      "rollback": "删除 ui/api/jobs.py 与 scripts/ui_job_actions.py；revert ui/server.py 的 _handle_job 与 ROUTES[\"/api/job\"] 两处；git 无仓库时按 _bak/ 备份覆盖 ui/api/adapt_actions.py 与 ui/static/nav_common.js；rm -rf state/jobs（含 13 个 job 的 json/log，均为本轮生成）。",
+      "affects": [
+        "ui/api/adapt_actions.py",
+        "ui/api/jobs.py",
+        "ui/server.py",
+        "ui/static/nav_common.js",
+        "scripts/ui_job_actions.py",
+        "state/jobs/"
+      ]
+    },
+    {
+      "issue_id": "R1-15",
+      "level": "L1",
+      "question": "accept/endpoints_selftest.py 的断言「动作端点必须报未接线」与新目标冲突，怎么办",
+      "chose": "把该条断言换成更严的「13 动作真接线」：动作表 13 项、plan() 有非空 argv、无 shell 元字符、timeout>0、adapt_actions 无 return _not_wired、/api/job 处理器在位、actions.txt 在位。",
+      "why": "原断言断言的是缺陷本身（ok=False + NOT_WIRED），M4 修好后它必红；新断言不是放宽而是变严（从「必须没入口」变成「必须有真实命令白名单」），属 02 §3.2「把断言改得更严、新增断言」= L1。判定逻辑改的是 accept/endpoints_selftest.py，不是 §3.1 点名的 accept/check.py 与 scripts/audit/*。",
+      "rollback": "从 _bak/ 或本文件 evidence 里的旧断言文本恢复 _t_not_wired_honest，并把 _selftest 列表那行改回旧名。",
+      "affects": [
+        "accept/endpoints_selftest.py"
+      ]
+    },
+    {
+      "issue_id": "R1-15",
+      "level": "L1",
+      "question": "/api/job 是动态前缀路由，契约扫描看不见，报「契约缺口 1」",
+      "chose": "在 ROUTES 登记一条 \"/api/job\"（GET/POST 均为真实 handler），实际动态分发仍在 Handler._handle_job；ADAPTERS/POST_ADAPTERS 同步登记 key=job。",
+      "why": "纯工程接线：verify_board.contract_gap 用正则扫 ROUTES 字面量，动态前缀路由必须有一条字面量登记才可见；不改变任何判定口径，只让扫描器看得见真实存在的入口。",
+      "rollback": "删除 ui/server.py 中 ROUTES[\"/api/job\"] 一行与 ADAPTERS/POST_ADAPTERS 的 \"job\" 条目，恢复契约缺口=1（不影响运行）。",
+      "affects": [
+        "ui/server.py"
+      ]
+    },
+    {
+      "issue_id": "R1-15",
+      "level": "L1",
+      "question": "首屏「N 个动作没有 HTTP 执行入口」横幅怎么删",
+      "chose": "nav_common.js mount() 不再调用 loadNotWired()；not_wired_catalog 动作清单恒为空（0 条），保留 channels 一条（e/import 非 paper 通道）。",
+      "why": "M4「做什么 4」与任务单第 6 条明文要求删除该横幅；动作已全部接线，清单为空是事实，不是隐藏。",
+      "rollback": "在 mount() 内恢复 loadNotWired(); 调用（函数体仍在，未被删除）。",
+      "affects": [
+        "ui/static/nav_common.js",
+        "ui/api/adapt_actions.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "accept/endpoints_selftest.py": "6/7 PASS；唯一红组「总览四指标」为当日无产物闸门（adapt_overview.py:292-293），M4 接线组 PASS",
+    "scripts/verify_board.py --round 22": "无硬失败；job_system_built=true；13 项 action 状态均来自 state/jobs（无 NOT_BUILT）；契约缺口 0、POST 键错位 0；截图 9/9",
+    "import": "ui.server + api.jobs 导入通过，jobs.ACTIONS=13"
+  },
+  "tree_state": "compiled",
+  "disk": {
+    "c_free_before": "36.76GB（任务单实测）",
+    "c_free_after": "26GB（df -h /c 05:46）",
+    "tmp_dir": "E:\\_NAJIA_TMP",
+    "note": "本轮临时文件全部落 E 盘；C 盘下降主要来自 Edge 无头截图与既有进程，未在 C 盘写日志/备份。"
+  },
+  "artifacts_created": [
+    "state/jobs/actions.txt（13 行）",
+    "state/jobs/<job_id>.json / .log（14 个作业）",
+    "d/out/orders_20261126_liquidate.csv",
+    "c/packages/P20261126-C-0001..0003",
+    "scripts/accept_job_m4.py",
+    "scripts/ui_job_actions.py"
+  ],
+  "notes": [
+    "a/run 被验收脚本的 a/stop 真实杀掉（status=stopped exit=-15），验证了「开始/停止」是真的句柄；被中断的 state/pipeline/2026-11-26.json 已移到 E:\\_NAJIA_ARCHIVE\\pipeline_interrupted_20261126_0542.json，避免用残缺状态冒充当日产物。",
+    "b/package 真实退出码 3：b/packages 缺 package.json。这是 B 模块尚未出包的数据现状，作业如实报失败，不伪造成功。",
+    "未改 loop_state.json / human_rulings.json / issues_22.json；未写 issues_23.json / recheck_22.json。"
+  ],
+  "time_box": {
+    "budget_min": 25,
+    "actual_min_estimate": 45,
+    "overrun": true,
+    "why": "13 动作逐个真跑 + 两次看板验收复跑（每次含 9 页无头截图）超出预算；已保证收工前工作树可编译（compileall 通过），未留半编译状态。",
+    "priority_order": "先接通 13/13 与可查状态，再补契约缺口与前端提示；未做的只有 R21-01（L2）。"
+  }
+}

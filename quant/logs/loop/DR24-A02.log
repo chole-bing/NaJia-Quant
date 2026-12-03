@@ -1,0 +1,9 @@
+$ ls runs/RUN-001/ic | wc -l; ls runs/*/gate_report.json
+98
+runs/RUN-001/gate_report.json
+
+$ grep -n 'G8 | ACTIVE' b/out/W2-补件-每道门通过条数.md
+22:| G8 | ACTIVE | **98 / 98** | 100% | \|rho\| < 0.75 | **不是「G8 通过」**：98 条 `reason` 均为「无已有因子可比对（首个因子）」→ 应表述为**「无基准放行」**（B1② 明文要求） |
+
+$ python -c 读 g8 段
+98 106 {'passed': 98, 'failed': 0, 'null': 0, 'no_baseline_released': 98} 0.0 无已有因子可比对（首个因子）

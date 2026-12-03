@@ -1,0 +1,78 @@
+{
+  "ts": "2026-11-25T07:40:11+08:00",
+  "round": 12,
+  "round_type": "fast",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=30.50GB;py=3.12.10",
+  "selftest": {
+    "total": 370,
+    "pass": 370,
+    "failed": []
+  },
+  "group_count": 23,
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB;accept/_loop_gate.py=B8C7720BBE14;accept/_loop_gate_selftest.py=93FE70970808",
+  "env_blockers": [],
+  "selftest_source": "第 12 轮审核方亲手实跑（本轮为 3 的倍数轮，按 00 §10.3 跑全量）：Set-Location quant; $env:KH_DATA_ROOT='E:\\Quant\\khQuant\\data'; .\\venv\\Scripts\\python.exe -m _selftest_all → 末行「合计 368/368全部通过。」，EXIT=0，枚举 23 组，失败组 0。非引用第 11 轮记录。",
+  "self_check": "pass(368) + len(failed)(0) == total(368) → 自洽",
+  "baseline_shift": {
+    "happened": false,
+    "why": "分母 total=368、checklist_hash（check.py=DB3A92D530FE / _selftest_all.py=33FE5DBF9BEB）与第 11 轮登记逐字相同；env 唯一差异是 C 盘可用 30.55→30.50GB（正常波动，票数仍 SH3280/SZ3686/BJ0）；pass 未下降（368→368），无删断言迹象。"
+  },
+  "env_items": {
+    "disk_c_gb": 30.5,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data → Test-Path True",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe → Test-Path True",
+    "db_counts": "data/SH/*.db=3280，data/SZ/*.db=3686，data/BJ/*.db=0（标的池无 .BJ 后缀，BJ 按 T0 登记豁免）",
+    "kh_data_root_env": "Process=None，User=空，Machine=空 → 路径来源单处（d/kh_paths.py 进程内推导）",
+    "tmpdir": "E:\\_NAJIA_TMP（tempfile.gettempdir() 实返回，未落 C 盘）",
+    "python": "3.12.10（quant/.venv）",
+    "console": "打印 '⚠ ok' 成功，未抛 UnicodeEncodeError；仍全程设 PYTHONIOENCODING=utf-8 / PYTHONUTF8=1"
+  },
+  "round_scope": {
+    "type": "fast",
+    "whitelist": [
+      "上轮 closed 条目逐条重跑（R11-01 回执 closed；R1-13 / R6-01 / R10-01 为 closed_by_dev）",
+      "carryover + frozen.json 未闭环项（R11-02 / R11-03 / R11-04 / R11-05 及 R1-07 / R3-04 / R1-08 / R1-10 / R1-18）",
+      "本轮新发现主缺陷（R12-02 报告新鲜度展开；另立 R12-01 裁定子项未落地）",
+      "自检分母与 checklist_hash 变化（本轮为全量轮，已实跑）",
+      "主流程日志 data/_test 路径"
+    ],
+    "deferred_scope": "白名单外的慢轮项（G5 双口径在线/离线、promote 门、PBO 块均值、S0 上游、看板）本轮不展开，写入 task_card 待慢轮"
+  },
+  "signoff_11_decision": {
+    "signoff_id": "S11-01",
+    "issue_id": "R11-05",
+    "decision": "approve_with_conditions",
+    "basis": "自行重跑：check.py sha=db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856，与 signoff.after 逐字相同；accept/_check_baseline.sha256 为该值 64 字节原样、无换行；_check_baseline.history 保留 2026-11-17 旧值 e2d02bf1…；归档副本 check.py.before 与现行 check.py sha 相同（证明第 11 轮施工期间未改检查逻辑）；last_report 全文 0 处「不可采信 / 完整性告警」；全量自检 368/368；signoff 字段齐全、self_approved=false。",
+    "unverifiable": "11-17 版 check.py 原件全盘 0 命中（我自己扫了 6 份同名文件，无一 sha 等于 e2d02bf1…），因此 11-20 那次改动是否收紧/放松了任何一条判据，第二方无法用 diff 证明。",
+    "conditions": [
+      "C1 批准仅对 db3a92d5 这一版有效；check.py 再变即失效，且今后必须先 signoff 后改，禁止先改后追认。",
+      "C2 下一慢轮必须补「行为基线」：对 38 条各留一条真实输出快照并归档，使将来能比行为而不必比源码。",
+      "C3 baseline.json 的 checklist_hash 处补单点真值注记（转 R12-01 跟踪）。",
+      "C4 C2/C3 逾期未落地，本条批准自动撤回，R11-05 回 open。"
+    ]
+  },
+  "extra_measurements": {
+    "signoff_archive": "archive 三件在场：check.py.before 90697B/2026-11-20 16:08:57（=现行版）、last_report.md.before 4015B/02:25:14、_check_baseline.sha256.before 66B/2026-11-17 15:06:03（旧值 e2d02bf1…）",
+    "check_py_copies": "全盘同类 check.py 6 份，sha 等于旧基线 e2d02bf1… 的 0 份；等于现行 db3a92d5… 的 1 份（quant/accept/check.py）",
+    "report_freshness": "last_report 抬头「验收报告 2026-11-25 06:24」，正文「结果生成于 2026-11-25T02:25:14」；_last_check.json mtime 02:25:14、checker_sha256=db3a92d5…、results 38 条；02:25:14 之后 quant 下 20 个文件变动（engine/gates.py 04:58:26、engine/ledger.py 04:58:29、engine/runner.py 04:58:38、ledger.duckdb 04:59:09、d/kh_paths.py 03:43:16 等）",
+    "report_stale_number": "报告 A1 证据写 trials=104 = results=104；本轮实查 ledger.duckdb：trials=106、results=106 → 报告描述的是已不存在的状态",
+    "check_enumeration": "我自己从 _last_check.json 枚举 38 条：A8 B8 C5 D6 E6 F5（ids: A1-A8/B1-B8/C1-C5/D1-D6/E1-E6/F1-F5），与 check.py 定义 chk_A 的 A1 逻辑（trials=results）一致",
+    "g8_ledger": "trials 106；verdicts G8 行 104（ACTIVE 2 / RETIRED 102）；无 G8 行的 trial 2 条（T-fc5a711dc2a7、T-3675528b395a）；假绿（passed=true 且 value=0/null）=0；两条 ACTIVE rho 均为 0.7373576524116219 但 reason 称比对对象不同",
+    "bars_split": "b/_ledger/bars.csv 1225 行，date>2023-12-31 的 693 行，MAX=2026-11-13",
+    "test_lock": "data/_test/_LOCK.json 仅 locked/max_unlock/unlock_count/history 四键，无逐文件 path/sha256 清单",
+    "reports_dir": "quant/reports 递归文件数 = 0",
+    "validate_issues": "ALLOWED_STATUS={open,closed_by_dev,deferred,closed,rejected_by_dev}（缺 doing）；check.py 中 G15=0 次、validate_issues=0 次；外部引用仅存在于 state/loop 产物与 .workbuddy 记忆",
+    "rebuild_script": "交付包/_工具-重建脚本.py mtime 2026-11-17T11:51:53，src=r\"E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词\"；该仓外目录存在，正则 360项|368项|22组|23组 命中 5 行",
+    "data_test_logs": "quant/logs 递归命中 6 处，全部落在 logs/loop/R7-01.log（审核方第 7 轮自建沙箱演示），主流程日志 0 处",
+    "doc_numbers": "交付包与 contracts 中「38 条」出现在 P-Z 三处、索引一处、00-先看这个一处；业务文档中「36 条」旧说法 0 处"
+  },
+  "checklist_hash_note": "单点真值 = accept/_check_baseline.sha256（定版处，只存 check.py 的整串 sha256）；此处 checklist_hash 仅是引用快照，两处 check.py 值必须逐字一致，不一致时以 _check_baseline.sha256 为准（R12-01 / 第 11 轮会签条件 C3）。",
+  "checklist_hash_components": [
+    "accept/check.py",
+    "_selftest_all.py",
+    "accept/_loop_gate.py",
+    "accept/_loop_gate_selftest.py"
+  ],
+  "baseline_updated_at": "2026-11-25T07:49:24+08:00"
+}

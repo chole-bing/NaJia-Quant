@@ -1,0 +1,102 @@
+# P-B.1 剥离日志
+
+- 原始行数：118
+- 剥离后行数：58
+- 比例：0.4915（**仅记录，不作判定**）
+- 残留命中：0（判据是这一项 == 0）
+
+| 行号 | 原内容 | 动作 | 原因 |
+|---|---|---|---|
+| 6 | `{SHOWBW为带宽槽开关;INFO为两行文字开关;1显示,0隐藏}` | 删注释 | step1：{...} 块注释 |
+| 7 | `{VRATE为槽高与近期价格范围的比例;VGAP为与价格的间距}` | 删注释 | step1：{...} 块注释 |
+| 45 | `{上影段限于真实K线范围;白色下影段最后绘制}` | 删注释 | step1：{...} 块注释 |
+| 32 | `STICKLINE(1,HIGH,LOW,0,0),COLORGREEN;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 33 | `STICKLINE(1,OPEN,CLOSE,2,0),COLORGREEN;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 35 | `STICKLINE(YELLOWBAR,HIGH,LOW,0,0),COLORYELLOW;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 36 | `STICKLINE(YELLOWBAR,OPEN,CLOSE,2,0),COLORYELLOW;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 40 | `STICKLINE(REDBAR,HIGH,LOW,0,0),COLORRED;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 41 | `STICKLINE(REDBAR,OPEN,CLOSE,2,0),COLORRED;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 43 | `STICKLINE(PURPLEBAR,HIGH,LOW,0,0),COLORMAGENTA;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 44 | `STICKLINE(PURPLEBAR,OPEN,CLOSE,2,0),COLORMAGENTA;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 46 | `STICKLINE(BRDY AND HIGH>UT,HIGH,MAX(LOW,UT),0,0),COLORMAGENTA;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 47 | `STICKLINE(BRDY AND LOW<LB AND CLOSE>LB,LOW,LB,0,0),COLORWHITE;` | 整行删 | step2：行首画图函数 STICKLINE |
+| 93 | `DRAWBAND(IF(BSHOW,VTOP,DRAWNULL),RGB(12,18,25),IF(BSHOW,VBOT,DRAWNULL),RGB(12,18,25));` | 整行删 | step2：行首画图函数 DRAWBAND |
+| 98 | `DRAWTEXT(BFIRST,VBOT+VHGT*0.15,'15'),COLOR808080;` | 整行删 | step2：行首画图函数 DRAWTEXT |
+| 99 | `DRAWTEXT(BFIRST,VBOT+VHGT*0.85,'85'),COLOR808080;` | 整行删 | step2：行首画图函数 DRAWTEXT |
+| 108 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND BARSCOUNT(CLOSE)>1 AND PMIN<10,0.01,0.02,0,STRCAT(PTXT,STRCAT('0',CON2STR(PMIN,0)))),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 109 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND BARSCOUNT(CLOSE)>1 AND PMIN>=10,0.01,0.02,0,STRCAT(PTXT,CON2STR(PMIN,0))),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 110 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PVALID,0.37,0.02,0,STRCAT('宽窄 ',STRCAT(CON2STR(POSP,1),'/100'))),COLORYELLOW;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 111 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PVALID=0,0.37,0.02,0,'宽窄--'),COLORGRAY;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 112 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND BWVALID,0.70,0.02,0,STRCAT('单轨 ',STRCAT(CON2STR(PBW/6,2),'%'))),COLORCYAN;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 113 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND BWVALID=0,0.70,0.02,0,'单轨--'),COLORGRAY;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 115 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PUP,0.01,0.10,0,'环境:上行'),COLOR6060FF;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 116 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PDN,0.01,0.10,0,'环境:下行'),COLOR66DD66;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 117 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PUP=0 AND PDN=0,0.01,0.10,0,'环境:观察'),COLORBBBBBB;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 118 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY=0,0.01,0.10,0,'环境:预热'),COLORGRAY;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 119 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PEXP,0.24,0.10,0,'带宽:连续扩大'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 120 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PCON,0.24,0.10,0,'带宽:连续收窄'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 121 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY AND PEXP=0 AND PCON=0,0.24,0.10,0,'带宽:变化观察'),COLORBBBBBB;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 122 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PRDY=0,0.24,0.10,0,'带宽:预热'),COLORGRAY;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 124 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=3,0.55,0.10,0,'收盘:顶轨及上方'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 125 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=2 AND PZ<3,0.55,0.10,0,'收盘:一轨至顶轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 126 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=1 AND PZ<2,0.55,0.10,0,'收盘:二轨至一轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 127 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0 AND PZ<1,0.55,0.10,0,'收盘:中轨至二轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 128 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-1 AND PZ<0,0.55,0.10,0,'收盘:四轨至中轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 129 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-2 AND PZ<0-1,0.55,0.10,0,'收盘:五轨至四轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 130 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ>=0-3 AND PZ<0-2,0.55,0.10,0,'收盘:底轨至五轨'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 131 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID AND PZ<0-3,0.55,0.10,0,'收盘:底轨下方'),COLORWHITE;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 132 | `DRAWTEXT_FIX(INFO AND ISLASTBAR AND PZVALID=0,0.55,0.10,0,'收盘轨位:--'),COLORGRAY;` | 整行删 | step2：行首画图函数 DRAWTEXT_FIX |
+| 24 | `BOLL:IF(BRDY,MID,DRAWNULL),COLOR808080,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 25 | `顶轨:IF(BRDY,UT,DRAWNULL),COLOR808080,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 26 | `一轨:IF(BRDY,U2,DRAWNULL),COLOR808080,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 27 | `二轨:IF(BRDY,U1,DRAWNULL),COLORYELLOW,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 28 | `四轨:IF(BRDY,L1,DRAWNULL),COLORRED,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 29 | `五轨:IF(BRDY,L2,DRAWNULL),COLOR808080,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 30 | `底轨:IF(BRDY,LB,DRAWNULL),COLOR808080,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 76 | `总宽比:IF(WRDY,BW,DRAWNULL),COLORCYAN,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 77 | `宽窄位:IF(PVALID0,BPOS,DRAWNULL),COLORYELLOW,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 78 | `单轨比:IF(WRDY,SDV/MAX(MID,EPS)*100,DRAWNULL),COLORCYAN,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 79 | `收盘轨位:IF(BRDY AND SDV>EPS,(CLOSE-MID)/MAX(SDV,EPS),DRAWNULL),COLORWHITE,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 80 | `方向码:IF(RDY,IF(UP2,1,IF(DN2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 81 | `宽变码:IF(RDY,IF(EXP2,1,IF(CON2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 94 | `NOTEXT15:IF(BSHOW,VBOT+VHGT*0.15,DRAWNULL),COLOR606060,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 95 | `NOTEXT85:IF(BSHOW,VBOT+VHGT*0.85,DRAWNULL),COLOR606060,DOTLINE;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 96 | `NOTEXTBW:IF(BSHOW,BMAP,DRAWNULL),COLORYELLOW,LINETHICK1;` | 改写 | step4：DRAWNULL → NaN（逻辑保留） |
+| 24 | `BOLL:IF(BRDY,MID,DRAWNULL),COLOR808080,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 25 | `顶轨:IF(BRDY,UT,DRAWNULL),COLOR808080,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 26 | `一轨:IF(BRDY,U2,DRAWNULL),COLOR808080,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 27 | `二轨:IF(BRDY,U1,DRAWNULL),COLORYELLOW,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 28 | `四轨:IF(BRDY,L1,DRAWNULL),COLORRED,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 29 | `五轨:IF(BRDY,L2,DRAWNULL),COLOR808080,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 30 | `底轨:IF(BRDY,LB,DRAWNULL),COLOR808080,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 76 | `总宽比:IF(WRDY,BW,DRAWNULL),COLORCYAN,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 77 | `宽窄位:IF(PVALID0,BPOS,DRAWNULL),COLORYELLOW,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 78 | `单轨比:IF(WRDY,SDV/MAX(MID,EPS)*100,DRAWNULL),COLORCYAN,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 79 | `收盘轨位:IF(BRDY AND SDV>EPS,(CLOSE-MID)/MAX(SDV,EPS),DRAWNULL),COLORWHITE,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 80 | `方向码:IF(RDY,IF(UP2,1,IF(DN2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 81 | `宽变码:IF(RDY,IF(EXP2,1,IF(CON2,0-1,0)),DRAWNULL),COLORWHITE,NODRAW;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 94 | `NOTEXT15:IF(BSHOW,VBOT+VHGT*0.15,DRAWNULL),COLOR606060,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 95 | `NOTEXT85:IF(BSHOW,VBOT+VHGT*0.85,DRAWNULL),COLOR606060,DOTLINE;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 96 | `NOTEXTBW:IF(BSHOW,BMAP,DRAWNULL),COLORYELLOW,LINETHICK1;` | 删修饰 | step5：去掉 NODRAW / 颜色 / 线型（表达式保留） |
+| 104 | `PTXT:=STRCAT('前根 ',STRCAT(CON2STR(PDAT,0),STRCAT(' ',STRCAT(CON2STR(PHR,0),':'))));` | 删段 | step6：删除文字拼接调用 ×3 |
+| 2 | `INFO:=1;` | 整行删 | step7：INFO 从未被引用 |
+| 34 | `YELLOWBAR:=BRDY AND LOW>L1;` | 整行删 | step7：YELLOWBAR 从未被引用 |
+| 39 | `REDBAR:=COUNT(RIN,0)>0 AND(COUNT(ROUT,0)=0 OR BARSLAST(RIN)<BARSLAST(ROUT));` | 整行删 | step7：REDBAR 从未被引用 |
+| 42 | `PURPLEBAR:=BRDY AND CLOSE>UT;` | 整行删 | step7：PURPLEBAR 从未被引用 |
+| 57 | `PRDY:=REF(RDY,1);` | 整行删 | step7：PRDY 从未被引用 |
+| 58 | `PEXP:=REF(EXP2,1);` | 整行删 | step7：PEXP 从未被引用 |
+| 59 | `PCON:=REF(CON2,1);` | 整行删 | step7：PCON 从未被引用 |
+| 68 | `PVALID:=REF(PVALID0,1);` | 整行删 | step7：PVALID 从未被引用 |
+| 69 | `POSP:=REF(BPOS,1);` | 整行删 | step7：POSP 从未被引用 |
+| 70 | `PFULLP:=REF(PFULL,1);` | 整行删 | step7：PFULLP 从未被引用 |
+| 71 | `BWVALID:=REF(WRDY,1);` | 整行删 | step7：BWVALID 从未被引用 |
+| 72 | `PBW:=REF(BW,1);` | 整行删 | step7：PBW 从未被引用 |
+| 73 | `PZVALID:=REF(BRDY AND SDV>EPS,1);` | 整行删 | step7：PZVALID 从未被引用 |
+| 74 | `PZ:=(REF(CLOSE,1)-REF(MID,1))/MAX(REF(SDV,1),EPS);` | 整行删 | step7：PZ 从未被引用 |
+| 97 | `BFIRST:=BSHOW AND REF(BSHOW,1)=0;` | 整行删 | step7：BFIRST 从未被引用 |
+| 101 | `PDAT:=REF(DATE,1)+19000000;` | 整行删 | step7：PDAT 从未被引用 |
+| 102 | `PHR:=INTPART(REF(TIME,1)/100);` | 整行删 | step7：PHR 从未被引用 |
+| 103 | `PMIN:=MOD(REF(TIME,1),100);` | 整行删 | step7：PMIN 从未被引用 |
+| 105 | `PUP:=REF(UP2,1);` | 整行删 | step7：PUP 从未被引用 |
+| 106 | `PDN:=REF(DN2,1);` | 整行删 | step7：PDN 从未被引用 |
+| 0 | `` | 整行删 | step7：PTXT 的右值被 step6 抹空，残句剔除（D2） |

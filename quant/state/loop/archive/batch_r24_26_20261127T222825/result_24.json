@@ -1,0 +1,64 @@
+{
+  "round": 24,
+  "agent": "devA24（账本/契约域）",
+  "generated_at": "2026-11-26T09:23:30+08:00",
+  "scope": ["R24-07", "R24-08", "R24-10", "R24-02"],
+  "out_of_scope_note": "本轮两个开发子 Agent 并行：accept/**、b/**、d/gate/** 由另一个子 Agent 负责，本人未碰",
+  "closed": [
+    {"id": "R24-07", "evidence_index": 0, "one_line": "trades 加 order_id_source 列（幂等迁移 + 历史 235 行标 backfill_unavailable），正/负/硬失败三组控制全绿"},
+    {"id": "R24-08", "evidence_index": 1, "one_line": "清算表按文件名取日期且 date_source 进 trace，无列无日期即抛；e.selftest 11/11"},
+    {"id": "R24-10", "evidence_index": 2, "one_line": "9 份越界 kh_plan 收到 20231229（幂等），源头 from_slots 截断 + 出包/起跑 validate 拒绝；C2 越界 0 处"}
+  ],
+  "partial": [
+    {"id": "R24-02", "reason": "stat 分母已对齐 total=65/65 并落盘；g8 段已写入（98 trial×8 门=784 行 + 8×8 spearman + 每格 null 原因），但现存 run 只有 98 个 trial（issue 要求 106，仓库无产出方），且 G8 列 98/98 全为『无基准放行』→ 零方差，秩相关不可计算。补 106 条还是改判 RETIRED 属路线取舍，已拆成 decision_request DR24-A02 等裁", "progress": "80%", "pending_ruling": true}
+  ],
+  "deferred": [],
+  "blocked": [],
+  "decision": [
+    {
+      "issue_id": "R24-07",
+      "level": "L1",
+      "question": "order_id_source 落库：主表加列（A）还是旁表 order_id_audit（B）",
+      "chose": "A：trades 加列（ALTER TABLE + SCHEMA/TRADE_COLS/写入路径三处同步 + 历史 235 行标 backfill_unavailable）",
+      "why": "这不是我自决的岔路口——team-lead 本轮任务卡已裁 A（『TRADE_COLS 与 SCHEMA 加 order_id_source 列，upsert_trades 要真把它写进库』），我按裁执行；另有一条契约级依据：A 让血缘最短（一次查清），B 要 join 才看得见逐笔标记",
+      "rollback": "用 E:/_NAJIA_ARCHIVE/e_before_R24-07_20261126_085813.db 覆盖回 e/e.db，并把 e/store.py 从 E:/_NAJIA_ARCHIVE/src_before_R24_20261126_085813.tgz 解出还原；新增脚本 scripts/verify_R24-07_order_id_source.py 直接删除",
+      "affects": ["e/store.py", "e/e.db", "scripts/verify_R24-07_order_id_source.py", "scripts/dryrun_guard_new_trades.py"]
+    },
+    {
+      "issue_id": "R24-08",
+      "level": "L1",
+      "question": "清算表缺 trade_date：D 侧补列（A）还是 E 侧按文件名取日期（B）",
+      "chose": "B：load_orders 支持文件名日期并写 date_source（column/filename），trace 透传",
+      "why": "A 物理不可达——d/** 不在本轮可写域（team-lead 划定），只剩 B，因此不构成岔路口；且 B 留了硬约束：文件名取不到日期就抛 ValueError，不猜日期（06 契约要求指令表可追溯到信号日）",
+      "rollback": "git 无版本库，按 E:/_NAJIA_ARCHIVE/src_before_R24_20261126_085813.tgz 解出 e/ingest/paper.py 与 e/selftest.py 覆盖还原",
+      "affects": ["e/ingest/paper.py", "e/selftest.py"]
+    },
+    {
+      "issue_id": "R24-10",
+      "level": "L1",
+      "question": "kh_plan 越界窗口：生成源头截断（A）还是出包/起跑口拦截（B）",
+      "chose": "A（并在 B 的出口也加校验）：from_slots 按 data/_split.yaml 截断 + build 出包前 validate_window + run_package 起跑前 validate_window",
+      "why": "B 的落点 b/batch promote 不在本轮可写域（b/** 禁止），c/** 内可实现的最强形态就是『源头截断 + 出口拒绝』两条一起做；口径由 data/_split.yaml 单一真源决定，没有第二种取法（不是岔路口）",
+      "rollback": "删 scripts/fix_kh_plan_window.py；把 c/kh_plan.py、c/build.py、c/w4/run_kh_c.py 从 tar 归档还原；9 份 kh_plan.json 的 end_time 改回 20241231 并删 window_clamped 段",
+      "affects": ["c/kh_plan.py", "c/build.py", "c/w4/run_kh_c.py", "c/packages/P20261126-C-000{1..9}/kh_plan.json"]
+    }
+  ],
+  "signoff_requests": [],
+  "pending_ruling": [
+    {"issue_id": "R24-02", "request_id": "DR24-A02", "question": "G8 覆盖：认 98 条并记录 106 缺口（A'）还是判 G8 RETIRED 并挂证据链（B）"}
+  ],
+  "tree_state": {
+    "compilable": true,
+    "compileall": "rc=0（e / c / scripts 全部通过）",
+    "git": "本工作区不是 git 仓库，无 git diff --stat；改动清单见 report_24-dev.md",
+    "archived": ["E:/_NAJIA_ARCHIVE/e_before_R24-07_20261126_085813.db", "E:/_NAJIA_ARCHIVE/src_before_R24_20261126_085813.tgz"]
+  },
+  "disk": {"c_free_before": "27G", "c_free_after": "27G", "note": "临时库全部落 E:/_NAJIA_TMP 并由脚本清理；备份落 E:/_NAJIA_ARCHIVE，未写 C 盘"},
+  "underload_reason": "",
+  "rulings_from_team_lead": [
+    {"item": "R24-07", "choose": "A（trades 加列）", "why": "任务卡明文：TRADE_COLS 与 SCHEMA 加列、upsert 真写库、两向控制组"},
+    {"item": "R24-08", "choose": "E 侧（B）", "why": "任务卡把 d/** 划为另一 Agent 的域，D 侧补列不可达"},
+    {"item": "R24-10", "choose": "c/ 侧（A + 出口校验）", "why": "任务卡把 b/** 划为禁止区，promote 出口不可改"},
+    {"item": "R24-02", "choose": "现场重算（A）", "why": "任务卡要求 gate_report 出现 g8 段；106 vs 98 的缺口属新事实，已另出 DR24-A02"}
+  ]
+}

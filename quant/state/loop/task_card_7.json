@@ -1,0 +1,84 @@
+{
+  "round": 7,
+  "generated_at": "2026-11-25T00:53:10+08:00",
+  "source_issues": "state/loop/issues_7.json",
+  "ordering_rule": "按 00 §五 T0→T6；status=closed_by_dev 与 deferred 的条目不进本卡（01 §9.2.3）",
+  "items": [
+    {
+      "t_id": "T0",
+      "priority": 1,
+      "task": "环境收口 / 日更入口（本轮无可执行条目）",
+      "completion_criterion": "每个交易日有产物；缺 1 日即 ALERT；kh 路径单一来源",
+      "blocking_issues": [],
+      "why_first": "日更不恢复，T1~T5 的复核对象全部冻结在 11-20 的旧产物上",
+      "current_state": "唯一 T0 条目 R1-16 已 deferred（补跑历史缺口 vs 只恢复自动，需人定），故本轮不排活"
+    },
+    {
+      "t_id": "T1",
+      "priority": 2,
+      "task": "验收体系收口：自检数字收敛到单一出处（R1-13）、闸门改动补见证并固化坏输入用例（R5-01）、自检落逐组 JSON（R5-02）、报告随轮写盘并标代码版本（R7-02）、Q07 落地后在 result 记账关闭（R6-04）",
+      "completion_criterion": "文档里 360/360 只在 baseline.json 出现；_loop_gate.py 有 signoff 且 G11–G14 坏输入固化进自检；`_selftest_all --json` 产出逐组文件；last_report/_last_check 的 mtime 晚于最后一次代码改动；R6-04 在 result_7 记 closed 并附 Q07 行号",
+      "blocking_issues": [
+        "R1-13",
+        "R5-01",
+        "R5-02",
+        "R7-02",
+        "R6-04"
+      ],
+      "why_first": "尺子与台账本身仍在动，本轮所有结论都带「不可采信」的尾巴；且这四条全是可回滚的 L1/L2",
+      "current_state": "未达标：精确串 360/360 仍出现 14 次；_loop_gate.py 22568B/22:39 无 signoff；--json 被静默忽略；报告停在 18:53 而代码 23:07"
+    },
+    {
+      "t_id": "T2",
+      "priority": 3,
+      "task": "五条🔴剩余两条：PBO 块内改夏普（R1-05，执行 ruling_6 DR6-01=A）、G8 数据面闭环（R6-01，执行 DR6-04=C 的 G8PROBE 最小批次）",
+      "completion_criterion": "PBO 块内统计量为 mean/std(ddof=1) 且有「均值序与夏普序相反」断言；verdicts 里出现非 0 系数或 RETIRED 并有 evidence",
+      "blocking_issues": [
+        "R1-05",
+        "R6-01"
+      ],
+      "why_first": "PBO 决定「多试几次」对判定的影响；G8 决定「全门通过」这句话是否成立",
+      "current_state": "R1-05 仍 nanmean+argmax；R6-01 账本仍 102/102、单值 0.0、理由全为「首个因子」；两条的裁定都已出，只差执行"
+    },
+    {
+      "t_id": "T3",
+      "priority": 4,
+      "task": "测试集隔离：锁清单补哈希并处理 bars.csv 越界 693 行（R1-07，L3 待人）、访问守卫改成能红的主动测试（R7-01）、kh 成交人工核对（R3-04，L3 待人）",
+      "completion_criterion": "锁文件含逐文件 sha256 且与目录双向一致；bars.csv 无切分点之后的行；读取 _test 必留痕或必抛错；至少一份 kh 成交明细被人眼核过并留样本",
+      "blocking_issues": [
+        "R1-07",
+        "R7-01",
+        "R3-04"
+      ],
+      "why_first": "对拍一致率整段取自测试段；守卫不能红等于没有守卫；kh 算得对不对决定整套信号能不能信",
+      "current_state": "未达标：_LOCK.json 255B 无清单；bars.csv 693 行越界；C1 结构上不可能红；reports/ 为空、包内无成交明细"
+    },
+    {
+      "t_id": "T4",
+      "priority": 5,
+      "task": "上游标的池跨境口径（本轮无可执行条目）",
+      "completion_criterion": "池内跨境类标的 0 只；pool.py 与 d/gate 用同一份判定",
+      "blocking_issues": [],
+      "why_first": "只影响边际收益，且需先定「以哪套口径为准」",
+      "current_state": "唯一 T4 条目 R1-08 已 deferred（Q06），等口径裁定后一次改到位"
+    },
+    {
+      "t_id": "T5",
+      "priority": 6,
+      "task": "看板接线（本轮无可执行条目）",
+      "completion_criterion": "首屏 source 不是 shell/stub；参数页能点出决策出处",
+      "blocking_issues": [],
+      "why_first": "看板不影响算得对不对，只影响看得见看不见；且需先有新产物",
+      "current_state": "唯一 T5 条目 R1-15 已 deferred（Q07）"
+    },
+    {
+      "t_id": "T6",
+      "priority": 7,
+      "task": "A 线突破 G4（最贵，最后）",
+      "completion_criterion": "至少 1 条过 G4，或给出「现族不可达」证据链",
+      "blocking_issues": [],
+      "why_first": "依赖 T2 的门值与统计口径全部修好才有意义",
+      "current_state": "本慢轮未展开因子族搜索"
+    }
+  ]
+}

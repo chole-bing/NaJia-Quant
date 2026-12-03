@@ -1,0 +1,60 @@
+{
+  "round": 25,
+  "pass": "b",
+  "generated_at": "2026-11-27T20:58:00+08:00",
+  "closed": [
+    {
+      "id": "R25-37",
+      "note": "DR25-01(A_keep_R18-09) 已执行：R24-11 作 R18-09 的别名登记。执行偏差一处并留痕——backlog_frozen.json 的 items 26 条里从来没有 R24-11 条目（只有 R18-09），无法『在该条目上加字段』，故按同一语义登记在文件顶层 aliases[\\\"R24-11\\\"].alias_of=\\\"R18-09\\\"，count 仍 26，未新增/删除任何条目，未改任何判定结果。recheck_24 正文未动。",
+      "evidence": ["E25b-01", "E25b-02"]
+    },
+    {
+      "id": "R25-35",
+      "note": "DR25-02(A_calendar_end) 已执行：stale_days 改为『目标日与 calendar_end 的交易日差』。唯一实现新增 d/frontier.py::trading_day_gap，e/ledger.write_slice 改为调它；calc 对 5 份 manifest 重写。验收：11-25 由 0→4，11-19 保持 0，11-20/23/24 为 1/2/3。status 判定未动（仍由 frontier 判）。",
+      "evidence": ["E25b-03", "E25b-04", "E25b-05", "E25b-06"]
+    },
+    {
+      "id": "M6",
+      "note": "M6 三条判据全部达成：① 六组条数 11/8/5/6/6/5，均非 0（真跑 check.py --all --modules，41 条、耗时 69.9s，结果写入 accept/_last_check.json，生成时间 2026-11-27T20:49:05）；② 报告内 `0/0` 命中 0 次，且 report.py 新增分母自洽断言（每组 PASS+WARN+FAIL+BLOCKED==该组条数、六组合计==实跑条数、selftest pass+len(failed)==total），不满足即 return 4 不渲染；③ 0 条组判『未执行』（负控演练：5 组 0 条 → 总判定 🔴 未执行，不判通过）。A 组分母改为实跑数（11/11），不再是 11/8 倒挂。sha 三方一致（6e2e70cf…），报告无完整性告警，总判定 🔴（因 B/C 组真 FAIL 3 条，属真实缺陷，未掩盖）。根因：原报告读到了 results=[] 的 `_last_check_part_20261126-092058.json`（lastcheck.py 已排除 _part_，但报告未重渲染）。",
+      "evidence": ["E25b-07", "E25b-08", "E25b-09", "E25b-10", "E25b-11", "E25b-12", "E25b-13", "E25b-14"]
+    }
+  ],
+  "partial": [
+    {
+      "id": "M6-CMD-PATH",
+      "reason": "M6 清单的验收命令读 `quant/state/baseline.json`，本仓不存在该文件（真值在 `state/loop/baseline.json`）。我按真值路径核对（386+1==387 通过），但未改清单文本：改验收命令属于改判据/协议，需会签或主 Agent 定。",
+      "progress": "80%"
+    },
+    {
+      "id": "M6-PER-CASE-CMD",
+      "reason": "41 条用例结果 JSON 只有 evidence 字段、没有逐条 cmd 字段。补 cmd 需改 accept/check.py（41 处结果构造），会改基线 sha → 需要显式更新基线并留痕（M6 第 4 条），本轮时间不足以走完会签链，故未做。当前用例均为 check.py 组内真实代码执行，evidence 全部非空，无一伪造 pass。",
+      "progress": "0%"
+    }
+  ],
+  "changed_files": [
+    "quant/state/loop/backlog_frozen.json",
+    "quant/d/frontier.py",
+    "quant/e/ledger.py",
+    "quant/d/out/2026-11-19/manifest.json",
+    "quant/d/out/2026-11-20/manifest.json",
+    "quant/d/out/2026-11-23/manifest.json",
+    "quant/d/out/2026-11-24/manifest.json",
+    "quant/d/out/2026-11-25/manifest.json",
+    "quant/accept/report.py",
+    "quant/accept/last_report.md",
+    "quant/accept/_last_check.json",
+    "quant/state/loop/ruling_25.json",
+    "quant/state/loop/evidence_25b.json",
+    "quant/state/loop/result_25b.json",
+    "quant/state/loop/report_25b-dev.md"
+  ],
+  "not_touched": [
+    "accept/_loop_gate.py（硬禁止）",
+    "b/_ledger/runs.csv 与 scripts/check_ledger_append_only.py（M5 已 PASS）",
+    "scripts/build_execution_queue.py --write（未执行）",
+    "automation 配置（未碰）",
+    "accept/check.py（刻意不改：改它会破坏基线 sha）",
+    "quant/data/_test/"
+  ],
+  "backup": "E:/_NAJIA_ARCHIVE/round25b/（last_report.md、report.py、lastcheck.py、manifest_2026-11-25.json）"
+}

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>绩效复盘 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">E 屏 · 七步：导入 → 入账 → OCR 兜底 → 归因 → 干预 → 审批 → 全局锁</div>
+      <h1>绩效复盘</h1>
+      <p>三条通道权限不同：paper / csv_export 可驱动干预，OCR 与手工补录只做对账。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="tag tag--line" id="e-lock-tag">全局锁 未锁</span>
+      <span class="pill-note" id="e-src"></span>
+    </div>
+  </header>
+
+  <div id="e-banner"></div>
+
+  <!-- 问 dsh 内联对话条：绩效复盘。看完曲线再问「这段亏损是策略问题还是执行问题」 -->
+  <div data-ask-slot="review"></div>
+
+  <div class="stack">
+    <!-- ①②③ 导入 -->
+    <article class="card">
+      <div class="card__head"><h2>①②③ 导入交割单 / 记账</h2>
+        <div class="card__head-right">三通道去重优先级：paper &gt; csv &gt; ocr</div></div>
+      <div class="card__body">
+        <div class="form-grid">
+          <div class="field">
+            <label for="e-channel">数据通道</label>
+            <select id="e-channel"></select>
+            <span class="hint">通道决定能不能触发自动干预，枚举由 /api/meta/enums 下发。</span>
+          </div>
+          <div class="field">
+            <label for="e-rows">记录条数</label>
+            <input id="e-rows" type="number" value="128" min="1" max="100000" step="1">
+            <span class="hint">券商 CSV 或 paper 账本的行数。</span>
+          </div>
+        </div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn btn--primary" data-act="import">导入</button>
+          <span class="pill-note">导入成功会回显识别成哪条通道。</span>
+        </div>
+        <div id="e-import-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ④ 归因 -->
+    <article class="card">
+      <div class="card__head"><h2>④ 归因报告</h2>
+        <div class="card__head-right" id="e-report-right"></div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="report">刷新归因</button>
+          <span class="pill-note">净值曲线手写 SVG，不引第三方图表库。</span>
+        </div>
+        <div class="chart-legend" style="margin-top:12px">
+          <span><i class="k-sim"></i>sim（纸上记账）</span>
+          <span><i class="k-live"></i>live（真实成交）</span>
+        </div>
+        <div id="e-chart" style="margin-top:8px"></div>
+        <div id="e-summary" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑤⑥ 干预队列 -->
+    <article class="card">
+      <div class="card__head"><h2>⑤⑥ 干预队列与审批</h2>
+        <div class="card__head-right" id="e-iv-right"></div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn" data-act="interventions">刷新队列</button>
+          <span class="pill-note">审批要过三重校验：来源 / 冷却 / 额度，任一不过就显示缺哪条。</span>
+        </div>
+        <div id="e-iv-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑦ 全局锁 -->
+    <article class="card">
+      <div class="card__head"><h2>⑦ 全局锁</h2>
+        <div class="card__head-right">锁的是干预，不是信号</div></div>
+      <div class="card__body">
+        <div class="banner banner--warn"><div class="banner__body">
+          <div class="banner__title">读清楚这句话再点</div>
+          冻结后：自动干预（自动减仓、自动调参）全部停止；<b>信号照常产出</b>，指令清单照常生成。
+          不存在「锁定后系统停止运行」这回事。
+        </div></div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn btn--danger" data-act="lock">冻结全部自动干预</button>
+          <button class="btn" data-act="unlock">解除冻结</button>
+          <span class="pill-note" id="e-lock-hint">冻结需要手输「确认」。</span>
+        </div>
+        <div id="e-lock-out" style="margin-top:12px"></div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ①②③ 导入 */
+  function loadChannels() {
+    var sel = $('e-channel');
+    sel.innerHTML = '<option value="">枚举加载中…</option>';
+    UI.fillSelect(sel, 'channel', 'csv_export').catch(function (e) {
+      sel.innerHTML = '<option value="">枚举加载失败</option>';
+      UI.renderError($('e-banner'), e, loadChannels, { title: '通道枚举加载失败' });
+    });
+  }
+
+  function doImport() {
+    var ch = $('e-channel').value;
+    var rows = Number($('e-rows').value || 0);
+    $('e-import-out').innerHTML = UI.loadingHtml('导入中');
+    UI.api('/api/e/import', { method: 'POST', body: { channel: ch, rows: rows } }).then(function (d) {
+      if (d && d.ok === false) {
+        $('e-import-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">导入失败：' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+        return;
+      }
+      var ocr = !d.can_trigger_intervention;
+      $('e-import-out').innerHTML =
+        '<div class="banner ' + (ocr ? 'banner--warn' : 'banner--ok') + '"><div class="banner__body">' +
+        '<div class="banner__title">识别通道：' + UI.dash(d.channel_label) + '</div>' +
+        UI.esc(d.ocr_note || ('可触发自动干预，本次触发 ' + UI.dash(d.interventions_disp) + ' 条')) +
+        '</div></div>' +
+        '<dl class="kv" style="margin-top:12px">' +
+        '<dt>行数</dt><dd class="mono-num">' + UI.dash(d.rows_disp) + '</dd>' +
+        '<dt>去重丢弃</dt><dd class="mono-num">' + UI.dash(d.dropped_disp) + '</dd>' +
+        '<dt>区间</dt><dd class="mono">' + UI.dash(d.period_start) + ' → ' + UI.dash(d.period_end) + '</dd>' +
+        '<dt>策略数</dt><dd class="mono-num">' + UI.dash(d.strategies_disp) + '</dd>' +
+        '<dt>触发干预</dt><dd class="mono-num">' + UI.dash(d.interventions_disp) + '</dd>' +
+        '<dt>导入时间</dt><dd class="mono">' + UI.dash(d.imported_at) + '</dd></dl>';
+      UI.toast('导入完成：' + d.channel_label, ocr ? 'warn' : 'ok');
+    }).catch(function (e) {
+      UI.renderError($('e-import-out'), e, doImport, { title: '导入失败' });
+    });
+  }
+
+  /* ④ 报告 + 手写 SVG 图表 */
+  function renderChart(nav) {
+    if (!nav || nav.length < 2) {
+      return UI.emptyHtml({ title: '暂无净值数据', hint: '先导入一条通道的数据，再刷新归因。' });
+    }
+    var W = 760, H = 240;
+    var pad = { l: 52, r: 16, t: 14, b: 28 };
+    var vals = [];
+    nav.forEach(function (p) {
+      if (typeof p.sim === 'number') vals.push(p.sim);
+      if (typeof p.live === 'number') vals.push(p.live);
+    });
+    var min = Math.min.apply(null, vals);
+    var max = Math.max.apply(null, vals);
+    var span = (max - min) || 0.01;
+    min -= span * 0.15;
+    max += span * 0.15;
+    var iw = W - pad.l - pad.r;
+    var ih = H - pad.t - pad.b;
+    function X(i) { return pad.l + (iw * i) / (nav.length - 1); }
+    function Y(v) { return pad.t + ih - ((v - min) / (max - min)) * ih; }
+
+    var parts = [];
+    parts.push('<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="净值曲线">');
+    for (var g = 0; g <= 4; g++) {
+      var yv = min + ((max - min) * g) / 4;
+      var y = Y(yv);
+      parts.push('<line class="grid-line" x1="' + pad.l + '" y1="' + y.toFixed(1) + '" x2="' + (W - pad.r) +
+        '" y2="' + y.toFixed(1) + '"></line>');
+      parts.push('<text class="tick-label" x="' + (pad.l - 8) + '" y="' + (y + 3).toFixed(1) +
+        '" text-anchor="end">' + UI.fixed(yv, 3) + '</text>');
+    }
+    parts.push('<line class="axis" x1="' + pad.l + '" y1="' + (H - pad.b) + '" x2="' + (W - pad.r) +
+      '" y2="' + (H - pad.b) + '"></line>');
+    parts.push('<line class="axis" x1="' + pad.l + '" y1="' + pad.t + '" x2="' + pad.l + '" y2="' +
+      (H - pad.b) + '"></line>');
+
+    function poly(key, cls) {
+      var pts = [];
+      nav.forEach(function (p, i) {
+        if (typeof p[key] === 'number') pts.push(X(i).toFixed(1) + ',' + Y(p[key]).toFixed(1));
+      });
+      if (pts.length < 2) return '';
+      return '<polyline class="' + cls + '" points="' + pts.join(' ') + '"></polyline>';
+    }
+    parts.push(poly('sim', 'series-sim'));
+    parts.push(poly('live', 'series-live'));
+
+    [0, Math.floor((nav.length - 1) / 2), nav.length - 1].forEach(function (i) {
+      parts.push('<text class="tick-label" x="' + X(i).toFixed(1) + '" y="' + (H - 8) +
+        '" text-anchor="middle">' + UI.esc(nav[i].date) + '</text>');
+    });
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  function renderSummary(d) {
+    var s = d.summary || {};
+    /* R31-08/B：账本透支时数字是会计残值——红字横幅 + 三项指标置灰。
+       只读展示，不改账本、不重写数字，只把「不可用」这件事说清楚。 */
+    var aw = d.accounting_warning || {};
+    var bad = aw.overdrawn === true;
+    var banner = bad
+      ? '<div class="banner banner--danger" style="margin-bottom:12px"><div class="banner__body">' +
+        '<div class="banner__title" style="color:var(--danger);font-weight:700">' +
+        '收益率不可用于判断策略（会计残值）</div>' +
+        '<div style="color:var(--danger);font-weight:700">累计买入 ' + UI.esc(aw.cum_buy_disp) +
+        ' 元 &gt; 本金 ' + UI.esc(aw.capital_disp) + ' 元</div>' +
+        '<div class="small">' + UI.esc(aw.note) + '</div></div></div>'
+      : '';
+    function cell(set, key, disp) {
+      var muted = bad && set.metrics_usable === false;
+      var why = muted ? ' title="不可用：' + UI.esc(set.unavailable_reason || '账本透支') + '"' : '';
+      return '<td class="num mono-num"' + (muted ? ' style="opacity:.35;text-decoration:line-through"' : '') +
+        why + '>' + UI.dash(disp) + (muted ? '<span class="pill-note"> 不可用</span>' : '') + '</td>';
+    }
+    function row(set, label) {
+      return '<tr><td>' + label + '</td>' +
+        cell(set, 'return', set.return_disp) +
+        cell(set, 'win_rate', set.win_rate_disp) +
+        cell(set, 'pl_ratio', set.pl_ratio_disp) +
+        cell(set, 'mdd', set.mdd_disp) +
+        '<td class="num mono-num">' + UI.dash(set.trades_disp) + '</td></tr>';
+    }
+    return banner + '<div class="table-wrap"><table class="table table--tight"><thead><tr>' +
+      '<th>口径</th><th class="num">区间收益</th><th class="num">胜率</th>' +
+      '<th class="num">盈亏比</th><th class="num">最大回撤</th><th class="num">笔数</th>' +
+      '</tr></thead><tbody>' +
+      row(s.sim || {}, 'sim（纸上记账）') +
+      row(s.live || {}, 'live（真实成交）') +
+      '</tbody></table></div>' +
+      '<div class="row" style="margin-top:10px">' +
+      '<span class="tag tag--line">干预 ' + UI.dash((d.counts_disp || {}).interventions) + ' 条</span>' +
+      '<span class="tag tag--line">待审批 ' + UI.dash((d.counts_disp || {}).pending) + ' 条</span>' +
+      '<span class="pill-note">' + UI.dash(d.data_note) + '</span></div>' +
+      /* R31-06：三个分母（原始 / 成交 / 已平仓）写清，胜率分母不再是个谜 */
+      (d.denominator_note
+        ? '<div class="row" style="margin-top:6px"><span class="pill-note">分母口径：'
+          + UI.esc(d.denominator_note) + '</span></div>'
+        : '') +
+      /* DOC-SIM-FEE（R37）：sim 账本费用口径随 payload 下发（真源 e.config.CFG，
+         权威源 d/config.yaml::cost）。读不到配置时必须显示「费用口径未知」，
+         绝不许显示 0 或编造费率冒充口径。 */
+      (function () {
+        var fb = d.fee_basis || {};
+        if (fb.status === 'ok') {
+          return '<div class="row" style="margin-top:6px"><span class="pill-note">费用口径（sim 账本）：'
+            + '双边佣金 万分之' + UI.esc(fb.commission_rate_bp) + '（' + UI.esc(fb.commission_rate) + '）'
+            + ' · 滑点 ' + UI.esc(fb.slippage_ticks) + ' tick（1 tick = ' + UI.esc(fb.tick) + ' 元）'
+            + ' · 最低佣金 ' + UI.esc(fb.min_commission) + ' 元/笔'
+            + ' · ' + UI.esc(fb.formula)
+            + ' · 来源：' + UI.esc(fb.source) + '</span></div>';
+        }
+        return '<div class="row" style="margin-top:6px"><span class="pill-note" '
+          + 'style="color:var(--warn);font-weight:700">费用口径未知'
+          + '（读不到成本配置 d/config.yaml::cost / e.config，cash/fee 数字无法回溯，'
+          + '请先修复配置真源，勿按 0 费率理解账本）</span></div>';
+      })();
+  }
+
+  function loadReport() {
+    $('e-chart').innerHTML = UI.loadingHtml('加载净值');
+    UI.api('/api/e/report').then(function (d) {
+      $('e-report-right').innerHTML = '<span class="pill-note">' + UI.dash(d.as_of) + '</span>';
+      $('e-chart').innerHTML = renderChart(d.nav);
+      $('e-summary').innerHTML = renderSummary(d);
+    }).catch(function (e) {
+      UI.renderError($('e-chart'), e, loadReport, { title: '归因报告加载失败' });
+      $('e-summary').innerHTML = '';
+    });
+  }
+
+  /* ⑤⑥ 干预队列 */
+  function loadInterventions() {
+    $('e-iv-out').innerHTML = UI.loadingHtml('加载队列');
+    UI.api('/api/e/interventions').then(function (d) {
+      var list = d.queue || [];
+      $('e-iv-right').innerHTML = '<span class="tag tag--line">' + UI.dash(d.count_disp) + ' 条</span>';
+      if (!list.length) {
+        $('e-iv-out').innerHTML = UI.emptyHtml({ title: '队列为空', hint: '没有待审批的干预，今天不需要人工确认。' });
+      } else {
+        $('e-iv-out').innerHTML = list.map(function (it) {
+          var checks = (it.checks || []).map(function (c) {
+            /* 三态：ok=true 通过、ok=false 未通过、ok=null 产物无该字段无法判定。
+               原来一律按 c.ok ? ✓ : ✗，把「无法判定」显示成失败，是在编造结论。 */
+            var mark = c.ok === true ? '✓ ' : (c.ok === false ? '✗ ' : '? ');
+            return '<span class="tag tag--line"' + (c.note ? ' title="' + UI.esc(c.note) + '"' : '') + '>' +
+              mark + UI.esc(c.label) + '</span>';
+          }).join(' ');
+          return '<article class="card card--muted" style="margin-bottom:10px">' +
+            '<div class="card__body card__body--tight">' +
+            '<div class="row"><b class="mono">' + UI.esc(it.id) + '</b>' +
+            (it.status_badge ? UI.badge(it.status, it.status_label) : '') +
+            '<span class="tag tag--line">' + UI.dash(it.channel_label) + '</span>' +
+            '<span class="spacer"></span>' +
+            '<span class="pill-note">冷却 ' + UI.dash(it.cooling.elapsed_disp) + '/' + UI.dash(it.cooling.need_disp) +
+            ((it.cooling && it.cooling.unit === 'hour') ? ' 小时' : ' 天') +
+            ' · 额度 ' + UI.dash(it.quota.used_disp) + '/' + UI.dash(it.quota.limit_disp) + '</span>' +
+            '</div>' +
+            '<div style="margin-top:6px"><b>' + UI.esc(it.action) + '</b>' +
+            '<span class="small t2"> · ' + UI.esc(it.reason) + '</span></div>' +
+            '<div class="row" style="margin-top:8px">' + checks +
+            '<span class="spacer"></span>' +
+            '<button class="btn btn--sm" data-act="approve" data-id="' + UI.esc(it.id) + '">审批</button>' +
+            '</div></div></article>';
+        }).join('');
+      }
+    }).catch(function (e) {
+      UI.renderError($('e-iv-out'), e, loadInterventions, { title: '干预队列加载失败' });
+    });
+  }
+
+  function approve(id) {
+    $('e-banner').innerHTML = UI.loadingHtml('审批中');
+    UI.api('/api/e/approve', { method: 'POST', body: { id: id } }).then(function (d) {
+      if (d && d.ok === false) {
+        $('e-banner').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">审批被拒：' + UI.esc(d.error_code) + '</div>' +
+          '缺这些条件：<ul class="small">' +
+          (d.missing || []).map(function (m) {
+            return '<li><b class="mono">' + UI.esc(m.check) + '</b>：' + UI.esc(m.message) + '</li>';
+          }).join('') + '</ul></div></div>';
+        return;
+      }
+      $('e-banner').innerHTML = '<div class="banner banner--ok"><div class="banner__body">' +
+        '<div class="banner__title">已审批：' + UI.esc(d.id) + '</div>' + UI.dash(d.next) + '</div></div>';
+      UI.toast('干预已审批：' + d.id, 'ok');
+      loadInterventions();
+    }).catch(function (e) {
+      UI.renderError($('e-banner'), e, function () { approve(id); }, { title: '审批失败' });
+    });
+  }
+
+  /* ⑦ 全局锁 */
+  function setLock(locked) {
+    var run = function (payload) {
+      $('e-lock-out').innerHTML = UI.loadingHtml(locked ? '冻结中' : '解冻中');
+      UI.api('/api/e/lock', { method: 'POST', body: payload }).then(function (d) {
+        if (d && d.ok === false) {
+          $('e-lock-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+            '<div class="banner__title">' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+          return;
+        }
+        $('e-lock-tag').textContent = '全局锁 ' + (d.locked ? '已冻结' : '未锁');
+        $('e-lock-tag').className = 'badge ' + (d.locked ? 'badge--frozen' : 'badge--plain');
+        $('e-lock-out').innerHTML = '<div class="banner ' + (d.locked ? 'banner--danger' : 'banner--ok') +
+          '"><div class="banner__body"><div class="banner__title">' +
+          (d.locked ? '自动干预已冻结' : '自动干预已恢复') + '</div>' + UI.dash(d.note) + '</div></div>';
+        UI.toast(d.locked ? '自动干预已冻结（信号照常）' : '自动干预已恢复', d.locked ? 'danger' : 'ok');
+        loadInterventions();
+      }).catch(function (e) {
+        UI.renderError($('e-lock-out'), e, function () { run(payload); }, { title: '冻结操作失败' });
+      });
+    };
+    if (!locked) { run({ locked: false }); return; }
+    UI.confirmDanger({
+      title: '冻结全部自动干预',
+      warning: '冻结后自动减仓/自动调参全部停止；信号照常产出，指令清单照常生成。此操作需要手输「确认」。',
+      scopeHtml: '影响：所有策略的自动干预通道（paper / csv_export）。不影响：信号计算、指令表、人工下单。'
+    }).then(function (r) {
+      if (!r.confirmed) { UI.toast('已取消冻结', 'warn'); return; }
+      run({ locked: true, confirm: r.typed });
+    });
+  }
+
+  /* 事件 */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'import') { ev.preventDefault(); doImport(); }
+    else if (act === 'report') { ev.preventDefault(); loadReport(); }
+    else if (act === 'interventions') { ev.preventDefault(); loadInterventions(); }
+    else if (act === 'approve') { ev.preventDefault(); approve(el.getAttribute('data-id')); }
+    else if (act === 'lock') { ev.preventDefault(); setLock(true); }
+    else if (act === 'unlock') { ev.preventDefault(); setLock(false); }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadChannels();
+    loadReport();
+    loadInterventions();
+  });
+})();
+</script>
+</body>
+</html>

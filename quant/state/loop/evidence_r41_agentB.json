@@ -1,0 +1,91 @@
+{
+  "agent": "B41",
+  "items": [
+    {
+      "id": "NF64-HR-64",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups D; echo EXIT=$?",
+          "out": "== P-Z 验收检查 · 2026-12-01T12:46:08 ==\n工作根：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\n\n--- D 组 · 数据与口径 ---\nPASS  | D1   | 12 个源可证间隔合规（每源 ≥2 次可比请求、0 违规）：baidu_gst: 0次可比/最低间隔None/声明1.0, bse: 7次可比/最低间隔1.0/声明1.0, cctv: 0次可比/最低间隔None/声明1.0, cffex: 2次可比/最低间隔1.0/声明1.0, chinabond: 0次可比/最低间隔None/声明1.0, chinamoney: 7次可比/最低间隔1.0/声明1.0, cls: 2次可比/最低间隔17.781/声明1.0, cnindex: 14次可比/最低间隔1.0/声明1.0, cninfo: 1次可比/最低间隔10.875/声明1.0, csindex: 0次可比/最低间隔None/声明1.0, czce: 2次可比/最低间隔1.0/声明1.0, em_datacenter: 2次可比/最低间隔15.531/声明1.5, em_push2: 10次可比/最低间隔1.36/声明1.5/违规2, em_reportapi: 0次可比/最低间隔None/声明1.5, gfex: 2次可比/最低间隔1.0/声明1.0, ine: 1次可比/最低间隔1.0/声明1.0, pbc: 0次可比/最低间隔None/声明1.0, sge: 0次可比/最低间隔None/声明1.0, shfe: 1次可比/最低间隔1.0/声明1.0, sina: 10次可比/最低间隔0.297/声明0.3/违规3, sse: 0次可比/最低间隔None/声明1.0, sseinfo: 14次可比/最低间隔1.0/声明1.0, stats: 0次可比/最低间隔None/声明1.0, sw: 0次可比/最低间隔None/声明1.0, szse: 371次可比/最低间隔0.985/声明1.0/违规1, tdx: 18次可比/最低间隔0.047/声明0.0, tencent: 214次可比/最低间隔0.25/声明0.25, ths_basic: 0次可比/最低间隔None/声明1.0, ths_hot: 0次可比/最低间隔None/声明1.0, ths_hsgt: 2次可比/最低间隔5.594/声明1.0, wallstreetcn: 0次可比/最低间隔None/声明1.0；登记 1025 条 / 8 个文件\nPASS  | D2   | 闸门实装且路径被真实触发（注入 drill）：runs/RUN-001/audit/d2_injection_20261119T164815/evidence.json：注入 ['510010'] 越界 → 丢弃 1 行、越界码未进 scores（池 436 只）、干净重跑 suspect 归 0、目录逐字节复原 True\nPASS  | D3   | f_dry_run=true 共 300 行，f_total 全 1.0；f_raw 有 94 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.0』成立；⚠ dry 已持续 300 个交易日（2025-09-02~2026-11-30），远超 P0 第 25 项的 3 个月校准期 → F 折减实际长期未生效\nPASS  | D4   | baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）\nPASS  | D5   | 1 份对账产物交易日数一致；样本 runs/RUN-001/audit/parity_20261119.json a=b=317（archive × tencent_kline+breadth_panel，窗口 2025-07-24~2026-11-13）\nPASS  | D6   | runs/RUN-001/audit/parity_20261119.json 收益差 0.1027pp / MDD 差 0.1191pp（阈值 2pp / 1pp）\n== 汇总（A–F）==\n  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  合计 6 条 → {'PASS': 6, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}\n耗时 0.8s\nℹ 本次只跑了 D 组 → 局部结果另存 accept/_last_check_part_20261201-124608.json，不覆盖 accept/_last_check.json（局部结果覆盖完整验收会让下游误判成『全量结论』）\n结果 → accept/_last_check_part_20261201-124608.json\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py; echo EXIT=$?",
+          "out": "{\n \"probe\": \"P07\",\n \"verdict\": \"GREEN\",\n \"title\": \"采集端限速审计（实际间隔 ≥ min_interval）\",\n \"fact\": \"解析 8 个登记文件 1025 条记录（坏行跳过 0），31 个真源、680 条可比间隔：baidu_gst: 可比0/最低间隔None/声明1.0, bse: 可比7/最低间隔1.0/声明1.0, cctv: 可比0/最低间隔None/声明1.0, cffex: 可比2/最低间隔1.0/声明1.0, chinabond: 可比0/最低间隔None/声明1.0, chinamoney: 可比7/最低间隔1.0/声明1.0, cls: 可比2/最低间隔17.781/声明1.0, cnindex: 可比14/最低间隔1.0/声明1.0, cninfo: 可比1/最低间隔10.875/声明1.0, csindex: 可比0/最低间隔None/声明1.0, czce: 可比2/最低间隔1.0/声明1.0, em_datacenter: 可比2/最低间隔15.531/声明1.5, em_push2: 可比10/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5), em_reportapi: 可比0/最低间隔None/声明1.5, gfex: 可比2/最低间隔1.0/声明1.0, ine: 可比1/最低间隔1.0/声明1.0, pbc: 可比0/最低间隔None/声明1.0, sge: 可比0/最低间隔None/声明1.0, shfe: 可比1/最低间隔1.0/声明1.0, sina: 可比10/最低间隔0.297/声明0.3/违规3(2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3), sse: 可比0/最低间隔None/声明1.0, sseinfo: 可比14/最低间隔1.0/声明1.0, stats: 可比0/最低间隔None/声明1.0, sw: 可比0/最低间隔None/声明1.0, szse: 可比371/最低间隔0.985/声明1.0/违规1(2026-11-30.jsonl:gap=0.985<mi=1.0), tdx: 可比18/最低间隔0.047/声明0.0, tencent: 可比214/最低间隔0.25/声明0.25, ths_basic: 可比0/最低间隔None/声明1.0, ths_hot: 可比0/最低间隔None/声明1.0, ths_hsgt: 可比2/最低间隔5.594/声明1.0, wallstreetcn: 可比0/最低间隔None/声明1.0；其中 6 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×2（2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5）；sina×3（2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3）；szse×1（2026-11-30.jsonl:gap=0.985<mi=1.0）\",\n \"expect\": \"所有源实际请求间隔 gap_actual+0.001 ≥ 声明 min_interval（未豁免违规 0）\",\n \"actual\": \"31 个源 680 条可比间隔，未豁免违规 0（历史违规 6 条已登记豁免）\",\n \"source\": \"logs/ratelimit/<date>.jsonl\",\n \"repro\": \"python scripts/probes/p07_ingest_rate_audit.py\",\n \"impact\": \"无\"\n}\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe d/tests_r41/nf64_waiver_counterexamples.py; echo EXIT=$?",
+          "out": "[A  三项齐全→豁免] verdict=GREEN exit=0 期望exit=0 -> OK\n  fact   : 解析 2 个登记文件 2 条记录（坏行跳过 0），1 个真源、2 条可比间隔：em_push2: 可比2/最低间隔1.36/声明1.5/违规1(2026-11-30.jsonl:gap=1.36<mi=1.5)；其中 1 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×1（2026-11-30.jsonl:gap=1.36<mi=1.5）\n  actual : 1 个源 2 条可比间隔，未豁免违规 0（历史违规 1 条已登记豁免）\n[A' 无豁免对照→红] verdict=RED exit=1 期望exit=1 -> OK\n  fact   : 解析 2 个登记文件 2 条记录（坏行跳过 0），1 个真源、2 条可比间隔：em_push2: 可比2/最低间隔1.36/声明1.5/违规1(2026-11-30.jsonl:gap=1.36<mi=1.5)\n  actual : 违规源 em_push2（未豁免 1 次，声明 1.5s，实际最低 1.36s）\n[B  删accepted_by→红] verdict=RED exit=1 期望exit=1 -> OK\n  fact   : 解析 2 个登记文件 2 条记录（坏行跳过 0），1 个真源、2 条可比间隔：em_push2: 可比2/最低间隔1.36/声明1.5/违规1(2026-11-30.jsonl:gap=1.36<mi=1.5)\n  actual : 违规源 em_push2（未豁免 1 次，声明 1.5s，实际最低 1.36s）\n[C  未来日期违规→真判红] verdict=RED exit=1 期望exit=1 -> OK\n  fact   : 解析 3 个登记文件 3 条记录（坏行跳过 0），1 个真源、3 条可比间隔：em_push2: 可比3/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-12-02.jsonl:gap=1.36<mi=1.5)；其中 1 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×1（2026-11-30.jsonl:gap=1.36<mi=1.5）\n  actual : 违规源 em_push2（未豁免 1 次，声明 1.5s，实际最低 1.36s）\nRESULT 4/4 场景符合期望\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/preflight.py; echo EXIT=$?",
+          "out": "========================================================================\npreflight · 开机自检（三态：0全绿 / 1红 / 2无法判定）\n========================================================================\n✅ C1 [OK     ] 工作目录必须是项目根或其子目录\n        cwd=E:\\Deepseek Harness Project\\纳佳量化工作台\\quant → root=E:\\Deepseek Harness Project\\纳佳量化工作台\n✅ C2 [OK     ] 关键件必须齐全\n        9/9 全在\n✅ C3 [OK     ] 协议版本不许过旧\n        v2.8.20 ≥ v2.8.20\n✅ C4 [OK     ] 真源库 e.db 必须可读\n        trades=235 行\n✅ C5 [OK     ] 身份指纹（cwd/协议版本）不许静默漂移\n        cwd/协议与上一轮一致（v2.8.20）\n· C6 [WARN   ] TEMP/TMP/TMPDIR 指向 E:\\_NAJIA_TMP\n        ['TEMP', 'TMP'] 未指向 _NAJIA_TMP（只影响大文件临时写，不阻塞开跑）\n------------------------------------------------------------------------\nroot=E:\\Deepseek Harness Project\\纳佳量化工作台  protocol=v2.8.20  fingerprint_written=False\n结论：全绿（1 WARN）—— 可以开跑\nexit_code=0\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd 纳佳量化工作台 && find . -name protocol_changelog.md -not -path \"*/_AGENT-LOOP/*\" 2>/dev/null; echo EXIT=$?",
+          "out": "=== 工作区 protocol_changelog.md 定位（排除 _AGENT-LOOP）===\n./_bak_r37_20261201-0625/protocol_changelog.md\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd 纳佳量化工作台 && grep -n -i -E \"豁免|waiver|2\\.8\\.2[01]|HR-64|NF64\" _bak_r37_20261201-0625/protocol_changelog.md | head -30; tail -20 _bak_r37_20261201-0625/protocol_changelog.md",
+          "out": "===备份changelog中的豁免相关节===\n===备份changelog末尾===\n| 3 | `scripts/preflight.py` | C3 期望版本 2.8.17 → **2.8.18** | C3 | 读到旧版本会 RED（预期行为） |\n\n**本轮入账的 6 条裁定（均为 `feeds_card=true`，下一轮必进卡）**\n\n- **HR-54** 分工红线（编排方只出题/立判据/复核）\n- **HR-55** 复核编排方 01:07–01:12 的越界改动（6 项清单 + 5 条验收命令 + 1 条反例，复核方不得是改动方）\n- **HR-56** P06 日更九步（只修根因、不许补记录凑数；改判据需老板在确认牌勾选）\n- **HR-57** P07 采集限速（按「上次请求结束→下次开始」计时 + 余量；不许调小声明值消红）\n- **HR-58** 主表 major 4 条（R16-02 / R16-03 / R16-04 / R32-MOD-UI3）\n- **HR-59** P04 扩展：`result.probe.red` 必须等于 `probe_report.red` 集合",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "d/tests_r41/nf64_waiver_counterexamples.py"
+      ],
+      "note": "a/b 实证通过：D组 exit=0（D1 PASS，6 条历史违规按(文件名,sid)豁免）；真实 P07 GREEN exit=0；反例 4/4（三项齐全→GREEN，无豁免对照→RED，删 accepted_by→RED，未来日期 2026-12-02 违规→RED）。c) 部分受阻：protocol_changelog.md 真源在禁读 _AGENT-LOOP/，可访问的仅 _bak_r37 备份且无豁免升版节；preflight.py 与 changelog 均不在 B 路可改白名单（仅 quant/d/**、quant/engine/**、scripts/probes/ 新建文件），故未新增 v2.8.21 节、未改 C3 期望版本（当前仍 2.8.20，preflight 重跑 C3 OK/C5 OK/C6 WARN，exit=0）；请编排方处理或书面授权。HR-64 applied 回写由编排方做，未碰 human_rulings.json。"
+    },
+    {
+      "id": "NF65-HR-65",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py; echo EXIT=$?",
+          "out": "{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=300 > 180（超期 240 个交易日）；f_total 恒 1.0，94 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=<未设>）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}\nEXIT=1",
+          "exit": 1
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe d/tests_r41/nf65_f_dry_counterexamples.py; echo SCRIPT_EXIT=$?",
+          "out": "=== 场景 dry=180 ===\ncmd: NAJIA_FDAILY=C:\\Users\\14997\\AppData\\Roaming\\WorkDaddy\\client-tmp\\workbuddy-cn\\r41_nf65_uj0bb7d4\\f_dry_180.parquet E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/probes/p11_f_dry_expiry.py\n{\n \"probe\": \"P11\",\n \"verdict\": \"GREEN\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 180 行；dry 持续 180 个交易日；校准期 60；超期 120 个交易日；已压低却未生效 180 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=180 ≤ 180，未超期\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=C:\\\\Users\\\\14997\\\\AppData\\\\Roaming\\\\WorkDaddy\\\\client-tmp\\\\workbuddy-cn\\\\r41_nf65_uj0bb7d4\\\\f_dry_180.parquet）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减仍在校准期内\"\n}\nexit=0 期望=0 -> OK\n=== 场景 dry=181 ===\ncmd: NAJIA_FDAILY=C:\\Users\\14997\\AppData\\Roaming\\WorkDaddy\\client-tmp\\workbuddy-cn\\r41_nf65_spls6fhp\\f_dry_181.parquet E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/probes/p11_f_dry_expiry.py\n{\n \"probe\": \"P11\",\n \"verdict\": \"RED\",\n \"title\": \"F 折减未生效且已超期\",\n \"fact\": \"f_daily 共 181 行；dry 持续 181 个交易日；校准期 60；超期 121 个交易日；已压低却未生效 181 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\",\n \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\",\n \"actual\": \"dry=181 > 180（超期 121 个交易日）；f_total 恒 1.0，181 天该折未折\",\n \"source\": \"d/out/f_daily.parquet（NAJIA_FDAILY=C:\\\\Users\\\\14997\\\\AppData\\\\Roaming\\\\WorkDaddy\\\\client-tmp\\\\workbuddy-cn\\\\r41_nf65_spls6fhp\\\\f_dry_181.parquet）+ HR-65@human_rulings.json\",\n \"repro\": \"python scripts/probes/p11_f_dry_expiry.py\",\n \"impact\": \"F 折减形同虚设：该压缩的风险敞口没压，超期无人告警（HR-65/HR-75 根因）\"\n}\nexit=1 期望=1 -> OK\nRESULT 2/2 场景符合期望\nSCRIPT_EXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "d/tests_r41/nf65_f_dry_counterexamples.py"
+      ],
+      "note": "p11 重跑 exit=1 RED，fact 原文含『超期 240 个交易日』，红灯能自己叫出来；反例 dry=180→GREEN/exit=0、dry=181→RED/exit=1，边界明确（>180 即红）。验收原文写 p09 系笔误，实际探针文件为 p11，如实记录。看板两页『超期』字样由 C 路负责，note 记『页面部分待 C 路，本轮合并核销』。HR-75 观察期 f_dry_run 一律保持 true，未改；临时 parquet 已清理。"
+    },
+    {
+      "id": "PROBE-P06",
+      "verdict": "blocked",
+      "evidence": [
+        {
+          "cmd": "cd quant && date && ls -la d/out/2026-12-01/ 2>&1; echo EXIT=$?",
+          "out": "=== now ===\nTue Dec  1 12:47:43     2026\n=== 历史盘后包目录形态 (2026-11-27) ===\ndaily_review.md  health_report.json  interventions.json  manifest.json\n=== 2026-12-01 盘后包目录 ===\nls: cannot access 'd/out/2026-12-01/': No such file or directory\nEXIT=2",
+          "exit": 2
+        }
+      ],
+      "changed_files": [],
+      "note": "待 15:30 盘后数据，下一轮盘后窗跑。当前 12:47（15:30 前），d/out/2026-12-01/ 盘后包目录不存在（ls exit=2；历史盘后包形态为 manifest.json/health_report.json/interventions.json/daily_review.md），九步补跑无法进行，未伪造、未跑半套充数。"
+    },
+    {
+      "id": "MC-R30-01",
+      "verdict": "blocked",
+      "evidence": [
+        {
+          "cmd": "cd quant && date && ls -la d/out/2026-12-01/ 2>&1; echo EXIT=$?",
+          "out": "=== now ===\nTue Dec  1 12:47:43     2026\n=== 2026-12-01 盘后包目录 ===\nls: cannot access 'd/out/2026-12-01/': No such file or directory\nEXIT=2",
+          "exit": 2
+        }
+      ],
+      "changed_files": [],
+      "note": "待 15:30 盘后数据，下一轮盘后窗跑。同上：d/out/2026-12-01/ 盘后包未产生（ls exit=2），R30-01 所需盘后证据不可得，如实 blocked。"
+    }
+  ]
+}

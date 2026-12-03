@@ -1,0 +1,83 @@
+{
+  "round": 31,
+  "round_type": "sweep",
+  "issue_source": "issues_31.json",
+  "protocol_version": "v2.8.6",
+  "ts": "2026-11-29T21:23:03+08:00",
+  "ordering_rule": "01 §4.1 铁律②离钱近：资金/收益口径 > 数据断链 > 出包与作业可见性 > 看板口径；must_carry 三条强制置顶（R27-01 / R30-01 / R31-03）",
+  "total": 14,
+  "open_total": 11,
+  "closed_total": 3,
+  "selected_count": 6,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R31-08",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "复盘页 +1.76% 是在负现金账上算的：买入 40.4 万 / 本金 10 万 / 5 个 2024 年僵尸仓按 2024 年价估值",
+      "why_first": "这是全站唯一一个『策略到底赚不赚钱』的数字。它错了，后面所有讨论都在拿一个会计残值当业绩。离钱最近，排第一。",
+      "done_when": "sim 净值只在单一 run 内累计（或按 run 分账）；未平仓按最新 daily_ext 收盘价重估且估值日可见；页面能回答『累计买入 404,362 为何超过本金 100,000』"
+    },
+    {
+      "rank": 2,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更九步连续四天无终态，11-29 连文件都没生成",
+      "why_first": "它决定『今天还能不能交易』：评分停 11-18、行情停 11-19，首屏所有按日结论都是 10 天前的。不修这条，其它每条都在用旧数据讨论。",
+      "done_when": "连续 3 个交易日都有 9 步终态（ok/failed 均可），异常时出现 failed 终态文件与告警；首屏显示『上次完整跑完 X 日』"
+    },
+    {
+      "rank": 3,
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "0 个 official 包，出包按钮一按就 exit_code=3",
+      "why_first": "它同时是 B1/B4/B5 三条验收项长期 WARN 的根因，也是 R31-03 里那个 failed 作业的直接原因。修它一次，三条假绿和一次失败同时消掉。",
+      "done_when": "存在 ≥1 个 rank=official 的包，B1 能对它逐门核对并通过；或 B1/B4/B5 在 0 包时判 FAIL 并在看板写明『0 个包可升级』"
+    },
+    {
+      "rank": 4,
+      "id": "R31-03",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "出包失败挂了 3 天，页面零处可见（前端从不请求 /api/job 列表）",
+      "why_first": "用户点『升级正式包』失败后，刷新页面就再也看不到原因；这是『作业系统建好了但没人看得见』的典型。修法很小（一次列表请求），收益是让所有 13 个动作的失败都能被看见。",
+      "done_when": "页面加载时请求一次 /api/job，13 个动作各自显示 last_job_status；failed 用红字并给出 exit_code 与日志路径"
+    },
+    {
+      "rank": 5,
+      "id": "R30-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "同一屏两种滞后单位（落后 10 天 vs 6 个交易日），同一张卡两个行情日",
+      "why_first": "上一轮判 2 分的主因已修（三个日期收敛到 11-19），但单位还在打架。这一条决定『信息清晰度』能不能从 3 分往上走。",
+      "done_when": "全站滞后统一为交易日（behind_days 与 lag_trading_days 同源）；breadth 卡内只保留一个行情日，另一个改名『切片日』"
+    },
+    {
+      "rank": 6,
+      "id": "R31-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "参数页 69 项依据里 49 项自指配置文件，只有 20 项能点到决策出处（29.0%）",
+      "why_first": "T5 的完成判据是『能点出任一参数的决策出处』；现在点开看到的是『这个值写在配置里』，等于没出处。",
+      "done_when": "≥90% 参数的依据能指向契约条款或参数主表（可点开）；其余标『未溯源·已锁定』且不可编辑"
+    }
+  ],
+  "not_selected": [
+    {"id": "R31-01", "queue_item": "T2", "reason": "实测已修（G6.4a/b/c 全 PASS），但上一轮 result_31 四集合里没有这条，本轮不标 closed_by_dev，留待复核轮用 recheck 正式闭环"},
+    {"id": "R31-05", "queue_item": "T6", "reason": "T6 是最贵的一项，本轮先不动；且它需要先有日更数据（R30-01）"},
+    {"id": "R31-07", "queue_item": "T2", "reason": "L3 人工核对项，进问题单由人做，不占本轮开发任务"},
+    {"id": "R31-09", "queue_item": "T1", "reason": "文档条数 38 vs 41，改动小但会动契约文件，排在本轮六条之后"},
+    {"id": "R31-10", "queue_item": "T0", "reason": "环境问题（8877 无服务），由驱动方拉起，不是代码任务"}
+  ],
+  "closed_this_round": ["R30-04", "R31-04", "R31-06"],
+  "notes": "must_carry 三条（R27-01 / R30-01 / R31-03）全部排在前 4 位，未置末尾；上一轮已闭环的 4 条不进本轮任务单，但仍留在 issues_31.json 里留档，下一轮 recheck 需逐条重跑。"
+}

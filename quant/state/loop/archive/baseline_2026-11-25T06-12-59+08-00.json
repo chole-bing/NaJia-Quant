@@ -1,0 +1,65 @@
+{
+  "ts": "2026-11-25T04:55:42+08:00",
+  "round": 10,
+  "round_type": "slow",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=30.59GB;py=3.12.10",
+  "selftest": {
+    "total": 368,
+    "pass": 368,
+    "failed": []
+  },
+  "group_count": 23,
+  "checklist_hash": "accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB",
+  "env_blockers": [],
+  "selftest_source": "第 10 轮审核方亲手实跑：Set-Location quant; .\\venv\\Scripts\\python.exe -m _selftest_all → EXIT=0，末行「合计 368/368 全部通过」，失败组 0。慢轮全量，非引用历史数字。",
+  "self_check": "pass(368) + len(failed)(0) == total(368) → 自洽",
+  "checklist_hash_recomputed": {
+    "method": "Get-FileHash -Algorithm SHA256 取前 12 位，本轮现场复算",
+    "accept/check.py": "DB3A92D530FE",
+    "_selftest_all.py": "33FE5DBF9BEB",
+    "verdict": "与第 9 轮登记值逐字相同 → 分母与指纹均未变，无 baseline_shift；pass 未下降，无删断言迹象"
+  },
+  "env_items": {
+    "disk_c_gb": 30.59,
+    "disk_raw_free_bytes": 32843423744,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data → Test-Path True",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe → Test-Path True",
+    "kh_paths_module": "from d.kh_paths import KH_DATA_ROOT, KH_EXE → True True",
+    "db_counts": "data\\SH\\*.db=3280，data\\SZ\\*.db=3686，data\\BJ\\*.db=0（BJ 已按 00 §五 T0 登记豁免，标的池无 .BJ 后缀）",
+    "kh_data_root_env": "Process=空，User=空，Machine=空 → 路径来源单处（d/kh_paths.py 设计即为进程内推导），不记 issue",
+    "tmpdir": "E:\\_NAJIA_TMP（tempfile.gettempdir() 实返回，未落 C 盘）",
+    "python": "3.12.10（quant/.venv）",
+    "console": "打印 ⚠ 成功；仍设 PYTHONIOENCODING=utf-8，避免 GBK 乱码造成假失败"
+  },
+  "round_scope": {
+    "type": "slow",
+    "layers_run": [
+      "L2 门是否真在拦（G8 账本）",
+      "L3 测试集隔离（日志扫描 + bars 切分）",
+      "L6 契约一致性（文档数字）",
+      "L4 数据与产物（reports/ 与 runs.csv）"
+    ],
+    "still_open_covered": [
+      "R1-07",
+      "R3-04",
+      "R1-13",
+      "R6-01"
+    ],
+    "closed_by_dev_archived": [
+      "R8-02",
+      "R9-01"
+    ],
+    "new_finding": "R10-01"
+  },
+  "extra_measurements": {
+    "ledger_g8": "ledger.duckdb verdicts 共 816 行；G8=102 行，passed=True 102、value=0.0 102、reason 去重后仅 1 种「无已有因子可比对（首个因子）」→ 恒真门仍在",
+    "bars_split": "b/_ledger/bars.csv 1225 行（2021-10-27 ~ 2026-11-13）；date > 2023-12-31 的行数 = 242+243+208 = 693",
+    "doc_numbers": "_AGENT-LOOP/ + 交付包/ + quant/accept/ 内：「360 项」21 处、「22 组」39 处；「368 项」0 处、「23 组」0 处 → 文档仍落后于实跑",
+    "test_path_in_logs": "quant/logs 递归命中 data\\_test 仅 1 个文件 logs/loop/R7-01.log，内容为审核方自建沙箱演示（TEMP 内造目录），主流程日志 0 命中",
+    "reports_dir": "quant/reports 递归文件数 = 0",
+    "runs_csv": "b/_ledger/runs.csv 7 行，result_dir 全部为相对路径 backtest_results/...（1 行为空）→ 不可迁移已消除",
+    "decision_request_fields": "decision_request_8.json 已用 question / reversible（第 7 轮的 ask / recoverable 已改）",
+    "signoff_10": "quant/state/loop/signoff_10.json 不存在 → 本轮无待判签核"
+  }
+}

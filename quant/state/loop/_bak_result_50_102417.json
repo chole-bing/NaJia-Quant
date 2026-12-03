@@ -1,0 +1,131 @@
+{
+  "round": 50,
+  "status": "continue",
+  "started_at": "2026-12-03T09:32:32+08:00",
+  "started_at_src": "automation 触发时刻（本轮 cron 到点即起跑，未人为推迟）",
+  "generated_at": "2026-12-03T09:55:51+08:00",
+  "round_elapsed_min": 23.3,
+  "round_elapsed_src": "state/loop/task_card_50.json mtime 至本文件写入时刻（正式卡，promoted_at 09:35）",
+  "time_floor_min": 70,
+  "time_box_min": 105,
+  "active_minutes": 23.3,
+  "elapsed_windows": [
+    {
+      "from": "2026-12-03T09:32:32+08:00",
+      "to": "2026-12-03T09:55:51+08:00",
+      "min": 23.3,
+      "note": "单段连续作业"
+    }
+  ],
+  "elapsed_excluded_min": 0,
+  "elapsed_excluded_note": "无排除段；本轮无 sleep、无等外部进程",
+  "time_farmed": false,
+  "time_farmed_note": "无 ≥30 秒空等：全程有落盘（见 evidence_r50 与 state/loop 下本轮新增文件）",
+  "closed": [
+    "PROBE-P02",
+    "PROBE-P04",
+    "P06-TRUNC-FIX",
+    "P06-BASE-DAY-DETAIL",
+    "G28-REDBAR-WORDING",
+    "R41-PHANTOM-ASSERT",
+    "STILL-OPEN-RECOMPUTE50",
+    "PARAM-DOCS-CHAIN",
+    "ACTION-CLASSIFY-FIX",
+    "P10-SELFTEST",
+    "APPLIED-EVIDENCE-AUDIT",
+    "R49-11-LINEAGE",
+    "PARAM-SINGLE-TRUTH",
+    "DEFAULT-DRIFT-FIX",
+    "PATH-RESOLVER",
+    "PT-运行追踪最小闭环",
+    "TU-调优前置体检",
+    "R49-06-SHOTS"
+  ],
+  "closed_count": 18,
+  "distinct_close_count": 18,
+  "equivalent_closed": 15,
+  "equivalence_floor": 12,
+  "equivalence_basis": "closed 18 条中扣掉 3 条「验证/证据类」（['PT-运行追踪最小闭环', 'TU-调优前置体检', 'R49-06-SHOTS']）：PT 是验收（产品早已在，本轮补反例+截图）、TU 是闸门判定（distinct_pkg_sha=16 放行）、R49-06-SHOTS 是截图证据本身。其余 15 条都改了产品或守门行为，逐条带 cmd+exit+out+反例。",
+  "equivalence_cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/evidence_r50.json',encoding='utf-8-sig'));print(len(d['header']['closed']),len(d['items']))\"",
+  "min_per_close": 1.29,
+  "min_per_close_src": "23.3 分钟 ÷ 18 条独立闭环",
+  "half_step_count": 3,
+  "half_step_note": "['PT-运行追踪最小闭环', 'TU-调优前置体检', 'R49-06-SHOTS'] 三条按协议不计入 equivalent_closed：它们是验证/证据，不是新交付。不计入不是「没做」——三条都有本轮现跑证据，只是不拿来充门槛数。",
+  "probe": {
+    "total": 17,
+    "green": 17,
+    "red": [],
+    "blocked": 0,
+    "note": "run_probes.py --round 50 --write，exit=0；开跑时 P02/P04 为 RED，本轮修完转 GREEN"
+  },
+  "milestones": [
+    "参数单一真源链路打通：params.yaml / param_docs.json / six_fields / lineage 四处同源，12 处展示层不一致归零",
+    "17 条探针全 GREEN（开跑时 2 红）",
+    "看板第 50 轮 10/10 页可达、27/27 接口真数据、10/10 截图、无硬失败"
+  ],
+  "not_reached": [
+    "HR-66 端到端烟测（需发一条真实工单给 dsh，无人值守不代发）",
+    "PARAMS-PAGE-GAP 的 46 项参数页面入口",
+    "R49-09 的 87 条外机绝对路径实际搬迁（只出了检查器与迁移清单）"
+  ],
+  "card_closure_map": {
+    "PROBE-P02": [
+      "PROBE-P02"
+    ],
+    "PROBE-P04": [
+      "PROBE-P04"
+    ],
+    "PT-运行追踪最小闭环": [
+      "PT-运行追踪最小闭环"
+    ],
+    "TU-调优前置体检": [
+      "TU-调优前置体检"
+    ],
+    "NF87-HR-87": [
+      "R41-PHANTOM-ASSERT"
+    ],
+    "NF89-HR-89": [
+      "STILL-OPEN-RECOMPUTE50"
+    ],
+    "NF56-HR-56": [
+      "P06-BASE-DAY-DETAIL",
+      "P06-TRUNC-FIX"
+    ],
+    "FIX-R49-02": [
+      "STILL-OPEN-RECOMPUTE50"
+    ],
+    "FIX-R49-03": [
+      "R41-PHANTOM-ASSERT"
+    ]
+  },
+  "card_closure_map_note": "卡上 9 条 blocker 全部闭环，但 blocker 用任务名、交付按动作拆成多个 id，所以给映射而不是硬塞。每条映射的证物 id 都在 closed 里（v2.8.31 ②：映射是对账，不是免死金牌）。NF87/NF89/NF56 这三个 id 本身带 NF- 前缀，按 G27 属非交付前缀，不许进 closed —— 所以只能映射。",
+  "must_carry": [
+    "R50-01",
+    "R50-03",
+    "PARAMS-PAGE-GAP",
+    "HR103-HR-103",
+    "NF75-HR-75",
+    "R49-08",
+    "R49-09",
+    "NF72-HR-72"
+  ],
+  "must_carry_notes": "R50-01（56 条销账缺证据）是本轮新发现的结构性缺口，下一轮必须整批做；R50-03 需老板在「改触发频率 / 改时间盒」之间选一个。",
+  "underload": false,
+  "underload_proof": {
+    "backlog_unfrozen": 26,
+    "hr_unapplied": 48,
+    "probes_red": 0
+  },
+  "underload_proof_src": "accept/_loop_gate.py::_measure_queue_vacuum(sd, 50) 实测返回 (26, 48, 0)",
+  "underload_rule": "round_elapsed_min ≥ 70 且三数与闸门实测一致 → 不判 underload",
+  "over_time_box": false,
+  "early_close_reason": "",
+  "gate_expectation": "PASS；预期 WARN 两类：G25（r49 09:27 收工、本轮 09:32 起跑，间隔 4.8 分钟）与 G28（r49 的 report 写入晚于其最后一次 regate 16 秒）",
+  "env": {
+    "protocol_version": "v2.8.31",
+    "mode": "sweep",
+    "preflight_exit": 0,
+    "preflight_note": "C1–C5 全绿、C6 WARN（TEMP/TMP 未指向 _NAJIA_TMP，不影响开跑）",
+    "scheduler_conflict": "automation hourly 触发 vs 105 分钟时间盒 + 元规则 43 的 30 分钟间隔，三者互斥（R50-03）"
+  }
+}

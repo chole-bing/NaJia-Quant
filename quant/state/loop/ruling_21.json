@@ -1,0 +1,39 @@
+{
+ "round": 21,
+ "executed": true,
+ "executed_at": "2026-11-26T04:29:37+08:00",
+ "rulings": [
+  {
+   "request_id": "DR21-01",
+   "issue_id": "R21-01",
+   "choose": "A",
+   "why": "我亲自复跑 A 的证据命令，实测 (kept=227, linked=37)，且 order_trace 里真实 place 决策只有 37 条 —— 190 笔确实没有决策来源。B 要凭空补 190 行 decision='place' 把『可反查率』从 16.3% 抬到 100%，那正是红线 31『文件改了不等于事实发生了』与铁律 6『把红条改绿』禁止的合规假象。",
+   "evidence_checked": [
+    {
+     "cmd": "sqlite3 e/e.db: select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'",
+     "out": "(227, 37)",
+     "supports": "A"
+    },
+    {
+     "cmd": "sqlite3 e/e.db: select count(*) from order_trace where decision='place'",
+     "out": "(37,)",
+     "supports": "A"
+    },
+    {
+     "cmd": "sqlite3 e/e.db: select count(*) from order_trace where json_extract(reason_trace,'$.backfill_unavailable')=1",
+     "out": "(1314,)",
+     "supports": "A"
+    }
+   ],
+   "constraints": [
+    "190 笔无来源成交必须在审计报告与日报里以『不可归因』字样出现，不许用『已回填』概括",
+    "trades_level 计数写进 state/order_trace_backfill.json（kept/linked/no_source 三个数），且与本次实测 227/37/190 逐位一致",
+    "不许在 order_trace 里写任何 synthetic_from_trade 行；若已存在必须删除并留痕"
+   ],
+   "kick_back_reason": null,
+   "defer_reason": null,
+   "fallback_used": false,
+   "decided_at": "2026-11-26T04:28:40+08:00"
+  }
+ ]
+}

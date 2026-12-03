@@ -1,0 +1,103 @@
+{
+  "round": 20,
+  "round_type": "recheck",
+  "ts": "2026-11-26T02:22:10+08:00",
+  "items": [
+  {
+    "id": "R1-15",
+    "queue_item": "T5",
+    "severity": "blocker",
+    "verdict": "still_open",
+    "evidence": [
+      "cmd: ls -d state/jobs ; out: No such file or directory EXIT=2",
+      "cmd: grep -rn 'api/job' ui/ | wc -l ; out: 0",
+      "cmd: 读 state/board_verify/round20.json ; out: 13 动作全 NOT_BUILT，job_system_built=False"
+    ],
+    "observed": "13/13 仍 NOT_BUILT，端点 0，state/jobs 不存在；M4 未动"
+  },
+  {
+    "id": "R18-01",
+    "queue_item": "T2",
+    "severity": "blocker",
+    "verdict": "still_open",
+    "evidence": [
+      "cmd: grep -rn 'max_total_pos|max_industry_pos' d/gate/ | wc -l ; out: 10 / 9",
+      "cmd: python scripts/replay_risk.py --account sim ; out: executed=67 suppressed=151 {'max_industry_pos':84,'oversell':67} cash=61688.0 neg={} EXIT=0",
+      "cmd: grep -rn 'check_intent' --include=*.py . ; out: 调用仅 replay_risk.py:75/129/134/139，__init__.py:33 只 import",
+      "cmd: grep -c 'positions|qty_sell|oversell' e/ingest/paper.py ; out: 0"
+    ],
+    "observed": "M2 第 1/2/4/5 项已落地；第 3 项卖出持仓校验只在 check_intent，唯一调用者是重放脚本，paper.py:simulate 无 positions → 生产落库仍可记裸卖，总账不闭"
+  },
+  {
+    "id": "R20-01",
+    "queue_item": "T2",
+    "severity": "blocker",
+    "verdict": "closed",
+    "evidence": [
+      "cmd: grep -rn 'max_total_pos' d/gate/ | wc -l ; grep -rn 'max_industry_pos' d/gate/ | wc -l ; out: 10 / 9",
+      "cmd: 读 accept/params.yaml ; out: max_total_pos=1.0，max_industry_pos=0.4；缺项抛错不回落",
+      "cmd: python scripts/replay_risk.py --account sim --inject-overrun ; out: all_suppressed=true，3 门齐全 EXIT=0"
+    ],
+    "observed": "两门实现于 limits.py 并接进 run_day:838。行业口径为 etf_list.category 代理，969/1433 为「其他」，不是真行业分散；40% 实为股票类≤40%（G7.3 中 320/435 被拦、仅发 2 单）。按 DR20-01 定过渡口径，判门存在且能拦"
+  },
+  {
+    "id": "R20-02",
+    "queue_item": "T2",
+    "severity": "blocker",
+    "verdict": "closed",
+    "evidence": [
+      "cmd: 读 d/gate/__init__.py:859-866 ; out: emitted 且 cash_left-amount-fee<0 → cash_negative，emitted=False",
+      "cmd: python scripts/replay_risk.py --account sim ; out: cash=61688.0，cash>=0=True",
+      "cmd: python E:/_NAJIA_TMP/ctl_cash_gate.py（5.0/5.0） ; out: cash_negative 72 笔，首笔 ('2026-09-14','sh510050',-309.14)"
+    ],
+    "observed": "D 发单前已有 cash_after 校验。实跑 0 命中是前置门吞因果（行业门 40% 把投入绑在 4 万）；放宽后现金门拦 72 笔，首笔 -309.14 与原记录一致"
+  },
+  {
+    "id": "R20-03",
+    "queue_item": "T2",
+    "severity": "blocker",
+    "verdict": "still_open",
+    "evidence": [
+      "cmd: grep -rn 'check_intent' --include=*.py . ; out: 调用点仅 scripts/replay_risk.py，__init__.py:33 仅 import",
+      "cmd: grep -c 'positions|qty_sell|oversell' e/ingest/paper.py ; out: 0（exit=1），simulate 无持仓状态",
+      "cmd: python scripts/replay_risk.py --account sim ; out: oversell 仅重放计数 67 笔，不写回生产"
+    ],
+    "observed": "卖出持仓校验只在重放器：oversell 唯一调用者是 replay_risk.py，生产落库无 positions，裸卖仍成交；验收②只证重放"
+  },
+  {
+    "id": "R20-04",
+    "queue_item": "T2",
+    "severity": "major",
+    "verdict": "closed",
+    "evidence": [
+      "cmd: ls -l scripts/replay_risk.py ; out: 7831 bytes",
+      "cmd: python -m compileall -q d/gate scripts/replay_risk.py ; out: EXIT=0",
+      "cmd: python scripts/replay_risk.py --account sim / --inject-overrun ; out: 两次 EXIT=0"
+    ],
+    "observed": "脚本存在、可编译、两模式可跑；注入 3/3 拦且 reason 齐全"
+  },
+  {
+    "id": "R16-04",
+    "queue_item": "T5",
+    "severity": "major",
+    "verdict": "still_open",
+    "evidence": [
+      "cmd: python 数 c/packages/*/kh_plan.json 的 source_sha256 ; out: 3 份，0 份带 sha"
+    ],
+    "observed": "3/3 仍无 source_sha256，M1 遗留未动"
+  }
+],
+  "coverage": [
+    {"item": "控制组1 现金门是否真响", "method": "4 组 limits 重放同一 218 笔", "cmd": "python E:/_NAJIA_TMP/ctl_cash_gate.py", "result": "PASS", "kind": "first"},
+    {"item": "控制组2 持仓门是否误杀正常卖出", "method": "4 笔正常卖出核对未被 suppressed", "cmd": "python E:/_NAJIA_TMP/ctl_sell_and_threshold.py", "result": "PASS", "kind": "first"},
+    {"item": "控制组3 放宽阈值后是否转绿", "method": "同类注入逐类放宽阈值", "cmd": "python E:/_NAJIA_TMP/ctl_sell_and_threshold.py", "result": "PASS", "kind": "deepen"},
+    {"item": "门是否进生产路径", "method": "grep 调用点 + 读 paper.py", "cmd": "grep -rn 'check_intent' --include=*.py .", "result": "REJECT", "kind": "first"},
+    {"item": "回归 audit_consistency", "method": "原样重跑", "cmd": "python scripts/audit_consistency.py", "result": "PASS", "kind": "routine"},
+    {"item": "回归 gen_params_doc --check", "method": "原样重跑", "cmd": "python scripts/gen_params_doc.py --check", "result": "PASS", "kind": "routine"},
+    {"item": "回归 d/gate/selftest", "method": "原样重跑", "cmd": "python d/gate/selftest.py", "result": "PASS", "kind": "routine"},
+    {"item": "DR20-01 裁定合规", "method": "choose 逐字比对 + 重跑 3 条 evidence", "cmd": "读 ruling_20.json 并重跑", "result": "PASS", "kind": "first"}
+  ],
+  "ruling_check": {"file": "ruling_20.json", "rulings": 1, "choose_literal_match": true, "evidence_checked_empty": false, "rerun_match": true, "verdict": "compliant", "note": "choose=A_category_proxy 逐字命中 options key；3 条证据非空且重跑逐字相符"},
+  "new_findings_count": 0,
+  "note": "无新 id：唯一新事实（卖出校验只在重放器）属 R20-03 本体；三控制组全过、两条 M1 回归 exit=0"
+}

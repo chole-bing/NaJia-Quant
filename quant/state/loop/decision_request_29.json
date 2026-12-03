@@ -1,0 +1,116 @@
+{
+ "round": 29,
+ "agent": "dev",
+ "protocol_version": "v2.8.6",
+ "created_at": "2026-11-28T08:30:58+08:00",
+ "requests": [
+  {
+   "id": "DR29-1",
+   "issue_id": "R27-01",
+   "question": "X3（KDJ-KDT15V5，250 根样本里原公式只触发 3 天）怎么处置：扩样本重跑，还是把判据改成「触发不足即不可判」？",
+   "why_fork": "A 可能让 X3 变成可出包对象（下游多一个候选），B 让它永久不可判（下游仍 0 包）。会改变下游结论，属 L2。",
+   "options": [
+    {
+     "key": "A_widen_window",
+     "label": "扩窗重跑：对拍窗口 250 -> >=800 根，让原公式触发数 >=30 再判",
+     "cost": "每项约 6 分钟 kh 独占回测，两项约 12 分钟 + 数据准备，吃满半轮",
+     "risk": "若扩窗后触发仍 <30（公式本身极稀疏），白花 12 分钟且终态不变；800 根会跨过切分点，需确认不碰测试集",
+     "rollback": "删掉扩窗版 b/work/1d3da57179f7/06_compare.json 与本轮 terminal_reason.json，按 250 根口径重跑",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json'));print(d['n_bars'],d['orig_signal_days'],d['consistency'],d['recall'])\"",
+       "out": "250 3 0.992 0.333333"
+      }
+     ]
+    },
+    {
+     "key": "B_change_criteria",
+     "label": "改判据：触发天数 <30 直接判 unverifiable，不再用一致率",
+     "cost": "只改判定逻辑与文案，约 10 分钟；但属 01 §3.1「改判定阈值」范畴，需会签",
+     "risk": "等于承认这类稀疏公式判不了，b/packages 仍 0 个；但不会把 0.992 当成绩误导出包",
+     "rollback": "改前把 b/batch.py 备份到 _bak/batch.py.bak-r29，恢复该文件即回退",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;print(json.load(open('b/work/1d3da57179f7/06_compare.json'))['reason'])\"",
+       "out": "原公式仅触发 3 天（< 30），一致率无意义"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "B_change_criteria",
+   "if_nobody_decides": "按 B 执行：触发<30 判 unverifiable 并补会签；不动数据、不重跑。"
+  },
+  {
+   "id": "DR29-2",
+   "issue_id": "R29-11",
+   "question": "行情前沿停在 11-19：先用本地已有数据补跑，还是换/续行情源？",
+   "why_fork": "补跑只动本机产物；换源改所有下游口径与历史可比性，且续费是花钱项，须老板定。",
+   "options": [
+    {
+     "key": "A_backfill_local",
+     "label": "用本地已下载数据补跑 11-20~11-25（源台账已覆盖到 20261125）",
+     "cost": "一次日更流水线，九步约 10-20 分钟（含 kh 段）；不花钱",
+     "risk": "11-26/11-27 源里还没有，补完前沿只到 11-25，stale 从 6 天降到 2 天，不是 0",
+     "rollback": "先 sqlite .backup 存 _bak/e.db.bak-r29，再删 d/out/scores_2026112*.parquet 与 e.db 中 11-20 之后的 trades 行",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('E:/Quant/khQuant/data/download_ledger.sqlite3');print(c.execute('select ranges,updated_at from coverage order by rowid desc limit 1').fetchall())\"",
+       "out": "[('[[\"20201029\", \"20261125\"]]', '2026-11-26 05:31:49')]"
+      }
+     ]
+    },
+    {
+     "key": "B_switch_source",
+     "label": "换/续外部行情源，直接取到 11-27",
+     "cost": "需开通或续费（花钱项）；接入与对账另计一轮",
+     "risk": "换源改复权与字段口径，历史 IC/夏普与新数据不可比，前面结论要重算",
+     "rollback": "保留 E:/Quant/khQuant/data/config.json 备份（已有 config.json.bak_20261124_075747），改回即恢复旧源",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.frontier import market_frontier;print(market_frontier())\"",
+       "out": "{'frontier': '2026-11-19', 'calendar_end': '2026-11-27', 'stale_days': 6}"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "A_backfill_local",
+   "if_nobody_decides": "按 A：下一轮开头跑一次日更补到 11-25；11-26/11-27 记 blocked_external，不伪造日期。"
+  },
+  {
+   "id": "DR29-3",
+   "issue_id": "R29-09",
+   "question": "佣金/滑点/最低佣金/初始资金四项进参数台后，锁成只读还是开放可改？",
+   "why_fork": "锁死则调费率须改代码；放开则有人能在页面上把回测调好看而不留痕，直接影响「回测赚多少」是否可信。",
+   "options": [
+    {
+     "key": "A_locked_readonly",
+     "label": "四项 locked 只读（按 HR-16 老板原话）",
+     "cost": "改费率要动 e/config.yaml 并重启，约 5 分钟/次",
+     "risk": "回测对比不同费率变笨重；但杜绝悄悄调低佣金让净值变好看",
+     "rollback": "恢复 _bak/param_registry.bak-r29（改前先备份）",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import re;print(len(re.findall(r'^([a-zA-Z_][\\w]*):',open('e/config.yaml').read(),re.M)))\"",
+       "out": "18"
+      }
+     ]
+    },
+    {
+     "key": "B_free_editable",
+     "label": "四项 free 可改（页面直接调）",
+     "cost": "改一行 kind 即可，最快；但每次改动要写台账",
+     "risk": "任何人可把佣金从万三改万一点五，年化直接好看几个点，历史包与新包不可比",
+     "rollback": "恢复 _bak/param_registry.bak-r29 并把 kind 改回 locked",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n 'COMMISSION_RATE\\|SLIPPAGE_TICKS\\|MIN_COMMISSION\\|INIT_CAPITAL' e/config.yaml",
+       "out": "COMMISSION_RATE: / SLIPPAGE_TICKS: / MIN_COMMISSION: / INIT_CAPITAL: 四键均在 e/config.yaml 内（共 18 个顶层键）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "A_locked_readonly",
+   "if_nobody_decides": "按 A：四项 locked 只读，改动走审批（HR-16 原文即硬锁）。"
+  }
+ ]
+}

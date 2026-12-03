@@ -1,0 +1,38 @@
+{
+  "ts": "2026-11-25T14:47:00+08:00",
+  "round": 16,
+  "round_type": "full",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3686;bj=0;disk_c=28.92GB;py=3.12.10",
+  "selftest": {
+    "total": 370,
+    "pass": 369,
+    "failed": ["UI 端点接线"]
+  },
+  "self_check": "pass(369) + len(failed)(1) == total(370) → 自洽",
+  "checklist_hash": "accept/check.py=9315AA318E44;_selftest_all.py=33FE5DBF9BEB",
+  "env_blockers": [],
+  "selftest_source": "2026-11-25T14:43 实跑 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -m _selftest_all（cwd=quant/，TEMP/TMP/TMPDIR=E:\\_NAJIA_TMP），末行「合计 369/370　失败组：['UI 端点接线']」，EXIT=1。失败用例由 -m accept.endpoints_selftest 单独复现：「FAIL | 总览四指标为真数据（不填空值） | 缺块：['pnl','breadth','factors','alerts','pipeline','market(资金流)']」，同组其余 6 条 PASS。",
+  "baseline_shift": {
+    "happened": true,
+    "kind": "pass 下降 + checklist_hash 变化",
+    "detail": "与第 15 轮 baseline（13:35:17）逐项对比：total 370→370（分母未变）；pass 370→369（下降 1）；checklist_hash 的 accept/check.py 由 DB3A92D530FE → 9315AA318E44（该文件被改过，改动与 signoff_15 的 A5 口径一致），_selftest_all.py 33FE5DBF9BEB 未变；env_fingerprint 票数未变（SH3280/SZ3686/BJ0），C 盘 29.1GB→28.92GB（下降 0.18GB，未达 500MB 停查线）。",
+    "verdict": "按 01 §2.2 本项落在「分母与 hash 都不变而 pass 下降 → blocker」的邻域：分母确实没变，但 hash 变了（尺子动过一次），因此不能直接归为「有人删了断言」。实测归因是第三类——新红项来自被测代码退化，不是断言被删：check.py 的改动是 A5 放宽（只会让判定变绿，不会新增红），而新红的「UI 端点接线」读的是 overview 的真实数据块，与 A5 无关。故本轮记为 blocker 级新发现 R16-10，并要求人对「check.py 被改过」确认一次（改判据本身已走 signoff_15，程序合规）。",
+    "manual_confirm_required": true
+  },
+  "env_items": {
+    "disk_c_gb": 28.92,
+    "disk_tier": ">=5GB 全速档，未降级",
+    "kh_root": "E:\\Quant\\khQuant\\data → Test-Path True",
+    "kh_exe": "E:\\Quant\\khQuant\\kh.exe → Test-Path True",
+    "db_counts": "data/SH/*.db=3280，data/SZ/*.db=3686，data/BJ/*.db=0（T0 已登记豁免：全仓无 .BJ 标的）",
+    "kh_data_root_env": "本轮只在进程内内联设置，未改 User/Machine 级",
+    "tmpdir": "E:\\_NAJIA_TMP（TEMP/TMP/TMPDIR 三个变量均已设，未写 C 盘）",
+    "python": "3.12.10（quant/.venv）",
+    "identity_probe": "verify_board.py 探活自检「通过（端口被占时判否）」——本轮属已执行态，非「未执行」"
+  },
+  "carried_from_previous_round": {
+    "pkg_and_render_selftest": "b.check_pkg --selftest 16/16 PASS、c.build --selftest 26/26 PASS —— 本轮时间盒内未重跑，沿用第 15 轮实测值，不作本轮结论"
+  },
+  "written_by": "audit16（审核子 Agent）按提示词 §2/§2.1 实跑登记；所有数字取自本轮命令输出，未手改历史值",
+  "baseline_updated_at": "2026-11-25T14:47:00+08:00"
+}

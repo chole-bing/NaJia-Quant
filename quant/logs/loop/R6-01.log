@@ -1,0 +1,103 @@
+# R6-01 · DR8-01=C 施工日志（真实命令 + 真实输出）
+
+2026-11-25 · 工作根 E:\Deepseek Harness Project\纳佳量化工作台
+
+## 0. 施工前备份（裁定 constraints 第 1 条）
+命令：
+```
+Copy-Item quant\engine\gates.py, quant\engine\ledger.py, quant\engine\runner.py E:\_NAJIA_ARCHIVE\round8_g8\ -Force
+```
+输出（Get-ChildItem E:\_NAJIA_ARCHIVE\round8_g8）：
+```
+gates.py   14787  2026/11/25 0:55:53
+ledger.py  12085  2026/11/18 0:24:24
+runner.py  12062  2026/11/24 22:59:21
+```
+
+## 1. 施工前账本现状
+命令：python E:\_NAJIA_TMP\probe_g8.py
+输出：
+```
+cols: ['trial_id','gate_id','passed','value','threshold','reason']
+G8 dist: [(True, 0.0, '无已有因子可比对（首个因子）', 102)]
+all gates: [('G1',102),('G2',102),('G3',102),('G4',102),('G5',102),('G6',102),('G7',102),('G8',102)]
+runs: [('RUN-002',4),('RUN-003',2),('RUN-001',98)]
+```
+→ verdicts 表**没有 status 列**：RETIRED 无法与 FAIL 区分，且 write_verdicts 里
+`bool(d["passed"])` 把 None 落成 False。这两处都得改，否则「首因子落 null」写不进去。
+
+## 2. 代码改动（三处）
+1. `engine/gates.py`：新增 `g8_recompute(factor_values, others)` —— 批次收尾用它按
+   **真实** Spearman 重算，`others` 排除自身（否则 rho 恒 1）。原 `_g8` 的 RETIRED 分支保持不动。
+2. `engine/ledger.py`：
+   - schema 补 `ALTER TABLE verdicts ADD COLUMN IF NOT EXISTS status VARCHAR`；
+   - `write_verdicts` 改为 `None if p is None else bool(p)`，并写入 `status`；
+   - 仍是「先 DELETE 后 INSERT」，天然保证一 trial 一门一条。
+3. `engine/runner.py`：
+   - `TrialOutcome` 增 `factor_values` 字段并在 `run_trial` 末尾带上；
+   - `run_round` 末尾（PBO / G5 补算之后）新增 G8 补算段：本批因子值 ≥2 个时逐 trial
+     排除自身、用其余因子算 max |rho| 并回写；返回体加 `n_g8_filled`。
+
+## 3. 历史 102 行回填（假绿 → RETIRED/null）
+命令：`cd quant && .venv\Scripts\python.exe scripts\round10_g8_backfill.py`
+输出：
+```
+BEFORE g8 (passed,value,count) = [(True, 0.0, 102)]
+target rows (reason='无已有因子可比对（首个因子）') = 102
+updated 102 rows
+AFTER  g8 (status,passed,value,count) = [('RETIRED', None, None, 102)]
+dup trial_id with >1 G8 row = 0 []
+fake-green G8 rows (passed=true, value=0.0) = 0
+g8 total = 102
+```
+
+## 4. 收尾补算实测（证明这道门现在真能判）
+命令：`cd quant && .venv\Scripts\python.exe scripts\round10_g8_probe.py`
+（走 Runner.run_round，2 个候选、200 只股票子集、2021-01-01~2023-12-31 不越切分点）
+输出：
+```
+run_id=R10G8-20261125T045904 codes=200
+panel: dates=727 codes=200
+run_round: n_trials=2 n_g8_filled=2
+G8 rows:
+   ('T-b1d321947066','ACTIVE',True,0.7373576524116219,'与已有因子最大相关 0.737（ts_rank(close, 20)）')
+   ('T-a584ba37a787','ACTIVE',True,0.7373576524116219,'与已有因子最大相关 0.737（ts_delta(close, 5)）')
+real-rho rows (value not null and != 0.0) = 2
+dup = []
+```
+→ 两条都是真实非零秩相关（0.737），status=ACTIVE、passed=True，判定来自真实比对，
+不再是恒真恒 0。
+
+## 5. 施工后账本终态
+命令：python E:\_NAJIA_TMP\verify_g8.py
+输出：
+```
+A) G8 (status,passed,value,count): [('RETIRED', None, None, 102), ('ACTIVE', True, 0.7373576524116219, 2)]
+B) G8 非零真实rho 行: 2
+C) 同 trial 两条 G8: 0
+D) G8 全表行数: 104
+E) trials 总数: 106
+```
+B=2 满足「至少一条带非零秩相关」；C=0 满足裁定 constraints 第 2 条（按 trial_id 去重校验）；
+A 不再只有 `(True, 0.0, N)` 一组。
+
+## 6. 门自检未破
+命令：`cd quant && .venv\Scripts\python.exe -m engine.gates_selftest`
+输出（末 3 条）：
+```
+PASS G8 有库时给真实 rho（非 None、非 0.0 常量）且 status=ACTIVE  [status=ACTIVE value=0.0159..]
+PASS G8 与自身比对时 rho≈1 → passed=False（门确实在拦）  [value=0.99999 passed=False]
+PASS G8 无库时 RETIRED 且 passed=None（不得记 0.0、不得算通过）  [status=RETIRED value=None passed=None]
+exit=0
+```
+
+## 7. 遗留（如实记）
+`R10G8-*` 这 2 条探针 trial 留在账本里，作为「收尾补算真能出非零 rho」的可复核证据；
+run_id 前缀已隔离，不参与任何因子选择结论。要清理时执行：
+```
+DELETE FROM verdicts WHERE trial_id IN (SELECT trial_id FROM trials WHERE run_id LIKE 'R10G8-%');
+DELETE FROM results  WHERE trial_id IN (SELECT trial_id FROM trials WHERE run_id LIKE 'R10G8-%');
+DELETE FROM trials   WHERE run_id LIKE 'R10G8-%';
+```
+回滚方式（不改数据、只回代码）：把 `E:\_NAJIA_ARCHIVE\round8_g8\*.py` 拷回 `quant\engine\`，
+再跑一次 `scripts\round10_g8_backfill.py --dry-run` 确认。

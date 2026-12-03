@@ -1,0 +1,101 @@
+# R1-15 复现与验证日志（2026-11-25 13:43 CST）
+# 复现（改前）：overview_today.py:20 自述九字段来自 stub；adapt_overview 无当日闸门
+#   → 实测 d/out 最新 scores_20261118.parquet，首页仍会显示 11-18 的数
+Get-ChildItem quant\d\out -Filter "scores_*" | Select Name,LastWriteTime
+# scores_20231229.parquet / scores_20261116.parquet / scores_20261118.parquet（无 20261125）
+
+# 改后 1：当日产物闸门
+.venv\Scripts\python.exe -c "...today_artifacts()..."
+gate= False latest= 20261118
+reason= 今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118
+
+# 改后 2：直接调用首屏适配器（九字段 + source）
+九字段齐全= True ['as_of','snapshot_id','headline','mode','cards','market','pipeline','alerts','alert_count']
+_source= empty source= empty data_state= no_data
+headline= 今日无数据（今日无数据：...；最近一次产物为 20261118）
+card disp= ['今日无数据','今日无数据','今日无数据','今日无数据']
+alert_count= None
+
+# 改后 3：起服务只读请求（127.0.0.1:8891，事后已停）
+Invoke-WebRequest http://127.0.0.1:8891/api/overview
+HTTP=200
+envelope.source=empty
+data.source=empty data.data_state=no_data
+headline=今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118
+
+# 改后 4：13 个 NOT_WIRED + 1 个 CHANNEL_NOT_WIRED 清单
+Invoke-WebRequest http://127.0.0.1:8891/api/meta/not_wired
+not_wired count=14 source=real
+first=/api/a/task :: python -m d.pipeline --as-of <日期>（九步跑完即产生 run）
+last=/api/e/import（csv_export/ocr/manual 通道）
+
+# 改后 5：admin/params/apply 的 presenter 键与适配器键逐字一致
+Select-String ui\server.py -Pattern '"admin/params/apply"'
+291:    "admin/params/apply": admin_api.apply_preset,
+426:    "/api/admin/params/apply": {"POST": ("admin/params/apply", admin_api.apply_preset)},
+
+# ============================================================
+# 第 22 轮（M4）：13 个动作全部真接线，实测 2026-11-26 05:42-05:47
+# ============================================================
+
+# 1) 未接线残留 = 0
+$ grep -rn "return _not_wired(" ui/api/adapt_actions.py | wc -l
+0
+
+# 2) 作业目录 + 动作清单
+$ ls -d state/jobs
+state/jobs
+$ wc -l < state/jobs/actions.txt
+13
+
+# 3) 13 个动作逐个 POST / GET（scripts/accept_job_m4.py --port 8899）
+POST a/task       http=200 job_id=a-task-20261126-054219-5f76 status=running
+POST a/run        http=200 job_id=a-run-20261126-054219-4cd4 status=running
+POST a/stop       http=200 job_id=a-stop-20261126-054219-7c1c status=success
+POST a/finalize   http=200 job_id=a-finalize-20261126-054220-5a57 status=running
+POST b/parse      http=200 job_id=b-parse-20261126-054220-85b1 status=running
+POST b/translate  http=200 job_id=b-translate-20261126-054220-bab8 status=running
+POST b/verify     http=200 job_id=b-verify-20261126-054220-867c status=running
+POST b/package    http=200 job_id=b-package-20261126-054220-c25c status=running
+POST c/mode       http=200 job_id=c-mode-20261126-054220-10ba status=running
+POST c/answer     http=200 job_id=c-answer-20261126-054220-4734 status=running
+POST c/draft      http=200 job_id=c-draft-20261126-054220-1533 status=running
+POST c/finalize   http=200 job_id=c-finalize-20261126-054221-43c3 status=running
+POST d/liquidate  http=200 job_id=d-liquidate-20261126-054221-cbdc status=running
+GET  （13 条全部 http=200、缺=无；五字段 status/started_at/finished_at/exit_code/log_tail 齐全）
+
+# 4) 单飞锁：同一 action 连发两次
+第一次 http=200 job_id=a-task-20261126-054221-fe59 status=running
+第二次 http=409 error_code=JOB_RUNNING job_id=None
+c/mode 正样本：第一次 200 job_id=c-mode-20261126-054319-6c33；第二次 409
+  {"ok": false, "error_code": "JOB_RUNNING",
+   "message": "c/mode 已有作业在跑：c-mode-20261126-054319-6c33"}
+
+# 5) 非法入参
+非法 action http=400 error_code=UNKNOWN_ACTION
+未来日期   http=400 error_code=BAD_DATE
+非法日期   http=400 error_code=BAD_DATE
+
+# 6) 8 秒后复查落盘状态（state/jobs/*.json）
+a/task success 0 | a/run stopped -15（被 a/stop 真杀） | a/stop success 0
+a/finalize success 0 | b/parse success 0 | b/translate failed 1（旧 argv 缺阶段区间）
+b/verify success 0 | b/package failed 3（b/packages 缺 package.json，真实数据缺口）
+c/mode success 0 | c/answer success 0 | c/draft success 0 | c/finalize success 0
+d/liquidate success 0
+
+# 7) b/translate 修正后复测（05:44:37）
+argv: -m b.batch run --from S3 --to S7  → status=success exit_code=0
+
+# 8) 真实副作用
+c/packages/P20261126-C-0001..0003 三次真实出包（c/draft、c/finalize、a/finalize）
+d/out/orders_20261126_liquidate.csv（1150B），日志末行：
+  「请人工在券商客户端按此清单执行清仓；本地系统不下单、不写成交。」
+
+# 9) 自检 accept/endpoints_selftest.py（6/7 PASS）
+PASS API 端点零 stub 50/50；PASS 动作 13/13 真接线；PASS a/form；PASS e/lock；PASS /api/runs
+FAIL 总览四指标（当日无产物闸门，adapt_overview.py:292-293，与 M4 无关）
+
+# 10) 编译自检
+$ .venv/Scripts/python.exe -c "import sys;sys.path.insert(0,'ui');import server;from api import jobs;print(len(jobs.ACTIONS))"
+13
+

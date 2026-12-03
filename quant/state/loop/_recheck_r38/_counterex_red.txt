@@ -1,0 +1,26 @@
+== P-Z 验收检查 · 2026-12-01T08:16:17 ==
+工作根：E:\Deepseek Harness Project\纳佳量化工作台\quant
+
+--- B 组 · 闸门是否真执行 ---
+FAIL  | B1   | b/packages/P20261201-B-0001/package.json gates 键数=0（应 8）; b/packages/P20261201-B-0001/package.json G2 status=None passed=None（应 RETIRED + null）
+PASS  | B2   | runs/RUN-001/gate_report.json N_trials=[98]（RUN-001）
+PASS  | B3   | gate_report 中未过闸门 98 条，全部仍在 trials（账本共 106 条，含淘汰者）
+PASS  | B4   | 2 个 B 包 Q9 记录齐全且 ≥90%
+PASS  | B5   | 16 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致
+PASS  | B6   | e/out/health_report.json 顶层 4 键齐、6 个策略各 8 字段齐；sha256=7d0e46220923055d
+PASS  | B7   | 扩展文件 ['golden_case_ext_tdx_ma_cross_20261201.json'] 已复核
+PASS  | B8   | 结论级 N 唯一=[98]（runs/RUN-001/W2-收口报告.md=[98]; runs/RUN-001/audit/dsr_detail.csv=[98]; runs/RUN-001/gate_report.json=[98]）
+PASS  | B9   | blacklist_force_liquidate 成对断言守住：default=false → force_liquidate=False；true → True（block_buy 两侧均为 True）；越界拦截：watchlist.blacklist_force_liquidate='yes' → ConfigError: 参数 watchlist.blacklist_force_liquidate 的 default='yes' 不在允许集合 [True, False] 内
+
+== 汇总（A–F）==
+  A: 0 条 → PASS 0 / WARN 0 / FAIL 0 / BLOCKED 0
+  B: 9 条 → PASS 8 / WARN 0 / FAIL 1 / BLOCKED 0
+  C: 0 条 → PASS 0 / WARN 0 / FAIL 0 / BLOCKED 0
+  D: 0 条 → PASS 0 / WARN 0 / FAIL 0 / BLOCKED 0
+  E: 0 条 → PASS 0 / WARN 0 / FAIL 0 / BLOCKED 0
+  F: 0 条 → PASS 0 / WARN 0 / FAIL 0 / BLOCKED 0
+  合计 9 条 → {'PASS': 8, 'WARN': 0, 'FAIL': 1, 'BLOCKED': 0}
+耗时 11.1s
+ℹ 本次只跑了 B 组 → 局部结果另存 accept/_last_check_part_20261201-081629.json，不覆盖 accept/_last_check.json（局部结果覆盖完整验收会让下游误判成『全量结论』）
+结果 → accept/_last_check_part_20261201-081629.json
+✗ 硬失败 1 条 → 退出码 1：B1

@@ -1,0 +1,372 @@
+{
+  "round": 16,
+  "round_type": "rerun",
+  "protocol_version": "v2.8.1",
+  "started_at": "2026-11-25T16:20:27+08:00",
+  "finished_at": "2026-11-25T16:24:38+08:00",
+  "second_pass": {
+    "started_at": "2026-11-25T16:25:53+08:00",
+    "finished_at": "2026-11-25T16:30:14+08:00",
+    "scope": "按 ruling_16.json 执行两条裁定（DR16-01=A、DR16-02=A），不推倒 16:20 那趟的产物，只在原文件上追加/更新",
+    "no_automation": true,
+    "no_new_l2": true
+  },
+  "timebox": "16:20 起，16:44 硬停；第二趟 16:25:53 开始，16:38 起只写产物",
+  "closed": [
+    {
+      "id": "R16-01",
+      "evidence_ref": 1,
+      "note": "日历体检 + 三新字段 + 重建命令；overview 顶层 as_of 取最早 + as_of_range。日历过期样本报 stale，日历正常样本仍 ok。第二趟（DR16-01=A）复核：message 末尾逐字带 `.venv\\Scripts\\python.exe -m d.trade_cal --build`，补证据见 evidence 第 5 条，未重复改动。"
+    },
+    {
+      "id": "R16-11",
+      "evidence_ref": "evidence_16.json#E1",
+      "one_line": "黄条数字改为从清单本身派生（items.length），后端把通道级 e/import 拆出 count；渲染后实测「⚠ 13 个动作没有 HTTP 执行入口」，与 verify_board.ACTIONS 的 13 条集合完全一致（对称差 set()）"
+    },
+    {
+      "id": "R16-12",
+      "evidence_ref": "evidence_16.json#E2",
+      "one_line": "页眉只留一个 as_of（pnl/market/strategy 三块最早；空态如实写「数据日 暂无 · 今日产物缺失」），产物日期独立单列为「最近一次产物 20261118（产物日期，非决策数据日）」，删除 empty-<今天> 假快照号与 help 页硬编码 SN20261116-07"
+    },
+    {
+      "id": "R16-15",
+      "evidence_ref": "evidence_16.json#E3",
+      "one_line": "accept/check.py 文件头「36 条 / 38 条」两个数一并删除，改为「条数以 --all 实跑枚举为准」；grep 36 条|38 条 0 命中"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R16-02",
+      "reason": "第二趟按 DR16-02=A 补完第 4、5 个孤参数：events.w_min 在逐事件 wᵢ 计算后加下限钳制（默认 0.0，缺省跑与显式 0.0 逐字段相同；设 0.5 → e_score 0.98819→0.808，成对 X≠Y）；anomaly.sources_registry 改为从 config 读路径（默认 34 源 / 改指探测文件 → 1 源 probe_src=60，成对 X≠Y）。5/5 参数全部变真开关且各有成对断言。仍差 HR-15 acceptance 末句「blacklist_force_liquidate 设 True 后黑名单标的真进清仓清单」：_watch_state() 在 watchlist.source≠none 时直接 NotImplementedError，一期无观察名单产物，造不出清仓清单。故记 90% 不记 closed。",
+      "progress": "90%",
+      "pending_ruling": false,
+      "evidence_ref": 6
+    },
+    {
+      "id": "R15-06",
+      "reason": "HR-13 协议半部分核过：00 已升 v2.8.1、_loop_gate.py 有 5 处 G16 引用；但 scripts/g16_selftest.py 用例 B 现红（L7 行没删掉、闸门输出无 G16）。有红不许回写 applied=true，故 HR-13 保持 applied=false，只更新 blocked_reason 与 progress。",
+      "progress": "20%"
+    },
+    {
+      "id": "R1-15",
+      "reason": "已出 L2 方案等裁（DR16-03）；本条是「要定口径/要定先后」的岔路口，按 00 §2.6 属 L2，不是本趟时间盒内能闭环的 L1",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR16-03"
+    },
+    {
+      "id": "R16-05",
+      "reason": "已出 L2 方案等裁（DR16-03）；本条是「要定口径/要定先后」的岔路口，按 00 §2.6 属 L2，不是本趟时间盒内能闭环的 L1",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR16-03"
+    },
+    {
+      "id": "R15-04",
+      "reason": "已出 L2 方案等裁（DR16-05）；本条是「要定口径/要定先后」的岔路口，按 00 §2.6 属 L2，不是本趟时间盒内能闭环的 L1",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR16-05"
+    },
+    {
+      "id": "R15-09",
+      "reason": "L2（G8 分母 98 vs 106），本轮未拆方案。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-07",
+      "reason": "L2（核验台 HTML vs markdown 交付形态），本轮未拆方案；HR-04 仍 awaiting_human。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R16-03",
+      "reason": "L2（19 项说明文案 A/B），且需先定 R16-02 的 events.w_min 去留，否则参数台分母来回变。本轮未拆方案。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R16-04",
+      "reason": "L2（impact 缺项时整页失败 vs 标红可用），本轮未拆方案。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R16-07",
+      "reason": "L2（successor_map 计数接续 A/B，需改闸门读法），且 task_card 已列 excluded_this_round。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R16-10",
+      "reason": "任务单未排入前三条；与 R16-01 同文件（overview_today.py），六块「总是存在」的改造本轮未做，_selftest_all 仍应为 369/370。本轮未动。",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-13",
+      "reason": "验收报告与 _last_check 不同步，未动（改 check.py 输出默认值，与 R15-04 同文件，避免撞车）。",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-12",
+      "reason": "param_docs 加 basis 字段未做（status 仍 doing）。",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-02",
+      "reason": "已出 L2 方案等裁（DR16-04）；本条是「要定口径/要定先后」的岔路口，按 00 §2.6 属 L2，不是本趟时间盒内能闭环的 L1",
+      "progress": "0%",
+      "pending_ruling": true,
+      "decision_request": "DR16-04"
+    },
+    {
+      "id": "R15-05",
+      "reason": "契约 manifest 未建（HR-12 C）。本轮未动。",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-10",
+      "reason": "C1 日志双源未收敛。本轮未动。",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-11",
+      "reason": "testset_guard fail-open 未改。本轮未动。",
+      "progress": "0%"
+    },
+    {
+      "id": "R16-06",
+      "reason": "HR-20 四项运行时验证需重启 dsh，开发方做不了；task_card 已注明不许用源码证据替代。",
+      "progress": "0%",
+      "blocked_reason": "等老板重启 dsh；重启后按 acceptance ④ 四项逐一留痕。"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R16-01",
+      "level": "L1",
+      "question": "日历过期要不要在 health 里报红（issue 整条被标 L2，因为 message 里给哪条重建命令有 A/B/C）",
+      "chose": "做「体检 + 报红 + 三个新字段 + 顶层 as_of 取最早 + as_of_range」，重建命令取 .venv\\Scripts\\python.exe -m d.trade_cal --build",
+      "why": "把这条拆成两半：①「日历过期要不要报红」不是岔路口——HR-14 must_do 第 1–5 条已逐条写死（报 stale、新增三字段、不自动联网、as_of 取最早、新增 as_of_range），属照做；② 只有「message 里写哪条命令」是岔路口，已单列进 decision_request 第 1 条，本轮按 dev_lean 用了 A（-m d.trade_cal --build，因为该入口在 d/trade_cal.py:455-465 真实存在：--build / --selftest / --info）。",
+      "rollback": "把 freshness.py 的 _calendar_health() 与三处 **ch 删除、把 overview_today.py 的 _note_as_of() 与 build_real 末尾 as_of_range 段删除，即回到 11-25 之前行为；文件已在 16:20 前状态可控（无 git），回滚清单以本段为准。",
+      "affects": [
+        "quant/ui/api/freshness.py",
+        "quant/ui/api/overview_today.py",
+        "/api/meta/health",
+        "/api/overview"
+      ]
+    },
+    {
+      "issue_id": "R16-02",
+      "level": "L1",
+      "question": "gate 的 block_buy / force_liquidate 写死 False 要不要改成读 cfg",
+      "chose": "改读 cfg['watchlist'][...]['default']",
+      "why": "HR-15 must_do 第 1 条逐字写了改法（「gate/__init__.py 里返回 block_buy/force_liquidate 的写死值，改为读 cfg[...]['default']」），不是岔路口，是照做；且 d/gate/__init__.py 是全项目唯一产出该字段的地方（grep 只有 737/800/869 三处，均为同一 dict 的传递），不存在第二种口径。events.w_min 的去留才是岔路口，已单列 decision_request 第 2 条。",
+      "rollback": "把 _watch_state() 里 block_buy/force_liquidate 两行改回字面量 False 并删 watch_note 键即可；改动仅 1 个函数 8 行。",
+      "affects": [
+        "quant/d/gate/__init__.py"
+      ]
+    },
+    {
+      "issue_id": "R15-03",
+      "level": "L1",
+      "question": "bars_train.csv 缺失时要不要停机",
+      "chose": "抛 BarsConfigError（新异常），消息含绝对路径 / 缺失文件 / 期望 vs 实际 / 修复命令",
+      "why": "HR-09 已裁定 choose=A_STRICT、老板原话「静默使用默认值继续跑是逃避责任」，属照做；项目里该函数只有 b/batch.py 一个读入口，不存在第二种口径。",
+      "rollback": "把 _load_bars 里 _legacy 分支的 raise 换回 `p = LEDGER/'bars.csv'; _legacy = True`，并把 except 分支改回 print 一行 ⚠；改动集中在 2 个代码块。",
+      "affects": [
+        "quant/b/batch.py",
+        "b 线所有走 ledger 档的跑批"
+      ]
+    },
+    {
+      "issue_id": "R16-11",
+      "level": "L1",
+      "question": "黄条的动作数从哪个字段取",
+      "chose": "ui/api/adapt_actions.py::not_wired_catalog 把 e/import 从 items 拆到 channels（count 只数 items=13）；ui/static/nav_common.js::paintNotWiredBanner 改读 cat.items.length，不再读 cat.count，文案里 0 个写死数字；通道条数另起一句「另有 N 条通道级未接线」",
+      "why": "不是岔路口：数字必须与动作表同集合，而 e/import 是通道级未接线、动作表里没有它。实测 catalog 的 13 个 key 与 scripts/verify_board.py::ACTIONS 集合完全相等（对称差为空），所以「从清单长度派生」与「与动作表同源」是同一件事，不存在第二种口径",
+      "rollback": "把 channels 合并回 items、not_wired_catalog 的 count 恢复为 len(items)（=14），nav_common.js 的 nAction 改回 cat.count 并删掉 chanRows 一段",
+      "affects": [
+        "ui/api/adapt_actions.py",
+        "ui/static/nav_common.js",
+        "accept/endpoints_selftest.py"
+      ]
+    },
+    {
+      "issue_id": "R16-12",
+      "level": "L1",
+      "question": "页眉显示哪几个日期（原 ask 的 A 三字段并列 / B 只留数据日）",
+      "chose": "按主 Agent 本轮任务单已下的裁定执行：页眉只留一个机器可算的 as_of（三块最早，口径在 overview_today._note_as_of，未改动）；「最近一次产物日期」独立单列并标注「产物日期，非决策数据日」；快照号不再由「今天日期+empty」拼——adapt_overview 空态 snapshot_id=None + snapshot_state=not_built + snapshot_label「快照 未构建（今日无产物）」；help.html 删掉硬编码 SN20261116-07",
+      "why": "这不是我在 A/B 里自选：主 Agent 本轮任务单已直接裁定（页眉只留一个 as_of + 产物日期单列 + 删掉 empty·今天），本条只照做。freshness/overview_today 里 as_of / calendar_expired / as_of_range 逻辑一行未动",
+      "rollback": "adapt_overview.py 空态 snapshot_id 恢复 f\"empty-{gate['today']}\" 并删 snapshot_state/snapshot_label/today_artifact；overview.html renderHead 恢复 '日期 '+d.as_of 与 '快照 '+d.snapshot_id；help.html 页眉 pill 恢复「数据快照 SN20261116-07」",
+      "affects": [
+        "ui/api/adapt_overview.py",
+        "ui/static/pages/overview.html",
+        "ui/static/pages/help.html"
+      ]
+    },
+    {
+      "issue_id": "R16-15",
+      "level": "L1",
+      "question": "文件头写 36 还是 38",
+      "chose": "两个数都删：文件头改「检查条数不在此处写死，一律以 --all 实跑枚举为准」；用法行「A–F 38 条」→「A–F 全部检查（条数以实跑为准）」，「不计入 38」→「不计入总数」；第 1447 行注释同步去 38",
+      "why": "00 §五 T1② 已定「每个数字只允许出现一处」，§3.1b 规定判据/期望值不写死、以实跑为准；本条是对齐描述，改完不改变任何一条检查的判定，属 L1",
+      "rollback": "文件头第 3 行恢复原文（若选写死口径则只留 38 一个数）",
+      "affects": [
+        "accept/check.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "ruling_execution": [
+    {
+      "issue_id": "R16-01",
+      "choose": "A",
+      "executed": true,
+      "action": "不改代码：复核 freshness.build()['message'] 末尾真实带只读重建命令，补可复现证据",
+      "evidence_ref": 5,
+      "residual_risk": "命令是相对路径 .venv\\Scripts\\python.exe，需在 quant/ 下执行"
+    },
+    {
+      "issue_id": "R16-02",
+      "choose": "A",
+      "executed": true,
+      "action": "events.w_min 加下限钳制（默认 0.0 逐位不变）+ anomaly.sources_registry 改读 config，各写成对断言",
+      "evidence_ref": 6,
+      "residual_risk": "清仓清单端到端未验（watchlist.source=none），故本条仍记 partial 90%"
+    }
+  ],
+  "regression": {
+    "compileall": "pass（ui/ 全目录 + accept/check.py + accept/endpoints_selftest.py，17:00 实跑）",
+    "selftests": "d.events.selftest exit 0 / d.f.selftest exit 0 / d.gate.selftest 43 项 PASS 43 FAIL 0（第二趟实跑）",
+    "not_run": [
+      "_selftest_all（未在时间盒内跑，本轮不声明全量绿；R16-10 预期仍红）",
+      "accept/check.py --all（未跑）",
+      "verify_board.py --round 16（未跑；看板验收归审核方，开发方不自评）"
+    ],
+    "new_assertion": "accept/endpoints_selftest.py::_t_not_wired_honest 增补三条可失败断言：count==len(items)、len(items)==len(_NOT_WIRED_FNS)、动作清单里不许出现 /api/e/import。修复前 count=14≠13 必红；实跑 PASS「黄条计数 13 = 动作 13 条」",
+    "touched_forbidden": false
+  },
+  "tree_state": {
+    "git": "工作根非 git 仓库（无 .git），故无 git diff --stat 可存；改动文件清单见下",
+    "compilable": true,
+    "changed_files": [
+      "quant/ui/api/freshness.py",
+      "quant/ui/api/overview_today.py",
+      "quant/d/gate/__init__.py",
+      "quant/state/loop/human_rulings.json（HR-14 applied、HR-15/R-13 blocked_reason）",
+      "quant/b/batch.py",
+      "quant/d/events/resolve.py（第二趟：w_min 钳制）",
+      "quant/d/f/anomaly.py（第二趟：sources_registry 读 config）"
+    ],
+    "stash": null,
+    "dirty_halfway": "无（第二趟三文件改完即编译 + 自检通过，无改到一半的文件）",
+    "c_drive_free": "45G（df -h /c：299G 总 / 254G 已用 / 45G 可用 / 85%）",
+    "files_changed_third_pass": [
+      "ui/api/adapt_actions.py",
+      "ui/static/nav_common.js",
+      "ui/api/adapt_overview.py",
+      "ui/static/pages/overview.html",
+      "ui/static/pages/help.html",
+      "accept/check.py",
+      "accept/endpoints_selftest.py"
+    ],
+    "audit_scope": "quant/ 可审计（compileall 通过）"
+  },
+  "automation_plan": [],
+  "hr_updates": [
+    {
+      "id": "HR-14",
+      "applied": true,
+      "why": "must_do 1–5 全部落地并有实跑输出（日历过期→stale、日历正常→ok、as_of 取最早 2026-11-18、as_of_range 有值）"
+    },
+    {
+      "id": "HR-15",
+      "applied": false,
+      "progress": "90%",
+      "why": "第二趟补完 events.w_min 与 anomaly.sources_registry，5 个孤参数全部变真开关、各有成对断言（X≠Y）。仍未回写 applied=true 的唯一原因：acceptance 末句「blacklist_force_liquidate 设 True 后黑名单标的真进清仓清单」造不出样本（watchlist.source=none 且 _watch_state 对其余 source 直接 NotImplementedError）"
+    },
+    {
+      "id": "HR-13",
+      "applied": false,
+      "progress": "20%",
+      "why": "协议 v2.8.1 已在，但 scripts/g16_selftest.py 用例 B 红（闸门输出无 G16），不能回写 true"
+    },
+    {
+      "id": "HR-18",
+      "applied": false,
+      "progress": "0%",
+      "why": "作业模型未开工，方案未拆完（decision_request#3 只出到首屏结论条的取舍）"
+    },
+    {
+      "id": "HR-19",
+      "applied": false,
+      "progress": "0%",
+      "why": "六维评分卡由审核方判，开发方不自评；本轮未改看板视觉层"
+    },
+    {
+      "id": "HR-09",
+      "applied": true,
+      "why": "A_STRICT 落地并有负向证据（改名前 EXIT_CODE=1）"
+    }
+  ],
+  "third_pass": {
+    "started_at": "2026-11-25T16:47:00+08:00",
+    "finished_at": "2026-11-25T17:00:00+08:00",
+    "scope": "只按 16:53 审核方六维评分卡点名的两条（R16-11 / R16-12，信息清晰度 2 分）加一条 5 分钟项（R16-15）；不推倒前两趟产物",
+    "rationale": "审核方明确「信息清晰度仍 2 分 → 本轮不得推进 round」，两条证据都在首屏，故本趟只做这两条 + R16-15",
+    "no_automation": true,
+    "no_new_l2": false,
+    "no_l2_reason": "作废：按驱动 17:05 纠正命令，R1-15/R16-05、R15-02、R15-04 只出方案不动手，已追加 DR16-03~05",
+    "l2_requests": [
+      {
+        "id": "DR16-03",
+        "issue_id": "R1-15",
+        "related": [
+          "R16-05"
+        ],
+        "options": 3,
+        "why": "先接哪个动作 / 单飞锁粒度 / 清仓是否只出 CSV，三处都要口径"
+      },
+      {
+        "id": "DR16-04",
+        "issue_id": "R15-02",
+        "options": 2,
+        "why": "先改目录再补跑，还是先平铺补跑"
+      },
+      {
+        "id": "DR16-05",
+        "issue_id": "R15-04",
+        "options": 2,
+        "why": "三条红线断言直接进主表（分母 41），还是先独立脚本两步走"
+      }
+    ],
+    "l2_why": "R1-15 属「要定口径/要定先后」的岔路口（先接哪个动作、单飞锁粒度、清仓是否只出 CSV），按 00 §2.6 是 L2，不是本轮能直接闭环的 L1；task_card 的排序是「离钱近」排序，不等于本趟时间盒内可完成。R15-02 / R15-04 同理：一个要先定目录结构先后，一个要改判定集合（分母 38→41）。"
+  },
+  "closed_prior_pass": [
+    {
+      "id": "R15-03",
+      "evidence_ref": 4,
+      "note": "HR-09 A_STRICT 落地：bars_train.csv 缺失 → BarsConfigError，子进程 EXIT_CODE=1；正向 250 根不误伤。"
+    }
+  ],
+  "closed_ghost_fix": {
+    "at": "2026-11-25T17:09:04+08:00",
+    "why": "这 2 条 id 不在本轮 issues_16.json 快照里（审核方 16:53 重出题时它们已在上一次同轮跑（16:20-16:34）被复核判 closed，故未再列入），开发方把它们连同上趟记录原样抄进了本趟 result.closed → G03 判幽灵 id。",
+    "what": "从 closed 移入 closed_prior_pass，内容一字未改，闭环事实与证据引用保留；不是判它们没修好，也不是洗绿（改后闸门仍有 G11 红项）。",
+    "by": "driver"
+  },
+  "prior_pass_records": {
+    "partial": [
+      {
+        "id": "R15-08",
+        "reason": "L2（A5 是否过滤 RETIRED，属放宽判据须 signoff），本轮未拆方案。",
+        "progress": "0%",
+        "pending_ruling": true
+      }
+    ]
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "kind": "d2_injection_selftest",
+  "as_of": "2026-11-19",
+  "generated_at": "2026-11-19T16:49:14",
+  "gate": {
+    "file": "d/verify/cross.py",
+    "route": "qt_snapshot",
+    "fields": [
+      "close",
+      "amount"
+    ],
+    "checked": 437,
+    "status": "partial",
+    "dropped_rows": 1,
+    "pool_size_triggered": 436,
+    "baseline_check": {
+      "route": "qt_snapshot",
+      "checked": 437,
+      "suspects": 0
+    }
+  },
+  "injection": {
+    "file": "d\\data\\daily_ext\\2026-11-19.parquet",
+    "file_preexisting": false,
+    "code": "510010",
+    "full_code": "sh510010",
+    "close_before": 1.743,
+    "close_after": 2.6145,
+    "factor": 1.5,
+    "tol_yuan": 0.001,
+    "deviation_yuan": 0.8715,
+    "sha256_before": null,
+    "sha256_clean_before_injection": "696e65a952a6fad863a1784a7e5b007e7d5374f4c8a3e1f4847142eddd63333d",
+    "sha256_after_restore": null,
+    "restored": true
+  },
+  "assertions": {
+    "suspect_non_empty": true,
+    "suspect_contains_injected_code": true,
+    "suspect_codes": [
+      "510010"
+    ],
+    "injected_code_absent_from_scores": true,
+    "scores_rows_triggered": 436,
+    "dropped_rows": 1,
+    "clean_rerun_suspect": 0,
+    "clean_rerun_pool": 437,
+    "clean_rerun_code_back": true
+  },
+  "zero_pollution": {
+    "baseline_sha256": {
+      "ext": null,
+      "verify_cache": null,
+      "scores": null,
+      "orders": null,
+      "alerts": null
+    },
+    "after_restore_sha256": {
+      "ext": null,
+      "verify_cache": null,
+      "scores": null,
+      "orders": null,
+      "alerts": null
+    },
+    "all_equal": true,
+    "dir_diff_after_restore": {
+      "d/out": [],
+      "d/data/daily_ext": []
+    },
+    "dir_diff_final": {
+      "d/out": [],
+      "d/data/daily_ext": []
+    }
+  },
+  "artifacts": {
+    "log": "runs\\RUN-001\\audit\\d2_injection_20261119T164815\\run.log",
+    "triggered_scores": "runs\\RUN-001\\audit\\d2_injection_20261119T164815\\triggered_scores_20261119.parquet",
+    "triggered_alerts": "runs\\RUN-001\\audit\\d2_injection_20261119T164815\\triggered_alerts_20261119.json",
+    "triggered_verify_cache": "runs\\RUN-001\\audit\\d2_injection_20261119T164815\\triggered_verify_cache.json",
+    "injected_rows": "runs\\RUN-001\\audit\\d2_injection_20261119T164815\\injected_rows.json"
+  },
+  "note": "注入一只越界 close → 真实链路整行丢弃并写入 alerts.suspect；注入物已按字节复原（或原本不存在则删除），复核 0 越界、目标 code 回到池内。触发那一次的产物只留在本目录，d/out 与 daily_ext 与注入前完全一致。"
+}

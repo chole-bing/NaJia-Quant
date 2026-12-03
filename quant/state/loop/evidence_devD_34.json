@@ -1,0 +1,49 @@
+{
+  "agent": "D",
+  "round": 34,
+  "items": [
+    {
+      "id": "R30-04",
+      "status": "closed",
+      "summary": "MOD组FAIL时exit=0的老缺陷已修（accept/check.py:1971 hard_fail=bool(_fails) 覆盖 RESULTS+MODULES），本轮补专项反例测试销账：MOD组注入FAIL→exit=1（老判定式同组会给0，证明老代码漏放行）；MOD组全PASS→exit=0（不误伤绿灯）。两条反例均实测通过。",
+      "cmd": ".venv/Scripts/python.exe scripts/repro_R30_04_mod_fail_exit.py",
+      "out": "[反例1] MOD组注入 FAIL → 实际 exit=1（期望 1）；老判定式会给出 exit=0（即老代码漏放行）→ PASS\n[反例2] MOD组全 PASS → 实际 exit=0（期望 0）→ PASS\n✓ R30-04 修复成立：MOD 组 FAIL → exit=1（老逻辑为 0）；无 FAIL → exit=0",
+      "exit": 0,
+      "files": [
+        "scripts/repro_R30_04_mod_fail_exit.py",
+        "scripts/_tmp_repro_R30_04/MOD组含FAIL_exit.txt",
+        "scripts/_tmp_repro_R30_04/MOD组全PASS_exit.txt",
+        "accept/check.py:1971"
+      ]
+    },
+    {
+      "id": "HR-44-PT-run_trace",
+      "status": "closed",
+      "summary": "state/run_trace/ 非法值反例已存在（PT-R34-002-illegal-total-asset.json，verdict=red，invalid=true，非法字段 total_asset 为负），无需重造。默认模式 exit=0（结构合格）；--strict 下该 red 反例被正确判为问题 exit=1，证明 red 反例真实可检出。",
+      "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py ; .venv/Scripts/python.exe scripts/check_run_trace.py --run-id PT-R34-002-illegal-total-asset --strict",
+      "out": "默认模式：PASS PT-R34-001-normal.json verdict=green steps=5 eff=5 / PASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5 / 共 2 个 trace，问题 0 个 → exit=0\n--strict：red 反例被判 [STRICT] verdict=red → 判红 → exit=1",
+      "exit": 0,
+      "files": [
+        "scripts/check_run_trace.py",
+        "state/run_trace/PT-R34-001-normal.json",
+        "state/run_trace/PT-R34-002-illegal-total-asset.json"
+      ]
+    },
+    {
+      "id": "probes-p01-p05",
+      "status": "closed",
+      "summary": "五条探针均可独立运行（元规则35核查通过）。逐条实测退出码：p01=1（RED，设计语义：模拟账户现金-203465.85/负持仓sh512880 -800，为已知在案真问题，非脚本故障）、p02=0、p03=0、p04=0、p05=0。本轮无新发现的探针bug，按约不硬造p06。",
+      "cmd": "for p in p01_account_truth p02_params_vs_source p03_strategy_diversity p04_ledger_reconcile p05_calendar_freshness; do .venv/Scripts/python.exe scripts/probes/$p.py; echo EXIT=$?; done",
+      "out": "p01_account_truth EXIT=1（RED：现金-203,465.85，负持仓{'sh512880': -800.0}，已知在案）\np02_params_vs_source EXIT=0\np03_strategy_diversity EXIT=0\np04_ledger_reconcile EXIT=0\np05_calendar_freshness EXIT=0",
+      "exit": 0,
+      "files": [
+        "scripts/probes/_common.py",
+        "scripts/probes/p01_account_truth.py",
+        "scripts/probes/p02_params_vs_source.py",
+        "scripts/probes/p03_strategy_diversity.py",
+        "scripts/probes/p04_ledger_reconcile.py",
+        "scripts/probes/p05_calendar_freshness.py"
+      ]
+    }
+  ]
+}

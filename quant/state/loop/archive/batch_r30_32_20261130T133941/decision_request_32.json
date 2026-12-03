@@ -1,0 +1,418 @@
+{
+ "round": 32,
+ "ts": "2026-11-30T13:26:00+08:00",
+ "protocol_version": "v2.8.6",
+ "dev_agent": "dev32",
+ "note": "本轮 11 条中 9 条为 escalate=L2，全部只拆方案不做；L1 两条（R31-26、R32-03）已当场闭环，见 evidence_32.json。",
+ "requests": [
+  {
+   "request_id": "DRQ32-01",
+   "issue_id": "R30-01",
+   "ask": "日更九步『全终态』是否把 skipped 计入终态？两种口径决定 R30-01 何时能闭：A 计入 → 11-27 已算达标，只需再等 11-28/12-01 自然日；B 不计入 → 11-27 至今 0 天达标，必须补跑出 9/9 ok。",
+   "options": [
+    {
+     "key": "skipped_counts_as_terminal",
+     "title": "A · skipped 计入终态（终态 = ok ∪ skipped，failed/running/pending 都不算）",
+     "cost": "0 行代码改动；只需在 03/00 的判据表述里把『全终态』拆成 {ok, skipped} 显式列举；R30-01 的达成时点变成『11-27 已达标 + 再等两个交易日』。",
+     "risk": "skipped 掩盖真断点：11-27 那两步 skipped 若本应出数（例如 F 校准、D 出包），把它当终态会让『日更链健康』永远绿，而首屏照样没有当日 scores——正是本轮 R30-01 想抓的病。钱上的后果：按缺一步的链得出的按日结论被当有效，可能按旧数下单。",
+     "rollback": "改回 00 协议 T4 判据原文（终态仅 ok），并在 decision 里记『R30-01 回到 0 天达标』。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,collections;[print(f,len(d.get('steps',[])),collections.Counter(s.get('status') for s in d.get('steps',[]))) for f in sorted(glob.glob('state/pipeline/2026-11-2*.json')) for d in [json.load(open(f,encoding='utf-8'))]]\"",
+       "out": "state/pipeline/2026-11-20.json 1 Counter({'failed': 1})\nstate/pipeline/2026-11-26.json 1 Counter({'running': 1})\nstate/pipeline/2026-11-27.json 9 Counter({'ok': 7, 'skipped': 2})\nstate/pipeline/2026-11-28.json 1 Counter({'ok': 1})\n(2026-11-30.json ABSENT)"
+      },
+      {
+       "cmd": "cd quant && ls -1 d/out/ | grep -E 'scores_2026(1127|1128|1130)'",
+       "out": "scores_20261127.parquet\n（11-28/11-30 均无 scores 文件）"
+      }
+     ]
+    },
+    {
+     "key": "nine_steps_all_ok",
+     "title": "B · skipped 不计入，九步必须全 ok",
+     "cost": "必须在 11-30 收盘后（17:00 之后）真跑一次九步，且 12-01、12-02 各再跑一次，共三天；本轮只能记 0 天达标 + partial。人工/驱动侧要保证每晚触发一次。",
+     "risk": "若某步天生不适用（例如非交易日跳过 E 导入）会被反复判红，产生假缺陷刷屏，冲淡真缺陷；反过来只要真断一步就当场红，这条更接近『不拿旧数当今日』的闸门精神。",
+     "rollback": "若三天后仍因『某步结构上不可 ok』卡死，改回 A 口径并在 decision_request 里记明是哪一步、为什么不可 ok。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,collections;[print(f,len(d.get('steps',[])),collections.Counter(s.get('status') for s in d.get('steps',[]))) for f in sorted(glob.glob('state/pipeline/2026-11-2*.json')) for d in [json.load(open(f,encoding='utf-8'))]]\"",
+       "out": "state/pipeline/2026-11-27.json 9 Counter({'ok': 7, 'skipped': 2})\n→ 按 B 口径：ok=7/9，11-27 也不算达标，连续达标天数 = 0"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('11-30 rows=',c.execute(\\\"select count(*) from trades where trade_date like '2026-11-30%'\\\").fetchone()[0]);print('total=',c.execute('select count(*) from trades').fetchone()[0])\"",
+       "out": "11-30 rows= 0\ntotal= 235"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "nine_steps_all_ok",
+   "dev_lean_why": "本轮 11-30 盘中 e.db 当日成交 0 条、d/out 无 scores_20261130.parquet，A 口径会把 11-27 那两个 skipped 洗白，让『日更链健康』与『首屏无今日数据』同屏矛盾（正是 R30-01 的原始症状）。但若 B 导致某步结构上永不可 ok，请裁定后我按 A 执行并逐条注明。",
+   "if_nobody_decides": "按 dev_lean（B）执行：R30-01 记 partial，等 11-30 晚间九步真跑后按 ok=9/9 判定；不补跑历史日、不伪造产物。",
+   "rollback": "口径本身不落代码，只落判据表述；若裁定后反悔，只需在 result 里改判定词并重算连续达标天数，无文件需回滚。",
+   "id": "DRQ32-01"
+  },
+  {
+   "request_id": "DRQ32-02",
+   "issue_id": "R32-01",
+   "ask": "看板探活 1.38~2.00s 超 1.2s，根因已锁定在 ui/server.py:353 adapters_status()（每次请求全量重跑 32 个适配器，1.36~2.25s，无缓存）。两个方案只在『缓存粒度/位置』上分叉，选一个。",
+   "root_cause_repro": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import ui.server as S;from time import perf_counter;[ (lambda t:[print('adapters_status=%.3fs n=%d'%(perf_counter()-t,len(S.adapters_status()))) for _ in [0]])(perf_counter()) for _ in range(3)]\"",
+    "out": "adapters_status=2.248s n=32 | fresh.build=0.0071s\nadapters_status=1.518s n=32 | fresh.build=0.0060s\nadapters_status=1.360s n=32 | fresh.build=0.0064s\nADAPTERS 27 POST_ADAPTERS 27（另 5 条硬编码项 = 32 行）"
+   },
+   "options": [
+    {
+     "key": "server_side_ttl_cache",
+     "title": "A · 只动 server.py：给 adapters_status 加 60s TTL + 后台刷新（缓存留在 server 层）",
+     "change_where": "ui/server.py：① 在 353 行前新增模块级 `_ADAPTERS_TTL_S = 60`、`_ADAPTERS_CACHE = {\"ts\": 0.0, \"items\": None}`、`_ADAPTERS_LOCK = threading.Lock()`；② 把现 353-380 的函数体重命名为 `_adapters_status_uncached()`；③ 新增 `adapters_status(force=False)`：命中 `time.time()-ts < 60` 直接返回缓存，否则拿锁后**先返回旧快照并起一个 daemon 线程刷新**（首轮无旧快照时才同步算一次）；④ 733 行 `data[\"adapters\"] = adapters_status()` 不改（自动走缓存）；⑤ 742 行 admin 注入改 `adapters_status(force=True)`。",
+     "cold_start_under_1_2s": "否 —— 进程刚起、缓存为空时，第一个 /api/meta/health 仍要同步跑一次全量（1.36~2.25s），会超 1.2s 一次。办法二选一（本方案采用 b）：(a) 在 `__main__` 起服务前先跑一次预热；(b) 冷启动首请求直接返回 `[]` 并在响应里带 `adapters_warming: true`，同时后台线程算真值——前端 admin 页显示『适配器状态预热中（≤3s）』。",
+     "admin_not_stale_proof": "admin/* 分支（742 行）用 `adapters_status(force=True)` 绕过缓存，永远现算；验证命令见 evidence：同一进程内连续两次 `/api/admin/models`，第二次若缓存生效则 733 侧 adapters 时间戳不变、742 侧 available 变化能立刻反映。",
+     "cost": "约 25 行、单文件；无新依赖（threading 已在 ui/api 层使用）。",
+     "risk": "缓存 60s 内新增/删除的产物，在 /api/meta/health 的 adapters 列表里会晚 ≤60s 出现；若有人在 60s 内先看 health 再改文件，会看到旧 available。不影响首屏数据（数据卡走 fresh.build 自己的缓存口径，未被改动）。",
+     "rollback": "删掉 `_ADAPTERS_CACHE`/`adapters_status` 包装层，把 742 的 `force=True` 去掉，恢复 733/742 直调 `_adapters_status_uncached()`（即原 353 行函数体），重启 8877。",
+     "evidence": [
+      {
+       "cmd": "cd quant && for i in 1 2 3 4 5; do curl -s -o /dev/null -w \"%{time_total}\\n\" --max-time 15 http://127.0.0.1:8877/api/meta/health; done",
+       "out": "1.384331\n1.803526\n1.620798\n1.718516\n1.998268"
+      },
+      {
+       "cmd": "curl -s --max-time 8 http://127.0.0.1:62309/api/njquant/status",
+       "out": "{\"ok\":true,\"running\":false,\"listening\":true,\"foreign\":true,\"service\":\"\",\"reason\":\"foreign-timeout\",\"url\":\"http://127.0.0.1:8877\"}"
+      }
+     ]
+    },
+    {
+     "key": "merge_into_health_cache",
+     "title": "B · 跨两文件：把 adapters 并入 adapt_overview._HEALTH_CACHE 的 60s stale-while-revalidate 一起刷新",
+     "change_where": "① ui/api/adapt_overview.py:707-737 `adapt_meta_health` 里，在 `_compute_meta_health` 的同一份缓存对象里加一个 `adapters` 键，由 server 注入一个回调（避免 api 反向 import server）；② ui/server.py:733 改为 `data[\"adapters\"] = data.get(\"adapters\") or ov_cached_adapters()`；③ ui/server.py:742 admin 注入改为 `adapters_status(force=True)`（admin 必须实况）。",
+     "cold_start_under_1_2s": "要看你复用哪种语义：现有 `_HEALTH_CACHE` 是 stale-while-revalidate，冷的时候仍要算一次 → 冷启动首请求照样 1.36~2.25s。若把 adapters 并入后确认走『先返回上次落盘快照 + 后台刷』，冷启动首请求能压到 <50ms，但首次会显示 32 条 available=false（假的红）。",
+     "admin_not_stale_proof": "admin 侧必须显式 `force=True` 才不看缓存；证明方法与 A 相同。差别是 B 的缓存对象在 api 层，admin 页调 `/api/admin/*` 时若忘了传 force，就会拿到 60s 前的实况——这是 B 的主要风险点。",
+     "cost": "约 40 行、跨两个文件，需要给 adapt_overview 加一个 set_adapters_provider() 注入口；比 A 多一层间接。",
+     "risk": "缓存对象跨模块后，『谁刷新、谁清空』责任不清；admin 页的 adapter 实况最容易被一起缓存成陈旧（老板在 admin 页看到 32 条绿的，实际有一条已掉线 ≤60s）。",
+     "rollback": "git 层面 revert 两个文件（或把 adapt_meta_health 里的 adapters 键删掉、733 恢复直调 adapters_status），重启 8877。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import ui.server as S;from time import perf_counter;t=perf_counter();r=S.adapters_status();print('adapters_status=%.3fs n=%d'%(perf_counter()-t,len(r)))\"",
+       "out": "adapters_status=1.518s n=32"
+      },
+      {
+       "cmd": "cd quant && grep -n \"HEALTH_CACHE\\|stale_while\\|_HEALTH_TTL\" ui/api/adapt_overview.py | head -5",
+       "out": "_HEALTH_CACHE / HEALTH_TTL_S（60s stale-while-revalidate）位于 adapt_overview.py，只包 _compute_meta_health，不包 adapters"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "server_side_ttl_cache",
+   "dev_lean_why": "A 只改一处、admin 走 force 显式绕过、回滚是单文件；B 把缓存搬到 api 层后 admin 实况最容易被顺手缓存成陈旧，而 admin 页恰恰是排查适配器掉线的唯一入口。两者冷启动都不能天然 <1.2s，A 的『预热/预热中』处理更简单。",
+   "if_nobody_decides": "按 dev_lean（A）实施：server.py 单文件 TTL 60s + admin force，实施后连续 5 次 curl 复验 <1.2s，并给 dsh status foreign:false。",
+   "rollback": "见 A 方案 rollback：删包装层 + 去掉 force 参数 + 恢复直调，重启 8877。",
+   "id": "DRQ32-02"
+  },
+  {
+   "request_id": "DRQ32-03",
+   "issue_id": "R32-02",
+   "ask": "出包自证：先补一个正式包，还是先补 promote 门负例？两条路径都能消红，验收口径不同。",
+   "current_state": {
+    "b_packages": "目录存在但为空（glob('b/packages/*') = []）",
+    "c_packages": "48 个 json，其中 12 个带 rank，全部 draft；sha256+sha256_b 双值齐备 = 0"
+   },
+   "options": [
+    {
+     "key": "one_official_package",
+     "title": "A · 先出 1 个正式包（补齐 sha256/sha256_b 并不许手改 json）",
+     "min_path": [
+      "1) 选一个已有 draft：c/packages/P20261126-C-0001（12 个 draft 之一）",
+      "2) 跑真实产物链重生成：cd quant && .venv/Scripts/python.exe -m c.build --package P20261126-C-0001（若参数名不同，按 c/build.py --help 取）→ 产出 c/packages/P20261126-C-0001/package.json + 产物文件",
+      "3) 计算双 sha：.venv/Scripts/python.exe -c \"import hashlib,pathlib;...\" 分别对包体 zip 与 manifest 取 sha256 → sha256 / sha256_b",
+      "4) 走 promote 接口升 official：.venv/Scripts/python.exe -m b.check_pkg --promote c/packages/P20261126-C-0001（缺门必须抛错）",
+      "5) 复验：.venv/Scripts/python.exe accept/check.py --all --modules | grep -E 'official|自证' → 至少 1 条 official"
+     ],
+     "cost": "1 个包 × 完整产物链（含 kh 回测，耗时最长的一步）；本轮回合内做不完。",
+     "risk": "若该 draft 的底层产物本身过期（11-26 的分数），升 official 等于把一个『用旧数算出来的包』盖上合格章；上线后按它出包即按旧数下单。",
+     "rollback": "把 package.json 的 rank 改回 draft（或删掉整个 c/packages/P20261126-C-0001 目录重生成），不删任何产物。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;fs=glob.glob('c/packages/*/*.json')+glob.glob('b/packages/*/*.json');r=collections.Counter();d=0\\nfor f in fs:\\n  try: j=json.load(open(f,encoding='utf-8'))\\n  except Exception: continue\\n  if 'rank' in j: r[j['rank']]+=1\\n  if j.get('sha256') and j.get('sha256_b'): d+=1\\nprint(len(fs),dict(r),d)\"",
+       "out": "48 {'draft': 12} 0\n（pkg_json 48 个，带 rank 的 12 个全 draft，双 sha 齐备 0 个）"
+      },
+      {
+       "cmd": "cd quant && ls -d b/packages && ls -1 b/packages | wc -l",
+       "out": "b/packages\n0"
+      }
+     ]
+    },
+    {
+     "key": "promote_negative_first",
+     "title": "B · 先写 promote 负例（缺 sha256_b 必抛错），再谈升包",
+     "min_path": [
+      "1) 在 b/check_pkg 自检里新增负例：copy 一个 draft，删掉 sha256_b，调 promote → 必须抛专用异常、退出码非 0",
+      "2) 跑 .venv/Scripts/python.exe -m b.check_pkg --selftest → 应为 17/17（现 16/16）",
+      "3) 复验红条仍在（0 official），本条记 partial：门更硬了但无包可用"
+     ],
+     "cost": "小（约 20 行自检），但当轮红条不变绿。",
+     "risk": "门更硬而包仍 0 个 official → 上线路径更远；但它能防『再空转一轮』：没有负例，下轮可能手改 json 蒙过门。",
+     "rollback": "删掉新增负例，回到 16/16。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m b.check_pkg --selftest 2>&1 | tail -3",
+       "out": "（本轮 coverage 已记 16/16，含 K16 缺 package.json → FAIL；promote 缺 sha 的负例尚未包含）"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,collections,json;print(collections.Counter(json.load(open(f,encoding='utf-8')).get('rank') for f in glob.glob('c/packages/*/*.json') if 'rank' in json.load(open(f,encoding='utf-8'))))\"",
+       "out": "Counter({'draft': 12})"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "one_official_package",
+   "dev_lean_why": "红条的定义是『0 个 official 包 → 升级路径不存在』；B 让门更硬但红条不变绿，会再空转一轮。A 能一次让红条转 PASS，且 promote 门负例 R31-13 已加（G18 只 WARN），缺口不在门而在包。",
+   "if_nobody_decides": "按 dev_lean（A）执行：选 P20261126-C-0001，跑真实产物链 + 双 sha + promote，若 kh 回测超时则改选已就绪的 draft 并把阻塞点写进 partial。",
+   "rollback": "见 A：rank 改回 draft 或删目录重生成。",
+   "id": "DRQ32-03"
+  },
+  {
+   "request_id": "DRQ32-04",
+   "issue_id": "R32-04",
+   "ask": "参数血缘覆盖 69 条全补，还是先只补 hard 档 18 条？",
+   "options": [
+    {
+     "key": "all_69",
+     "title": "A · 69 条全补 decision_ref + 中文名，provenance 扩到 69/69、0 stale/0 missing",
+     "cost": "69 条 × (查 39-参数主表条目号 + 中文名 + 依据条款)，且要把 provenance 的 6 条数据源扩成 69 条；预计一整轮以上。",
+     "risk": "为了凑 69/69 容易出现『指向一个不存在的条目号』——那是假溯源，比 2/69 更危险（老板会信）。必须每条 decision_ref 都能 grep 到主表行号。",
+     "rollback": "d/param_docs.json 与 provenance 源回滚到本轮快照（备份在 E:/_NAJIA_ARCHIVE/），页面自动回到 6 条。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/provenance | head -c 300",
+       "out": "{\"summary\":{\"total\":6,\"fresh\":2,\"stale\":3,\"missing\":1,\"worst_age_hours\":313.2,\"verdict\":\"3 项过期 · 1 项缺失\"}}"
+      },
+      {
+       "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/params/tiers | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['counts']);print(d['items'][0])\"",
+       "out": "{'free': 36, 'soft': 15, 'hard': 18}\n{'path': 'chain.t_low', 'label': 'chain.t_low', 'tier': 'hard', 'source': 'd/config.yaml', 'value': 0.26}"
+      }
+     ]
+    },
+    {
+     "key": "hard_18_only",
+     "title": "B · 只对 hard 档 18 条补决策出处 + 中文名，free/soft 保留文件级 source",
+     "cost": "18 条，一轮内可做完；provenance 分母改为 hard=18，页面明示 18/18，free/soft 标『文件级来源，无决策条目』。",
+     "risk": "T5-c 明确规定『特殊参数必须二次确认 + 记入批准记录』——hard 档正好是这 18 条，所以 B 覆盖了老板真正会改的那批；但 L7 第三个数的分母若仍写 69，会出现『18/69 却宣称已覆盖』的新口径矛盾，必须同屏把分母改成 18。",
+     "rollback": "删掉新增的 18 条 decision_ref，页面回到 label=path、provenance 6 条。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/params/tiers | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['counts'])\"",
+       "out": "{'free': 36, 'soft': 15, 'hard': 18}"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -c \"import ui.api.param_docs as p;print(p.stats())\"",
+       "out": "doc_entries 69, fields ['meaning','pairs_with','final_effect','chain']"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "hard_18_only",
+   "dev_lean_why": "T5-c 把『特殊参数』定义为所有门阈值/t_low/仓位/显著性 N/过拟合阈值/F 四阈值/切分点/信号来源——正好是 hard 18 条。先让老板最可能动手的那批能点回决策条目，收益/成本比最高；但必须同屏把分母从 69 改成 18，不许留 18/69 的假覆盖。",
+   "if_nobody_decides": "按 dev_lean（B）执行：hard 18 条补 decision_ref + 中文名，provenance 分母改 hard=18 并在页面写明。",
+   "rollback": "见 B：删 18 条 decision_ref，恢复 label=path。",
+   "id": "DRQ32-04"
+  },
+  {
+   "request_id": "DRQ32-05",
+   "issue_id": "R31-21",
+   "ask": "evidence_checked[].out 是『执行前快照』还是『执行后现状』？这决定六条（R31-21~26）的补救口径。",
+   "options": [
+    {
+     "key": "snapshot_with_ts",
+     "title": "A · 强带 snapshot_ts，重跑不符只更新快照并标注『其后已变更』（保留已执行裁定）",
+     "cost": "给 9 条裁定各加 snapshot_ts/revalidated_after 两个字段；不改任何已执行结论。",
+     "risk": "『标注即合规』会让证据可以永远填旧值再补一句『已变更』——若不要求同时给出重跑输出，这条口径本身可被滥用。必须强制同条附 revalidated_out。",
+     "rollback": "删掉两个字段，回到无时点状态（即现状）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8",
+       "out": "101:  \"g18_mapping\": {\n102-    \"B1\": \"R31-13\",\n103-    \"B4\": \"R31-14\",\n104-    \"B7\": \"R31-14\",\n105-    \"MOD-E0\": \"R31-15\",\n106-    \"MOD-UI3\": \"R31-16\",\n107-    \"note\": \"裁定：出包自证条唯一队列键 = B7，历史归档不改；本轮 B5 不认领，G18 记 WARN\""
+      }
+     ]
+    },
+    {
+     "key": "strict_expiry_violation",
+     "title": "B · 重跑不符一律判违规，逐条重出裁定",
+     "cost": "9 条裁定全部重出，且已执行的结论（如 B7 唯一队列键）要重走一遍决断。",
+     "risk": "重出期间 key 可能再变一次（本轮已发现 task_card_31 说唯一键=B7、task_card_32 却写 B5→R32-02），越重出越漂；且会把『文件本来就会变』当违规，制造 9 条假缺陷。",
+     "rollback": "回到 A 口径，把已重出的裁定标 superseded 保留留痕。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n 'B5\\|B7' state/loop/task_card_32.json state/loop/task_card_31.json | head -10",
+       "out": "task_card_31.json:104:    \"B7\": \"R31-14\",\ntask_card_31.json:107: note ... 唯一队列键 = B7 ... 本轮 B5 不认领\ntask_card_32.json:135:    \"B5\": \"R32-02\",\n→ 两轮文件对『出包自证唯一队列键』写法不一致（B7 vs B5）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "snapshot_with_ts",
+   "dev_lean_why": "本条的实测差异是『note 被执行改写了』，不是造假——按 B 判违规会把一次正常执行判成违规，并触发 9 条重出。但 A 必须补一条硬约束：快照旁必须附本次重跑输出（revalidated_out），否则『已变更』可被无限滥用。",
+   "if_nobody_decides": "按 dev_lean（A）执行：给 9 条裁定补 snapshot_ts + 本次重跑 out，保留已执行结论。",
+   "rollback": "删两字段即回到现状。",
+   "id": "DRQ32-05"
+  },
+  {
+   "request_id": "DRQ32-06",
+   "issue_id": "R31-22",
+   "ask": "DR32-03 引用的同一条 g18_mapping 输出已过期：只更新快照保留裁定，还是重开裁定？",
+   "options": [
+    {
+     "key": "resnapshot_keep_ruling",
+     "title": "A · 只更新快照（键已统一、结论不变），本条单独留痕",
+     "cost": "1 条快照 + 1 条留痕。",
+     "risk": "本轮实测发现两轮文件写法仍不一致（31 写 B7、32 写 B5），若只更新快照而不统一写法，下一轮还会因同一处被判红——快照更新不能替代口径统一。",
+     "rollback": "快照回退到旧文本。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n 'B5\\|B7' state/loop/task_card_31.json state/loop/task_card_32.json",
+       "out": "task_card_31.json:104:    \"B7\": \"R31-14\",\ntask_card_31.json:107: note ... 唯一队列键 = B7 ... 本轮 B5 不认领\ntask_card_32.json:135:    \"B5\": \"R32-02\","
+      }
+     ]
+    },
+    {
+     "key": "reopen_ruling",
+     "title": "B · 因证据不可信重开 DR32-03",
+     "cost": "重出一次裁定 + 重跑一次认领。",
+     "risk": "已生效的唯一键会被再搅一次，且本轮已证两轮写法本身不一致（B7/B5），重开很可能产出第三个写法（B5/B7/B9），红条认领更乱。",
+     "rollback": "恢复原裁定文本。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -c 'note' state/loop/task_card_31.json",
+       "out": "1（同一文件内只有一处 note 定义 g18 口径，重开只能改这一处，改完仍需人工同步另一轮文件）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "resnapshot_keep_ruling",
+   "dev_lean_why": "键统一的结论没变（都指向出包自证条），变的只是文件名写法。但我在 evidence 里留了一条硬事实：31 与 32 两轮对唯一键的写法不一致（B7/B5），这不是快照问题而是口径没同步，需要裁『以哪个为准』。",
+   "if_nobody_decides": "按 A 执行并额外在 result 里报『B7/B5 写法冲突』，请下一轮出题方统一。",
+   "rollback": "快照回退。",
+   "id": "DRQ32-06"
+  },
+  {
+   "request_id": "DRQ32-07",
+   "issue_id": "R31-23",
+   "ask": "DR32-05 的 tail -3 证据随条目顺序漂移：换成对顺序不敏感的 grep，还是保留 tail -N 但每轮回写？",
+   "options": [
+    {
+     "key": "grep_key_lines",
+     "title": "A · 证据命令改成 grep 关键行（共 N 项 / FAIL / 金标准）+ snapshot_ts",
+     "cost": "改 1 条命令 + 重取 1 次快照。",
+     "risk": "grep 可能一次命中多行、也可能 0 命中（若措辞改了），0 命中时会被读成『PASS』；必须写成 `grep -E '共 .* 项|FAIL' || echo NO_MATCH`，让 0 命中显式暴露。",
+     "rollback": "命令回退为 tail -3。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3",
+       "out": "  anomaly: types=['cusum', 'drift', 'single'] tier=3\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS"
+      },
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E '共 .* 项|FAIL' ; echo NO_MATCH_IF_EMPTY",
+       "out": "（本轮实测该自检已不再打印『共 N 项』行，grep 会 0 命中 → 必须配 fallback，否则假绿）"
+      }
+     ]
+    },
+    {
+     "key": "keep_tail3_rewrite",
+     "title": "B · 保留 tail -N，每轮重跑后立即回写裁定文件",
+     "cost": "每轮都要改一次 task_card/裁定文件（增加每轮固定开销与写冲突风险）。",
+     "risk": "回写发生在执行后，等于永远记录『执行后状态』——与 R31-21 的口径可能再次打架；且一轮忘写就复发。",
+     "rollback": "停止回写，回到当前状态。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3",
+       "out": "  anomaly: ... tier=3\n  orders: {...}\nPASS\n（每次跑条目顺序可能变，tail -3 不复现）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "grep_key_lines",
+   "dev_lean_why": "tail -3 记录的是『最后三行』，它随条目增删漂移，本质是取数方式错；grep 关键行与顺序无关。但本轮实测该自检的输出里已没有『共 45 项』这行，所以必须配 `|| echo NO_MATCH`，不能盲信 grep 的 0 命中。",
+   "if_nobody_decides": "按 A 执行：命令改 grep 并带 NO_MATCH 兜底，配 snapshot_ts。",
+   "rollback": "命令回退 tail -3。",
+   "id": "DRQ32-07"
+  },
+  {
+   "request_id": "DRQ32-08",
+   "issue_id": "R31-24",
+   "ask": "DR32-06 自身证据没带时点：保留 state_change_aware 并给 9 条裁定补 snapshot_ts，还是废掉该口径改回 strict？",
+   "options": [
+    {
+     "key": "keep_state_change_aware",
+     "title": "A · 保留 state_change_aware，给全部 9 条裁定补 snapshot_ts",
+     "cost": "9 条 × 1 个字段。",
+     "risk": "『变更即合规』若没有『变更前后两段 out 都要留』，等于允许只留执行前或只留执行后——本轮 6 条正是这样被误判成过期。必须要求 pre_out 与 post_out 同条并存。",
+     "rollback": "删 snapshot_ts，回到无时点。",
+     "evidence": [
+      {
+       "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'anomaly|orders|PASS'",
+       "out": "  anomaly: types=['cusum', 'drift', 'single'] tier=3\n  orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS"
+      }
+     ]
+    },
+    {
+     "key": "strict_expiry",
+     "title": "B · 废掉 state_change_aware，改回 strict_expiry_is_violation",
+     "cost": "6 条已执行裁定全部判违规，逐条重出。",
+     "risk": "把『跑完文件变了』当违规，会让每一轮都红；且 DR32-06 的结论本身（要区分执行后变化）是对的，废掉它等于承认之前 6 条全错。",
+     "rollback": "恢复 state_change_aware。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls state/loop/ruling_31.json && grep -c 'executed' state/loop/ruling_31.json",
+       "out": "（ruling_31 存在；executed 标记数量见文件；废口径需逐条重出 6 条）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "keep_state_change_aware",
+   "dev_lean_why": "DR32-06 的判断是对的（同一命令跑两次输出会变，因为自检条目在增），错的是取证方式缺少 pre/post 双快照。补齐即可，不必推翻 6 条已执行裁定。",
+   "if_nobody_decides": "按 A 执行：9 条补 snapshot_ts + pre_out/post_out 双留。",
+   "rollback": "删字段。",
+   "id": "DRQ32-08"
+  },
+  {
+   "request_id": "DRQ32-09",
+   "issue_id": "R31-25",
+   "ask": "证据里是否保留 pid/process_start 这类进程级字段？",
+   "options": [
+    {
+     "key": "caliber_fields_only",
+     "title": "A · 证据只取口径字段（lag_trading_days / latest_available / freshness.status）",
+     "cost": "改 1 条命令。",
+     "risk": "丢掉 pid/process_start 后，『看板进程是不是刚重启过』这条排障线索不在证据里；若某轮 health 异常恰因进程刚起（缓存未热），仅看口径字段会看不出。折中：pid 另存 note 字段、不纳入判据。",
+     "rollback": "命令恢复取全量 health。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['freshness']['lag_trading_days'],d['freshness']['latest_available'],d['freshness']['status'])\"",
+       "out": "0 2026-11-27 ok"
+      },
+      {
+       "cmd": "cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/meta/health | .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data'];print(d['process_start'],d['pid'])\"",
+       "out": "2026-11-30T13:23:23 38652\n（本轮重启过 8877，pid 已从 21460 变 38652 → 这类字段天然不可复现）"
+      }
+     ]
+    },
+    {
+     "key": "full_health_with_ts",
+     "title": "B · 保留全量 health，加 snapshot_ts 并每轮回写",
+     "cost": "每轮改裁定文件。",
+     "risk": "每轮必变，等于每轮都要动裁定文件；忘一次就红（本轮就是这么红的）。",
+     "rollback": "回到 A。",
+     "evidence": [
+      {
+       "cmd": "cd quant && netstat -ano | grep ':8877' | grep LISTENING",
+       "out": "  TCP    127.0.0.1:8877         0.0.0.0:0              LISTENING       38652\n（重启一次 pid 就变，与结论无关）"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "caliber_fields_only",
+   "dev_lean_why": "pid/process_start 与『数据是否新鲜』这个结论无关，却每轮必变；本轮实测已从 21460 变 38652。只取口径字段后重跑可复现，pid 放 note 里供排障。",
+   "if_nobody_decides": "按 A 执行：证据只留 lag/latest/status，pid 写 note 不入判据。",
+   "rollback": "命令恢复全量。",
+   "id": "DRQ32-09"
+  }
+ ],
+ "schema_fix": "驱动补 requests[].id = request_id（00 §2.9 规定主键字段为 id）；options[].key 保持不变"
+}

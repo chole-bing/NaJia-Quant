@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>说明 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">说明屏 · 纯静态，不调接口</div>
+      <h1>说明与术语</h1>
+      <p>七屏是壳，数据全从 <code>/api/*</code> 来。这一屏只解释词，不展示今日状态。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="tag tag--line">版本 ui-0.1.0-w7</span>
+      <span class="tag tag--line" title="本屏是纯静态说明页，不调接口，所以不写死任何数据日期；数据日与最近一次产物日期请看总览页页眉">数据日 见总览页</span>
+    </div>
+  </header>
+
+  <!-- 问 dsh 内联对话条：说明页。表格里查不到的东西，直接问 -->
+  <div data-ask-slot="help"></div>
+
+  <div class="stack">
+    <article class="card">
+      <div class="card__head"><h2>一、七屏各管什么</h2>
+        <div class="card__head-right">顺序就是流水线</div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight table--zebra">
+            <thead><tr><th>屏</th><th>路径</th><th>管什么</th><th>不许做什么</th></tr></thead>
+            <tbody>
+              <tr><td>总览</td><td class="mono">/</td><td>三十秒内判断今天要不要动手</td><td>任何可修改的控件</td></tr>
+              <tr><td>A 因子挖掘</td><td class="mono">/a</td><td>建任务、跑轮次、过五闸门出包</td><td>改已锁定任务的参数</td></tr>
+              <tr><td>B 通达信转换</td><td class="mono">/b</td><td>公式 → 代码 → kh run 复核 → 出包</td><td>没跑 kh run 就出包</td></tr>
+              <tr><td>C 盘感转策略</td><td class="mono">/c</td><td>问答式把口语变成 config_json</td><td>让草稿包进风控</td></tr>
+              <tr><td>D 风控网关</td><td class="mono">/d</td><td>四组参数 + 九步传导链 + 指令表</td><td>自动下单</td></tr>
+              <tr><td>E 绩效复盘</td><td class="mono">/e</td><td>三通道入账、归因、干预审批</td><td>让 OCR 触发干预</td></tr>
+              <tr><td>说明</td><td class="mono">/help</td><td>术语、RAISE、版本</td><td>调接口</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>二、术语表</h2>
+        <div class="card__head-right">看不懂就查这张表</div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight">
+            <thead><tr><th>术语</th><th>含义</th><th>别搞错的地方</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">t_low</td><td>叠加门槛：分数低于它就不建仓</td>
+                <td>内部只用 0–1 比值存储；界面上显示成分数（0.26 ↔ 26 分）。换算只在 <span class="mono">ui/presenter.py</span> 里做，其它任何位置出现都不允许。</td></tr>
+              <tr><td>五闸门</td><td>出正式包必须全过的五道检验</td>
+                <td>gate_t（t 统计量、有效天数）、gate_dsr、gate_pbo、gate_corr、gate_segment。任一不过只能出 draft。</td></tr>
+              <tr><td class="mono">dry</td><td>F 因子试运行期（前 3 个月）</td>
+                <td>照常算、照常告警，但折减在写进 S_final 前被强制成 1.0。界面显示"本应触发多少，当前不生效"。</td></tr>
+              <tr><td class="mono">embargo</td><td>切分时的隔离天数（固定 5 个交易日）</td>
+                <td>防止训练段偷看验证段的尾巴。</td></tr>
+              <tr><td class="mono">PBO</td><td>过拟合概率</td><td>越大越可能在挑参数时把噪声当信号。上限 0.40。</td></tr>
+              <tr><td class="mono">DSR</td><td>去化后的 Sharpe 显著性</td><td>门槛 0.95，生产策略立场。</td></tr>
+              <tr><td class="mono">IC</td><td>因子值与未来收益的秩相关</td><td>单日高不算高，要看是否集中在少数几天（所以有"有效天数 ≥ 120"）。</td></tr>
+              <tr><td class="mono">suspect</td><td>数据可疑（双源超差）</td><td>suspect 的数据不参与折减，两个源都不入 D。缺字段的标 invalid。</td></tr>
+              <tr><td class="mono">rank</td><td>包等级：draft / official</td><td>draft 只能看，风控入口在服务端就被拦。</td></tr>
+              <tr><td>三通道</td><td>paper / csv_export / ocr_screenshot（+ manual_external）</td>
+                <td>只有前两个能驱动自动干预；OCR 与手工补录永久只做对账。</td></tr>
+              <tr><td>事件衰减</td><td>同一主题只算一次，复发打折</td>
+                <td>衰减从「最后一次出现」起算；同 theme 多条消息不累加。</td></tr>
+              <tr><td class="mono">W_L0…L3</td><td>四层事件的折减上限</td><td>必须递减；倒挂会被拒绝保存（前后端各校验一遍）。</td></tr>
+              <tr><td>单标的上限</td><td>单只最多占总资产 20%</td><td>10 万本金 → 单只最多 2 万。</td></tr>
+              <tr><td>最小发单金额</td><td>低于它就不发单</td><td>2000 元只是过滤碎单，不是仓位地板。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>三、颜色只有两套语义</h2>
+        <div class="card__head-right">混用会让界面自己说不清</div></div>
+      <div class="card__body">
+        <div class="grid grid--2">
+          <div>
+            <div class="small muted" style="margin-bottom:8px">行情数字（红涨绿跌，A 股惯例）</div>
+            <div class="table-wrap"><table class="table table--tight">
+              <tbody>
+                <tr><td class="num num-up mono-num">+1.28%</td><td>涨 → <span class="mono">--bad</span> 红</td></tr>
+                <tr><td class="num num-down mono-num">-0.67%</td><td>跌 → <span class="mono">--ok</span> 绿</td></tr>
+              </tbody>
+            </table></div>
+            <div class="pill-note" style="margin-top:8px">只用在指数、价格、涨跌幅上。</div>
+          </div>
+          <div>
+            <div class="small muted" style="margin-bottom:8px">状态徽章（另一套语义）</div>
+            <div class="table-wrap"><table class="table table--tight">
+              <tbody>
+                <tr><td><span class="badge badge--draft">草稿</span></td><td>绿</td></tr>
+                <tr><td><span class="badge badge--official">正式</span></td><td>蓝</td></tr>
+                <tr><td><span class="badge badge--pending">待人工</span></td><td>黄</td></tr>
+                <tr><td><span class="badge badge--frozen">已冻结</span></td><td>红</td></tr>
+              </tbody>
+            </table></div>
+            <div class="pill-note" style="margin-top:8px">只用在包等级、任务状态、干预状态上。</div>
+          </div>
+        </div>
+        <div class="banner banner--info" style="margin-top:14px"><div class="banner__body">
+          所以「红色」在行情里是涨、在徽章里是危险，两者永不出现在同一格里。
+          页面里不写死任何色值，全部走 <span class="mono">ui_common.css</span> 的变量。
+        </div></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>四、数字与格式约定</h2></div>
+      <div class="card__body">
+        <dl class="kv">
+          <dt>金额</dt><dd>千分位 + 2 位小数 + 元</dd>
+          <dt>百分比</dt><dd>2 位小数，涨跌带正负号</dd>
+          <dt>日期</dt><dd class="mono">YYYY-MM-DD</dd>
+          <dt>缺失字段</dt><dd>统一显示「暂无」，不白屏、不弹报错框</dd>
+          <dt>接口失败</dt><dd>容器内显示「加载失败 + 重试」，其余区块照常可看</dd>
+          <dt>保存才生效</dt><dd>拖滑杆只改显示，松手不写库；点「保存」才落盘并写 trial 账本</dd>
+          <dt>危险操作</dt><dd>弹窗 + 手输「确认」+ 显示影响范围，三项缺一不可</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>五、接口清单</h2>
+        <div class="card__head-right">前缀 <span class="mono">/api</span></div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight">
+            <thead><tr><th>端点</th><th>方法</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">/api/meta/enums</td><td>GET</td><td>下拉枚举（策略类型/周期/状态/层级/通道/verdict 等）</td></tr>
+              <tr><td class="mono">/api/meta/health</td><td>GET</td><td>自检：版本、端点表、真实产物适配状态</td></tr>
+              <tr><td class="mono">/api/overview</td><td>GET</td><td>总览四指标 + 行情 + 流转 + 告警</td></tr>
+              <tr><td class="mono">/api/a/tasks · form · task · run · round · stop · finalize</td><td>GET/POST</td><td>因子挖掘七步</td></tr>
+              <tr><td class="mono">/api/b/parse · translate · verify · report · grid · package</td><td>GET/POST</td><td>公式转换七步</td></tr>
+              <tr><td class="mono">/api/c/types · template · answer · preview · finalize · mode · draft</td><td>GET/POST</td><td>盘感转策略七步</td></tr>
+              <tr><td class="mono">/api/d/config · preview · orders · conflicts · liquidate</td><td>GET/POST</td><td>风控网关七步</td></tr>
+              <tr><td class="mono">/api/e/import · report · interventions · approve · lock</td><td>GET/POST</td><td>绩效复盘七步</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code" style="margin-top:12px">
+启动：python ui/server.py --port 8877
+自检：curl http://127.0.0.1:8877/api/meta/health
+失败注入（验证兜底渲染）：curl "http://127.0.0.1:8877/api/overview?__fail=500"
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>六、RAISE 未决项</h2>
+        <div class="card__head-right">等定夺，不擅自实现</div></div>
+      <div class="card__body">
+        <ul class="small">
+          <li><b>RAISE-28</b> 不引图表库的前提下画 K 线：本期先用表格 + 折线（手写 SVG），K 线留到二期。</li>
+          <li><b>RAISE-29</b> 七屏之外要不要「每日看板」：按建议并入总览屏下半部分，不单开一屏。</li>
+          <li><b>RAISE-30</b> 手机能不能看：本期只保证桌面（≥ 1100px），移动端属二期。</li>
+          <li><b>未决 · D 侧通达信盘后包</b>：真实产物未齐，界面先用结构一致的桩数据。</li>
+          <li><b>未决 · 国证指数成分</b>：官网前端渲染、无公开 JSON，界面不展示其历史回填。</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>七、版本与快照</h2></div>
+      <div class="card__body">
+        <dl class="kv">
+          <dt>界面版本</dt><dd class="mono">ui-0.1.0-w7</dd>
+          <dt>数据日 / 最近一次产物</dt><dd>见总览页页眉（本屏不调接口，不写死日期）</dd>
+          <dt>后端</dt><dd>Python 标准库 <span class="mono">http.server</span>（无框架）</dd>
+          <dt>前端</dt><dd>静态多页，无构建、无 npm、无第三方库</dd>
+          <dt>数据来源</dt><dd>真实产物优先（如 <span class="mono">quant/d/out/orders_*.csv</span>），否则用结构一致的桩</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>八、禁项自查（十条）</h2></div>
+      <div class="card__body">
+        <ol class="small">
+          <li>不引入 FastAPI / Flask / Django / React / Vue / 任何前端构建工具。</li>
+          <li>页面里不硬编码色值，全部用 CSS 变量。</li>
+          <li>不自写关键帧动画（keyframes），动画只用 <span class="mono">ui_common.css</span> 里的现成类。</li>
+          <li>业务计算（IC、仓位、分数）一律后端算，前端只渲染。</li>
+          <li>枚举不写死在 HTML，全部从 <span class="mono">/api/meta/enums</span> 取。</li>
+          <li>前端校验之外，后端同一套校验再写一遍。</li>
+          <li>draft 包上的「去风控」不可点，且服务端同样拒绝。</li>
+          <li>总览屏没有任何可修改控件。</li>
+          <li>全局锁处写明「锁的是干预不是信号」，不写「系统停止运行」。</li>
+          <li>不用美式配色（跌红涨绿），坚持 A 股红涨绿跌且只用于行情。</li>
+        </ol>
+      </div>
+    </article>
+  </div>
+</main>
+</body>
+</html>

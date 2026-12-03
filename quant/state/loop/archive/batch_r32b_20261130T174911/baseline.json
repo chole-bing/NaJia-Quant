@@ -1,0 +1,59 @@
+{
+  "ts": "2026-11-30T17:28:10+08:00",
+  "round": 32,
+  "protocol_version": "v2.8.6",
+  "mode": "sweep",
+  "env_fingerprint": "kh_root=present;sh=3280;sz=3706;bj=0;disk_c=42.82GB;py=3.12.10",
+  "selftest": {
+    "total": 391,
+    "pass": 391,
+    "failed": [],
+    "cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all",
+    "raw_tail": "合计 391/391；自洽校验：通过 391 + 失败/未执行 0 = 391 → OK；全部通过。"
+  },
+  "checklist_hash": "check.py=fc7ce50f8ba0;_selftest_all.py=50cc9d06f762",
+  "env_blockers": [],
+  "env_notes": [
+    "C 盘可用 42.82 GB（Get-PSDrive C：Free=42.82GB / Used=256.01GB；>=5GB 全速档）",
+    "kh 数据根 E:/Quant/khQuant/data 存在；kh.exe 存在；SH 3280 / SZ 3706 / BJ 0（BJ 按 T0 已结案豁免，标的池无北交所标的）",
+    "KH_DATA_ROOT 三级：Process=空 / User=空 / Machine=空；路径由 d/kh_paths.py 单一来源提供，无多源",
+    "临时目录内联 E:/_NAJIA_TMP，PYTHONIOENCODING=utf-8 / PYTHONUTF8=1；控制台打印 ⚠ 中文正常",
+    "8877 监听正常，/api/meta/health 5 次 0.0084~0.2412s；dsh /api/njquant/status 返回 running:true, foreign:false, reason:ok；netstat 8877 CLOSE_WAIT=0",
+    "loop_state.started_at=heartbeat_at=2026-11-30T17:18:39+08:00，paused_since=null、stop_reason=null，未见 last_error/stuck 标记"
+  ],
+  "self_check": "pass(391) + len(failed)(0) == total(391) → 自洽",
+  "denominator_change": {
+    "previous_total": 391,
+    "current_total": 391,
+    "delta": 0,
+    "checklist_hash_previous": "check.py=fc7ce50f8ba0;_selftest_all.py=50cc9d06f762",
+    "checklist_hash_current": "check.py=fc7ce50f8ba0;_selftest_all.py=50cc9d06f762",
+    "env_fingerprint_changed": true,
+    "env_fingerprint_delta": "disk_c 42.47GB -> 42.82GB（kh 根/票数/Python/检查集均未变）",
+    "verdict": "分母与清单哈希均未变，pass 未降（391/391），不判 blocker"
+  },
+  "board_verify": {
+    "round": 32,
+    "exit_code": 0,
+    "checked_at": "2026-11-30T17:20:40+08:00",
+    "pages": "9/9",
+    "real_api": "25/25（桩 0）",
+    "contract_gap": "0（后端注册 50 / 前端调用 49）",
+    "post_key_mismatch": "0（适配器 27 / POST 路由 27）",
+    "plugin_pages": "后端 9 / dsh 浮层 9 / 看板导航 9",
+    "runtime_precheck": "已执行（status 200，契约字段 4/4）",
+    "probe_selftest": "通过（端口被占时判否）",
+    "jobs_wired": "8/8",
+    "a_run_job": "stopped；b/package job=failed（业务前置 NO_PKG）",
+    "empty_state_phrases": 45,
+    "screenshots": "9/9 -> quant/state/board_shots/round32",
+    "artifact": "state/board_verify/round32.json"
+  },
+  "extra_selftests": {
+    "b.check_pkg --selftest": {"total": 16, "pass": 16, "failed": [], "note": "含 K16 缺 package.json → FAIL 负例"},
+    "c.build --selftest": {"total": 26, "pass": 26, "failed": [], "note": "含 B17 行情库无此标的被拒 负例"},
+    "e.selftest": {"total": 11, "pass": 10, "failed": ["D 真实 orders 列名映射（不写死路径）"], "rc": 1, "note": "D 项 AssertionError: 成交 0 ≠ place 2"},
+    "verify_dsh_runtime.py": {"rc": 0, "result": "7/7 全过", "note": "D 项只验 8 字段契约形状，不验 foreign 值"}
+  },
+  "baseline_updated_at": "2026-11-30T17:28:10+08:00"
+}

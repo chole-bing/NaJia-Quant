@@ -1,0 +1,187 @@
+{
+  "round": 15,
+  "pass": 2,
+  "generated_at": "2026-11-25T13:45:57+08:00",
+  "protocol": "v2.8.0",
+  "closed": [
+    {
+      "id": "R1-15",
+      "evidence": "evidence_15.json#1",
+      "note": "首屏九字段带当日闸门（今日无数据 → source=empty，不退回桩/旧产物）；14 条未接线动作（13 个 _not_wired + 1 个 CHANNEL_NOT_WIRED）由 /api/meta/not_wired 下发并在页面顶部常驻提示 + 点后置灰挂命令行；admin/params/apply 的 presenter 键改为与适配器键一致"
+    },
+    {
+      "id": "R15-10",
+      "evidence": "evidence_15.json#2",
+      "note": "访问日志单源：testset_guard 写 logs/loop/test_access.jsonl；C1 读该文件（兼容读旧路径），仅 authorized=false 判 FAIL。改后 C1 由 PASS 转真红（5 条未登记）"
+    },
+    {
+      "id": "R15-11",
+      "evidence": "evidence_15.json#3",
+      "note": "read_test_parquet/read_test_csv 在 authorized=false 时先记账再抛 TestSetAccessError，不再 fail-open；负向自检 EXIT=3"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R15-03",
+      "reason": "时间盒优先给了 R1-15/10/11 三条；本条未动",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-02",
+      "reason": "本轮未动（要跑批，挂在第 5 位）",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-04",
+      "reason": "已出方案等裁（DR15-01）；本轮未施工",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-05",
+      "reason": "本轮未动",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-06",
+      "reason": "本轮未动",
+      "progress": "0%"
+    },
+    {
+      "id": "R15-07",
+      "reason": "已出方案等裁（DR15-02）；本轮未施工",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-08",
+      "reason": "已出方案等裁（DR15-03）；本轮未施工",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-09",
+      "reason": "已出方案等裁（DR15-04）；本轮未施工",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-12",
+      "reason": "已出方案等裁（DR15-05）；本轮未施工",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R15-13",
+      "reason": "本轮未动",
+      "progress": "0%"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R1-15",
+      "level": "L1",
+      "question": "当日无产物时首屏怎么显示（A 今日无数据 / B 回退旧产物标 stale / C 保留桩值降饱和）",
+      "chose": "A：显式「今日无数据」+ 最近一次产物日期，不填任何数字，source=empty",
+      "why": "不是本 Agent 自选：主 Agent 第 15 轮 13:38 指令已明确「当日没产物就显示「今日无数据」，绝不许退回桩数据；改完首页应诚实显示今日无数据，不许读 11-18 旧文件冒充今天」。这是执行既有裁定，无第二选项，故按 L1 落地；实现证据见 evidence#1（gate=False → source=empty）。",
+      "ruling_ref": "team-lead 2026-11-25T13:38 本轮任务指令（A 口径）",
+      "rollback": "git 无仓库、且本轮未留改前副本，故回退按「反向删除」执行：删掉 ui/api/overview_today.py 的 today_artifacts/build_no_data 两函数与 attach 内 gate 分支、adapt_overview.py 的 _no_data_payload 与 adapt_overview 顶部 3 行 gate，即回到 11-20 行为（首屏重新显示 11-18 旧数）；再删 server.py 的 meta/not_wired 两行与 nav_common.js 的 loadNotWired 调用即可完全还原",
+      "affects": [
+        "quant/ui/api/overview_today.py",
+        "quant/ui/api/adapt_overview.py",
+        "quant/ui/api/adapt_actions.py",
+        "quant/ui/server.py",
+        "quant/ui/static/nav_common.js"
+      ]
+    },
+    {
+      "issue_id": "R15-10",
+      "level": "L1",
+      "question": "测试集访问日志放哪个路径、C1 判 FAIL 的条件",
+      "chose": "单一真源 logs/loop/test_access.jsonl（d/test_guard.py 的 LOG_PATH），testset_guard 直接 import 它；C1 同时读该文件与旧路径 data/_test/_access_log.jsonl，只有 authorized=false 判 FAIL，只有 authorized=true 判 PASS",
+      "why": "不是岔路口：issue 的 done_when 已写死「访问日志收敛为单一真源；C1 读到 authorized=false 并判 FAIL」，00 §2.1 日志约定也规定仓库内日志落 logs/。把「有任意一行就 FAIL」改成「authorized=false 才 FAIL」是把判据变准不是放宽——登记放行的读取本来就该 PASS，否则开锁后 C 组永远红。",
+      "rollback": "把 VIOLATION_LOG 改回 TEST_DIR/\"_access_log.jsonl\"，并把 check_c_group.py 的 C1 段恢复为「读单文件、有行即 FAIL」；重跑 check_c_group.py 应回到 PASS「无访问日志文件」",
+      "affects": [
+        "quant/d/testset_guard.py",
+        "quant/scripts/audit/check_c_group.py"
+      ]
+    },
+    {
+      "issue_id": "R15-11",
+      "level": "L1",
+      "question": "authorized=false 时记账后是否继续读",
+      "chose": "记账后抛 TestSetAccessError，读取不发生（read_test_parquet 与 read_test_csv 两处）",
+      "why": "HR-01 acceptance ①「伪造一次读取 _test → 必须抛错且有日志」已写死必须抛错；issue 的 ask 也写「不构成岔路口，没有可选项」。这是照做，不是取舍。",
+      "rollback": "删掉两处 `if not ok: raise TestSetAccessError(...)` 四行（parquet 注释一并删），即恢复 fail-open；重跑负向自检应能读到行数而不是 EXIT=3",
+      "affects": [
+        "quant/d/testset_guard.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "compileall": "通过（6 个改动 py 文件，命令见 evidence#4）",
+    "accept_check_all": "38 条 → PASS 32 / WARN 4 / FAIL 2 / BLOCKED 0，EXIT=1；两条 FAIL = A5（原有，等 DR15-03 裁）+ C1（本轮由假绿转真红，属预期）",
+    "c_group": "C1 FAIL 5 条未登记读取（改前假绿 PASS）",
+    "r15_11_negative": "NAJIA_TESTSET_ALLOW=1 无 unlock → EXIT=3（改前会读出行数）",
+    "ui_http": "127.0.0.1:8891 只读请求 /api/overview → HTTP 200、envelope.source=empty、data_state=no_data；/api/meta/not_wired → count=14"
+  },
+  "tree_state": {
+    "compilable": true,
+    "git": "本机无 git 命令（Get-Command git 不存在），无法产 git diff --stat；改用 compileall 全绿 + 改动文件 mtime 清单存档",
+    "files": [
+      "quant/ui/api/overview_today.py 29441B 2026-11-25 13:40:06",
+      "quant/ui/api/adapt_overview.py 16961B 2026-11-25 13:41:49",
+      "quant/ui/api/adapt_actions.py 20763B 2026-11-25 13:40:41",
+      "quant/ui/server.py 42703B 2026-11-25 13:40:46",
+      "quant/ui/static/nav_common.js 29944B 2026-11-25 13:41:03",
+      "quant/d/testset_guard.py 8683B 2026-11-25 13:41:32",
+      "quant/scripts/audit/check_c_group.py 11041B 2026-11-25 13:41:20",
+      "quant/accept/check.py（A5 段改写，mtime 见产物清单）",
+      "quant/scripts/q02_build_html.py",
+      "quant/scripts/q02_parse_receipt.py",
+      "quant/scripts/check_param_docs_coverage.py",
+      "quant/reports/Q02-核验台-3票.html",
+      "quant/state/loop/signoff_15.json"
+    ],
+    "note": "工作树可编译，可审计 quant/；无 git 仓库，故不提供 stash。"
+  },
+  "automation_plan": [],
+  "blocked_by_permission": false,
+  "ruling_executed": [
+    {
+      "request_id": "DR15-02",
+      "issue_id": "R15-07",
+      "executed": true,
+      "result": "done",
+      "evidence": "evidence_15.json#5",
+      "artifacts": [
+        "quant/reports/Q02-核验台-3票.html",
+        "quant/reports/q02_receipt_selfcheck.csv"
+      ],
+      "note": "HTML 47853B 落 quant/reports；页头印数据日期 2020-05-06~2023-08-15 与前复权口径；三票笔数 36/34/28（159915 不足 30 已在页面写明，未凑数）；无预填 verdict；假回执跑通 parse_receipt，写回 reviewer/reviewed_at/verdict/mismatch_count 四列，EXIT=0"
+    },
+    {
+      "request_id": "DR15-03",
+      "issue_id": "R15-08",
+      "executed": true,
+      "result": "done（口径改动待审核方 approve）",
+      "evidence": "evidence_15.json#6",
+      "signoff": "quant/state/loop/signoff_15.json（change_type=check_logic，auditor_decision=pending）",
+      "note": "A5 SQL 追加 status<>'RETIRED'；排除 4 条 RETIRED，其中缺 snapshot 的 2 条 = T-a584ba37a787 / T-b1d321947066；改后 accept.check --all = 38 条 PASS 33 / WARN 4 / FAIL 1（唯一 FAIL = C1），A 组 8/8 PASS"
+    },
+    {
+      "request_id": "DR15-05",
+      "issue_id": "R15-12",
+      "executed": true,
+      "result": "done",
+      "evidence": "evidence_15.json#7",
+      "artifacts": [
+        "quant/scripts/check_param_docs_coverage.py"
+      ],
+      "note": "新覆盖自检逐个比对 config 48 个参数 → 48/48、缺失 0、EXIT=0；/api/d/config 下发 63 项 explain 全 missing=False，chain.t_low 走 explain 分支；R15-12 原描述「param_docs.json 不存在」属过期结论，勘误见 evidence#7.repro_before"
+    }
+  ]
+}
