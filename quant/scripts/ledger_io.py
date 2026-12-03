@@ -47,8 +47,13 @@ class LedgerBusy(RuntimeError):
 
 
 def _lock_file_for(target: Path) -> Path:
-    LOCK_DIR.mkdir(parents=True, exist_ok=True)
-    return LOCK_DIR / (target.name + ".lock")
+    """锁文件贴着目标文件放，不集中到全局目录。
+
+    早先把锁统一放 state/loop/.locks/，结果 selftest 在临时目录里造的文件也把锁
+    留在了生产账本目录（issues_test.json.lock 就是这么进 git 的）。锁跟着目标走，
+    临时文件用临时锁，互不污染。
+    """
+    return target.parent / (".%s.lock" % target.name)
 
 
 @contextmanager
