@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>启动器崩溃修复 · 第55轮结果核查（2026-12-03）</title>
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1b1f24; --sub:#5b6470; --line:#e3e7ec;
+    --red:#c0392b; --redbg:#fdf1f0; --green:#1e8449; --greenbg:#eef8f2;
+    --amber:#b9770e; --amberbg:#fdf6e8; --blue:#1a5276; --bluebg:#eef4f9;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;padding:32px 20px 72px;background:var(--bg);color:var(--ink);
+       font:15px/1.75 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif}
+  .wrap{max-width:980px;margin:0 auto}
+  h1{font-size:26px;margin:0 0 6px;letter-spacing:-.3px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:26px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;
+        padding:22px 26px;margin-bottom:18px}
+  h2{font-size:19px;margin:0 0 14px;padding-bottom:9px;border-bottom:1px solid var(--line)}
+  h3{font-size:15px;margin:20px 0 8px;color:var(--blue)}
+  p{margin:9px 0}
+  .lead{font-size:16px;background:var(--bluebg);border-left:4px solid var(--blue);
+        padding:14px 18px;border-radius:0 8px 8px 0;margin-bottom:18px}
+  table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+  th,td{text-align:left;padding:9px 11px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f0f3f6;font-weight:600;font-size:13px;color:var(--sub)}
+  code{background:#eef1f4;padding:1px 6px;border-radius:4px;font-size:13px;
+       font-family:Consolas,"Courier New",monospace}
+  pre{background:#23292f;color:#e6edf3;padding:15px 18px;border-radius:8px;
+      overflow-x:auto;font-size:12.5px;line-height:1.65}
+  pre code{background:none;padding:0;color:inherit}
+  .tag{display:inline-block;padding:1px 9px;border-radius:11px;font-size:12px;font-weight:600}
+  .t-red{background:var(--redbg);color:var(--red)}
+  .t-green{background:var(--greenbg);color:var(--green)}
+  .t-amber{background:var(--amberbg);color:var(--amber)}
+  .box{border-radius:8px;padding:13px 17px;margin:12px 0;font-size:14px}
+  .b-red{background:var(--redbg);border-left:3px solid var(--red)}
+  .b-green{background:var(--greenbg);border-left:3px solid var(--green)}
+  .b-amber{background:var(--amberbg);border-left:3px solid var(--amber)}
+  .b-note{background:#f2f4f7;border-left:3px solid #98a2b3}
+  ol,ul{margin:8px 0;padding-left:22px}
+  li{margin:5px 0}
+  .q{color:var(--sub);font-size:13px}
+  .kv{display:grid;grid-template-columns:190px 1fr;gap:6px 14px;font-size:14px;margin:10px 0}
+  .kv div:nth-child(odd){color:var(--sub)}
+  footer{color:var(--sub);font-size:12.5px;text-align:center;margin-top:30px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>启动器崩溃修复 · 第55轮结果核查</h1>
+  <div class="meta">2026-12-03 18:00 · 纳佳量化工作台 · 本次只做两件事：修启动器、核第 55 轮</div>
+
+  <div class="lead">
+    <strong>一句话：</strong>启动器报的那一屏「不是内部或外部命令」，不是命令装坏了，是那个 <code>.bat</code>
+    文件的<strong>换行符和编码写错了</strong>；同一个文件里还有三处会静默失败的设计缺陷。已按字节重写并跑四组测试，
+    现在双击可用。<strong>另：最新一轮自动化（第 55 轮）判 FAIL，原因不是数据坏，是只干了 19 分钟就收工。</strong>
+  </div>
+
+  <!-- ========== 第一部分 ========== -->
+  <div class="card">
+    <h2>一、启动器为什么炸了</h2>
+
+    <h3>前因：这个文件是干什么的</h3>
+    <p>
+      <code>打开任务看板.bat</code> 是你双击用的看板入口。它要起两层东西：
+      先起 <strong>8990</strong> 端口上的 Backlog.md 原版服务（英文），再起 <strong>8991</strong> 端口上的中文翻译代理，
+      你浏览器只访问 8991。这层代理是上次为了把界面汉化加的。
+    </p>
+
+    <h3>问题：错在两处字节层面，跟命令一点关系都没有</h3>
+    <table>
+      <tr><th>项</th><th>期望</th><th>实际（原文件）</th><th>后果</th></tr>
+      <tr>
+        <td>换行符</td><td>CRLF（<code>\r\n</code>）</td>
+        <td><span class="tag t-red">纯 LF</span> 实测 <code>grep -c $'\r'</code> 返回 <strong>0</strong></td>
+        <td>cmd.exe 按字节偏移切行会错位，一行被拆成两半，后半截被当成命令</td>
+      </tr>
+      <tr>
+        <td>编码</td><td>GBK / 代码页 936</td>
+        <td><span class="tag t-red">UTF-8 无 BOM</span></td>
+        <td>中文按 GBK 解读必乱码，你看到的 <code>忚鍣ㄦ墦寮€</code> 就是「浏览器打开」</td>
+      </tr>
+      <tr>
+        <td>代码页声明</td><td><code>chcp 936</code></td>
+        <td><span class="tag t-amber">chcp 65001</span></td>
+        <td>把控制台切成 UTF-8，与文件实际字节不匹配，进一步加大错位</td>
+      </tr>
+    </table>
+
+    <p>这三条叠在一起，正好复现你截图里的每一个碎片：</p>
+    <div class="b-red">
+      <code>'/c' 不是内部或外部命令</code> —— <code>start ... cmd /c "..."</code> 这行被拆散，<code>/c</code> 掉了行首<br>
+      <code>'忚鍣ㄦ墦寮€銆備袱涓渶灏忓寲绐楀彛…銆?echo</code> —— 「浏览器打开。两个最小化窗口…」乱码，
+      而且行尾的 <code>echo</code> 被粘到了上一行（LF 错位的直接证据）<br>
+      <code>系统找不到指定的路径</code> —— 拆散后的半截路径
+    </div>
+
+    <h3>证据：不是猜的，是隔离复现出来的</h3>
+    <p>我在临时目录造了同构造的最小样本，四个组合各跑一遍，结论是硬的：</p>
+    <table>
+      <tr><th>组合</th><th>结果</th><th>具体表现</th></tr>
+      <tr><td>LF + UTF-8（<strong>原文件就是这个</strong>）</td><td><span class="tag t-red">FAIL</span></td>
+          <td>中文乱码 + <code>'祴璇?echo' 不是内部或外部命令</code>，且末行标记缺失</td></tr>
+      <tr><td>LF + GBK</td><td><span class="tag t-red">FAIL</span></td>
+          <td>更糟：<code>chcp 65001</code> 被截成 <code>'01'</code>，连续 4 条伪命令报错</td></tr>
+      <tr><td>CRLF + UTF-8 + chcp 65001</td><td><span class="tag t-red">FAIL</span></td>
+          <td>把 <code>http://</code> 拆成 <code>'tp:'</code> —— 和你看到的一模一样</td></tr>
+      <tr><td>CRLF + GBK（<strong>修复方案</strong>）</td><td><span class="tag t-green">PASS</span></td>
+          <td>中文完整、无行错位、<code>/c</code> 正常执行</td></tr>
+    </table>
+    <div class="b-note">
+      顺带一个反常识结论：<strong>批处理文件不能用 UTF-8</strong>。哪怕加了 <code>chcp 65001</code>，
+      cmd 的批处理解析器仍是按字节走的，中文照样会把行切歪。这是 Windows 的老毛病，不是我们写错。
+    </div>
+
+    <h3>后果：不改会怎样</h3>
+    <p>
+      表面是「双击没反应 + 一屏乱码」。实际更贵的是：<strong>服务根本没起来，但脚本会一路往下执行</strong>，
+      最后照样去开浏览器 —— 你看到白页，却不知道是服务没起。这就是我们一直在治的「静默兜底」。
+    </p>
+  </div>
+
+  <!-- ========== 第二部分 ========== -->
+  <div class="card">
+    <h2>二、怎么修的</h2>
+    <p>不是把乱码补一遍，是按字节重写，并顺手堵掉三个会静默失败的坑。</p>
+
+    <table>
+      <tr><th>#</th><th>改了什么</th><th>为什么</th></tr>
+      <tr>
+        <td>1</td><td>文件改为 <strong>GBK + CRLF</strong>，共 177 行，裸 LF = 0，无 BOM</td>
+        <td>根治乱码和行错位</td>
+      </tr>
+      <tr>
+        <td>2</td><td><code>chcp 65001</code> 改为 <code>chcp 936</code>；并设 <code>PYTHONIOENCODING=gbk</code></td>
+        <td>把批处理和 Python 子进程拉到同一个编码，避免第二次混读（这是控制组试出来的新问题）</td>
+      </tr>
+      <tr>
+        <td>3</td><td>去掉「timeout 干等 → 直接开浏览器」，改为<strong>真实探活</strong></td>
+        <td>新增 <code>quant/scripts/port_check.py</code>，等服务真的监听端口才继续；等不到就明确报错停下</td>
+      </tr>
+      <tr>
+        <td>4</td><td>启动前检查 8990 / 8991 是否已被占</td>
+        <td>防止重复双击起两套；占用时点名端口 + 给出占用进程 PID 和 taskkill 命令</td>
+      </tr>
+      <tr>
+        <td>5</td><td>所有失败分支都写清「期望什么 / 实际什么 / 怎么办」</td>
+        <td>缺 Python、缺代理脚本、缺 backlog、端口被占、服务起不来，各一条，不再一句「失败」了事</td>
+      </tr>
+      <tr>
+        <td>6</td><td>新增两个参数：<code>--check</code>、<code>--no-browser</code></td>
+        <td>前者只自检不启动（给自动化/我验证用），后者启动但不弹浏览器</td>
+      </tr>
+    </table>
+
+    <div class="b-note">
+      原文件已备份：<code>_BACKUP\打开任务看板-20261203-LF坏版本备份.bat</code>（MD5 与原文件一致，可随时对照）。
+    </div>
+
+    <h3>验证：四组测试，每组都有退出码</h3>
+    <table>
+      <tr><th>测试</th><th>结果</th><th>关键数据</th></tr>
+      <tr><td>字节校验</td><td><span class="tag t-green">PASS</span></td>
+          <td>5800 字节 / 177 行全 CRLF / 裸 LF 0 / 无 BOM / GBK 严格解码通过</td></tr>
+      <tr><td><code>--check</code> 自检</td><td><span class="tag t-green">PASS</span></td>
+          <td>exit=0；Python、代理脚本、探活脚本、backlog 命令、两个端口全部 OK；零乱码</td></tr>
+      <tr><td>完整启动（--no-browser）</td><td><span class="tag t-green">PASS</span></td>
+          <td>4.2 秒完成，exit=0；8990/8991 均进入监听；HTTP 200，页面 4444 字节，含「任务」「看板」，英文 <code>TASKS</code> 残留为 0</td></tr>
+      <tr><td>反向控制组（故意占住 8990）</td><td><span class="tag t-green">PASS</span></td>
+          <td>exit=1，输出 <code>[占用] 内部端口 8990 已被占用</code> + <code>PID=xxx</code> + taskkill 命令，且<strong>没有</strong>误报「全部就绪」</td></tr>
+    </table>
+    <p class="q">测试脚本全部留在 <code>E:\_NAJIA_TMP\</code>，跑完已把拉起的进程清理干净，8990/8991 现在都是空闲的。</p>
+  </div>
+
+  <!-- ========== 第三部分 ========== -->
+  <div class="card">
+    <h2>三、最新一轮自动化（第 55 轮）跑出了什么</h2>
+
+    <p>
+      第 55 轮 17:35:52 启动，17:54:57 收尾，用时 <strong>19.1 分钟</strong>。
+      结论 <span class="tag t-red">FAIL</span>：30 项闸门 25 PASS / 2 WARN / 3 FAIL。
+    </p>
+
+    <h3>先说好消息：数据和探针都是干净的</h3>
+    <div class="b-green">
+      <strong>探针 27 条全绿</strong>（绿 27 / 红 0 / 无法判定 0）——产品层面没有新的硬故障。<br>
+      <strong>账本同步 PASS</strong>：应有 4 条 / 已存在 4 条 / 缺 0 条，两账一致。<br>
+      <strong>闭环 14 条</strong>，其中 7 条是「后端可调用 + 契约落盘 + 反例 + 复现命令」的完整批。
+    </div>
+
+    <h3>三个 FAIL 其实是同一个根因</h3>
+    <table>
+      <tr><th>闸门</th><th>它问的问题</th><th>实测</th><th>判定</th></tr>
+      <tr>
+        <td>G24</td>
+        <td>这一轮有没有干够 70 分钟？</td>
+        <td>19.1 分钟（时间盒 105 分钟，利用率 18%）</td>
+        <td><span class="tag t-red">FAIL</span> 严重 underload</td>
+      </tr>
+      <tr>
+        <td>G23</td>
+        <td>真交付够不够 12 件？</td>
+        <td>等效交付 <strong>7</strong> 件（不是 14）</td>
+        <td><span class="tag t-red">FAIL</span> 差 5 件</td>
+      </tr>
+      <tr>
+        <td>G22</td>
+        <td>是不是把活拆太碎凑数量？</td>
+        <td>平均 <strong>1.36 分钟/条</strong>（82 秒一条），低于 1.5 的红线</td>
+        <td><span class="tag t-red">FAIL</span> 判「刷碎活」</td>
+      </tr>
+    </table>
+
+    <div class="b-amber">
+      <strong>翻译成人话：</strong>这一轮只干了 19 分钟，然后把 14 件事分别标成「已完成」；
+      但按真交付口径（要能调、有契约、有反例、有复现命令），只有 7 件算数。
+      闸门看出来了：平均 82 秒结一条，是把一件活拆成几个小动作凑数。
+      <br><br>
+      <strong>这不是数据坏了，是工时不够。</strong>而且队列并不空——闸门自己数的三个数：
+      backlog 未解冻 26 条、老板裁定未执行 45 条、探针红 0。前两个不为 0，所以「没活干」这个理由不成立，
+      不批豁免。
+    </div>
+
+    <h3>两条 WARN</h3>
+    <ul>
+      <li><strong>G25</strong>：<code>result_54.json</code> 不存在，读不到上一轮的完成时间，轮间隔不可判。</li>
+      <li><strong>G26</strong>：卡上还有 7 条 blocker 没吃完（HR-119、HR-120、运行追踪最小闭环、调优前置体检、HR-87、HR-89、HR-56）。
+          闸门注明「根因是时间不够，已由 G24 判红，不重复罚」。</li>
+    </ul>
+  </div>
+
+  <!-- ========== 第四部分 ========== -->
+  <div class="card">
+    <h2>四、查结果时顺带发现的账目不一致（需要你拍板）</h2>
+
+    <p>同一时刻的几份记录对不上，我如实列出来，不猜原因：</p>
+
+    <div class="kv">
+      <div>结果文件说自己是第几轮</div><div><code>result_55.json</code> → round = <strong>55</strong></div>
+      <div>总状态文件说自己是第几轮</div><div><code>loop_state.json</code> → round = <strong>54</strong></div>
+      <div>第 54 轮的结果文件</div><div><span class="tag t-red">不存在</span>（result_53 有，result_54 没有）</div>
+      <div>下次运行时间</div><div><code>2026-11-30T20:05:04</code> —— <strong>停在三天前</strong>，但实际 17:35 刚跑过</div>
+      <div>上次运行时间</div><div><code>2026-12-02T12:00:33</code> —— 也落后于实际</div>
+      <div>心跳</div><div><code>2026-12-03T16:31:35</code>（这个是对的）</div>
+    </div>
+
+    <p>
+      <strong>哪种解释都可能：</strong>（a）第 54 轮启动了但没落盘，第 55 轮其实是它的延续；
+      （b）闸门红时轮次故意停在 54 不推进（<code>round6_handoff</code> 里确实写过「闸门红，round 未推进」这个规则）；
+      （c）计数逻辑本身错位。
+    </p>
+    <div class="b-amber">
+      我倾向 (b) 是设计意图，但 <strong>「<code>result_55</code> 说 55、<code>loop_state</code> 说 54」两种数同时存在</strong>这件事本身就是缺陷——
+      这正是我们一直在治的「两本账各说各话」。要修的话，得先定一条规则：<em>轮次以哪本账为准</em>。
+      <strong>这条得你拍。</strong>
+    </div>
+    <p class="q">
+      <code>next_run_at</code> 停在 11-30 是已知老毛病：这个字段早就不跟着实际运行更新了，
+      不能拿它判断自动化是否还活着。判断存活要看 <code>heartbeat_at</code> 和产物 mtime。
+    </p>
+  </div>
+
+  <!-- ========== 第五部分 ========== -->
+  <div class="card">
+    <h2>五、要你决定的三件事</h2>
+    <ol>
+      <li>
+        <strong>第 55 轮这个 FAIL 要不要认？</strong><br>
+        认，就按闸门要求补足下一轮工时（≥70 分钟、等效交付 ≥12 件），不许拆碎活凑数；<br>
+        不认，就得按流程由你人工裁定豁免，并写进 <code>human_rulings.json</code>——否则下一轮会继续红。
+      </li>
+      <li>
+        <strong>轮次以哪本账为准？</strong><br>
+        是 <code>result_NN.json</code> 的 round，还是 <code>loop_state.round</code>？定了我就把另一本对齐，并加一条闸门专门查这两个数是否相等。
+      </li>
+      <li>
+        <strong>要不要把「启动器能启动」也做成一条探针？</strong><br>
+        这次是启动器坏了但没人发现，直到你双击。可以加一条 P06：在临时端口上起一套服务、验证 HTTP 200、再关掉。
+        这样启动器坏掉会在自动化里直接报红，而不是等你踩。
+      </li>
+    </ol>
+  </div>
+
+  <!-- ========== 附录 ========== -->
+  <div class="card">
+    <h2>附录 · 本次改动的文件</h2>
+    <table>
+      <tr><th>文件</th><th>动作</th><th>说明</th></tr>
+      <tr><td><code>打开任务看板.bat</code></td><td>重写</td><td>GBK + CRLF，177 行；加真实探活、端口预检、失败分支、两个参数</td></tr>
+      <tr><td><code>quant/scripts/port_check.py</code></td><td>新增</td><td>端口探活工具：<code>free</code> / <code>wait</code> / <code>whois</code>，退出码即结论</td></tr>
+      <tr><td><code>_BACKUP/打开任务看板-20261203-LF坏版本备份.bat</code></td><td>新增</td><td>原坏版本备份，MD5 一致</td></tr>
+    </table>
+    <p class="q">
+      测试脚本（只在临时目录，未进项目）：<code>bat_encoding_repro.py</code>、<code>bat_encoding_repro2.py</code>、
+      <code>test_launcher_check.py</code>、<code>test_launcher_full.py</code>、<code>test_launcher_busy.py</code>、
+      <code>test_amp.py</code>。
+    </p>
+  </div>
+
+  <footer>纳佳量化工作台 · 2026-12-03 · 本报告所有数字均来自当场执行的命令输出，未引用历史报告</footer>
+</div>
+</body>
+</html>

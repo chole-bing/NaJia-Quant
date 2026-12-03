@@ -1,6 +1,8 @@
 @echo off
 chcp 936 >nul
 setlocal enableextensions
+rem 统一子进程编码：批处理控制台是 936，Python 默认可能吐 UTF-8，混合必乱码
+set "PYTHONIOENCODING=gbk"
 title 纳佳量化工作台 - 任务看板（中文）
 cd /d "%~dp0"
 
@@ -10,6 +12,11 @@ set "PROXY=%ROOT%quant\scripts\board_proxy.py"
 set "PORTCHK=%ROOT%quant\scripts\port_check.py"
 set "IN_PORT=8990"
 set "OUT_PORT=8991"
+
+rem 可选参数：--check 只自检不启动；--no-browser 启动但不弹浏览器
+set "ARG1=%~1"
+set "OPEN_BROWSER=1"
+if /i "%ARG1%"=="--no-browser" set "OPEN_BROWSER=0"
 
 echo ============================================
 echo   纳佳量化工作台 - 任务看板（中文界面）
@@ -38,13 +45,13 @@ if errorlevel 1 goto :busy_out
 rem ============================================================
 rem  自检模式：只报告不启动
 rem ============================================================
-if /i "%~1"=="--check" goto :selfcheck
+if /i "%ARG1%"=="--check" goto :selfcheck
 
 rem ============================================================
 rem  第三段：启动两层服务，并逐一确认端口真的进入监听
 rem ============================================================
 echo [1/2] 启动看板服务（内部端口 %IN_PORT%，英文原版，浏览器不直接访问）...
-start "backlog-%IN_PORT%" /min cmd /c "backlog browser --port %IN_PORT% --no-open --non-interactive"
+start "backlog-%IN_PORT%" /min cmd /c "chcp 65001>nul & backlog browser --port %IN_PORT% --no-open --non-interactive"
 
 "%PYQ%" "%PORTCHK%" wait %IN_PORT% 25 >nul 2>nul
 if errorlevel 1 goto :fail_in
@@ -64,8 +71,12 @@ echo   - 这两个窗口就是服务本体，可以最小化，但不能关闭
 echo   - 关闭任一服务窗口 = 看板立即失效
 echo   - 停止全部服务：分别在两个窗口按 Ctrl+C
 echo.
-start "" "http://127.0.0.1:%OUT_PORT%/"
-echo 已在浏览器打开。若页面是空白，等两三秒刷新一次。
+if "%OPEN_BROWSER%"=="1" (
+  start "" "http://127.0.0.1:%OUT_PORT%/"
+  echo 已在浏览器打开。若页面是空白，等两三秒刷新一次。
+) else (
+  echo 已按要求跳过浏览器（--no-browser），请手动打开上面的地址。
+)
 echo.
 pause
 exit /b 0
@@ -159,6 +170,8 @@ echo   端口 %IN_PORT%         空闲
 echo   端口 %OUT_PORT%         空闲
 echo.
 echo [自检结论] 全部就绪，可以双击本脚本启动看板。
+echo.
+echo 可用参数：--check 只自检    --no-browser 启动但不弹浏览器
 echo.
 pause
 exit /b 0
