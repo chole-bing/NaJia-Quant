@@ -168,6 +168,9 @@ def adapt_a_tasks(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                 "budget": None,
             },
             "note": "；".join(bits),
+            # HR-72：每行先给「为什么不能点」，别等点了才 409。
+            # 三个动作的锁状态都查（run 是老板最常点的那个）。
+            **_action_states(),
         })
 
     return {
@@ -179,3 +182,23 @@ def adapt_a_tasks(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                 "预算总额无真实字段，显示「暂无」",
         "_adapter": source,
     }
+
+def _action_states() -> Dict[str, Any]:
+    """查 a/run 与 a/stop 的锁状态，转成列表每行可直接显示的两字段。"""
+    out: Dict[str, Any] = {"actions": [], "blocked_reason": None, "clickable": True}
+    try:
+        from api import jobs as J
+    except Exception:                                            # noqa: BLE001
+        return out
+    for act in ("a/run", "a/stop"):
+        try:
+            st = J.preflight(act)
+        except Exception as exc:                                 # noqa: BLE001
+            out["actions"].append({"action": act, "state": "unknown",
+                                   "blocked_reason": "锁状态读不出：{0}".format(exc)})
+            continue
+        out["actions"].append(st)
+        if act == "a/run" and st.get("blocked_reason"):
+            out["blocked_reason"] = st["blocked_reason"]
+            out["clickable"] = st.get("state") == "stale"       # 陈旧锁点了会自动释放
+    return out

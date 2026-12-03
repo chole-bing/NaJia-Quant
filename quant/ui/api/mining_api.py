@@ -169,6 +169,9 @@ def scan_tools() -> Dict[str, Any]:
                         ret_ann = ""
                 raises = _raises(node)
                 purpose = _doc_first_line(node)
+                _pkg = rel.replace("/", ".").replace("\\", ".")
+                _mod = "{0}.{1}".format(_pkg, path.stem) if _pkg else path.stem
+                _args = _arg_names(node)
                 tools.append({
                     "id": "{0}::{1}".format(path.stem, node.name),
                     "module": rel,
@@ -180,6 +183,13 @@ def scan_tools() -> Dict[str, Any]:
                     "output": ret_ann or _returns_section(node) or "未标注",
                     "failure": ("抛 " + " / ".join(raises)) if raises else "未标注（无显式 raise）",
                     "raises": raises,
+                    # NF75 第二层「怎么用」：给出可复制的 import + 调用骨架（参数名来自真实签名）
+                    "usage": "from {0} import {1}\n{1}({2})".format(_mod, node.name, _args),
+                    # NF75 第三层「出错怎么办」：有显式 raise 就点名；没有就直说「不保证失败即报错」
+                    "on_error": (("捕获 {0}；按 docstring 的 Raises 段处理".format(" / ".join(raises)))
+                                 if raises else
+                                 "无显式 raise：入参不合法时可能返回空结果而不是抛错，"
+                                 "调用前必须自己校验参数（这是已知缺口，不是承诺）"),
                 })
             files.append({"file": str(path.relative_to(ROOT)).replace("\\", "/"),
                           "functions": n, "lines": src.count("\n") + 1})
@@ -331,3 +341,18 @@ def get_pipeline(_params: Optional[Dict[str, Any]] = None,
         "note": "状态与耗时读 state/pipeline 真实记录；产物只用于加严"
                 "（记录 ok 但文件不在 → 判 failed 并点名缺哪个）",
     }
+
+def _arg_names(node: ast.AST) -> str:
+    """从签名生成调用骨架：只写参数名，不编造示例值（编值就是假文档）。"""
+    a = getattr(node, "args", None)
+    if a is None:
+        return ""
+    names = [x.arg for x in list(getattr(a, "posonlyargs", [])) + list(a.args)]
+    if names and names[0] in ("self", "cls"):
+        names = names[1:]
+    if getattr(a, "vararg", None):
+        names.append("*" + a.vararg.arg)
+    names += [x.arg for x in a.kwonlyargs]
+    if getattr(a, "kwarg", None):
+        names.append("**" + a.kwarg.arg)
+    return ", ".join(names)

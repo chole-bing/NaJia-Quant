@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>因子挖掘 · 纳佳量化工作台</title>
+<title>因子挖掘</title>
 <link rel="stylesheet" href="/static/ui_common.css">
 <link rel="stylesheet" href="/static/tokens.css">
 <script src="/static/job_history.js"></script>
@@ -92,6 +92,29 @@
         <div class="card__body" id="a-final"></div>
       </article>
 
+      <!-- HR-78 ①：因子分析。选因子 → 设条件 → 出结果。IC 是真算的：
+           因子值读 d/out/f_daily.parquet，收益读 sh000300，Spearman。
+           个股级因子没有历史行情库 → 接口显式「不可计算」，页面不许显示假 IC。 -->
+      <article class="card" id="a-factorcard">
+        <div class="card__head"><h2>因子分析 · 选因子 → 设条件 → 出结果</h2>
+          <div class="card__head-right" id="a-factor-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">IC = Spearman(因子_t, 沪深300 前向收益_t)，只用两边都非空的交易日。
+            结果会写清读的是哪个 parquet、哪段日期、多少个样本——空结果分「筛太严」与「无数据」两种。</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+            <label class="field"><span>因子</span>
+              <select id="a-f-factor"><option value="">— 全部可算因子 —</option></select></label>
+            <label class="field"><span>回看交易日</span>
+              <input id="a-f-window" type="number" value="120" min="30" max="312" step="1"></label>
+            <label class="field"><span>|IC| 下限</span>
+              <input id="a-f-minic" type="number" value="0" min="0" max="1" step="0.01"></label>
+            <button class="btn btn--primary" id="a-f-go" type="button">出结果</button>
+          </div>
+          <div id="a-factor-out" style="margin-top:12px"></div>
+          <div id="a-factor-detail" style="margin-top:10px"></div>
+        </div>
+      </article>
+
       <!-- HR-70 ①：工具目录。内容由 ast 扫描 engine/ 与 d/f/ 得出，页面不列清单 -->
       <article class="card" id="a-toolscard">
         <div class="card__head"><h2>可用工具目录 · 从代码扫出来的</h2>
@@ -168,6 +191,10 @@
         '<span>' + (t.status_badge ? UI.badge(t.status, t.status_label) : UI.esc(t.status)) + '</span></span>' +
         '<span class="list__meta"><span>第 ' + UI.esc(t.round_disp) + '/' + UI.esc(t.total_disp) + ' 轮</span>' +
         '<span>回测 ' + UI.esc(t.used_backtests_disp) + '</span></span>' +
+        /* HR-72：先写清「为什么不能点」，别等点完只弹一句 JOB_RUNNING */
+        (t.blocked_reason
+          ? '<span class="list__meta" style="color:var(--danger)"><span>' + UI.esc(t.blocked_reason) + '</span></span>'
+          : '') +
         '</button>';
     }).join('') || UI.emptyHtml({ title: '暂无任务', hint: '点右上「新建任务」开始。' });
   }
@@ -188,6 +215,9 @@
       '<dt>进度</dt><dd>第 ' + UI.esc(t.round_disp) + ' / ' + UI.esc(t.total_disp) + ' 轮 · 已用回测 ' +
       UI.esc(t.used_backtests_disp) + ' / ' + UI.esc(t.budget_disp) + '</dd>' +
       '<dt>说明</dt><dd>' + UI.dash(t.note) + '</dd>' +
+      '<dt>可点性</dt><dd>' + (t.blocked_reason
+        ? '<span style="color:var(--danger);font-weight:700">' + UI.esc(t.blocked_reason) + '</span>'
+        : '可执行（a/run、a/stop 均无锁）') + '</dd>' +
       '</dl>' +
       '<div class="banner banner--warn" style="margin-top:14px"><div class="banner__body">' +
       '<div class="banner__title">参数已锁定，不可就地修改</div>' +
@@ -468,16 +498,16 @@
       list.length + ' 个（过滤后）· 全量 ' + toolState.all.length +
       (list.length > CAP ? '，输入关键词缩小范围' : '') + '</div>' +
       '<div class="table-wrap" style="margin-top:8px"><table class="table table--tight">' +
-      '<thead><tr><th>工具</th><th>用途</th><th>输入</th><th>输出</th><th>失败后果</th></tr></thead><tbody>' +
+      '<thead><tr><th>工具</th><th>① 是什么（用途/输入/输出）</th>' +'<th>② 怎么用</th><th>③ 出错怎么办</th></tr></thead><tbody>' +
       shown.map(function (t) {
         return '<tr><td class="mono small"><a href="#" title="' + UI.esc(t.file) + ':' + t.line +
           '" style="text-decoration:none">' + UI.esc(t.id) + '</a>' +
           '<div class="muted" style="font-size:11px">' + UI.esc(t.file) + ':' + t.line + '</div></td>' +
-          '<td class="small">' + UI.esc(t.purpose) + '</td>' +
-          '<td class="mono" style="font-size:11px">' + UI.esc(t.inputs) + '</td>' +
-          '<td class="mono" style="font-size:11px">' + UI.esc(t.output) + '</td>' +
-          '<td class="small">' + (t.failure.indexOf('未标注') === 0 ?
-            '<span class="muted">' + UI.esc(t.failure) + '</span>' : UI.esc(t.failure)) + '</td></tr>';
+          '<td class="small">' + UI.esc(t.purpose) +
+            '<div class="mono" style="font-size:11px;margin-top:4px">入参 ' + UI.esc(t.inputs) + '</div>' +
+            '<div class="mono" style="font-size:11px">返回 ' + UI.esc(t.output) + '</div></td>' +
+          '<td class="mono" style="font-size:11px;white-space:pre-wrap">' + UI.esc(t.usage || '—') + '</td>' +
+          '<td class="small">' + UI.esc(t.on_error || t.failure || '—') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -561,10 +591,109 @@
     else if (act === 'finalize') { ev.preventDefault(); finalize(); }
   });
 
+  /* ---------------- HR-78 因子分析（真算 IC） ---------------- */
+  function factorRow(r) {
+    var prov = r.provenance || {};
+    return '<tr class="row-click" data-f="' + UI.esc(r.factor) + '" style="cursor:pointer">' +
+      '<td><b>' + UI.esc(r.factor) + '</b></td>' +
+      '<td class="num">' + (r.ic === null || r.ic === undefined ? '—' : r.ic.toFixed(4)) + '</td>' +
+      '<td class="num">' + UI.esc(r.samples) + '</td>' +
+      '<td>' + UI.esc(r.verdict) + '</td>' +
+      '<td class="small muted">' + UI.esc(r.from || '—') + ' ~ ' + UI.esc(r.to || '—') +
+      '<div class="pill-note">' + UI.esc(prov.factor_src || '') + ' · ' + UI.esc(prov.return_src || '') + '</div></td></tr>';
+  }
+
+  function renderFactor(d) {
+    var out = $('a-factor-out');
+    if (!d.ok) {
+      out.innerHTML = '<div class="empty">' + UI.esc(d.message || '因子分析失败') + '</div>';
+      return;
+    }
+    if (!d.count) {
+      out.innerHTML = '<div class="empty"><b>' + UI.esc(d.message || '无结果') + '</b>' +
+        '<div class="pill-note">空结果类型：' + UI.esc(d.empty_kind || 'unknown') + '</div></div>';
+      return;
+    }
+    $('a-factor-right').innerHTML = '<span class="pill-note">' + d.count + ' 行 · window=' +
+      UI.esc(d.window) + ' 日 · 前向 ' + UI.esc(d.horizon) + ' 日</span>';
+    out.innerHTML = '<div class="table-wrap"><table class="table table--tight">' +
+      '<thead><tr><th>因子</th><th class="num">IC</th><th class="num">样本天数</th>' +
+      '<th>结论</th><th>区间 / 出处</th></tr></thead><tbody>' +
+      d.rows.map(factorRow).join('') + '</tbody></table></div>' +
+      '<div class="pill-note" style="margin-top:8px">IC 为真算：因子值读 ' +
+      '<code>d/out/f_daily.parquet</code>，收益读 <code>d/data/index_ext/sh000300.parquet</code>；' +
+      '未取到数据的因子不会出现在表里（不补零、不猜）。</div>';
+  }
+
+  function runFactor() {
+    var q = '?window=' + encodeURIComponent($('a-f-window').value || 120) +
+      '&min_ic=' + encodeURIComponent($('a-f-minic').value || 0);
+    var f = $('a-f-factor').value;
+    if (f) { q += '&factor=' + encodeURIComponent(f); }
+    $('a-factor-out').innerHTML = UI.loadingHtml('真算 IC');
+    UI.api('/api/factor/analyze' + q).then(renderFactor).catch(function (e) {
+      UI.renderError($('a-factor-out'), e, runFactor, { title: '因子分析失败' });
+    });
+  }
+
+  function loadFactorIndex() {
+    UI.api('/api/factor/analyze?window=120').then(function (d) {
+      if (!d.ok) { renderFactor(d); return; }
+      var sel = $('a-f-factor');
+      (d.rows || []).slice().sort(function (a, b) { return a.factor < b.factor ? -1 : 1; })
+        .forEach(function (r) {
+          var o = document.createElement('option');
+          o.value = r.factor; o.textContent = r.factor + '（|IC| ' + Math.abs(r.ic).toFixed(3) + '）';
+          sel.appendChild(o);
+        });
+      renderFactor(d);
+    }).catch(function (e) {
+      UI.renderError($('a-factor-out'), e, loadFactorIndex, { title: '因子清单加载失败' });
+    });
+  }
+
+
+  /* 逐日明细：点一行看「哪一天、因子值多少、次日涨跌多少」 */
+  function renderSeries(d) {
+    if (!d.ok) {
+      $('a-factor-detail').innerHTML = '<div class="empty">' + UI.esc(d.message || '明细不可用') + '</div>';
+      return;
+    }
+    $('a-factor-detail').innerHTML = '<b>' + UI.esc(d.factor) + ' · 最近 ' + d.count +
+      ' 个交易日</b><div class="table-wrap" style="margin-top:6px"><table class="table table--tight">' +
+      '<thead><tr><th>日期</th><th class="num">因子值</th><th class="num">次日收益</th><th>计入 IC</th></tr></thead><tbody>' +
+      (d.rows || []).map(function (r) {
+        return '<tr><td class="mono">' + UI.esc(r.date) + '</td>' +
+          '<td class="num">' + (r.factor_value === null ? '—' : r.factor_value) + '</td>' +
+          '<td class="num">' + (r.fwd_return === null ? '—' :
+            (r.fwd_return * 100).toFixed(3) + '%') + '</td>' +
+          '<td>' + (r.counted ? '是' : '<span class="muted">否（缺一边）</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="pill-note">' + UI.esc(d.note) + ' 来源：' +
+      UI.esc(d.src.factor) + ' + ' + UI.esc(d.src.return) + '</div>';
+  }
+
+  function loadSeries(f) {
+    $('a-factor-detail').innerHTML = UI.loadingHtml('读逐日明细');
+    UI.api('/api/factor/series?factor=' + encodeURIComponent(f) +
+      '&window=' + encodeURIComponent($('a-f-window').value || 120))
+      .then(renderSeries).catch(function (e) {
+        UI.renderError($('a-factor-detail'), e, function () { loadSeries(f); }, { title: '明细加载失败' });
+      });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var tr = ev.target.closest ? ev.target.closest('tr.row-click') : null;
+    if (tr && tr.getAttribute('data-f')) { loadSeries(tr.getAttribute('data-f')); }
+  });
+
   document.addEventListener('DOMContentLoaded', function () {
     loadTasks();
     loadTools();
     loadPipe();
+    loadFactorIndex();
+    $('a-f-go').addEventListener('click', runFactor);
+    $('a-f-factor').addEventListener('change', runFactor);
   });
 
   document.addEventListener('input', function (ev) {

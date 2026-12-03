@@ -1215,6 +1215,78 @@ def attach_runtime(data: Dict[str, Any], routes: Dict[str, Any],
         "P1": sum(1 for g in gaps if g.get("level") == "P1"),
         "P2": sum(1 for g in gaps if g.get("level") == "P2"),
     }
+
+    # ---- R50-02：日更九步的「历史缺口 / 当前连续」两个数必须也上墙 ----
+    # 为什么（2026-12-03 第 53 轮实测）：
+    #   上面那个 gap_summary 说的是「产物已落盘但接口还是 stub」，与 P06 说的
+    #   「日更九步历史缺口几天」**完全是两件事**。于是出现这种局面：
+    #     看板 /api/admin/pipeline  → 九步全部就绪 / 缺口 P0=0 P1=0 P2=0
+    #     P06 探针                  → 历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天全 ok
+    #   老板读看板会得出「历史是干净的」，而实际有 4 天缺口（登记在 state/pipeline/_integrity.json）。
+    #   两个视图对同一件事给出相反结论 = 第二次「账本自洽 ≠ 产品可用」。
+    # 解：把 P06 的两个数单独挂出来，并说清「已登记接受」不等于「没有缺口」。
+    daily = {"historical_gap_days": None, "accepted_days": 0, "current_streak_ok": None,
+             "src": "state/pipeline/_integrity.json", "note": ""}
+    try:
+        integ_p = QUANT / "state" / "pipeline" / "_integrity.json"
+        accepted = {}
+        if integ_p.is_file():
+            _d = json.loads(integ_p.read_text(encoding="utf-8-sig"))
+            accepted = _d.get("accepted") or {}
+        daily["accepted_days"] = len(accepted)
+        daily["accepted_list"] = sorted(accepted)
+        # 选日口径必须与 P06 完全一致：只认 `YYYY-MM-DD.json`，
+        # 排除 *.acceptD.json 等验收快照。第一版用 stem[:2]=='20' 粗筛，
+        # 把非交易日快照也算进来，得出「缺口 12 天 / 连续 0 天」——
+        # 与 P06 的「4 天 / 3 天」直接打架。两个数打架比没有这个数更糟，
+        # 所以此处逐字对齐 P06 的正则。
+        import re as _re
+        pdir = QUANT / "state" / "pipeline"
+        files = sorted(f for f in pdir.glob("*.json")
+                       if _re.match(r"^\d{4}-\d{2}-\d{2}\.json$", f.name))
+        # 只认带 reason+evidence 的登记；没证据的当没登记（与 P06 同口径）
+        strict = {k: v for k, v in accepted.items()
+                  if isinstance(v, dict) and v.get("reason") and v.get("evidence")}
+        ok_days, gap_days, unreg = [], [], []
+        for f in files:
+            day = f.stem
+            try:
+                doc = json.loads(f.read_text(encoding="utf-8-sig"))
+            except Exception:                        # noqa: BLE001
+                gap_days.append(day)
+                continue
+            steps = doc.get("steps")
+            if not isinstance(steps, list) or len(steps) < 9:
+                gap_days.append(day)
+                continue
+            okn = sum(1 for s in steps if str(s.get("status")) == "ok")
+            if okn == len(steps):
+                ok_days.append(day)
+            else:
+                gap_days.append(day)
+                if day not in strict:
+                    unreg.append(day)
+        streak = 0
+        for day in reversed([f.stem for f in files]):
+            if day in ok_days:
+                streak += 1
+            else:
+                break
+        daily["historical_gap_days"] = len(gap_days)
+        daily["current_streak_ok"] = streak
+        daily["checked_days"] = len(files)
+        daily["gap_day_list"] = gap_days
+        daily["unregistered_gap_days"] = unreg
+        daily["note"] = (
+            "历史缺口 {0} 天（其中已登记接受 {1} 天）/ 当前连续 {2} 天九步全 ok；"
+            "检查 {3} 个交易日 state。未登记缺口的 {4} 天{5}。"
+            "注意：「已登记接受」表示原因可追溯，**不等于缺口不存在**——"
+            "别把这一行读成「历史是干净的」。"
+        ).format(len(gap_days), len(strict), streak, len(files), len(unreg),
+                 ("（" + "、".join(unreg) + "）") if unreg else "（无）")
+    except Exception as exc:                         # noqa: BLE001
+        daily["note"] = "读 state/pipeline 失败：{0}: {1}".format(type(exc).__name__, exc)
+    out["daily_gaps"] = daily
     return out
 
 

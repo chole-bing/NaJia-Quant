@@ -125,8 +125,11 @@ def from_slots(cfg: dict) -> dict:
 
     bt = (R.load_template(cfg["strategy_type"]).get("backtest") or {})
     win = clamp_window(bt)
+    # 池策略的 universe 是逗号分隔的多个标的；单标的择时就是一个元素。
+    # 原来写死 [uni]，池策略会整串塞进 stock_list → kh 找不到 "510300.SH,510500.SH"。
+    _uni_list = [x.strip() for x in str(uni).split(",") if x.strip()] or [uni]
     plan = {
-        "stock_list": [uni],
+        "stock_list": _uni_list,
         "kline_period": tf,
         "trade_cost": cost_from_slot(costs, is_etf=is_etf_symbol(uni)),
         "backtest": {

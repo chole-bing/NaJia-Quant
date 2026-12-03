@@ -131,6 +131,17 @@ def validate_cfg(cfg: dict) -> list[str]:
         except R.RenderError as e:
             errs.append(str(e))
 
+    # 池骨架（pool_selection）允许多标的 universe；其它骨架仍然只收单只。
+    # 这个开关必须由模板声明推导，不许由调用方随手传 —— 否则「宽松」会漏给择时策略。
+    allow_multi = False
+    if stype:
+        try:
+            # load_template 返回的是**骨架 yaml**（registry 已把策略解析成骨架），
+            # 所以判据取 tpl["id"]，不是 tpl["skeleton"]（那键不存在，实测为 None）。
+            allow_multi = (R.load_template(stype) or {}).get("id") == "pool_selection"
+        except Exception:                                        # noqa: BLE001
+            allow_multi = False
+
     slots = cfg.get("slots")
     if not isinstance(slots, dict):
         return errs + ["缺 slots 字典"]
@@ -146,11 +157,13 @@ def validate_cfg(cfg: dict) -> list[str]:
         if isinstance(sv, dict) and "value" not in sv:
             errs.append(f"{key} 是 dict 但没有 value 键")
             continue
-        errs.extend(f"{key}: {e}" for e in SCHEMA.validate_value(key, value))
+        errs.extend(f"{key}: {e}" for e in SCHEMA.validate_value(key, value,
+                                                                  allow_multi=allow_multi))
 
     # D55：标的不仅要形状对，行情库里还得真有这只票
     if isinstance(slots.get("universe"), dict) and slots["universe"].get("value"):
-        errs.extend(SCHEMA.check_universe_available(slots["universe"]["value"]))
+        errs.extend(SCHEMA.check_universe_available(slots["universe"]["value"],
+                                                    allow_multi=allow_multi))
 
     # F-3：值里的数字不许凭空出现
     errs.extend(_literal_gaps(cfg))

@@ -147,6 +147,8 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
            快照号：没有登记表就写「未构建」，不拿「今天日期+empty」拼一个像快照号的东西。 -->
       <span class="pill-note" id="ov-asof" title="决策数据日：盈亏 / 行情 / 策略三块里最早的那一天（最短板口径）">数据日 暂无</span>
       <span class="pill-note" id="ov-artifact" title="最近一次产物日期：d/out 下最新的 scores_*.parquet。它是产物日期，不是决策数据日" style="display:none"></span>
+      <span class="pill-note" id="ov-worst" title="七块里最旧的那块落后几个自然日。整体「落后 1 天」只覆盖 scores 那条线，覆盖不了 health_report 等其它线" style="display:none"></span>
+      <span class="pill-note" id="ov-today-count" title="status=ok 只表示「源声明存在且可读」，不代表今天有数据。这个数是真正读到今日产物的块数" style="display:none"></span>
       <span class="pill-note" id="ov-snapshot" title="快照构建号：项目当前没有快照登记表，未构建时如实显示未构建">快照 未构建</span>
       <span class="pill-note" id="ov-source"></span>
     </div>
@@ -384,6 +386,43 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       artEl.style.display = 'none';
       artEl.textContent = '';
     }
+    // 最差块落后：整体「落后 N 天」只覆盖一条数据线，七块各自的数据日可能差好几天。
+    // 口径见 ui/api/overview_sources.build(ref_date=)：每块 data_date + behind_days，
+    // worst_behind_days 取各块最大值。这里只显示最差的那块，不让整体数糊住个别块。
+    (function () {
+      var wEl = $('ov-worst');
+      if (!wEl) return;
+      var s = d.sources || {};
+      var w = s.worst_behind_days;
+      if (typeof w !== 'number' || w <= 0) { wEl.style.display = 'none'; return; }
+      var blk = s.worst_block || '';
+      var bd = (s.blocks || {})[blk] || {};
+      wEl.style.display = '';
+      wEl.textContent = '最旧块落后 ' + w + ' 天（' + (bd.label || blk) +
+        (bd.data_date ? ' 停在 ' + bd.data_date : '') +
+        (bd.date_src === 'mtime' ? '，按文件时间推断' : '') + '）';
+      wEl.style.color = 'var(--sem-warn)';
+      wEl.title = '七块里最旧的那块。它比「最近一次产物」旧 ' + w + ' 天——' +
+        '整体显示的那一个落后数覆盖不到这块。';
+    })();
+    // 今日有数据的块数：把「status 全 ok」与「今天其实没数据」两个事实同时摆在首屏，
+    // 不让一个 status=ok 被读成「今天一切正常」。
+    (function () {
+      var el = $('ov-today-count');
+      if (!el) return;
+      var s = d.sources || {};
+      var n = s.today_data_count, tot = s.count;
+      if (typeof n !== 'number' || typeof tot !== 'number') { el.style.display = 'none'; return; }
+      el.style.display = '';
+      if (n === tot) {
+        el.textContent = '今日数据 ' + n + '/' + tot + ' 块';
+        el.style.color = '';
+      } else {
+        el.textContent = '今日有数据 ' + n + '/' + tot + ' 块（其余按最新可用日显示）';
+        el.style.color = 'var(--sem-warn)';
+      }
+      el.title = s.status_semantics || 'status=ok 不代表今天有数据';
+    })();
     // 快照：没构建就不编号（后端 snapshot_id 为空，label 由后端给，前端不拼日期）
     $('ov-snapshot').textContent = d.snapshot_label
       || (d.snapshot_id ? ('快照 ' + d.snapshot_id) : '快照 未构建');

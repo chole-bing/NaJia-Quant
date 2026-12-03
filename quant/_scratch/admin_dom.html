@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink" class="ui-snav ui-snav--mini"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>控制台</title>
+<link rel="stylesheet" href="/static/tokens.css">
+<link rel="stylesheet" href="/static/ui_common.css">
+<style>
+/* 控制台局部样式：只用令牌，不出现硬编码色值（令牌检查器要求） */
+*{box-sizing:border-box}
+body{margin:0}
+
+/* ---------- 结论带 ---------- */
+.strip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:var(--line);
+  border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:var(--gap)}
+.kpi{padding:10px 14px;background:var(--card)}
+.kpi__k{display:block;color:var(--t3);font-size:12px}
+.kpi__v{display:block;margin-top:2px;font-size:16px;font-weight:600;color:var(--t1);font-family:var(--mono)}
+.kpi__s{display:block;margin-top:1px;color:var(--t3);font-size:11px}
+.kpi--ok .kpi__v{color:var(--ok)}
+.kpi--warn .kpi__v{color:var(--warn)}
+.kpi--bad .kpi__v{color:var(--bad)}
+
+/* ---------- 阶段巡检 ---------- */
+.stages{display:grid;grid-template-columns:repeat(auto-fill,minmax(232px,1fr));gap:10px}
+.stage{border:1px solid var(--line);border-radius:var(--r);background:var(--card);padding:9px 11px;
+  cursor:pointer;transition:border-color .12s}
+.stage:hover{border-color:var(--line2)}
+.stage--gap{border-left:2px solid var(--bad)}
+.stage--stale{border-left:2px solid var(--warn)}
+.stage--ok{border-left:2px solid var(--ok)}
+.stage__h{display:flex;align-items:center;gap:7px}
+.stage__id{font:600 11px/1 var(--mono);color:var(--t3);letter-spacing:.04em}
+.stage__name{font-weight:600;font-size:13px;color:var(--t1)}
+.stage__v{margin-left:auto;font-size:11px;padding:1px 6px;border-radius:999px;border:1px solid var(--line2);color:var(--t2)}
+.stage--ok .stage__v{color:var(--ok);border-color:var(--ok)}
+.stage--stale .stage__v{color:var(--warn);border-color:var(--warn)}
+.stage--gap .stage__v{color:var(--bad);border-color:var(--bad)}
+.stage__meta{margin-top:5px;color:var(--t3);font-size:11px;display:flex;gap:10px;flex-wrap:wrap}
+.stage__checks{margin-top:7px;border-top:1px dashed var(--line);padding-top:6px;display:none}
+.stage.is-open .stage__checks{display:block}
+.ck{display:flex;align-items:baseline;gap:6px;font-size:11px;padding:1px 0}
+.ck__dot{width:5px;height:5px;border-radius:50%;background:var(--sem-idle);flex:none;margin-top:4px}
+.ck--fresh .ck__dot{background:var(--ok)}
+.ck--stale .ck__dot{background:var(--warn)}
+.ck--missing .ck__dot{background:var(--bad)}
+.ck__l{color:var(--t2);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ck__n{font-family:var(--mono);color:var(--t3);white-space:nowrap}
+
+/* ---------- 缺口 ---------- */
+.gaps{margin-top:12px;display:flex;flex-direction:column;gap:6px}
+.gap{display:flex;gap:9px;align-items:flex-start;padding:8px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--line);background:var(--head)}
+.gap__lv{font:600 10px/16px var(--mono);padding:0 5px;border-radius:3px;flex:none}
+.gap--P0 .gap__lv{background:var(--danger-a14);color:var(--bad)}
+.gap--P1 .gap__lv{background:var(--warn-a10);color:var(--warn)}
+.gap--P2 .gap__lv{background:var(--p2);color:var(--p1)}
+.gap__b{min-width:0}
+.gap__t{font-size:12.5px;color:var(--t1);font-weight:600}
+.gap__d{font-size:11.5px;color:var(--t2);margin-top:2px}
+.gap__f{font-size:11px;color:var(--t3);margin-top:2px}
+
+/* ---------- 数据流 ---------- */
+.flow{display:flex;flex-direction:column;gap:0}
+.step{display:grid;grid-template-columns:30px 1fr auto;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line)}
+.step:last-child{border-bottom:0}
+.step__n{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 var(--mono);
+  border:1px solid var(--line2);color:var(--t3)}
+.step--ok .step__n{border-color:var(--ok);color:var(--ok)}
+.step--stale .step__n{border-color:var(--warn);color:var(--warn)}
+.step--missing .step__n{border-color:var(--bad);color:var(--bad)}
+.step__name{font-size:13px;color:var(--t1);font-weight:600}
+.step__how{font-size:11.5px;color:var(--t2);margin-top:1px}
+.step__note{font-size:11px;color:var(--t3);margin-top:2px}
+.step__r{text-align:right;font-family:var(--mono);font-size:11.5px;color:var(--t2);white-space:nowrap}
+.step__head{font-size:12px;color:var(--t1)}
+.step__age{color:var(--t3);font-size:11px}
+
+/* ---------- 参数 ---------- */
+.pbar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.pbar__h{color:var(--t3);font-size:11.5px;margin-right:2px}
+.preset{display:flex;flex-direction:column;gap:1px;padding:6px 10px;border-radius:var(--r-sm);
+  border:1px solid var(--line2);background:var(--card);cursor:pointer;text-align:left}
+.preset:hover{border-color:var(--link)}
+.preset b{font-size:12px;color:var(--t1)}
+.preset span{font-size:10.5px;color:var(--t3)}
+.pgroup{margin-top:10px}
+.pgroup__h{font-size:12px;color:var(--t2);padding:4px 0;border-bottom:1px solid var(--line);margin-bottom:4px}
+.prow{display:grid;grid-template-columns:1fr 128px 92px 60px;gap:8px;align-items:center;
+  padding:5px 4px;border-radius:var(--r-sm);font-size:12.5px}
+.prow:hover{background:var(--head)}
+.prow__name{color:var(--t1);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.prow__name em{font-style:normal;color:var(--t3);font-family:var(--mono);font-size:11px;margin-left:6px}
+.prow__v{font-family:var(--mono);color:var(--t1);text-align:right}
+.prow__r{font-family:var(--mono);color:var(--t3);font-size:11px;text-align:right}
+.tier{font-size:10px;padding:1px 5px;border-radius:3px;justify-self:end}
+.tier--locked{background:var(--danger-a12);color:var(--bad)}
+.tier--formula{background:var(--warn-a10);color:var(--warn)}
+.tier--tunable{background:var(--p2);color:var(--p1)}
+.tier--struct{background:var(--head);color:var(--t3)}
+
+/* ---------- 悬浮说明 ---------- */
+.tip{position:fixed;z-index:80;max-width:340px;padding:9px 11px;border-radius:var(--r);
+  border:1px solid var(--line2);background:var(--card);box-shadow:var(--shadow);
+  font-size:11.5px;line-height:1.55;color:var(--t2);display:none}
+.tip.on{display:block}
+.tip b{color:var(--t1);display:block;margin-bottom:3px;font-size:12.5px}
+.tip i{font-style:normal;color:var(--t3);display:block;margin-top:5px;font-size:10.5px;
+  border-top:1px dashed var(--line);padding-top:4px}
+
+/* ---------- 接口台账 ---------- */
+.eps{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:var(--r)}
+.ep{display:grid;grid-template-columns:64px 1fr 150px 74px;gap:8px;padding:4px 9px;font-size:11.5px;
+  border-bottom:1px solid var(--line);align-items:center}
+.ep:last-child{border-bottom:0}
+.ep__m{font-family:var(--mono);color:var(--t3);font-size:10.5px}
+.ep__p{font-family:var(--mono);color:var(--t1);overflow:hidden;text-overflow:ellipsis}
+.ep__h{font-family:var(--mono);color:var(--t3);overflow:hidden;text-overflow:ellipsis}
+.ep__s{text-align:right;font-size:10.5px}
+.ep--real .ep__s{color:var(--ok)}
+.ep--partial .ep__s{color:var(--p1)}
+.ep--stub .ep__s{color:var(--t3)}
+
+/* ---------- 运行记录 ---------- */
+.guard{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:8px 10px;border:1px solid var(--line);
+  border-radius:var(--r-sm);background:var(--head);margin-bottom:10px;font-size:12px}
+.guard__dot{width:7px;height:7px;border-radius:50%;background:var(--ok);flex:none}
+.guard--bad{border-color:var(--bad)} .guard--bad .guard__dot{background:var(--bad)}
+.guard--warn{border-color:var(--warn)} .guard--warn .guard__dot{background:var(--warn)}
+.guard__t{color:var(--t1);font-weight:600}
+.guard__m{color:var(--t3);font-family:var(--mono);font-size:11px;margin-left:auto;white-space:nowrap}
+.runs{display:flex;flex-direction:column;gap:8px}
+.run{border:1px solid var(--line);border-radius:var(--r-sm);background:var(--card);padding:8px 10px}
+.run__h{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap}
+.run__d{font:600 12.5px/1 var(--mono);color:var(--t1)}
+.run__p{font-size:11.5px;color:var(--t2)}
+.run__p--bad{color:var(--bad)} .run__p--warn{color:var(--warn)}
+.run__t{font-size:10.5px;color:var(--t3);font-family:var(--mono);margin-left:auto}
+.run__steps{display:flex;gap:4px;margin-top:7px;flex-wrap:wrap}
+.rs{display:inline-flex;align-items:center;gap:3px;font:10.5px/1 var(--mono);padding:3px 5px;
+  border-radius:3px;border:1px solid var(--line2);color:var(--t3)}
+.rs--ok{color:var(--ok);border-color:var(--ok)}
+.rs--bad{color:var(--bad);border-color:var(--bad)}
+.rs--run{color:var(--warn);border-color:var(--warn)}
+.cg{display:flex;flex-direction:column;gap:5px;margin-top:11px;border-top:1px dashed var(--line);padding-top:9px}
+.cg__i{display:flex;gap:8px;font-size:11.5px;align-items:flex-start}
+.cg__s{font:600 10px/15px var(--mono);padding:0 5px;border-radius:3px;flex:none;
+  background:var(--head);color:var(--ok)}
+.cg__s--warn{color:var(--warn)} .cg__s--fail{color:var(--bad)}
+.cg__e{color:var(--t2);min-width:0;word-break:break-word}
+
+/* ---------- 弹窗 ---------- */
+.back{position:fixed;inset:0;z-index:90;background:var(--veil);display:none;place-items:center;padding:24px}
+.back.on{display:grid}
+.dlg{width:min(720px,100%);max-height:82vh;overflow:auto;background:var(--card);
+  border:1px solid var(--line2);border-radius:var(--r);box-shadow:var(--shadow)}
+.dlg__h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 14px;
+  border-bottom:1px solid var(--line);font-weight:600;font-size:13px}
+.dlg__b{padding:12px 14px}
+.dlg__f{display:flex;gap:8px;justify-content:flex-end;padding:10px 14px;border-top:1px solid var(--line)}
+.diff{width:100%;border-collapse:collapse;font-size:12px}
+.diff th{text-align:left;color:var(--t3);font-weight:400;font-size:11px;padding:3px 6px;border-bottom:1px solid var(--line)}
+.diff td{padding:3px 6px;border-bottom:1px solid var(--line);font-family:var(--mono);font-size:11.5px}
+.diff td.k{font-family:var(--font);color:var(--t2)}
+.diff .from{color:var(--t3)}
+.diff .to{color:var(--link)}
+</style>
+<script id="nj-ask-loader" src="/static/ask_widget.js" defer=""></script><script id="nj-theme-loader" src="/static/theme_switch.js" defer=""></script><style id="ui-snav-css">html.ui-snav body{padding-left:208px}
+html.ui-snav--mini body{padding-left:58px}
+html.ui-snav .top .brand{display:none}
+html.ui-snav .top{justify-content:flex-end}
+.snav{position:fixed;top:0;left:0;bottom:0;width:208px;z-index:60;display:flex;flex-direction:column;
+  background:var(--card,var(--card2));border-right:1px solid var(--line);
+  backdrop-filter:blur(12px);transition:width .16s ease}
+html.ui-snav--mini .snav{width:58px}
+.snav__head{position:relative;display:flex;align-items:center;gap:8px;height:52px;flex:none;
+  padding:0 10px 0 13px;border-bottom:1px solid var(--line)}
+.snav__brand{display:flex;align-items:center;gap:8px;min-width:0;flex:1 1 auto;
+  color:var(--t1);text-decoration:none}
+.snav__brand:hover{text-decoration:none}
+.snav__mark{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:var(--r-sm,4px);
+  background:var(--p2,var(--acc-a10));border:1px solid var(--acc-line,var(--p2));
+  color:var(--p1,var(--acc-fg-strong));font:600 11px/1 var(--mono,monospace);letter-spacing:.04em}
+.snav__name{font-weight:600;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden}
+.snav__name small{display:block;font-weight:400;font-size:10px;letter-spacing:.06em;
+  color:var(--t3)}
+.snav__toggle{flex:none;width:20px;height:20px;padding:0;display:grid;place-items:center;
+  border:1px solid var(--line2,var(--line));border-radius:4px;background:transparent;
+  color:var(--t3);font:12px/1 var(--mono,monospace);cursor:pointer}
+.snav__toggle:hover{color:var(--t1);border-color:var(--acc-line,var(--p2))}
+.snav__list{flex:1 1 auto;overflow-y:auto;overflow-x:hidden;padding:8px 7px;
+  display:flex;flex-direction:column;gap:2px}
+.snav__link{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:var(--r-sm,4px);
+  border-left:2px solid transparent;color:var(--t2);text-decoration:none;
+  font-size:13px;white-space:nowrap}
+.snav__link:hover{background:var(--head,var(--card2));color:var(--t1);text-decoration:none}
+.snav__link[aria-current="page"]{background:var(--p2,var(--acc-a10));
+  border-left-color:var(--link,var(--acc));color:var(--p1,var(--acc-fg-strong));font-weight:600}
+.snav__tag{flex:none;width:16px;text-align:center;font:600 10px/1 var(--mono,monospace);
+  color:var(--t3);letter-spacing:.02em}
+.snav__link[aria-current="page"] .snav__tag{color:inherit}
+.snav__label{overflow:hidden;text-overflow:ellipsis}
+.snav__foot{flex:none;padding:8px 9px 10px;border-top:1px solid var(--line);
+  display:flex;flex-direction:column;gap:3px}
+.snav__stat{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--t3);
+  white-space:nowrap;overflow:hidden}
+.snav__dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--sem-idle)}
+.snav__dot--ok{background:var(--sem-ok,var(--ok))}
+.snav__dot--bad{background:var(--sem-danger,var(--bad))}
+.snav__ver{font-size:10px;color:var(--t3);font-family:var(--mono,monospace);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html.ui-snav--mini .snav__name,html.ui-snav--mini .snav__label,
+html.ui-snav--mini .snav__stat,html.ui-snav--mini .snav__ver{display:none}
+html.ui-snav--mini .snav__head{justify-content:center;padding:0}
+html.ui-snav--mini .snav__brand{flex:0 0 auto}
+html.ui-snav--mini .snav__toggle{position:absolute;right:-9px;top:17px;width:16px;height:16px;
+  border-radius:0 4px 4px 0;background:var(--card,var(--card2));z-index:61}
+html.ui-snav--mini .snav__list{padding:8px 4px;align-items:stretch}
+html.ui-snav--mini .snav__link{justify-content:center;padding:9px 0;border-left-width:0;gap:0}
+html.ui-snav--mini .snav__tag{width:auto;font-size:11px}
+html.ui-snav--mini .snav__foot{display:none}</style><style id="nj-ask-css">.nj-ask{display:block;margin:14px 0 6px;border:1px solid var(--line2);border-radius:12px;background:var(--card2);overflow:hidden}.nj-ask-h{display:flex;align-items:center;gap:8px;padding:9px 13px;border-bottom:1px solid var(--line);font-size:12px;color:var(--t2)}.nj-ask-h b{color:var(--t1);font-weight:500}.nj-ask-dot{width:7px;height:7px;border-radius:50%;background:var(--acc);flex:0 0 auto}.nj-ask-title{color:var(--t1);font-size:12px;padding:1px 7px;border-radius:999px;border:1px solid var(--line2);max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nj-ask-ctx{margin-left:auto;font-size:11px;color:var(--t3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nj-ask-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:7px 13px;border-bottom:1px solid var(--line)}.nj-ask-tools button{font-size:11px;padding:3px 9px;border-radius:5px;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--t2)}.nj-ask-tools button:hover{border-color:var(--acc);color:var(--acc)}.nj-ask-tools button[disabled]{opacity:.4;cursor:not-allowed}.nj-ask-note{font-size:11px;color:var(--t3);margin-left:auto;max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nj-ask-queue{font-size:11px;padding:6px 13px;color:var(--sem-warn);background:var(--warn-a10);border-bottom:1px solid var(--line)}.nj-ask-main{display:grid;grid-template-columns:190px minmax(0,1fr) minmax(0,1.15fr)}@media (max-width:980px){.nj-ask-main{grid-template-columns:1fr}.nj-ask-sessions-wrap,.nj-ask-in{border-right:0;border-bottom:1px solid var(--line)}}.nj-ask-sessions-wrap{padding:10px 11px;border-right:1px solid var(--line);min-width:0}.nj-ask-sec{display:flex;align-items:center;justify-content:space-between;font-size:11px;color:var(--t3);margin-bottom:7px}.nj-ask-sec button{font-size:11px;padding:2px 7px;border-radius:5px;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--t2)}.nj-ask-sessions{max-height:190px;overflow:auto;margin-bottom:8px}.nj-sess{display:flex;align-items:center;gap:6px;width:100%;box-sizing:border-box;padding:5px 7px;margin-bottom:3px;border-radius:6px;cursor:pointer;text-align:left;border:1px solid transparent;background:transparent;color:var(--t2);font-size:12px}.nj-sess:hover{background:var(--head,var(--card2))}.nj-sess--on{border-color:var(--acc-line);background:var(--acc-a08);color:var(--t1)}.nj-sess-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.nj-sess-meta{font-size:10px;color:var(--t3);flex:0 0 auto}.nj-ask-sec-acts{display:flex;flex-wrap:wrap;gap:5px}.nj-ask-sec-acts button{font-size:10px;padding:2px 6px;border-radius:5px;cursor:pointer;border:1px solid var(--line2);background:transparent;color:var(--t2)}.nj-ask-sec-acts button[disabled]{opacity:.4;cursor:not-allowed}.nj-ask-rename{width:100%;box-sizing:border-box;margin-top:6px;padding:4px 6px;border-radius:5px;border:1px solid var(--acc);background:var(--head,var(--card2));color:var(--t1);font-size:12px}.nj-ask-in{padding:11px 13px;border-right:1px solid var(--line);min-width:0}.nj-ask-ans{padding:11px 13px;min-width:0}#nj-ask-skill,#nj-ask-mode{width:100%;box-sizing:border-box;margin-bottom:8px;padding:6px 8px;border-radius:6px;border:1px solid var(--line2);background:var(--head,var(--card2));color:var(--t1);font-size:12px}.nj-ask-row{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:8px;margin-bottom:8px}.nj-ask-row #nj-ask-skill,.nj-ask-row #nj-ask-mode{margin-bottom:0}.nj-ask-mode-tip{font-size:11px;color:var(--t3);margin:-2px 0 8px;line-height:1.5}.nj-ask-mode-tip b{color:var(--acc);font-weight:500}#nj-ask-q{width:100%;box-sizing:border-box;min-height:72px;resize:vertical;padding:9px 10px;border-radius:8px;border:1px solid var(--line2);background:var(--head,var(--card2));color:var(--t1);font-size:12px;line-height:1.6;font-family:inherit}#nj-ask-q:focus{outline:none;border-color:var(--acc)}.nj-ask-f{display:flex;align-items:center;gap:8px;margin-top:9px;flex-wrap:wrap}#nj-ask-go{padding:6px 14px;border-radius:6px;border:1px solid var(--acc);background:transparent;color:var(--acc);font-size:12px;cursor:pointer}#nj-ask-go[disabled]{opacity:.45;cursor:not-allowed}.nj-ask-hint{font-size:11px;color:var(--t3)}.nj-ask-task{font-size:11px;color:var(--t2);padding:5px 8px;border-radius:6px;background:var(--head,var(--card2));margin-bottom:8px}.nj-ask-recent{margin-bottom:8px}.nj-ask-sec-label{font-size:11px;color:var(--t3);margin-bottom:4px}.nj-ask-mini{font-size:11px;color:var(--t3);line-height:1.55}.nj-ask-log{font-size:12px;line-height:1.65;color:var(--t2);max-height:300px;overflow:auto}.nj-ask-turn{padding:8px 0;border-top:1px dashed var(--line)}.nj-ask-turn:first-child{border-top:0;padding-top:0}.nj-ask-turn-qh,.nj-ask-turn-ah{font-size:10px;color:var(--t3);margin-bottom:3px}.nj-ask-turn-q{color:var(--t1);white-space:pre-wrap;word-break:break-word;margin-bottom:6px}.nj-ask-turn-a{white-space:pre-wrap;word-break:break-word}.nj-ask-empty{font-size:12px;color:var(--t3);line-height:1.7}.nj-ask-warn{color:var(--sem-warn)}</style><style id="nj-theme-css">.nj-theme{position:fixed;right:14px;top:10px;z-index:60;display:flex;align-items:center;gap:6px;padding:4px 8px;border-radius:8px;background:var(--card);color:var(--t2);border:1px solid var(--line);font:11.5px/1.4 var(--font);box-shadow:0 2px 10px rgba(0,0,0,.18)}.nj-theme select{background:var(--card2);color:var(--t1);border:1px solid var(--line2);border-radius:6px;padding:2px 4px;font:11.5px var(--font);outline:none;cursor:pointer}.nj-theme select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}@media print{.nj-theme{display:none}}</style></head>
+<body>
+
+<div data-nav="" style="display: none;"></div>
+
+<main class="wrap">
+  <div class="page-head">
+    <h1>控制台</h1>
+    <p>全链路巡检 · 当日数据流 · 参数总控 —— 出问题时先看这一屏</p>
+    <div class="page-head__right">
+      <span class="crumb" id="as-of">快照 2026-12-03T16:22:09+08:00</span>
+      <button class="btn btn--sm" id="btn-refresh" type="button">刷新</button>
+      <button class="btn btn--sm" id="btn-auto" type="button" aria-pressed="false">自动刷新 关</button>
+    </div>
+  </div>
+
+  <div class="strip" id="strip"><div class="kpi kpi--warn"><span class="kpi__k">阶段巡检</span><span class="kpi__v">5 / 9</span><span class="kpi__s">4 个阶段过期</span></div><div class="kpi kpi--ok"><span class="kpi__k">当日数据流</span><span class="kpi__v">8 / 8</span><span class="kpi__s">九步全部就绪</span></div><div class="kpi"><span class="kpi__k">接口（真 / 部分 / 总）</span><span class="kpi__v">74 / 0 / 74</span><span class="kpi__s">剩余 0 个仍是 stub</span></div><div class="kpi kpi--warn"><span class="kpi__k">参数（可校准 / 总）</span><span class="kpi__v">40 / 57</span><span class="kpi__s">锁定 17 · 未设置 1</span></div></div>
+
+  <!-- 问 dsh 内联对话条：控制台。排障第一站，巡检结果出来前就能先问 -->
+  <div data-ask-slot="admin"><div class="nj-ask nj-ask--inline"><div class="nj-ask-h"><span class="nj-ask-dot"></span><b>问 dsh</b><span class="nj-ask-title" id="nj-ask-title">新会话 1</span><span class="nj-ask-ctx" id="nj-ask-ctx">/admin · dsh 在线 · 事件驱动</span></div><div class="nj-ask-tools"><button id="nj-ask-refresh" type="button" title="重新读取 dsh 消费者心跳">刷新通道状态</button><button id="nj-ask-clearq" type="button" title="只清空本地排队区，不删会话历史">清空排队</button><button id="nj-ask-export" type="button" title="把当前会话导出为 Markdown 文件">导出会话 .md</button><span class="nj-ask-note" id="nj-ask-note"></span></div><div class="nj-ask-queue" id="nj-ask-queue" hidden=""></div><div class="nj-ask-main"><aside class="nj-ask-sessions-wrap"><div class="nj-ask-sec"><span>会话</span><button id="nj-ask-new" type="button">+ 新建</button></div><div class="nj-ask-sessions" id="nj-ask-sessions"><button class="nj-sess nj-sess--on" type="button"><span class="nj-sess-name">新会话 1</span><span class="nj-sess-meta">空</span></button></div><div class="nj-ask-sec-acts"><button id="nj-ask-rename" type="button">重命名</button><button id="nj-ask-del" type="button">删除所选</button><button id="nj-ask-undo" type="button" disabled="">撤销删除</button><button id="nj-ask-clearall" type="button">清空全部</button></div><input id="nj-ask-rename-input" class="nj-ask-rename" placeholder="新会话名，Enter 保存，Esc 取消" hidden=""></aside><section class="nj-ask-in"><div class="nj-ask-row"><select id="nj-ask-skill" title="选择由哪个 agent 处理：不同技能用不同会话，上下文互不污染"><option value="ask">自由问答</option><option value="brief">总览研判</option><option value="hypothesize">因子挖掘</option><option value="tdx2dsl">公式翻译</option><option value="nl2strategy">策略转译</option></select><select id="nj-ask-mode" title="思考档位：本页有默认值，可临时改。快判=只要结论；深推=要证据链与连锁影响"><option value="fast">快判</option><option value="standard">标准</option><option value="deep">深推</option></select></div><div class="nj-ask-mode-tip" id="nj-ask-mode-tip" data-why="控制台是排障第一站，要快">档位：<b>快判</b> · 控制台是排障第一站，要快</div><textarea id="nj-ask-q" placeholder="例如：候选池只有 20 只，是闸门太严还是数据缺失？"></textarea><div class="nj-ask-f"><button id="nj-ask-go" type="button">提交</button><span class="nj-ask-hint" id="nj-ask-state">Enter 换行 · Ctrl+Enter 提交 · 同一会话自动带最近 6 轮</span></div></section><section class="nj-ask-ans"><div class="nj-ask-task" id="nj-ask-current">当前任务 · 空闲</div><div class="nj-ask-recent" id="nj-ask-recent"><div class="nj-ask-sec-label">最近完成</div><div class="nj-ask-mini">还没有已完成的问答。</div></div><div class="nj-ask-log" id="nj-ask-log" hidden=""></div><div class="nj-ask-empty" id="nj-ask-empty">回答会显示在这里。dsh 在线时通常几秒内出结果；dsh 没开也不会丢，消息会进排队区，上线后自动投递。</div></section></div></div></div>
+
+  <section class="card" style="margin-bottom:var(--gap)">
+    <div class="card__head">
+      <h2>一、全链路巡检 W0 → W8</h2>
+      <span class="crumb" id="a-verdict">结论：4 阶段过期 · 快照 2026-12-03T16:22:09+08:00</span>
+    </div>
+    <div class="card__body">
+      <div class="stages" id="stages"><div class="stage stage--ok" tabindex="0"><div class="stage__h"><span class="stage__id">W0</span><span class="stage__name">主控</span><span class="stage__v">齐备</span></div><div class="stage__meta"><span>产物 2</span><span>接口 0</span><span>无缺失</span></div><div class="stage__meta"><span>任务卡、公共宪法、多代理调度规则的源头。控制台只核对卡是否在位。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="../交付包/W0-主控 · "><span class="ck__dot"></span><span class="ck__l">W0 卡目录</span><span class="ck__n">3项</span></div><div class="ck ck--fresh" title="../交付包/00-先看这个.md · "><span class="ck__dot"></span><span class="ck__l">公共宪法 P0</span><span class="ck__n">—</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · 无屏（卡片与宪法）</span></div></div></div><div class="stage stage--ok" tabindex="0"><div class="stage__h"><span class="stage__id">W1</span><span class="stage__name">数据</span><span class="stage__v">齐备</span></div><div class="stage__meta"><span>产物 5</span><span>接口 3</span><span>无缺失</span></div><div class="stage__meta"><span>ETF 日线与名单。所有下游分数的原料，冻结 sha256，补行只写 daily_ext。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="data/etf_daily.parquet · "><span class="ck__dot"></span><span class="ck__l">ETF 日线（正式集）</span><span class="ck__n">712503行</span></div><div class="ck ck--fresh" title="data/etf_daily_full_archive.parquet · "><span class="ck__dot"></span><span class="ck__l">ETF 日线（全档）</span><span class="ck__n">1531798行</span></div><div class="ck ck--fresh" title="data/etf_list.parquet · "><span class="ck__dot"></span><span class="ck__l">ETF 名单</span><span class="ck__n">1433行</span></div><div class="ck ck--fresh" title="data/_manifest.json · "><span class="ck__dot"></span><span class="ck__l">数据清单</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="d/data/daily_ext · "><span class="ck__dot"></span><span class="ck__l">补行目录</span><span class="ck__n">26项</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/" onclick="event.stopPropagation()">去 总览</a></span></div></div></div><div class="stage stage--stale" tabindex="0"><div class="stage__h"><span class="stage__id">W2</span><span class="stage__name">挖掘（A）</span><span class="stage__v">过期</span></div><div class="stage__meta"><span>产物 0</span><span>接口 7</span><span>无缺失</span></div><div class="stage__meta"><span>轮次跑批 → 五闸门 → 双段验收。gate_report 与账本 N 必须同源，这是 A2 的老账。</span></div><div class="stage__checks"><div class="ck ck--stale" title="runs/RUN-001/rounds · 最新 round_06.json"><span class="ck__dot"></span><span class="ck__l">轮次结果</span><span class="ck__n">6个文件</span></div><div class="ck ck--stale" title="runs/RUN-001/gate_report.json · "><span class="ck__dot"></span><span class="ck__l">闸门报告</span><span class="ck__n">—</span></div><div class="ck ck--stale" title="runs/RUN-001/pool_snapshot.parquet · "><span class="ck__dot"></span><span class="ck__l">池快照</span><span class="ck__n">361298行</span></div><div class="ck ck--stale" title="runs/RUN-001/params_lock_audit.json · "><span class="ck__dot"></span><span class="ck__l">参数锁审计</span><span class="ck__n">—</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/a" onclick="event.stopPropagation()">去 因子挖掘</a></span></div></div></div><div class="stage stage--stale" tabindex="0"><div class="stage__h"><span class="stage__id">W3</span><span class="stage__name">转换（B）</span><span class="stage__v">过期</span></div><div class="stage__meta"><span>产物 1</span><span>接口 6</span><span>无缺失</span></div><div class="stage__meta"><span>公式 → 代码 → k-h run 自检 → 出包。INBOX 是幂等账本，包目录是最终交付物。</span></div><div class="stage__checks"><div class="ck ck--stale" title="b/_ledger/INBOX.csv · "><span class="ck__dot"></span><span class="ck__l">入库台账 INBOX</span><span class="ck__n">4行</span></div><div class="ck ck--fresh" title="b/packages · 最新 package.json"><span class="ck__dot"></span><span class="ck__l">已出包（check_pkg 通过）</span><span class="ck__n">1个文件</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/b" onclick="event.stopPropagation()">去 通达信转换</a></span></div></div></div><div class="stage stage--stale" tabindex="0"><div class="stage__h"><span class="stage__id">W4</span><span class="stage__name">盘感（C）</span><span class="stage__v">过期</span></div><div class="stage__meta"><span>产物 1</span><span>接口 7</span><span>无缺失</span></div><div class="stage__meta"><span>问句式口述 → config.json。cfg_id 是 config 内容 sha 前 12 位。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="c/work · 最新 config.json"><span class="ck__dot"></span><span class="ck__l">策略工作区</span><span class="ck__n">31个文件</span></div><div class="ck ck--stale" title="c/packages · 最新 REVIEW-ROUND2-2026-11-20.md"><span class="ck__dot"></span><span class="ck__l">已出包</span><span class="ck__n">1个文件</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/c" onclick="event.stopPropagation()">去 盘感转策略</a></span></div></div></div><div class="stage stage--ok" tabindex="0"><div class="stage__h"><span class="stage__id">W5</span><span class="stage__name">风控（D）</span><span class="stage__v">齐备</span></div><div class="stage__meta"><span>产物 8</span><span>接口 5</span><span>无缺失</span></div><div class="stage__meta"><span>九步传导链。今天真正落地的产物是分值与指令表，因子/事件/宽度是它们的输入。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="d/config.yaml · "><span class="ck__dot"></span><span class="ck__l">参数真源 config.yaml</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="d/out · 最新 scores_20261202.parquet（共 9 个）"><span class="ck__dot"></span><span class="ck__l">分值表 scores_*</span><span class="ck__n">435行</span></div><div class="ck ck--fresh" title="d/out · 最新 orders_20261202.csv（共 11 个）"><span class="ck__dot"></span><span class="ck__l">指令表 orders_*</span><span class="ck__n">435行 · emitted=2</span></div><div class="ck ck--fresh" title="d/out · 最新 alerts_20261202.json"><span class="ck__dot"></span><span class="ck__l">告警 alerts_*</span><span class="ck__n">9个文件</span></div><div class="ck ck--fresh" title="d/out/f_daily.parquet · "><span class="ck__dot"></span><span class="ck__l">因子日频 f_daily</span><span class="ck__n">312行</span></div><div class="ck ck--fresh" title="d/out · 最新 events_20261202.parquet（共 6 个）"><span class="ck__dot"></span><span class="ck__l">事件层 events_*</span><span class="ck__n">20行</span></div><div class="ck ck--fresh" title="d/out/breadth_daily.parquet · "><span class="ck__dot"></span><span class="ck__l">宽度 breadth_daily</span><span class="ck__n">330行</span></div><div class="ck ck--fresh" title="d/out · 最新 flow_20261202.parquet（共 6 个）"><span class="ck__dot"></span><span class="ck__l">资金流 flow_*</span><span class="ck__n">305行</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/d" onclick="event.stopPropagation()">去 风控网关</a></span></div></div></div><div class="stage stage--stale" tabindex="0"><div class="stage__h"><span class="stage__id">W6</span><span class="stage__name">复盘（E）</span><span class="stage__v">过期</span></div><div class="stage__meta"><span>产物 3</span><span>接口 5</span><span>无缺失</span></div><div class="stage__meta"><span>三通道入账、策略健康度、干预审批。健康度是 D 第 6b 步的输入。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="e/out/health_report.json · "><span class="ck__dot"></span><span class="ck__l">健康度（模拟）</span><span class="ck__n">—</span></div><div class="ck ck--stale" title="e/out/health_report_live.json · "><span class="ck__dot"></span><span class="ck__l">健康度（实盘）</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="e/out/interventions.json · "><span class="ck__dot"></span><span class="ck__l">干预账本</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="e/e.db · "><span class="ck__dot"></span><span class="ck__l">复盘库 e.db</span><span class="ck__n">—</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/e" onclick="event.stopPropagation()">去 绩效复盘</a></span></div></div></div><div class="stage stage--ok" tabindex="0"><div class="stage__h"><span class="stage__id">W7</span><span class="stage__name">界面</span><span class="stage__v">齐备</span></div><div class="stage__meta"><span>产物 4</span><span>接口 2</span><span>无缺失</span></div><div class="stage__meta"><span>令牌层 + 公共样式 + 导航脚本 + 页面文件。控制台也挂在这一层。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="ui/static/tokens.css · "><span class="ck__dot"></span><span class="ck__l">设计令牌</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="ui/static/nav_common.js · "><span class="ck__dot"></span><span class="ck__l">导航脚本</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="ui/static/pages · 最新 admin.html"><span class="ck__dot"></span><span class="ck__l">页面文件</span><span class="ck__n">10个文件</span></div><div class="ck ck--fresh" title="ui/server.py · "><span class="ck__dot"></span><span class="ck__l">本地服务</span><span class="ck__n">—</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · 九屏 + 导航</span></div></div></div><div class="stage stage--ok" tabindex="0"><div class="stage__h"><span class="stage__id">W8</span><span class="stage__name">验收</span><span class="stage__v">齐备</span></div><div class="stage__meta"><span>产物 4</span><span>接口 0</span><span>无缺失</span></div><div class="stage__meta"><span>accept/ 双段验收 + golden case。_last_check.json 是最近一次全量结果。</span></div><div class="stage__checks"><div class="ck ck--fresh" title="accept/check.py · "><span class="ck__dot"></span><span class="ck__l">验收器</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="accept/_last_check.json · "><span class="ck__dot"></span><span class="ck__l">最近一次结果</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="accept/golden_case.json · "><span class="ck__dot"></span><span class="ck__l">黄金样例</span><span class="ck__n">—</span></div><div class="ck ck--fresh" title="accept/_check_baseline.sha256 · "><span class="ck__dot"></span><span class="ck__l">基线哈希</span><span class="ck__n">—</span></div><div class="ck" style="margin-top:4px"><span class="ck__l"> · <a href="/admin" onclick="event.stopPropagation()">去 控制台（本屏）</a></span></div></div></div></div>
+      <div class="gaps" id="gaps"><div class="small t2">缺口清单（7 项，按阶段归口）</div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W2 产物过期：轮次结果</div><div class="gap__d">runs/RUN-001/rounds 距今 402.5 小时（阈值 168）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W2 产物过期：闸门报告</div><div class="gap__d">runs/RUN-001/gate_report.json 距今 195.7 小时（阈值 168）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W2 产物过期：池快照</div><div class="gap__d">runs/RUN-001/pool_snapshot.parquet 距今 406.3 小时（阈值 168）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W2 产物过期：参数锁审计</div><div class="gap__d">runs/RUN-001/params_lock_audit.json 距今 375.9 小时（阈值 168）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W3 产物过期：入库台账 INBOX</div><div class="gap__d">b/_ledger/INBOX.csv 距今 65.8 小时（阈值 24）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W4 产物过期：已出包</div><div class="gap__d">c/packages 距今 314.1 小时（阈值 168）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div><div class="gap gap--P1"><span class="gap__lv">P1</span><div class="gap__b"><div class="gap__t">W6 产物过期：健康度（实盘）</div><div class="gap__d">e/out/health_report_live.json 距今 385.4 小时（阈值 48）</div><div class="gap__f">怎么补：确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）</div></div></div></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:var(--gap)">
+    <div class="card__head">
+      <h2>二、当日数据流（九步传导链）</h2>
+      <span class="crumb" id="b-verdict">结论：九步全部就绪 · 2026-12-03T16:22:09+08:00</span>
+    </div>
+    <div class="card__body">
+      <div class="flow" id="flow"><div class="step step--ok"><span class="step__n">1</span><div><div class="step__name">S₀ 上游信号</div><div class="step__how">A/B/C 信号表 或 动量横截面分位占位（config.signal.source）</div><div class="step__note">S₀ 目前写进 scores 的 s0 列，无独立产物文件；source=proxy_momentum_rank 表示仍是占位</div></div><div class="step__r"><div class="step__head">d/config.yaml</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">2</span><div><div class="step__name">事件层 E_score</div><div class="step__how">抓取 → 归簇 → 主题折减（cap_ratio / recur_base / daily_base）</div><div class="step__note">resolve 只读 manual.csv；它为 0 行时 E_score 恒 1.0，这不是 bug 是没喂料</div></div><div class="step__r"><div class="step__head">20 行 · 最新 events_20261202.parquet（共 6 个）</div><div class="step__age">就绪</div></div></div><div class="step step--optional"><span class="step__n">3</span><div><div class="step__name">观察名单 <span class="crumb">（可选）</span></div><div class="step__how">watch_coeff 0.5 折减 / 黑名单 block_buy</div><div class="step__note">config.watchlist.source=none → watch=1.0、block_buy=false（黑名单永不清仓）</div></div><div class="step__r"><div class="step__head">文件不存在</div><div class="step__age">可选</div></div></div><div class="step step--ok"><span class="step__n">4</span><div><div class="step__name">F_total 因子</div><div class="step__how">min(启用因子)；dry 期强制 1.0</div><div class="step__note">f_dry_run=true → f_raw 真实值保留，写入 S_final 前被覆盖为 1.0</div></div><div class="step__r"><div class="step__head">312 行 · d/out/f_daily.parquet</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">5</span><div><div class="step__name">宽度与情绪</div><div class="step__how">涨跌家数、涨跌停、赚钱率（F_breadth / F_limit 的输入）</div></div><div class="step__r"><div class="step__head">330 行 · d/out/breadth_daily.parquet</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">6</span><div><div class="step__name">资金流</div><div class="step__how">板块/个股资金流向，供 F_volume 与事件强度参考</div></div><div class="step__r"><div class="step__head">305 行 · 最新 flow_20261202.parquet（共 6 个）</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">7</span><div><div class="step__name">S_final 合成</div><div class="step__how">S₀ × 事件 × 名单 × F → 分值表</div><div class="step__note">控制台只报行数与时间；逐标的分数请到 D 屏看</div></div><div class="step__r"><div class="step__head">435 行 · 最新 scores_20261202.parquet（共 9 个）</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">8</span><div><div class="step__name">t_low 准入 + 健康度 + 仓位上限</div><div class="step__how">第 6/6b/7 步：过门槛 → 乘 H → min(max_symbol_pos, 预算)</div><div class="step__note">h_strategy / h_regime 当前均 1.0（占位，W6 未接）；t_low=0.26 锁定</div></div><div class="step__r"><div class="step__head">e/out/health_report.json</div><div class="step__age">就绪</div></div></div><div class="step step--ok"><span class="step__n">9</span><div><div class="step__name">指令表</div><div class="step__how">Top-N 截断 → lot 对齐 → min_order_amount 过滤</div></div><div class="step__r"><div class="step__head">435 行 · emitted=2 · 最新 orders_20261202.csv（共 11 个）</div><div class="step__age">就绪</div></div></div></div>
+      <div class="small" id="daily-gaps" style="margin-top:10px"><span style="color:var(--sem-warn)">历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天九步全 ok；检查 8 个交易日 state。未登记缺口的 0 天（无）。注意：「已登记接受」表示原因可追溯，**不等于缺口不存在**——别把这一行读成「历史是干净的」。</span><div class="crumb" style="margin-top:4px">这一行与上方「九步全部就绪」不是同一个数：上方说的是今天的九步，这里说的是历史 8 个交易日里的缺口。</div></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:var(--gap)">
+    <div class="card__head">
+      <h2>三、运行记录（每次跑到哪一步）</h2>
+      <span class="crumb" id="runs-verdict">最近 8 次运行 · 验收未通过 0 条</span>
+    </div>
+    <div class="card__body">
+      <div class="guard " id="guard"><span class="guard__dot"></span><span class="guard__t">测试集 已上锁：无访问日志文件 = 从未被读取（C1 口径）</span><span class="guard__m">无访问日志 · 开锁 0/1</span></div>
+      <div class="runs" id="runs"><div class="run"><div class="run__h"><span class="run__d">2026-12-02</span><span class="run__p">九步全部完成（9/9）</span><span class="run__t">2026-12-02T18:23:32</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 66s">S1 完成</span><span class="rs rs--ok" title="资金流落盘 · 0.8s">S2 完成</span><span class="rs rs--ok" title="事件候选采集 · 0.4s">S3 完成</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 65.1s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 43.8s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 31.7s">S8 完成</span><span class="rs rs--ok" title="验收 D 组 · 1.2s">S9 完成</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-12-01</span><span class="run__p">九步全部完成（9/9）</span><span class="run__t">2026-12-01T17:26:53</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 36.3s">S1 完成</span><span class="rs rs--ok" title="资金流落盘 · 0.8s">S2 完成</span><span class="rs rs--ok" title="事件候选采集 · 0.4s">S3 完成</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 23s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 41.7s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 7.9s">S8 完成</span><span class="rs rs--ok" title="验收 D 组 · 1.4s">S9 完成</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-30</span><span class="run__p">九步全部完成（9/9）</span><span class="run__t">2026-11-30T17:34:14</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 38.6s">S1 完成</span><span class="rs rs--ok" title="资金流落盘 · 0.9s">S2 完成</span><span class="rs rs--ok" title="事件候选采集 · 0.3s">S3 完成</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 28.5s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 38.1s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 21.6s">S8 完成</span><span class="rs rs--ok" title="验收 D 组 · 1.3s">S9 完成</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-28</span><span class="run__p">已完成 6/9，下一步 —</span><span class="run__t">2026-12-01T01:27:33</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 31.1s">S1 完成</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-28 ≠ 今天 2026-12-01。资金流是实时抓取，没有 2026-11-28 的历史快照；强行跑会把今日数据记到别的日期名下。">S2 跳过</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-28 ≠ 今天 2026-12-01。财联社快讯是实时流，补历史日无从抓取；照跑会让 2026-11-28 的事件混入今日快讯。">S3 跳过</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 18.5s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 35.5s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0.6s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 23.7s">S8 完成</span><span class="rs " title="RuntimeError: D 组 1 条 FAIL：D1 实际请求间隔小于 min_interval：['szse', 'sina', 'em_push2']。明细 baidu_">S9 failed</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-27</span><span class="run__p">已完成 7/9，下一步 —</span><span class="run__t">2026-11-29T21:27:30</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 60.3s">S1 完成</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。资金流是实时抓取，没有 2026-11-27 的历史快照；强行跑会把今日数据记到别的日期名下。">S2 跳过</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-27 ≠ 今天 2026-11-29。财联社快讯是实时流，补历史日无从抓取；照跑会让 2026-11-27 的事件混入今日快讯。">S3 跳过</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 18.9s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 35.8s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 18.1s">S8 完成</span><span class="rs rs--ok" title="验收 D 组 · 0.7s">S9 完成</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-26</span><span class="run__p">已完成 6/9，下一步 —</span><span class="run__t">2026-12-01T01:27:31</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 27.8s">S1 完成</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-26 ≠ 今天 2026-12-01。资金流是实时抓取，没有 2026-11-26 的历史快照；强行跑会把今日数据记到别的日期名下。">S2 跳过</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-26 ≠ 今天 2026-12-01。财联社快讯是实时流，补历史日无从抓取；照跑会让 2026-11-26 的事件混入今日快讯。">S3 跳过</span><span class="rs rs--ok" title="事件层 E_score · 0.1s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 18.1s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 33.3s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 23.1s">S8 完成</span><span class="rs " title="RuntimeError: D 组 1 条 FAIL：D1 实际请求间隔小于 min_interval：['szse', 'sina', 'em_push2']。明细 baidu_">S9 failed</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-20</span><span class="run__p">已完成 6/9，下一步 —</span><span class="run__t">2026-12-01T01:27:29</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 28.8s">S1 完成</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-20 ≠ 今天 2026-12-01。资金流是实时抓取，没有 2026-11-20 的历史快照；强行跑会把今日数据记到别的日期名下。">S2 跳过</span><span class="rs " title="SkipStep: 采集步只服务当日：as_of=2026-11-20 ≠ 今天 2026-12-01。财联社快讯是实时流，补历史日无从抓取；照跑会让 2026-11-20 的事件混入今日快讯。">S3 跳过</span><span class="rs rs--ok" title="事件层 E_score · 0s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 18.9s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 36.2s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 21.9s">S8 完成</span><span class="rs " title="RuntimeError: D 组 1 条 FAIL：D1 实际请求间隔小于 min_interval：['szse', 'sina', 'em_push2']。明细 baidu_">S9 failed</span></div></div><div class="run"><div class="run__h"><span class="run__d">2026-11-18</span><span class="run__p">九步全部完成（9/9）</span><span class="run__t">2026-11-19T14:54:44</span></div><div class="run__steps"><span class="rs rs--ok" title="数据源连通性 · 47.3s">S1 完成</span><span class="rs rs--ok" title="资金流落盘 · 1s">S2 完成</span><span class="rs rs--ok" title="事件候选采集 · 0.4s">S3 完成</span><span class="rs rs--ok" title="事件层 E_score · 0s">S4 完成</span><span class="rs rs--ok" title="市场广度 · 206.3s">S5 完成</span><span class="rs rs--ok" title="F 因子 · 53.2s">S6 完成</span><span class="rs rs--ok" title="配置闸门 · 0.1s">S7 完成</span><span class="rs rs--ok" title="九步传导链 · 24.4s">S8 完成</span><span class="rs rs--ok" title="验收 D 组 · 1.5s">S9 完成</span></div></div></div>
+      <div class="cg" id="cg"><div class="cg__i"><span class="cg__s ">PASS</span><span class="cg__e">C1 · 访问日志 43 条，未登记 0 条（不可归因 2 条，口径见 check_test_isolation.classify_access_log）</span></div><div class="cg__i"><span class="cg__s ">PASS</span><span class="cg__e">C2 · 上限 2023-12-29（来源 yaml，3620 个交易日）；扫描 70 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；21 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\RUN-001\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\packages\\P20261130-C-0001\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\packages\\P20261130-C-0002\\kh_plan.json: end_time=2023-12-29→2023-12-29']）</span></div><div class="cg__i"><span class="cg__s ">PASS</span><span class="cg__e">C3 · 研发输入的行情数据无切分点 2023-12-29（来源 yaml） 之后的日期；主链路代码字面量里另有 24 个文件含该区间日期，逐条核过均为夹具样本/业务截止常量/裁定说明，非写死回测区间（回测终点越界由 C2 机械判定）；夹具/工具脚本另有 108 个文件、313 处已单列；扫描 2918 个文件；待核清单 Top: c/w4/run_kh_c.py×4（如 2024-01-01, 2024-01-02, 2024-01-03）; d/ingest/scheduler.py×4（如 2026-11-26, 2026-11-27, 2026-11-29）; d/tests_r41/nf64_waiver_counterexamples.py×3（如 2026-11-30, 2026-12-01, 2026-12-02）; ui/api/overview_today.py×3（如 2026-11-16）; b/batch.py×2（如 2026-11-16, 2026-11-19）; e/order_contract.py×2（如 2026-11-26, 2026-12-31）; d/sources/s_baostock.py×2（如 2026-11-01, 2026-11-16）; d/sources/s_chinamoney.py×2（如 2026-11-01, 2026-11-16）</span></div><div class="cg__i"><span class="cg__s ">PASS</span><span class="cg__e">C4 · 测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）</span></div><div class="cg__i"><span class="cg__s ">PASS</span><span class="cg__e">C5 · 开锁 0/1；history 1 条</span></div></div>
+      <div class="small t2" id="runs-note" style="margin-top:9px">最近验收 2026-12-03T10:31:31 · 未通过 0 条 · C 组 5 条</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:var(--gap)">
+    <div class="card__head">
+      <h2>四、参数总控（读 d/config.yaml 真源）</h2>
+      <span class="crumb" id="c-verdict">读自 d/config.yaml（唯一真源） · 更新于 2026-12-03T12:49:56+08:00 · 8 条解析警告</span>
+    </div>
+    <div class="card__body">
+      <div class="pbar" id="pbar"><span class="pbar__h">预设合集</span><button class="preset" type="button" data-preset="reset"><b>出厂值（推荐先跑这个）</b><span>适合：第一次用、或改乱了想回退</span></button><button class="preset" type="button" data-preset="safe"><b>稳妥 · 少动手</b><span>适合：看不懂参数、只想别乱开仓</span></button><button class="preset" type="button" data-preset="balanced"><b>均衡 · 当前值</b><span>适合：已经跑过一段时间、想保持现有手感</span></button><button class="preset" type="button" data-preset="sensitive"><b>敏感 · 多信号</b><span>适合：盯盘强度高、愿意人工筛掉噪音</span></button><span class="pbar__h" style="margin-left:auto">点预设 → 先看 diff，再决定写不写</span></div>
+      <div class="small t2" id="c-note" style="margin-bottom:8px">参数台的 /api/d/config 已改为读真源（api/config_bridge.py 聚合 d/config.yaml + d/f/registry.yaml + e/config.py），与本页同一套口径。两处仍可能不同：本页只展示 d/config.yaml 的 50 项，参数台额外含 F 因子阈值与成本常量。</div>
+      <div id="pgroups"><div class="pgroup"><div class="pgroup__h">一、传导链（第 5–9 步） <span class="crumb">12 项</span></div><div class="prow" tabindex="0" data-path="chain.t_low"><span class="prow__name">t_low</span><span class="prow__v">0.26</span><span class="prow__r">0.2~0.35</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="chain.max_symbol_pos"><span class="prow__name">max_symbol_pos</span><span class="prow__v">0.5</span><span class="prow__r">0.05~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.holdings_n"><span class="prow__name">holdings_n</span><span class="prow__v">4</span><span class="prow__r">1~20</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.full_exposure_base"><span class="prow__name">full_exposure_base</span><span class="prow__v">1</span><span class="prow__r">0.1~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.min_order_amount"><span class="prow__name">min_order_amount</span><span class="prow__v">2000</span><span class="prow__r">1000~5000</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="chain.lot"><span class="prow__name">lot</span><span class="prow__v">100</span><span class="prow__r">1~1000</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.total_asset"><span class="prow__name">total_asset</span><span class="prow__v">100000</span><span class="prow__r">10000~100000000</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.cash_budget"><span class="prow__name">cash_budget</span><span class="prow__v">1</span><span class="prow__r">0~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.industry_cap"><span class="prow__name">industry_cap</span><span class="prow__v">1</span><span class="prow__r">0.1~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.max_total_pos"><span class="prow__name">max_total_pos</span><span class="prow__v">1</span><span class="prow__r">0.2~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.max_industry_pos"><span class="prow__name">max_industry_pos</span><span class="prow__v">0.4</span><span class="prow__r">0.1~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="chain.top_n"><span class="prow__name">top_n</span><span class="prow__v">5</span><span class="prow__r">1~20</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">二、dry 期 <span class="crumb">2 项</span></div><div class="prow" tabindex="0" data-path="dry.f_dry_run"><span class="prow__name">f_dry_run</span><span class="prow__v">关</span><span class="prow__r">true~false</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="dry.f_apply_mode"><span class="prow__name">f_apply_mode</span><span class="prow__v">post_cap</span><span class="prow__r">score~post_cap</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">三、层级权重 <span class="crumb">5 项</span></div><div class="prow" tabindex="0" data-path="levels.W_L0"><span class="prow__name">W_L0</span><span class="prow__v">0.8</span><span class="prow__r">0~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="levels.W_L1"><span class="prow__name">W_L1</span><span class="prow__v">0.4</span><span class="prow__r">0~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="levels.W_L2"><span class="prow__name">W_L2</span><span class="prow__v">0.2</span><span class="prow__r">0~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="levels.W_L3"><span class="prow__name">W_L3</span><span class="prow__v">0.1</span><span class="prow__r">0~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="levels.enforce_monotone"><span class="prow__name">enforce_monotone</span><span class="prow__v">开</span><span class="prow__r">true~false</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">四、事件衰减 <span class="crumb">5 项</span></div><div class="prow" tabindex="0" data-path="events.decay_unit"><span class="prow__name">decay_unit</span><span class="prow__v">natural_day</span><span class="prow__r">natural_day~trading_day</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="events.cap_ratio"><span class="prow__name">cap_ratio</span><span class="prow__v">1.2</span><span class="prow__r">1~2</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="events.recur_base"><span class="prow__name">recur_base</span><span class="prow__v">0.8</span><span class="prow__r">0.5~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="events.daily_base"><span class="prow__name">daily_base</span><span class="prow__v">0.9</span><span class="prow__r">0.5~1</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="events.w_min"><span class="prow__name">w_min</span><span class="prow__v">0</span><span class="prow__r">0~1</span><span class="tier tier--tunable">可校准</span></div></div><div class="pgroup"><div class="pgroup__h">五、S₀ 与池 <span class="crumb">4 项</span></div><div class="prow" tabindex="0" data-path="signal.source"><span class="prow__name">source</span><span class="prow__v">proxy_momentum_rank</span><span class="prow__r">upstream~proxy_momentum_rank</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="signal.momentum_window"><span class="prow__name">momentum_window</span><span class="prow__v">20</span><span class="prow__r">5~120</span><span class="tier tier--tunable">可校准</span></div><div class="prow" tabindex="0" data-path="signal.pool_category"><span class="prow__name">pool_category</span><span class="prow__v">股票</span><span class="prow__r">股票~全部</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="signal.min_history"><span class="prow__name">min_history</span><span class="prow__v">21</span><span class="prow__r">5~260</span><span class="tier tier--tunable">可校准</span></div></div><div class="pgroup"><div class="pgroup__h">六、观察名单 <span class="crumb">4 项</span></div><div class="prow" tabindex="0" data-path="watchlist.source"><span class="prow__name">source</span><span class="prow__v">none</span><span class="prow__r">none~d/out/watchlist.csv</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="watchlist.watch_coeff"><span class="prow__name">watch_coeff</span><span class="prow__v">0.5</span><span class="prow__r">0~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="watchlist.blacklist_block_buy"><span class="prow__name">blacklist_block_buy</span><span class="prow__v">开</span><span class="prow__r">true~false</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="watchlist.blacklist_force_liquidate"><span class="prow__name">blacklist_force_liquidate</span><span class="prow__v">关</span><span class="prow__r">true~false</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">七、健康度 <span class="crumb">2 项</span></div><div class="prow" tabindex="0" data-path="health.h_strategy"><span class="prow__name">h_strategy</span><span class="prow__v">1</span><span class="prow__r">0~1</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="health.h_regime"><span class="prow__name">h_regime</span><span class="prow__v">1</span><span class="prow__r">0~1</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">八、F 因子落盘 <span class="crumb">3 项</span></div><div class="prow" tabindex="0" data-path="f_factors.total_rule"><span class="prow__name">total_rule</span><span class="prow__v">min</span><span class="prow__r">min</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="f_factors.f_daily_path"><span class="prow__name">f_daily_path</span><span class="prow__v">d/out/f_daily.parquet</span><span class="prow__r">d/out/f_daily.parquet</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="f_factors.daily_days"><span class="prow__name">daily_days</span><span class="prow__v">300</span><span class="prow__r">60~3000</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">九、突变检测 <span class="crumb">11 项</span></div><div class="prow" tabindex="0" data-path="anomaly.z_window"><span class="prow__name">z_window</span><span class="prow__v">60</span><span class="prow__r">20~250</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="anomaly.z_threshold"><span class="prow__name">z_threshold</span><span class="prow__v">3</span><span class="prow__r">1.5~10</span><span class="tier tier--tunable">可校准</span></div><div class="prow" tabindex="0" data-path="anomaly.cusum_k"><span class="prow__name">cusum_k</span><span class="prow__v">0.5</span><span class="prow__r">0~3</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="anomaly.cusum_h"><span class="prow__name">cusum_h</span><span class="prow__v">4</span><span class="prow__r">1~20</span><span class="tier tier--tunable">可校准</span></div><div class="prow" tabindex="0" data-path="anomaly.drift_n"><span class="prow__name">drift_n</span><span class="prow__v">20</span><span class="prow__r">5~120</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="anomaly.drift_threshold"><span class="prow__name">drift_threshold</span><span class="prow__v">3</span><span class="prow__r">1.5~10</span><span class="tier tier--tunable">可校准</span></div><div class="prow" tabindex="0" data-path="anomaly.tracking_fast"><span class="prow__name">tracking_fast</span><span class="prow__v">3</span><span class="prow__r">1~60</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="anomaly.tracking_mid"><span class="prow__name">tracking_mid</span><span class="prow__v">5</span><span class="prow__r">1~60</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="anomaly.tracking_slow"><span class="prow__name">tracking_slow</span><span class="prow__v">10</span><span class="prow__r">1~60</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="anomaly.tracking_very_slow"><span class="prow__name">tracking_very_slow</span><span class="prow__v">20</span><span class="prow__r">1~60</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="anomaly.sources_registry"><span class="prow__name">sources_registry</span><span class="prow__v">d/sources/registry.yaml</span><span class="prow__r">d/sources/registry.yaml</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">十、数据源 <span class="crumb">1 项</span></div><div class="prow" tabindex="0" data-path="data.etf_daily_path"><span class="prow__name">etf_daily_path</span><span class="prow__v">data/etf_daily.parquet</span><span class="prow__r">data/etf_daily.parquet~data/etf_daily_full_archive.parquet</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">十一、产物路径 <span class="crumb">4 项</span></div><div class="prow" tabindex="0" data-path="io.out_dir"><span class="prow__name">out_dir</span><span class="prow__v">d/out</span><span class="prow__r">d/out</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="io.scores_prefix"><span class="prow__name">scores_prefix</span><span class="prow__v">scores_</span><span class="prow__r">scores_</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="io.orders_prefix"><span class="prow__name">orders_prefix</span><span class="prow__v">orders_</span><span class="prow__r">orders_</span><span class="tier tier--struct">结构</span></div><div class="prow" tabindex="0" data-path="io.alerts_prefix"><span class="prow__name">alerts_prefix</span><span class="prow__v">alerts_</span><span class="prow__r">alerts_</span><span class="tier tier--struct">结构</span></div></div><div class="pgroup"><div class="pgroup__h">十二、执行成本（硬锁·只读） <span class="crumb">4 项</span></div><div class="prow" tabindex="0" data-path="cost.COMMISSION_RATE"><span class="prow__name">COMMISSION_RATE</span><span class="prow__v">0.0003</span><span class="prow__r">0~0.01</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="cost.SLIPPAGE_TICKS"><span class="prow__name">SLIPPAGE_TICKS</span><span class="prow__v">1</span><span class="prow__r">0~10</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="cost.MIN_COMMISSION"><span class="prow__name">MIN_COMMISSION</span><span class="prow__v">5</span><span class="prow__r">0~50</span><span class="tier tier--locked">锁定</span></div><div class="prow" tabindex="0" data-path="cost.INIT_CAPITAL"><span class="prow__name">INIT_CAPITAL</span><span class="prow__v">100000</span><span class="prow__r">10000~100000000</span><span class="tier tier--locked">锁定</span></div></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card__head">
+      <h2>五、接口台账</h2>
+      <span class="crumb" id="d-verdict">真 74 · 部分 0 · stub 0 · 共 74 个端点 / 10 个页面</span>
+    </div>
+    <div class="card__body">
+      <div class="eps" id="eps"><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/a/finalize</span><span class="ep__h">post_a_finalize</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/a/form</span><span class="ep__h">get_a_form</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/a/round</span><span class="ep__h">get_a_round</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/a/run</span><span class="ep__h">post_a_run</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/a/stop</span><span class="ep__h">post_a_stop</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/a/task</span><span class="ep__h">post_a_task</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/a/tasks</span><span class="ep__h">get_a_tasks</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/actions/preflight</span><span class="ep__h">preflight_all</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/admin/inspect</span><span class="ep__h">adapt_inspect</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/admin/params</span><span class="ep__h">adapt_params</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/admin/params/apply</span><span class="ep__h">apply_preset</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/admin/pipeline</span><span class="ep__h">adapt_pipeline</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/ask</span><span class="ep__h">&lt;lambda&gt;</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/ask</span><span class="ep__h">handle_create</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/b/grid</span><span class="ep__h">post_b_grid</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/b/package</span><span class="ep__h">post_b_package</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/b/parse</span><span class="ep__h">post_b_parse</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/b/report</span><span class="ep__h">get_b_report</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/b/translate</span><span class="ep__h">post_b_translate</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/b/verify</span><span class="ep__h">post_b_verify</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/answer</span><span class="ep__h">post_c_answer</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/draft</span><span class="ep__h">post_c_draft</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/finalize</span><span class="ep__h">post_c_finalize</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/freeform</span><span class="ep__h">post_freeform</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/freeform/confirm</span><span class="ep__h">post_confirm</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/freeform/materialize</span><span class="ep__h">post_materialize</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/c/methods</span><span class="ep__h">get_methods</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/c/mode</span><span class="ep__h">post_c_mode</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/c/preview</span><span class="ep__h">get_c_preview</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/c/template</span><span class="ep__h">get_c_template</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/c/types</span><span class="ep__h">get_c_types</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/d/config</span><span class="ep__h">get_d_config</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/d/config</span><span class="ep__h">post_d_config</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/d/conflicts</span><span class="ep__h">get_d_conflicts</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/d/liquidate</span><span class="ep__h">post_d_liquidate</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/d/orders</span><span class="ep__h">get_d_orders</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/d/preview</span><span class="ep__h">post_d_preview</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/e/approve</span><span class="ep__h">post_e_approve</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/e/import</span><span class="ep__h">post_e_import</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/e/interventions</span><span class="ep__h">get_e_interventions</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/e/lock</span><span class="ep__h">post_e_lock</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/e/report</span><span class="ep__h">get_e_report</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/exposure/chain</span><span class="ep__h">chain</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/exposure/levels</span><span class="ep__h">get_levels</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/factor/analyze</span><span class="ep__h">analyze</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/factor/series</span><span class="ep__h">series</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/job</span><span class="ep__h">api_job_list</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/job</span><span class="ep__h">api_job_submit_missing</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/meta/enums</span><span class="ep__h">get_meta_enums</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/meta/health</span><span class="ep__h">get_meta_health</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/meta/not_wired</span><span class="ep__h">get_meta_enums</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/mining/pipeline</span><span class="ep__h">get_pipeline</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/mining/tools</span><span class="ep__h">get_tools</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/overview</span><span class="ep__h">get_overview</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/overview/analysis</span><span class="ep__h">get_overview</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/overview/analysis/request</span><span class="ep__h">get_overview</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/params/apply</span><span class="ep__h">post_apply</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/params/approve</span><span class="ep__h">post_approve</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/audit</span><span class="ep__h">get_audit</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/cutover</span><span class="ep__h">get_cutover</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/params/cutover</span><span class="ep__h">post_cutover</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/explain</span><span class="ep__h">get_explain</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/graph</span><span class="ep__h">get_graph</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/params/report</span><span class="ep__h">post_report</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/six</span><span class="ep__h">get_six</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/params/tiers</span><span class="ep__h">get_tiers</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/pref</span><span class="ep__h">get_meta_enums</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">POST</span><span class="ep__p">/api/pref</span><span class="ep__h">get_meta_enums</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/probes/latest</span><span class="ep__h">get_latest</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/provenance</span><span class="ep__h">fallback_provenance</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/runs</span><span class="ep__h">adapt_runs</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/theme/list</span><span class="ep__h">get_meta_enums</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/trace</span><span class="ep__h">get_trace</span><span class="ep__s">真数据</span></div><div class="ep ep--real" title="ADAPTERS 已注册"><span class="ep__m">GET</span><span class="ep__p">/api/trace/runs</span><span class="ep__h">get_runs</span><span class="ep__s">真数据</span></div></div>
+    </div>
+  </section>
+  <!-- HR-72：13 个动作现在能不能点（先说原因，别让人点了才看见 409） -->
+  <section class="card" id="card-actions13">
+    <div class="card__head"><h2>13 个动作 · 点得动吗</h2>
+      <div class="card__head-right" id="a13-right"><span class="pill-note">可点 13 / 13</span></div></div>
+    <div class="card__body">
+      <div class="small muted">每行读 <code>state/jobs/.lock.&lt;slug&gt;</code> 与 pid 存活：
+        pid 活着 = 真在跑（等它），pid 已死 = 陈旧锁（点了会自动释放）。</div>
+      <div id="a13-out" style="margin-top:10px"><div class="table-wrap"><table class="table table--tight"><thead><tr><th>动作</th><th>名称</th><th>状态</th><th>为什么不能点</th></tr></thead><tbody><tr><td class="mono">a/task</td><td>生成九步执行计划（dry-run）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">a/run</td><td>跑 A 线九步（真实执行）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">a/stop</td><td>停止正在跑的 a/run</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">a/finalize</td><td>A 侧定稿 = 出 official 包（c.build）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">b/parse</td><td>源码入库（b.batch ingest）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">b/translate</td><td>公式翻译跑批（b.batch run）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">b/verify</td><td>对拍状态（b.batch status）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">b/package</td><td>升级正式包（b.batch promote-official）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">c/mode</td><td>切换 C 屏问答模式（写 c/work/ui_mode.json）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">c/answer</td><td>保存问答答案（写 c/work/ui_answers.json）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">c/draft</td><td>出草稿包（c.build --rank draft）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">c/finalize</td><td>出正式包（c.build --package --rank official）</td><td style="">free</td><td class="small">—</td></tr><tr><td class="mono">d/liquidate</td><td>生成清仓指令清单（不代替下单）</td><td style="">free</td><td class="small">—</td></tr></tbody></table></div></div>
+    </div>
+  </section>
+<section id="nj-job-history" data-src="/api/job" style="margin: 24px 0px 8px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--head,var(--card2));"><details><summary style="cursor:pointer">作业历史（13 个动作的最近一次）<span style="color:var(--t3)">· 全部成功/无记录</span></summary><table style="width:100%;border-collapse:collapse;margin-top:8px;font-size:13px"><thead><tr style="text-align:left;opacity:.7"><th>动作</th><th>状态</th><th>exit_code</th><th>开始时间 / 距今</th><th>job_id</th></tr></thead><tbody><tr data-action="a/finalize"><td><code>a/finalize</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="a/run"><td><code>a/run</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="a/stop"><td><code>a/stop</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="a/task"><td><code>a/task</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="b/package"><td><code>b/package</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="b/parse"><td><code>b/parse</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="b/translate"><td><code>b/translate</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="b/verify"><td><code>b/verify</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="c/answer"><td><code>c/answer</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="c/draft"><td><code>c/draft</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="c/finalize"><td><code>c/finalize</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="c/mode"><td><code>c/mode</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr><tr data-action="d/liquidate"><td><code>d/liquidate</code></td><td><b style="color:var(--t3)">none</b></td><td>-</td><td>-<div style="opacity:.65;font-size:12px">从未运行</div></td><td style="opacity:.7">-</td></tr><tr><td colspan="5" style="padding-left:18px;color:var(--t3);font-size:13px">从未运行过（没有任何作业记录）</td></tr></tbody></table><div style="opacity:.6;margin-top:6px">数据源 GET /api/job（13 动作 + 每动作最近一次 + 最近一次成功）；「陈旧」= 非成功状态且距今 &gt; 24 小时，表示此后未再运行，不等于此刻在坏。</div></details></section></main>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<div class="back" id="back">
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlg-title">
+    <div class="dlg__h"><span id="dlg-title">预设预览</span><span class="crumb">只改「可校准」参数，锁定项不动</span></div>
+    <div class="dlg__b" id="dlg-body"></div>
+    <div class="dlg__f">
+      <button class="btn" id="dlg-cancel" type="button">取消</button>
+      <button class="btn btn--primary" id="dlg-ok" type="button" disabled="">确认写入</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<script>
+(function () {
+  'use strict';
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var esc = UI.esc;
+  var tip = $('#tip');
+  var lastPreset = null;
+  var autoTimer = null;
+
+  /* ---------------- 悬浮说明 ---------------- */
+  function showTip(html, el) {
+    tip.innerHTML = html;
+    tip.classList.add('on');
+    var r = el.getBoundingClientRect();
+    var w = tip.offsetWidth, h = tip.offsetHeight;
+    var left = Math.min(r.left, window.innerWidth - w - 12);
+    var top = r.bottom + 8;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 8);
+    tip.style.left = Math.max(8, left) + 'px';
+    tip.style.top = top + 'px';
+  }
+  function hideTip() { tip.classList.remove('on'); }
+
+  function bindTip(el, html) {
+    el.addEventListener('mouseenter', function () { showTip(html, el); });
+    el.addEventListener('focus', function () { showTip(html, el); });
+    el.addEventListener('mouseleave', hideTip);
+    el.addEventListener('blur', hideTip);
+  }
+
+  /* ---------------- KPI ---------------- */
+  function renderStrip(insp, pipe, par) {
+    var s = insp.summary || {};
+    var verdict = (s.gap ? 'bad' : (s.stale ? 'warn' : 'ok'));
+    var p = pipe.summary || {};
+    var ps = par.summary || {};
+    var strip = $('#strip');
+    strip.innerHTML =
+      '<div class="kpi kpi--' + verdict + '">' +
+        '<span class="kpi__k">阶段巡检</span>' +
+        '<span class="kpi__v">' + (s.ok || 0) + ' / ' + (s.stages || 9) + '</span>' +
+        '<span class="kpi__s">' + (s.gap ? s.gap + ' 个阶段有缺口' : (s.stale ? s.stale + ' 个阶段过期' : '九阶段产物齐备')) + '</span></div>' +
+      '<div class="kpi ' + (p.missing ? 'kpi--bad' : (p.stale ? 'kpi--warn' : 'kpi--ok')) + '">' +
+        '<span class="kpi__k">当日数据流</span>' +
+        '<span class="kpi__v">' + (p.ok || 0) + ' / ' + (p.required || 8) + '</span>' +
+        '<span class="kpi__s">' + esc(p.verdict || '暂无') + '</span></div>' +
+      '<div class="kpi">' +
+        '<span class="kpi__k">接口（真 / 部分 / 总）</span>' +
+        '<span class="kpi__v">' + ((insp.endpoint_summary || {}).real || 0) + ' / ' +
+        ((insp.endpoint_summary || {}).partial || 0) + ' / ' + ((insp.endpoint_summary || {}).total || 0) + '</span>' +
+        '<span class="kpi__s">剩余 ' + ((insp.endpoint_summary || {}).stub || 0) + ' 个仍是 stub</span></div>' +
+      '<div class="kpi kpi--warn">' +
+        '<span class="kpi__k">参数（可校准 / 总）</span>' +
+        '<span class="kpi__v">' + (ps.editable || 0) + ' / ' + (ps.total || 0) + '</span>' +
+        '<span class="kpi__s">锁定 ' + (ps.locked || 0) + ' · 未设置 ' + (ps.unset || 0) + '</span></div>';
+  }
+
+  /* ---------------- A. 阶段巡检 ---------------- */
+  function renderInspect(insp) {
+    var s = insp.summary || {};
+    $('#a-verdict').textContent = '结论：' + (s.gap ? s.gap + ' 阶段有 P0 缺口' : (s.stale ? s.stale + ' 阶段过期' : '九阶段齐备')) +
+      ' · 快照 ' + (insp.as_of || '—');
+
+    var host = $('#stages');
+    host.innerHTML = (insp.stages || []).map(function (st) {
+      var checks = (st.checks || []).map(function (c) {
+        var n = (c.rows === null || c.rows === undefined) ? '—' : (c.rows + (c.rows_unit || ''));
+        var counts = '';
+        for (var k in (c.counts || {})) counts += ' · ' + k + '=' + c.counts[k];
+        return '<div class="ck ck--' + c.state + '" title="' + esc(c.path + ' · ' + (c.note || '')) + '">' +
+          '<span class="ck__dot"></span>' +
+          '<span class="ck__l">' + esc(c.label) + '</span>' +
+          '<span class="ck__n">' + esc(n + counts) + '</span></div>';
+      }).join('');
+      var pageLink = st.page
+        ? ' · <a href="' + st.page + '" onclick="event.stopPropagation()">去 ' + esc(st.page_label) + '</a>'
+        : ' · ' + esc(st.page_label);
+      return '<div class="stage stage--' + st.verdict + '" tabindex="0">' +
+        '<div class="stage__h"><span class="stage__id">' + esc(st.id) + '</span>' +
+        '<span class="stage__name">' + esc(st.name) + '</span>' +
+        '<span class="stage__v">' + (st.verdict === 'ok' ? '齐备' : (st.verdict === 'stale' ? '过期' : '缺口')) + '</span></div>' +
+        '<div class="stage__meta"><span>产物 ' + st.n_ok + '</span><span>接口 ' + (st.endpoints || []).length +
+        '</span><span>' + (st.n_missing ? '缺失 ' + st.n_missing : '无缺失') + '</span></div>' +
+        '<div class="stage__meta"><span>' + esc(st.intro) + '</span></div>' +
+        '<div class="stage__checks">' + checks + '<div class="ck" style="margin-top:4px"><span class="ck__l">' +
+        pageLink + '</span></div></div>' +
+        '</div>';
+    }).join('');
+
+    Array.prototype.forEach.call(host.querySelectorAll('.stage'), function (el, i) {
+      function toggle() { el.classList.toggle('is-open'); }
+      el.addEventListener('click', toggle);
+      el.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); toggle(); } });
+      var st = insp.stages[i];
+      bindTip(el, '<b>' + esc(st.id + ' ' + st.name) + '</b>' + esc(st.intro) +
+        '<i>点一下展开 ' + st.checks.length + ' 项产物核对</i>');
+    });
+
+    var gaps = insp.gaps || [];
+    var gs = $('#gaps');
+    if (!gaps.length) { gs.innerHTML = ''; }
+    else {
+      gs.innerHTML = '<div class="small t2">缺口清单（' + gaps.length + ' 项，按阶段归口）</div>' +
+        gaps.map(function (g) {
+          return '<div class="gap gap--' + esc(g.level) + '">' +
+            '<span class="gap__lv">' + esc(g.level) + '</span>' +
+            '<div class="gap__b"><div class="gap__t">' + esc(g.title) + '</div>' +
+            '<div class="gap__d">' + esc(g.detail) + '</div>' +
+            '<div class="gap__f">怎么补：' + esc(g.fix) + '</div></div></div>';
+        }).join('');
+    }
+
+    renderEndpoints(insp);
+  }
+
+  /* ---------------- B. 数据流 ---------------- */
+  function renderPipeline(pipe) {
+    var s = pipe.summary || {};
+    $('#b-verdict').textContent = '结论：' + (s.verdict || '—') + ' · ' + (pipe.as_of || '');
+    $('#flow').innerHTML = (pipe.steps || []).map(function (st) {
+      var stateTxt = { ok: '就绪', stale: '过期', missing: '缺产物', optional: '可选' }[st.state] || st.state;
+      return '<div class="step step--' + st.state + '">' +
+        '<span class="step__n">' + st.n + '</span>' +
+        '<div><div class="step__name">' + esc(st.name) + (st.optional ? ' <span class="crumb">（可选）</span>' : '') + '</div>' +
+        '<div class="step__how">' + esc(st.how) + '</div>' +
+        (st.note ? '<div class="step__note">' + esc(st.note) + '</div>' : '') + '</div>' +
+        '<div class="step__r"><div class="step__head">' + esc(st.headline) + '</div>' +
+        '<div class="step__age">' + stateTxt + '</div></div></div>';
+    }).join('');
+
+    // R50-02：日更九步的「历史缺口 / 当前连续」必须在这张卡里出现。
+    // 上面 flow 只讲今天九步就绪，从不讲历史；老板读完整页会以为历史是干净的。
+    (function () {
+      // 注意：本页的 $() 收的是 CSS 选择器，裸 id 会返回 null（本轮第一版就踩了：
+      // 块一直是空的，而 DOM 里搜「历史缺口」又能搜到——因为搜到的是这段 JS 源码本身）。
+      var el = $('#daily-gaps');
+      if (!el) return;
+      var g = pipe.daily_gaps || {};
+      if (typeof g.historical_gap_days !== 'number') {
+        el.innerHTML = '<span class="crumb">日更历史缺口：' + esc(g.note || '未提供') + '</span>';
+        return;
+      }
+      var warn = g.historical_gap_days > 0;
+      el.innerHTML = '<span' + (warn ? ' style="color:var(--sem-warn)"' : '') + '>' +
+        esc(g.note || '') + '</span>' +
+        (warn ? '<div class="crumb" style="margin-top:4px">这一行与上方「九步全部就绪」不是同一个数：' +
+          '上方说的是今天的九步，这里说的是历史 ' + (g.checked_days || 0) + ' 个交易日里的缺口。</div>' : '');
+    })();
+  }
+
+  /* ---------------- C. 参数总控 ---------------- */
+  function paramTipHtml(v) {
+    var imp = v.impact || {};
+    var parts = ['<b>' + esc(v.key) + ' · ' + esc(v.disp) + '</b>'];
+    if (v.desc) parts.push(esc(v.desc));
+    if (imp.raise) parts.push('<span style="color:var(--warn)">调大 →</span> ' + esc(imp.raise));
+    if (imp.lower) parts.push('<span style="color:var(--p1)">调小 →</span> ' + esc(imp.lower));
+    if (imp.result) parts.push('<span style="color:var(--t1)">结果 →</span> ' + esc(imp.result));
+    var meta = [];
+    meta.push('类型 ' + v.kind_label);
+    if (v.range) meta.push('范围 ' + v.range.join(' ~ '));
+    if (v.locked) meta.push('锁定值 ' + v.locked_value);
+    if (v.flags && v.flags.length) meta.push('标记 ' + v.flags.join('/'));
+    meta.push(v.editable ? '可改（会备份）' : '不可改');
+    parts.push('<i>' + esc(meta.join(' · ')) + '<br>出处 ' + esc(imp.src || '') +
+      (imp.inferred ? '（影响面按参数类型推断）' : '') + '</i>');
+    return parts.join('<br>');
+  }
+
+  function renderParams(par) {
+    var s = par.summary || {};
+    $('#c-verdict').textContent = (s.verdict || '') + ' · 更新于 ' + (par.source.mtime || '—') +
+      (par.source.warning_count ? ' · ' + par.source.warning_count + ' 条解析警告' : '');
+    $('#c-note').textContent = par.note || '';
+    if (par.source.error) {
+      $('#pgroups').innerHTML = UI.errorHtml({ title: '参数真源读不到', detail: par.source.error, hint: 'd/config.yaml 是唯一真源，读不到就不猜值。' });
+      return;
+    }
+
+    $('#pbar').innerHTML = '<span class="pbar__h">预设合集</span>' + (par.presets || []).map(function (p) {
+      return '<button class="preset" type="button" data-preset="' + esc(p.id) + '">' +
+        '<b>' + esc(p.name) + '</b><span>适合：' + esc(p.who) + '</span></button>';
+    }).join('') + '<span class="pbar__h" style="margin-left:auto">点预设 → 先看 diff，再决定写不写</span>';
+
+    Array.prototype.forEach.call($('#pbar').querySelectorAll('[data-preset]'), function (btn) {
+      var id = btn.getAttribute('data-preset');
+      var meta = (par.presets || []).filter(function (p) { return p.id === id; })[0] || {};
+      bindTip(btn, '<b>' + esc(meta.name || id) + '</b>适合：' + esc(meta.who || '') +
+        '<br>代价：' + esc(meta.cost || ''));
+      btn.addEventListener('click', function () { previewPreset(id); });
+    });
+
+    $('#pgroups').innerHTML = (par.sections || []).map(function (g) {
+      var rows = (g.items || []).map(function (v) {
+        var rng = v.range ? (v.range.length === 2 ? (v.range[0] + '~' + v.range[1]) : v.range.join('/')) : '—';
+        return '<div class="prow" tabindex="0" data-path="' + esc(v.path) + '">' +
+          '<span class="prow__name">' + esc(v.key) + '</span>' +
+          '<span class="prow__v">' + esc(v.disp) + '</span>' +
+          '<span class="prow__r">' + esc(rng) + '</span>' +
+          '<span class="tier tier--' + esc(v.tier) + '">' + esc(v.tier_label) + '</span></div>';
+      }).join('');
+      return '<div class="pgroup"><div class="pgroup__h">' + esc(g.title) + ' <span class="crumb">' +
+        (g.items || []).length + ' 项</span></div>' + rows + '</div>';
+    }).join('');
+
+    // 悬浮说明：鼠标放哪一行就解释哪一行
+    var byPath = {};
+    (par.sections || []).forEach(function (g) { (g.items || []).forEach(function (v) { byPath[v.path] = v; }); });
+    Array.prototype.forEach.call($('#pgroups').querySelectorAll('.prow'), function (el) {
+      var v = byPath[el.getAttribute('data-path')];
+      if (!v) return;
+      var html = paramTipHtml(v);
+      el.addEventListener('mouseenter', function () { showTip(html, el); });
+      el.addEventListener('focus', function () { showTip(html, el); });
+      el.addEventListener('mouseleave', hideTip);
+      el.addEventListener('blur', hideTip);
+    });
+  }
+
+  /* 预设：先 dry_run 拿 diff，再二次确认写入 */
+  function previewPreset(id) {
+    lastPreset = id;
+    $('#dlg-title').textContent = '预设预览 · ' + id;
+    $('#dlg-body').innerHTML = UI.loadingHtml('计算差异');
+    $('#dlg-ok').disabled = true;
+    $('#back').classList.add('on');
+    UI.api('/api/admin/params/apply', { method: 'POST', body: { preset: id, dry_run: true } })
+      .then(function (d) {
+        var rows = (d.changes || []).map(function (c) {
+          return '<tr><td class="k">' + esc(c.path) + '</td><td class="from">' + esc(c.from_disp) +
+            '</td><td>→</td><td class="to">' + esc(c.to_disp) + '</td></tr>';
+        }).join('');
+        var rej = (d.rejected || []).map(function (r) {
+          return '<tr><td class="k">' + esc(r.path) + '</td><td colspan="3" style="color:var(--warn)">' +
+            esc(r.reason) + '</td></tr>';
+        }).join('');
+        var head = '<div class="small t2" style="margin-bottom:6px">' +
+          (d.changes.length ? '将改动 ' + d.changes.length + ' 项' : '没有需要改的项（当前值已符合该预设）') +
+          (d.rejected.length ? ' · 跳过 ' + d.rejected.length + ' 项' : '') + '</div>';
+        var table = d.changes.length
+          ? '<table class="diff"><thead><tr><th>参数</th><th>当前</th><th></th><th>改为</th></tr></thead><tbody>' + rows + '</tbody></table>'
+          : '';
+        var table2 = d.rejected.length
+          ? '<div class="small t2" style="margin:10px 0 4px">被拒绝（锁定 / 公式常数 / 越界）</div>' +
+            '<table class="diff"><tbody>' + rej + '</tbody></table>'
+          : '';
+        $('#dlg-body').innerHTML = head + table + table2 +
+          '<div class="small t3" style="margin-top:10px">写入前会自动备份为 d/config.yaml.bak-admin-时间戳；' +
+          '写完立刻重读校验，锁定值被改动或层级权重倒挂会自动回滚。</div>';
+        $('#dlg-ok').disabled = !d.changes.length;
+      }, function (err) {
+        $('#dlg-body').innerHTML = UI.errorHtml({ title: '差异计算失败', detail: err.detail || err.message });
+      });
+  }
+
+  function confirmPreset() {
+    if (!lastPreset) return;
+    $('#dlg-ok').disabled = true;
+    UI.api('/api/admin/params/apply', { method: 'POST', body: { preset: lastPreset, dry_run: false } })
+      .then(function (d) {
+        $('#back').classList.remove('on');
+        UI.toast('已写入 ' + d.changed + ' 项，备份 ' + (d.backup || '—'), 'ok');
+        loadParams();
+      }, function (err) {
+        $('#dlg-ok').disabled = false;
+        $('#dlg-body').innerHTML = UI.errorHtml({ title: '写入失败（已回滚）', detail: err.detail || err.message });
+      });
+  }
+
+  /* ---------------- D. 接口台账 ---------------- */
+  function renderEndpoints(insp) {
+    var eps = insp.endpoints || [];
+    var sum = insp.endpoint_summary || {};
+    $('#d-verdict').textContent = '真 ' + (sum.real || 0) + ' · 部分 ' + (sum.partial || 0) +
+      ' · stub ' + (sum.stub || 0) + ' · 共 ' + (sum.total || 0) +
+      ' 个端点 / ' + (insp.pages || []).length + ' 个页面';
+    var txt = { real: '真数据', partial: '部分真', stub: 'stub' };
+    $('#eps').innerHTML = eps.map(function (e) {
+      return '<div class="ep ep--' + esc(e.state) + '" title="' + esc(e.state_note || '') + '">' +
+        '<span class="ep__m">' + esc(e.method) + '</span>' +
+        '<span class="ep__p">' + esc(e.path) + '</span>' +
+        '<span class="ep__h">' + esc(e.handler) + '</span>' +
+        '<span class="ep__s">' + esc(txt[e.state] || e.state) + '</span></div>';
+    }).join('');
+  }
+
+  /* ---------------- 运行记录 ---------------- */
+  var RUN_TXT = { ok: '完成', fail: '失败', error: '失败', skipped: '跳过', running: '进行中', pending: '待跑' };
+
+  function rsCls(st) {
+    if (st === 'ok') { return 'rs--ok'; }
+    if (st === 'fail' || st === 'error') { return 'rs--bad'; }
+    if (st === 'running') { return 'rs--run'; }
+    return '';
+  }
+  function cgCls(st) {
+    if (st === 'FAIL' || st === 'BLOCKED') { return 'cg__s--fail'; }
+    if (st === 'WARN') { return 'cg__s--warn'; }
+    return '';
+  }
+
+  function renderRuns(d) {
+    var g = d.guard || {};
+    var lockTxt = (g.locked === null || g.locked === undefined) ? '未知'
+      : (g.locked ? '已上锁' : '未上锁');
+    var logTxt = (g.access_log_lines === null || g.access_log_lines === undefined)
+      ? '无访问日志' : (g.access_log_lines + ' 条访问日志');
+    $('#guard').className = 'guard ' + (g.tone === 'bad' ? 'guard--bad' : (g.tone === 'warn' ? 'guard--warn' : ''));
+    $('#guard').innerHTML = '<span class="guard__dot"></span>' +
+      '<span class="guard__t">测试集 ' + esc(lockTxt) + '：' + esc(g.verdict || '状态未知') + '</span>' +
+      '<span class="guard__m">' + esc(logTxt) +
+      ' · 开锁 ' + esc(String(g.unlock_count)) + '/' + esc(String(g.max_unlock)) + '</span>';
+
+    var runs = d.runs || [];
+    $('#runs').innerHTML = runs.length ? runs.map(function (r) {
+      var pc = r.tone === 'bad' ? ' run__p--bad' : (r.tone === 'warn' ? ' run__p--warn' : '');
+      var steps = (r.steps || []).map(function (s) {
+        var tipTxt = s.error || (s.name + (s.duration_s === null ? '' : ' · ' + s.duration_s + 's'));
+        return '<span class="rs ' + rsCls(s.status) + '" title="' + esc(tipTxt) + '">' +
+          esc(s.stage) + ' ' + esc(RUN_TXT[s.status] || s.status) + '</span>';
+      }).join('');
+      return '<div class="run"><div class="run__h">' +
+        '<span class="run__d">' + esc(r.as_of) + '</span>' +
+        '<span class="run__p' + pc + '">' + esc(r.progress) + '</span>' +
+        '<span class="run__t">' + esc(r.updated_at || '') + '</span>' +
+        '</div><div class="run__steps">' + steps + '</div></div>';
+    }).join('') : '<div class="small t2">还没有运行记录：' +
+      esc((d.missing_reason || {}).runs || '先跑一次 d.pipeline') + '</div>';
+
+    var acc = d.accept;
+    var cg = (acc && acc.c_group) ? acc.c_group : [];
+    $('#cg').innerHTML = cg.length ? cg.map(function (x) {
+      return '<div class="cg__i"><span class="cg__s ' + cgCls(x.status) + '">' +
+        esc(x.status) + '</span><span class="cg__e">' + esc(x.id) + ' · ' +
+        esc(x.evidence) + '</span></div>';
+    }).join('') : '';
+
+    var bits = [];
+    if (acc) {
+      bits.push('最近验收 ' + (acc.generated_at || '-'));
+      bits.push('未通过 ' + acc.not_pass_count + ' 条');
+      bits.push('C 组 ' + cg.length + ' 条');
+    } else {
+      bits.push((d.missing_reason || {}).accept || '无验收结果');
+    }
+    $('#runs-note').textContent = bits.join(' · ');
+    $('#runs-verdict').textContent = runs.length
+      ? ('最近 ' + runs.length + ' 次运行' + (acc ? ' · 验收未通过 ' + acc.not_pass_count + ' 条' : ''))
+      : '无运行记录';
+  }
+
+  function loadRuns() {
+    return UI.api('/api/runs').then(renderRuns, function (err) {
+      $('#runs').innerHTML = UI.errorHtml({ title: '运行记录读取失败', detail: err.detail || err.message });
+      $('#runs-verdict').textContent = '读取失败';
+    });
+  }
+
+  /* ---------------- 加载 ---------------- */
+  var cache = {};
+  function loadParams() {
+    return UI.api('/api/admin/params').then(renderParams, function (err) {
+      $('#pgroups').innerHTML = UI.errorHtml({ title: '参数读取失败', detail: err.detail || err.message });
+    });
+  }
+
+  function load(pipelineOnly) {
+    $('#as-of').textContent = '读取中…';
+    loadRuns();
+    var jobs = [UI.api('/api/admin/pipeline').then(function (d) { cache.pipe = d; }, function (e) { cache.pipeErr = e; })];
+    if (!pipelineOnly) {
+      jobs.push(UI.api('/api/admin/inspect').then(function (d) { cache.insp = d; }, function (e) { cache.inspErr = e; }));
+    }
+    Promise.all(jobs).then(function () {
+      if (cache.pipe) renderPipeline(cache.pipe);
+      if (cache.insp) { renderInspect(cache.insp); }
+      if (cache.insp && cache.insp.as_of) $('#as-of').textContent = '快照 ' + cache.insp.as_of;
+      if (cache.insp && cache.params) { /* noop */ }
+      if (!cache.insp && cache.inspErr) {
+        $('#stages').innerHTML = UI.errorHtml({ title: '巡检失败', detail: cache.inspErr.detail || cache.inspErr.message });
+      }
+      return UI.api('/api/admin/params').then(function (par) { cache.params = par; }, function () { return null; });
+    }).then(function (par) {
+      if (cache.insp && cache.params) renderStrip(cache.insp, cache.pipe || {}, cache.params);
+      else if (cache.insp) renderStrip(cache.insp, cache.pipe || {}, { summary: {} });
+    });
+  }
+
+  $('#btn-refresh').addEventListener('click', function () { load(false); loadParams(); });
+  $('#btn-auto').addEventListener('click', function () {
+    var on = this.getAttribute('aria-pressed') === 'true';
+    on = !on;
+    this.setAttribute('aria-pressed', on ? 'true' : 'false');
+    this.textContent = '自动刷新 ' + (on ? '开（30s）' : '关');
+    if (autoTimer) { clearInterval(autoTimer); autoTimer = null; }
+    if (on) autoTimer = setInterval(function () { load(true); loadRuns(); }, 30000);
+  });
+  $('#dlg-cancel').addEventListener('click', function () { $('#back').classList.remove('on'); });
+  $('#dlg-ok').addEventListener('click', confirmPreset);
+  $('#back').addEventListener('click', function (ev) { if (ev.target === this) this.classList.remove('on'); });
+
+
+  /* HR-72：13 动作可点性表 */
+  function loadActions13() {
+    UI.api('/api/actions/preflight').then(function (d) {
+      var right = document.getElementById('a13-right');
+      if (right) right.innerHTML = '<span class="pill-note">可点 ' + d.clickable + ' / ' +
+        d.count + (d.blocked ? ' · 受阻 ' + d.blocked : '') + '</span>';
+      var rows = (d.rows || []).map(function (r) {
+        var color = r.state === 'free' ? '' : (r.state === 'stale' ? 'color:var(--warn)' : 'color:var(--danger)');
+        return '<tr><td class="mono">' + UI.esc(r.action) + '</td>' +
+          '<td>' + UI.esc(r.label || '') + '</td>' +
+          '<td style="' + color + '">' + UI.esc(r.state) + '</td>' +
+          '<td class="small">' + UI.esc(r.blocked_reason || '—') + '</td></tr>';
+      }).join('');
+      document.getElementById('a13-out').innerHTML =
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>动作</th><th>名称</th><th>状态</th><th>为什么不能点</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    }).catch(function (e) {
+      document.getElementById('a13-out').innerHTML =
+        '<div class="empty">动作预检加载失败：' + UI.esc(e.message || e) + '</div>';
+    });
+  }
+
+  load(false);
+  loadParams();
+  loadRuns();
+  loadActions13();
+})();
+</script>
+
+
+<aside class="snav" id="ui-snav"><div class="snav__head"><a class="snav__brand" href="/" title="纳佳量化工作台 · 总览"><span class="snav__mark">纳</span><span class="snav__name">纳佳量化<small>工作台 · 九屏</small></span></a><button class="snav__toggle" data-snav-toggle="" type="button" aria-expanded="false" title="展开侧栏">›</button></div><nav class="snav__list"><a class="snav__link" href="/" title="今天要不要动手 · 总览"><span class="snav__tag">读</span><span class="snav__label">总览</span></a><a class="snav__link" href="/a" title="建任务 · 跑轮次 · 过五闸门 · 因子挖掘"><span class="snav__tag">A</span><span class="snav__label">因子挖掘</span></a><a class="snav__link" href="/b" title="公式 → 代码 → 校验 · 通达信转换"><span class="snav__tag">B</span><span class="snav__label">通达信转换</span></a><a class="snav__link" href="/c" title="问句式口述 → config.json · 盘感转策略"><span class="snav__tag">C</span><span class="snav__label">盘感转策略</span></a><a class="snav__link" href="/d" title="九步传导链 → 指令表 · 风控网关"><span class="snav__tag">D</span><span class="snav__label">风控网关</span></a><a class="snav__link" href="/e" title="三通道入账 · 干预审批 · 绩效复盘"><span class="snav__tag">E</span><span class="snav__label">绩效复盘</span></a><a class="snav__link" href="/params" title="66 项参数 · 三处真源 · 参数台"><span class="snav__tag">P</span><span class="snav__label">参数台</span></a><a class="snav__link" href="/admin" aria-current="page" title="全链路巡检 · 数据流 · 参数总控 · 控制台"><span class="snav__tag">控</span><span class="snav__label">控制台</span></a><a class="snav__link" href="/trace" title="HR-44 · 每步用了哪些参数 · 无记录显式标注 · 运行追踪"><span class="snav__tag">T</span><span class="snav__label">运行追踪</span></a><a class="snav__link" href="/help" title="术语表 · 不骗你 · 说明"><span class="snav__tag">?</span><span class="snav__label">说明</span></a></nav><div class="snav__foot"><div class="snav__stat"><span class="snav__dot snav__dot--ok" data-snav-dot=""></span><span data-snav-health="">真实数据模式</span></div><div class="snav__ver" data-snav-ver="">版本 暂无</div></div></aside><div id="nj-theme-box" class="nj-theme"><label for="nj-theme-sel">皮肤</label><select id="nj-theme-sel" aria-label="看板皮肤"><option value="ink">青柠暗色</option><option value="neon">科幻霓虹</option><option value="tool">冷灰日间</option><option value="paper">暖纸文档</option><option value="ocean">深海蓝</option></select></div></body></html>

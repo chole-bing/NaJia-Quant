@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>控制台 · 纳佳量化工作台</title>
+<title>控制台</title>
 <link rel="stylesheet" href="/static/tokens.css">
 <link rel="stylesheet" href="/static/ui_common.css">
 <style>
@@ -205,6 +205,7 @@ body{margin:0}
     </div>
     <div class="card__body">
       <div class="flow" id="flow"></div>
+      <div class="small" id="daily-gaps" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -240,6 +241,16 @@ body{margin:0}
     </div>
     <div class="card__body">
       <div class="eps" id="eps"></div>
+    </div>
+  </section>
+  <!-- HR-72：13 个动作现在能不能点（先说原因，别让人点了才看见 409） -->
+  <section class="card" id="card-actions13">
+    <div class="card__head"><h2>13 个动作 · 点得动吗</h2>
+      <div class="card__head-right" id="a13-right">加载中</div></div>
+    <div class="card__body">
+      <div class="small muted">每行读 <code>state/jobs/.lock.&lt;slug&gt;</code> 与 pid 存活：
+        pid 活着 = 真在跑（等它），pid 已死 = 陈旧锁（点了会自动释放）。</div>
+      <div id="a13-out" style="margin-top:10px"></div>
     </div>
   </section>
 </main>
@@ -388,6 +399,25 @@ body{margin:0}
         '<div class="step__r"><div class="step__head">' + esc(st.headline) + '</div>' +
         '<div class="step__age">' + stateTxt + '</div></div></div>';
     }).join('');
+
+    // R50-02：日更九步的「历史缺口 / 当前连续」必须在这张卡里出现。
+    // 上面 flow 只讲今天九步就绪，从不讲历史；老板读完整页会以为历史是干净的。
+    (function () {
+      // 注意：本页的 $() 收的是 CSS 选择器，裸 id 会返回 null（本轮第一版就踩了：
+      // 块一直是空的，而 DOM 里搜「历史缺口」又能搜到——因为搜到的是这段 JS 源码本身）。
+      var el = $('#daily-gaps');
+      if (!el) return;
+      var g = pipe.daily_gaps || {};
+      if (typeof g.historical_gap_days !== 'number') {
+        el.innerHTML = '<span class="crumb">日更历史缺口：' + esc(g.note || '未提供') + '</span>';
+        return;
+      }
+      var warn = g.historical_gap_days > 0;
+      el.innerHTML = '<span' + (warn ? ' style="color:var(--sem-warn)"' : '') + '>' +
+        esc(g.note || '') + '</span>' +
+        (warn ? '<div class="crumb" style="margin-top:4px">这一行与上方「九步全部就绪」不是同一个数：' +
+          '上方说的是今天的九步，这里说的是历史 ' + (g.checked_days || 0) + ' 个交易日里的缺口。</div>' : '');
+    })();
   }
 
   /* ---------------- C. 参数总控 ---------------- */
@@ -641,9 +671,34 @@ body{margin:0}
   $('#dlg-ok').addEventListener('click', confirmPreset);
   $('#back').addEventListener('click', function (ev) { if (ev.target === this) this.classList.remove('on'); });
 
+
+  /* HR-72：13 动作可点性表 */
+  function loadActions13() {
+    UI.api('/api/actions/preflight').then(function (d) {
+      var right = document.getElementById('a13-right');
+      if (right) right.innerHTML = '<span class="pill-note">可点 ' + d.clickable + ' / ' +
+        d.count + (d.blocked ? ' · 受阻 ' + d.blocked : '') + '</span>';
+      var rows = (d.rows || []).map(function (r) {
+        var color = r.state === 'free' ? '' : (r.state === 'stale' ? 'color:var(--warn)' : 'color:var(--danger)');
+        return '<tr><td class="mono">' + UI.esc(r.action) + '</td>' +
+          '<td>' + UI.esc(r.label || '') + '</td>' +
+          '<td style="' + color + '">' + UI.esc(r.state) + '</td>' +
+          '<td class="small">' + UI.esc(r.blocked_reason || '—') + '</td></tr>';
+      }).join('');
+      document.getElementById('a13-out').innerHTML =
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>动作</th><th>名称</th><th>状态</th><th>为什么不能点</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>';
+    }).catch(function (e) {
+      document.getElementById('a13-out').innerHTML =
+        '<div class="empty">动作预检加载失败：' + UI.esc(e.message || e) + '</div>';
+    });
+  }
+
   load(false);
   loadParams();
   loadRuns();
+  loadActions13();
 })();
 </script>
 </body>

@@ -158,7 +158,7 @@
     "chain": "①在 10 万本金、437 只池子的情况下，每只均摊仅约 228 元，本参数是决定「能不能发得出单」的关键闸门；②suppressed_reason 会区分 below_min_order_amount（真碎单）与 cash_exhausted（账户剩余不足），调它只影响前者。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_case（d/gate/__init__.py:419）返回 out；run_case（d/gate/__init__.py:446）返回 out",
     "basis": "39-参数主表 #min_order_amount（05-提示词/P0-公共宪法.md；现行值 2000 元）；P0-公共宪法 §2 第 10 项；分水岭 F5",
     "inputs": {
       "call_sites": [
@@ -197,7 +197,7 @@
     "chain": "①lot 与 lot×价格 的乘积决定最低成单金额，二者与 min_order_amount 存在隐式耦合；②qty 列的变化会连带变化 amount 列。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：plan_sell_down（d/gate/active_rebalance.py:38）返回 {'act': True, 'direction': '减仓', 'plan': plan, 'current': cur, 'target': tgt, 'cut_rati...；{'act': False, 'direction': '无持仓', 'orders': [], 'suppressed': [], 'plan': {'reason': '...；order_layer（d/gate/orders.py:34）返回 {'qty': qty, 'amount': amount, 'emitted': emitted, 'order_count': 1 if emitted else 0, ...",
     "basis": "39-参数主表 #lot_size（09-契约-统一Schema.md；现行值 100 份/手（ETF））",
     "inputs": {
       "call_sites": [
@@ -239,7 +239,7 @@
     "chain": "①它是纯分母，不改任何权重比例；②但它与 min_order_amount 的比值决定了「能发几只」——本金越少，能发出的单越少；③改它不改历史产物口径，因为产物记录的是绝对金额。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:843）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "P0-公共宪法 §1",
     "inputs": {
       "call_sites": [
@@ -276,7 +276,7 @@
     "chain": "①它是第 7 步三个 min 之一，可能与 max_symbol_pos 互为约束；②分配完后 cash_left 会作为余额落盘，可对照验收。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:848）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -417,7 +417,7 @@
     "chain": "①它只截断，不重算权重，被截断的资金不会分给别人（cash_left 按新资产重算）；②改它不影响 scores 里任何分数列，只影响 orders 的条数与 emitted 标志。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:851）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -454,7 +454,7 @@
     "chain": "①改 false 会让 scores 的 s_final 与 s_final_if_live 收敛为同一个值；②验收 D3 会检查 dry 期间 f_total 是否全为 1.0，改它有明确断言拦着；③实测 dry 已持续 300 个交易日（2025-08-19~2026-11-16），远超原定 3 个月校准期。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run（d/f/compute.py:303）返回 out[keep]；_check_f_dry_consistency（d/gate/__init__.py:290）无 return（副作用型）",
     "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）",
     "inputs": {
       "call_sites": [
@@ -715,7 +715,7 @@
     "chain": "①它和 daily_base 是乘法关系，两个一起改等于平方级影响；②口径变更后历史 E_score 全部不可比，必须重算。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：resolve（d/events/resolve.py:142）返回 {'as_of': as_of, 'e_score': round(e_score, 6), 'levels': out_levels, 'events': theme_ro...；{'as_of': as_of, 'e_score': 1.0, 'levels': {}, 'events': [], 'n_example_ignored': n_exa...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -859,7 +859,7 @@
     "chain": "①它是下限，不是权重本身，改它只会抬高弱事件；②事件层权威值尚未给出，属于待定项。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_w_min（d/events/resolve.py:47）返回 float(cfg['events']['w_min']['default'])",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -902,7 +902,7 @@
     "chain": "①切换后 proxy 相关的 momentum_window / min_history 立即失效；②当前全链路所有分数都建立在「动量占位」之上，这是一个必须知道的前提。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；status（d/schedule.py:180）返回 {'ok': True, 'as_of': now.strftime('%Y-%m-%d %H:%M:%S'), 'today': today.isoformat(), 's...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -946,7 +946,7 @@
     "chain": "①窗口越大，所需历史越长，可能触发 min_history 不足把标的剔出池；②只在 signal.source=proxy 时有效。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：build_pool（d/gate/__init__.py:636）返回 (m, t_last, data_source, meta)",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1019,7 +1019,7 @@
     "chain": "①必须 ≥ momentum_window+1，否则全部标的都算不出 S₀；②它直接改变池内标的数，进而影响所有横截面排名。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：build_pool（d/gate/__init__.py:635）返回 (m, t_last, data_source, meta)",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1056,7 +1056,7 @@
     "chain": "①⚠ 当前仅支持 none，填其它值会抛 NotImplementedError（一期无观察名单产物）；②名单功能接通前，watchlist.watch_coeff 改了也没用。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；status（d/schedule.py:180）返回 {'ok': True, 'as_of': now.strftime('%Y-%m-%d %H:%M:%S'), 'today': today.isoformat(), 's...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1099,7 +1099,7 @@
     "chain": "①当前是「参数在、通道没通」的状态，别误以为改它就生效；②它只折减，不阻止买入（阻止买入是 blacklist_block_buy 的事）。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_watch_state（d/gate/__init__.py:767）返回 {'watch': 1.0, 'block_buy': block_buy, 'force_liquidate': force_liquidate, 'watch_sourc...；_watch_state（d/gate/__init__.py:772）返回 {'watch': 1.0, 'block_buy': block_buy, 'force_liquidate': force_liquidate, 'watch_sourc...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1136,7 +1136,7 @@
     "chain": "①与 force_liquidate 是两个独立动作：一个禁买、一个强清；②当前 source=none，无名单可拦，改它暂无可观测效果。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_watch_state（d/gate/__init__.py:768）返回 {'watch': 1.0, 'block_buy': block_buy, 'force_liquidate': force_liquidate, 'watch_sourc...",
     "basis": "契约 §七",
     "inputs": {
       "call_sites": [
@@ -1173,7 +1173,7 @@
     "chain": "①这是全系统唯一会主动清仓的开关，误开代价最大；②它依赖真实名单（source≠none），当前改它无效果。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_watch_state（d/gate/__init__.py:769）返回 {'watch': 1.0, 'block_buy': block_buy, 'force_liquidate': force_liquidate, 'watch_sourc...",
     "basis": "契约 §七",
     "inputs": {
       "call_sites": [
@@ -1210,7 +1210,7 @@
     "chain": "①它是全局系数，不是逐标的判断，改它等于对所有标的无差别折减；②⚠ W6 策略健康度模块未接，当前只能手工填常数；③因为不进 S_final，对候选池大小无影响，只影响后续权重。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:852）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1246,7 +1246,7 @@
     "chain": "①与 h_strategy 同为全局乘数，两个都调低是叠乘（0.8×0.5=0.4）；②⚠ W6 未接，当前是手工常数。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:853）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1314,7 +1314,7 @@
     "chain": "①路径不存在时不会报错，而是静默退到「无 F 数据」状态，容易误判成「因子没影响」；②改它要保证 compute 侧写的是同一路径。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：trading_dates（d/gate/__init__.py:504）返回 ([d for d in dates if d <= t], t)；(dates, pd.Timestamp(dates[-1]))",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1353,7 +1353,7 @@
     "chain": "①必须 ≥ 分位窗口（250）+ 缓冲；②它是重算范围，不改变任何阈值。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_default_days（d/f/compute.py:351）返回 int(yaml.safe_load(f)['f_factors']['daily_days']['default'])；300；_default_days（d/f/compute.py:355）返回 int(yaml.safe_load(f)['f_factors']['daily_days']['default'])；300",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1392,7 +1392,7 @@
     "chain": "①改它等于换公式，所有 z 值与告警历史不可比；②它与 z_threshold 是「尺子与刻度」的关系，必须一起看。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:98）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1431,7 +1431,7 @@
     "chain": "①三条告警通道（single/cusum/drift）用的是同一批序列，任一阈值调低都会让 alerts 总量上升；②告警是「数据突变提示」，不是交易信号，改它不影响 scores。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:99）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1468,7 +1468,7 @@
     "chain": "①它与 cusum_h 共同决定「多偏、多久才报」；②改它等于换公式。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:94）返回 out；three_layer（d/f/anomaly.py:100）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1506,7 +1506,7 @@
     "chain": "①与 single 告警互补：single 抓单日尖峰，cusum 抓连续小偏；②只影响 alerts，不影响评分。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:101）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1542,7 +1542,7 @@
     "chain": "①改它等于换公式，drift 告警历史不可比；②σ_daily·√N 是标准化的关键，N 变化会同时改变分子与分母。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:95）返回 out；three_layer（d/f/anomaly.py:102）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1580,7 +1580,7 @@
     "chain": "①与 drift_n 是「窗口与刻度」的关系；②只影响 alerts。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:104）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1618,7 +1618,7 @@
     "chain": "①同 theme 存在快慢共存时取最长的档位；②它是「多久算突变」的容忍天数，改它不改变任何阈值。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：detect_series（d/f/anomaly.py:193）返回 {'name': name, 'desc': desc, 'points': int(len(layer)), 'first_date': str(pd.Timestamp(...；main（d/f/anomaly.py:264）返回 0 if ok else 1",
     "basis": "P0-公共宪法 §2 第 22 项",
     "inputs": {
       "call_sites": [
@@ -1657,7 +1657,7 @@
     "chain": "①与 fast/slow 是同一套档位体系，改一档会让相邻档位失去梯度。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：main（d/f/anomaly.py:264）返回 0 if ok else 1",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1694,7 +1694,7 @@
     "chain": "①宏观序列本身噪声大，档位过短是误报主要来源。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：main（d/f/anomaly.py:265）返回 0 if ok else 1",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1730,7 +1730,7 @@
     "chain": "①月频数据本身上报间隔就长，档位必须覆盖数据周期。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：main（d/f/anomaly.py:266）返回 0 if ok else 1",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1768,7 +1768,7 @@
     "chain": "①registry 里的 per-source tracking_days 优先级高于这里的默认档位；②改路径不改变数据，只改变「从哪里读分档」。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_sources_reg_path（d/f/anomaly.py:54）返回 p if p.is_absolute() else ROOT / p",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1806,7 +1806,7 @@
     "chain": "①2026-11-18 已把默认读口改为 full_archive，并把正式集降级为校验基准；②改它会让 data_source 字段在 archive / etf_daily 之间切换，可用来复现旧结果。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：trading_dates（d/gate/__init__.py:504）返回 ([d for d in dates if d <= t], t)；(dates, pd.Timestamp(dates[-1]))",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
@@ -1846,7 +1846,7 @@
     "chain": "①accept 与 ui 适配器都硬编码读 d/out，改这里等于同时断开多条读取链路；②不建议改。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：materialize_run_kh（d/kh_paths.py:134）返回 dst；__init__（d/gate/broker.py:136）无 return（副作用型）",
     "basis": "P0-公共宪法 §0",
     "inputs": {
       "call_sites": [
@@ -2600,7 +2600,7 @@
     "chain": "实际生效敞口 = min(硬顶, 基准 × λ)。硬顶更低时本参数被截断。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：effective_limits（d/gate/exposure.py:179）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)；run_day（d/gate/__init__.py:892）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [

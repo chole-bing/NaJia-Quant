@@ -87,19 +87,30 @@ def collect(all_mode: bool, check_mode: bool = False):
     if check_mode:
         return rows
 
-    issues_doc = load(LOOP / "issues_50.json", {})
+    # R50-08 修（2026-12-03 第 53 轮实测）：这里原先把 issues 文件名写死成
+    # `issues_50.json`，于是第 51 轮以后这条分支**永远在读第 50 轮的旧账**，
+    # 却每天返回 0、每天打印「两账一致」——它不是同步，是在用一份过期快照自证清白。
+    # 现改成自动发现最新一轮的 issues_*.json；一个都找不到就明说，不静默空跑。
+    issue_files = sorted(
+        (p for p in LOOP.glob("issues_*.json")
+         if p.stem.split("_")[-1].isdigit()),
+        key=lambda p: int(p.stem.split("_")[-1]))
+    issues_doc = load(issue_files[-1], {}) if issue_files else {}
+    _rn = (issue_files[-1].stem.split("_")[-1] if issue_files else "?")
+    if issue_files:
+        print("[INFO] issues 视图片源：{0}（r{1}）".format(issue_files[-1].name, _rn))
     for it in (issues_doc.get("issues") or []):
         if not isinstance(it, dict):
             continue
         iid = str(it.get("id") or "")
         rows.append({
-            "title": "[ISSUE r50] {0}".format(iid),
+            "title": "[ISSUE r{0}] {1}".format(_rn, iid),
             "desc": "claim：{0}\n判据：{1}\n实测：{2}\n复现：{3}".format(
                 str(it.get("claim") or "")[:180], str(it.get("criterion") or "")[:160],
                 str(it.get("observed") or "")[:160], str(it.get("repro") or "")[:160]),
-            "labels": "issue,round50",
+            "labels": "issue,round{0}".format(_rn),
             "ac": str(it.get("expected") or "证据满足判据")[:200],
-            "ref": "quant/state/loop/issues_50.json",
+            "ref": "quant/state/loop/" + issue_files[-1].name,
         })
     return rows
 
@@ -108,7 +119,46 @@ def main() -> int:
     ap = argparse.ArgumentParser(description="机器账本 -> Backlog.md 视图同步")
     ap.add_argument("--all", action="store_true", help="导入全部未 applied 裁定（默认只导老板点名那批）")
     ap.add_argument("--check", action="store_true", help="只检查齐不齐，不写")
+    ap.add_argument("--repair", action="store_true",
+                    help="R50-08：自动补齐硬检查集（老板亲提名下那批）再复查，"
+                         "修了几条打印出来；只修硬检查集，不把 issues 灌进看板")
     args = ap.parse_args()
+
+    if args.repair:
+        # R50-08：两账不一致时不再只报错让人去跑，而是自己补齐再复查。
+        # 刻意只修「硬检查集」（check_mode 那一批）：
+        #   issues 是每轮都在长的视图，自动灌进去会让看板变成账本镜像，
+        #   老板反而找不到自己提的事。所以修复范围与校验范围必须同一个集合。
+        hard = collect(False, check_mode=True)
+        have0 = existing_titles()
+        miss0 = [r for r in hard if r["title"] not in have0]
+        print("修复前：应有 {0} 条 / 缺 {1} 条".format(len(hard), len(miss0)))
+        if not miss0:
+            print("[PASS] 无需修复，两账已一致")
+            return 0
+        exe0 = shutil.which("backlog") or shutil.which("backlog.cmd")
+        if not exe0:
+            print("[FATAL] 找不到 backlog CLI：请先 npm i -g backlog.md")
+            return 2
+        fixed = 0
+        for r in miss0:
+            cmd = [exe0, "task", "create", r["title"], "-d", r["desc"]]
+            for label in [x for x in r["labels"].split(",") if x]:
+                cmd += ["-l", label]
+            cmd += ["--ac", r["ac"], "--ref", r["ref"], "--plain"]
+            q = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+            if q.returncode != 0:
+                print("[ERROR] 补建失败：{0} | {1}".format(r["title"], q.stderr[-200:]))
+                continue
+            fixed += 1
+        have1 = existing_titles()
+        miss1 = [r for r in hard if r["title"] not in have1]
+        print("修复后：补建 {0} 条 / 仍缺 {1} 条".format(fixed, len(miss1)))
+        for r in miss1[:10]:
+            print("  [STILL-MISS] " + r["title"])
+        print("[PASS] 两账一致（修复后复查通过）" if not miss1
+              else "[FAIL] 仍有缺失，需人工看 CLI 输出")
+        return 0 if not miss1 else 1
 
     rows = collect(args.all, check_mode=args.check)
     have = existing_titles()

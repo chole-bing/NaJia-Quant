@@ -122,11 +122,15 @@ def main() -> int:
             _old = (__import__("json").loads(_map_p.read_text(encoding="utf-8-sig")) or {}).get("map") or {}
         except Exception:  # noqa: BLE001
             _old = {}
-    _old.update(_MAP)
+    # 旧映射从 json 读回来的键是 str，本次新增的是 int —— 直接 sorted() 会在
+    # 「17 vs '13'」上抛 TypeError（实测 2026-12-03：包全建好了，收尾崩在写映射）。
+    # 统一成 str 再排序，键序不影响语义。
+    _old = {str(k): v for k, v in _old.items()}
+    _old.update({str(k): v for k, v in _MAP.items()})
     _map_p.parent.mkdir(parents=True, exist_ok=True)
     _map_p.write_text(__import__("json").dumps(
-        {"_doc": "注册表包号 → 盘上包目录（扩池 13..16 新增；1..12 仍走 P20261130 前缀）",
-         "map": {str(k): v for k, v in sorted(_old.items())}},
+        {"_doc": "注册表包号 → 盘上包目录（扩池 13..20；1..12 仍走 P20261130 前缀）",
+         "map": dict(sorted(_old.items(), key=lambda kv: int(kv[0]) if kv[0].isdigit() else 10**9))},
         ensure_ascii=False, indent=1), encoding="utf-8")
     print(f"已写映射 {_map_p.relative_to(QUANT)}（{len(_old)} 条）")
     print(f"\n扩池完成 {built} 个新包；现存 distinct config_sha256 = {len(shas)}")

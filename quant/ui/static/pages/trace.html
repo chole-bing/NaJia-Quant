@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>运行追踪 · 纳佳量化工作台</title>
+<title>运行追踪</title>
 <link rel="stylesheet" href="/static/ui_common.css">
 <link rel="stylesheet" href="/static/tokens.css">
 <style>
@@ -152,6 +152,18 @@
     $('trMeta').textContent = 'run ' + esc(doc.run_id) + (doc.generated_at ? ' · ' + esc(doc.generated_at) : '') +
       (doc.verdict === 'red' ? ' · 标红（verdict=red）' : '');
     renderVerdict(doc);
+    var ds = doc.diff_summary;
+    if (ds) {
+      $('selNote').innerHTML = esc(ds.note) +
+        (ds.differs_from_yaml_now_count
+          ? '<br><span style="color:var(--danger)">运行后被改过的参数：' +
+            esc((ds.differs_from_yaml_now_paths || []).join('、')) + '</span>'
+          : '') +
+        (ds.override_count
+          ? '<br><span class="muted">override：' +
+            esc((ds.override_paths || []).join('、')) + '</span>'
+          : '');
+    }
 
     // 步骤
     var steps = doc.steps || [];

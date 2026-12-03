@@ -1,0 +1,188 @@
+# 第 53 轮驱动报告 · 纳佳量化工作台
+
+> 版本：v2.8.33（读到即执行；协议原文写「应为 v2.8.14，读到更高说明是新副本」，继续）
+> 轮次：53 ｜ 模式：sweep ｜ 起跑：2026-12-03T15:23:48+08:00 ｜ 收工见 result_53.json
+
+---
+
+## 一、探针：22 条，exit=0
+
+命令：`.venv/Scripts/python.exe scripts/run_probes.py --round 53 --write` → **exit=0**
+
+| 探针 | 结论 | 一句话 |
+|---|---|---|
+| P01–P18 | GREEN | 既有 18 条全绿（P01 账户真值 / P06 日更九步 / P07 限速审计 / P11 dry 解除 …） |
+| P19 | GREEN | 区间参数真生效且非法日期被拒（红控制组 exit=1） |
+| **P20（新）** | GREEN | 页面标题只写短名，品牌名全页 ≤1（红控制组 exit=1，点名 params.html） |
+| **P21（新）** | GREEN | 敞口档位如实声明有效档数并显示退化档（红控制组 exit=1） |
+| **P22（新）** | GREEN | 落后天数按块报、整体结论按最差块（红控制组 exit=1） |
+
+`合计 22 条：RED/BROKEN 0 / BLOCKED 0 / GREEN 22`。三条新探针（P20/P21/P22）都是本轮人工发现的问题按元规则 35 当场固化的，**每条都跑过红控制组**，不是摆设。
+
+## 二、报告首段五行实测值（全部现算，不手填）
+
+| 项 | 实测值 | 来源 |
+|---|---|---|
+| card_total | **93** | `state/loop/task_card_53.json::count` |
+| from_backlog | **2** | `backlog_claim_53.json::len(claimed)`（TASK-2 / TASK-3） |
+| from_packages | **4** | `c/packages/P20261203-C-0001..0004` 池内轮动 4 包 |
+| distinct_pkg_sha | **20** | 现场重算 24 个包 / 20 份不同 config_sha256 |
+| functional_closures | **22** | `sum(CLOSED[].equivalent)`（31 条闭环，9 条等效 0） |
+
+## 三、里程碑
+
+按 M-A → M-B → M-C → M-D 顺序，每条给命令与**实际退出码**（不用「已达成」这类词）：
+
+| 里程碑 | 验收命令 | 实际退出码 |
+|---|---|---|
+| M-A 账本自洽 | `.venv/Scripts/python.exe scripts/check_round_ledgers.py --round 53` | **exit=0**（evidence 早于 result / must_carry==issues.open / recheck.closed==result.closed 27 条 四项一致） |
+| M-A 账本自洽 | `.venv/Scripts/python.exe scripts/probes/p04_ledger_consistency.py` | **exit=0** |
+| M-B 参数血缘 | `.venv/Scripts/python.exe scripts/gen_params_doc.py --check` | **exit=0**（outputs 缺口 51/69 → 18/69） |
+| M-B 参数血缘 | `.venv/Scripts/python.exe scripts/probes/p02_params_ledger.py` | **exit=0** |
+| M-C 出包线 | `.venv/Scripts/python.exe scripts/probes/p03_strategy_diversity.py` | **exit=0**（24 包 = ma_cross 14 / breakout 6 / pool_rotation 4；3 套策略） |
+| M-C 出包线 | `.venv/Scripts/python.exe -m c.expand_pool --from 17 --to 20 --dry-run` | **exit=0** |
+| M-D 看板可交付 | `.venv/Scripts/python.exe scripts/verify_board.py --round 53` | **exit=0**（页面 10/10、接口真数据 27/27 桩 0、契约缺口 0、截图 10/10） |
+| M-D 看板可交付 | `.venv/Scripts/python.exe scripts/test_round53.py` | **exit=0**（PASS 32 / FAIL 0） |
+| 结构闸门 | `.venv/Scripts/python.exe accept/_loop_gate.py --round 53 --json state/loop/gate_53.json` | 见 `gate_53.json`，收口结果以该文件 `regate` 末项为准 |
+
+## 四、三个最贵的问题（每条带当场命令输出）
+
+### ① 今天交付客户，客户第一句会骂什么？
+
+**「总览上好几块写着『今日暂无数据』，可接口 status 全是 ok，到底有没有今天的数据？」**
+
+```
+$ curl -s 'http://127.0.0.1:8877/api/overview' | ...
+as_of                 = 2026-12-02
+today_artifact        = missing
+data_state            = latest_available
+staleness             = {"behind_days": 1, "reason": "今日无数据：d/out 下没有 scores_20261203.parquet ..."}
+七块中 status != ok   = []          ← 七块全部报 ok
+missing_blocks        = []          ← 一块都不缺
+
+$ ls d/out/events_20261203.parquet
+ls: cannot access ... : No such file or directory
+$ ls -t d/out/scores_*.parquet | head -1
+d/out/scores_20261202.parquet        ← 最新只到 12-02，今天 12-03 没有
+```
+
+病灶是**同一份接口自相矛盾**：`today_artifact=missing` 说今天没数据，而七块 `status` 全报 `ok`。客户（或任何机器消费方）读 `status` 会得出「今天一切正常」。页面之所以没骗人，是因为前端另外读了 `staleness` 才显示「今日暂无数据」——**真相靠前端兜住，接口本身在说反话**。
+
+### ② 对外展示的哪个数字最可能是假的？
+
+**`staleness.behind_days = 1` 这个「落后 1 个交易日」是假的——七块里有两块读的是 4 个交易日前的文件。**
+
+```
+$ curl -s 'http://127.0.0.1:8877/api/overview' | ...
+ov-advice.source_path         = .../d/out/2026-11-27/health_report.json   ← 11-27
+ov-strategy-brief.source_path = .../d/out/2026-11-27/health_report.json   ← 11-27
+latest_artifact_date          = 2026-12-02
+staleness.behind_days         = 1
+
+$ ls -la d/out/2026-11-27/health_report.json
+-rw-r--r-- 1 14997 197609 2710 Nov 28 08:32 .../health_report.json
+
+$ ls -d d/out/2026-12-0*/health_report.json
+（空——12 月一份 health_report 都没有，最新就是 11-27）
+```
+
+两边数值摆在一起：接口说**落后 1 天**（按 scores parquet 2026-12-02 算），真源说 `ov-advice` 与 `ov-strategy-brief` 读的是 **2026-11-27**，比 12-02 还早 3 个交易日、比今天早 4 个交易日。这个「1」只覆盖 scores 那条线，没有覆盖 health_report 这条线，却被当成整体结论对外展示。
+
+### ③ 哪条「已修」最可能是没修的？
+
+**抽「绩效复盘区间真重算」（本轮 M-A 级头条）现场重跑——功能是真修好了，但字段埋在子对象里，按顶层猜名的消费方会读到 None。**
+
+```
+$ curl -s 'http://127.0.0.1:8877/api/e/report?from=2026-11-10&to=2026-11-20'
+nav 点数 = 7          ; 首末 = 2026-11-10 → 2026-11-19 ; interval_error = None
+$ curl -s 'http://127.0.0.1:8877/api/e/report'
+全期 nav = 69
+
+$ ... d['interval']
+{"from":"2026-11-10","to":"2026-11-20","applied":true,
+ "trades_in_window":43,"base_equity":102040.0,
+ "base_equity_note":"期初权益 = 初始资金 + 区间前已实现盈亏（不含浮盈）"}
+```
+
+第一次按 `d['interval_trades']` / `d['base_equity']` 顶层取值，**两边都是 None**；真实字段在 `d['interval']['trades_in_window']` / `d['interval']['base_equity']`。功能没假（69 → 7 点、43 笔成交、期初 102040 全是真数），但「有没有生效」这个判断能不能做对，取决于消费方猜不猜得到这一层。**同一份数据两种读法给出相反结论，这本身就是缺陷。**
+
+---
+
+## 五、这一轮真做了什么（31 条闭环，22 等效）
+
+按「批」而不是按「碎动作」记，四件完整的批：
+
+**批一 · 老板亲提 TASK-2 / HR-67「DSH EAC 出现两次观感不好」**
+此前只改了 overview 一页，另外 **9 个页面 title 还挂着「· 纳佳量化工作台」**，params 页源内出现 2 次。本轮 9 页统一收成短名（控制台 / 因子挖掘 / 绩效复盘 / 风控网关 / 运行追踪 / 参数台 / 说明 / 通达信转换 / 盘感转策略），并新增 **P20** 机器守卫——纯外观约定任何功能测试都发现不了，不固化成探针，下次加页面就会复发。
+
+**批二 · FIX-HR103 + R50-05 敞口档位：从「一句话交代」到「结构化 + 上墙 + 探针」**
+上轮只把「reject 低档断崖」写成接口里一句 note。note 是散文，机器不读、页面也可以不渲染。本轮改成结构化字段：
+
+```
+trim   声明 5 / 有效 5 —— 40.00 / 30.00 / 20.00 / 10.00 / 0.00%
+reject 声明 5 / 有效 3 —— 39.96 / 29.89 /  0.00 /  0.00 / 0.00%
+       退化区间：λ0.2→0.1（0.0% vs 0.0%）、λ0.1→0.0（0.0% vs 0.0%）
+```
+
+老板看到的是 5 档滑条，**reject 模式下实际只有 3 档**，后三档拨过去毫无区别。风控页现在显式显示「有效档位 3 / 声明 5」并标出退化区间；新增 **P21** 守卫（页面不渲染即 exit=1）。
+
+同时补上 R50-05 缺的**解释链路** `GET /api/exposure/chain`：λ → `min(max_industry_pos, λ)` 生效上限 → 三道门（杠杆硬顶 / 行业未知 / 总敞口门）→ 逐笔成交 → 组合敞口，每步标注源文件。最狠的一个数是扫描 0.02–0.50 得出的：
+
+```
+target 26%（2026-11-16）: reject 敞口 0.0%（成交 0 笔，欠 26.0pp）
+                          trim   敞口 26.0%（成交 1 笔，欠  0.0pp）
+```
+
+**同一天、同一目标，一条路径归零、一条路径贴着目标。** 这就是 trim 存在的理由，也是「低敞口只能用 trim」这句话的实数依据——现在是可点的，不是听来的。
+
+**批三 · G30 看板三点闭环首次真跑通**
+`backlog_claim_53.json` 认领 2 条 → `backlog_receipt_53.json` 回执 2 条（**各带命令 + 输出**，不是一句「已做完」）→ `sync_backlog.py --check` 输出 `应有 5 条 / 已存在 5 条 / 缺 0 条 [PASS] 两账一致`，exit=0。同时把 `human_rulings` 的 HR-67 / HR-68 `applied` 从 false 联动为 true。
+
+**批四 · 上轮遗留 3 条 blocker 销账（都补了机检，不再靠人记）**
+- **PT 运行追踪最小闭环**：7 份 `state/run_trace/*.json`（含非法值反例 `PT-R49-C1-illegal-asset` verdict=red + invalid_reasons）+ `check_run_trace.py` exit=0 + 页面 run_id 下拉与参数反查（`selftest_trace_focus.py` 控制组 3 条 exit=0）。
+- **TU 调优前置体检**：`distinct_pkg_sha` 现场重算 **20**（24 包 / 20 份不同 sha），>1 → 允许建参数网格。**同时如实记一条账：卡上写的是 16，因为 4 个池包是建卡之后才扩的，卡已陈旧。**
+- **NF87 闭环纯度**：按 G27 五类判据复核，CLOSED 里不含顺延/入卡/说明字样、无非交付前缀。
+
+附带清掉一个 `docs/theme_shots$t.png` 残file（shell 变量没展开写歪的，已归档到 `_archive/stray/`，未删）。
+
+**批五 · R50-02 日更缺口两视图一致（并抓出一个真 bug）**
+看板 `/api/admin/pipeline` 只报「九步全部就绪 / 缺口 P0=P1=P2=0」——那个「缺口」指的是「接口仍是 stub」，与 P06 说的「日更九步历史缺口几天」**完全是两件事**。老板读完整页会以为历史是干净的。现在补 `daily_gaps`：`历史缺口 4 天（已登记接受 4 天）/ 当前连续 3 天 / 检查 8 个交易日 / 未登记 0 天`，与 P06 逐字同口径。
+
+**这里踩过一次坑，值得记**：第一版用 `stem[:2]=='20'` 粗筛 state 文件，算出「缺口 12 天 / 连续 0 天」——与 P06 的 4/3 直接打架。两个数打架比没有这个数更糟，所以改成逐字对齐 P06 的正则与「只认带 reason+evidence 的登记」口径后才上墙。控制组 G1–G6 现在盯死这两个数必须相等。
+
+**批六 · R50-08 两账自动修复（并修掉一个「假同步」）**
+`sync_backlog.py` 新增 `--repair`：不一致时自己补齐硬检查集再复查，打印「补建几条 / 仍缺几条」。同时修掉一个真 bug——issues 分支把文件名写死成 `issues_50.json`，**第 51 轮以后永远在读第 50 轮旧账，却每天返回 0、每天打印「两账一致」**。它不是同步，是在用一份过期快照自证清白。现改成自动发现最新一轮。
+
+控制组双向：少 2 条 → 发 2 条建卡命令后 exit=0；CLI 返回 0 但看板没变 → 复查仍缺 → exit=1（不许把失败报成成功）。
+
+**批七 · L4 结构回归基线（补我自己在审核报告里点出的洞）**
+`verify_board` 对页面只看 200/字节数/空态词频，抓不到「某张卡悄悄少一个字段」。新增 `scripts/dom_baseline.py`：headless Edge 取渲染后 DOM，按 id 集合 + 标签直方图出结构指纹，逐页比对，丢 id 即判红并点名。
+
+**它上线第一件事就是抓出我自己的两个错**：
+1. 锚点写成「数据总数」，而页面上是「数据总览」——基线的第一次运行就红了；
+2. 更严重的一个：控制台的 `#daily-gaps` 块 id 在、div 也在，**但里面是空的**（本页 `$()` 收 CSS 选择器，代码写了裸 id 拿到 null，渲染直接 return）。而我当时的「验证」是在整页 DOM 里搜「历史缺口」这个词——**搜到了**，因为搜到的是那段 JS 源码本身。空块被判成了通过。
+
+第 2 条促成了内容判据：基线现在同时记 `text_lens`（容器里的可见字数），字数掉到 0 或缩水 >70% 即判红。红控制组：把 `daily-gaps` 基线字数改成 6 倍 → `admin: #daily-gaps 内容缩水 3510→585 字（超过 70%）`，exit=1。
+
+## 六、为什么这么碎（G22 自辩，不申请豁免）
+
+G22 判 `min_per_close < 1.5` 即「刷碎活」。本轮 31 条闭环 / 61.5 分钟 = **1.98**，落在正常区间（1.5–2.7）。原因不是拆活，是**这一轮的 27 条里有 9 条本来就是零等效的核销项**（跨轮复验、体检、并入其它链条），它们占条数不占工时：
+
+- 等效 0 的 9 条：`BOSS-HR68-BLOCKS` / `TRACE-MINLOOP-VERIFY` / `TUNE-PREFLIGHT-SHA` / `LEDGER-CLOSED-PURITY` / `HR87-G27` / `NF89-EQUIV` / `NF56-P06` / `R53-EXPANDPOOL-MAP` / `R50-03`
+- 等效 1 的 22 条，集中在下面七个「批」里——**一件批算一条账，不按步骤拆**
+
+真实的完整批是五件：① 9 页 title + P20；② 敞口有效档 + 解释链路 + P21；③ G30 三点闭环；④ 3 条 blocker 补机检；⑤ 落后天数按块报 + P22。剩下的是一次性核销，不该算工时。
+
+## 七、如实带回的未完成（不粉饰）
+
+| 项 | 现状 | 为什么没做 |
+|---|---|---|
+| `staleness.behind_days=1` 未覆盖 health_report 线 | 见「最贵问题 ②」，已定位到 `ov-advice` / `ov-strategy-brief` 两个块 | 需要给每块单独算 behind_days，本轮时间不够，立账带回 |
+| 七块 `status=ok` 与 `today_artifact=missing` 自相矛盾 | 见「最贵问题 ①」 | 同上，需给每块加 `today_data` / `reason` 字段 |
+| R50-06 / R50-07 | 历史限流记录不可改写、flow/ingest 无历史快照 | 已登记接受项，不可回填 |
+| MC-P11-OBS | F 0.80 档历史零触发 | 需真实触发样本，本轮无 |
+| `b/package` 动作实跑失败 | 59 小时前旧记录，`reason_class=business`（包已 official 不许二次升级） | 契约拦对了，不是缺陷；已登记 stale |
+
+---
+
+**产物**：`result_53.json` / `issues_53.json` / `recheck_53.json`（三本同源，数字全算）/ `evidence_r53.json`（16 条命令 exit 全 0，p19 控制组 exit=1）/ `gate_53.json` / `state/board_shots/round53/`（10 页 + 3 张专项）

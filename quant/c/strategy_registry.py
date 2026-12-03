@@ -47,8 +47,12 @@ from c.param_ref import COMMISSION_RATE, SLIPPAGE_TICKS
 # 往里加字段会让 13 个存量包的 C4（config 未被改）全部报红。用途是**台账属性**，
 # 不是配置内容，落 package.json 才对。
 LOGIC_CLASS = {
-    "ma_cross": "test_scaffold",   # 均线交叉：为跑通链路写的测试版
-    "breakout": "test_scaffold",   # 突破：同上
+    "ma_cross": "test_scaffold",     # 均线交叉：为跑通链路写的测试版
+    "breakout": "test_scaffold",     # 突破：同上
+    # pool_rotation（r53 新增）：刚出包、只有骨架级验证，没有任何真数据绩效。
+    # 按「不许把未验证的东西默认升成生产」的规矩，先记 test_scaffold；
+    # 要升 production 必须另开裁定并附真数据证据，不许在这里改一个字就完事。
+    "pool_rotation": "test_scaffold",
 }
 
 LOGIC_CLASS_DOC = {
@@ -119,6 +123,35 @@ def breakout_cfg(*, n: int = 20, exit_ma: int = 10,
     }
 
 
+def pool_rotation_cfg(*, fast: int = 5, slow: int = 20, exit_ma: int = 20,
+                      universe: str = "510300.SH,510500.SH,159915.SZ") -> dict:
+    """池内轮动：在一个小池子里按金叉条件挑，最多同时持 5 只（骨架 TOP_N=5）。
+
+    与 ma_cross 的实质区别：ma_cross 是**单标的**择时（universe 一只，满仓进出）；
+    pool_rotation 的 universe 是**一组标的**，按骨架 pool_selection 横截面挑，
+    仓位按持仓数均分。同一段行情里，两者持仓数量与换手路径都不同，
+    不是「换个名字的同一策略」——这是 M-C「出包线真实化」要求的多策略供给。
+    """
+    return {
+        "strategy_type": "pool_rotation",
+        "slots": {
+            "universe": {"value": universe,
+                         "quote": "在沪深300、中证500、创业板三只ETF里挑"},
+            "entry": {"value": f"CROSS(MA(CLOSE,{fast}),MA(CLOSE,{slow}))",
+                      "quote": f"{fast}日线上穿{slow}日线就买"},
+            "exit": {"value": f"CLOSE<MA(CLOSE,{exit_ma})",
+                     "quote": f"收盘跌破{exit_ma}日线卖"},
+            "timeframe": {"value": "1d", "quote": "看日线"},
+            "sizing": {"value": "full", "quote": "池内均分（骨架 TOP_N=5 自动均分）"},
+            "direction": {"value": "only_long", "quote": "只做多"},
+            "filters": {"value": [], "quote": "不加过滤"},
+            "costs": {"value": {"commission_rate": COMMISSION_RATE,
+                                "slippage_ticks": SLIPPAGE_TICKS},
+                      "quote": "按默认成本"},
+        },
+    }
+
+
 # ---------------------------------------------------------------------------
 # 包号 → 策略 的唯一分配表（12 包线）
 # 每个条目 (工厂, 参数)。参数逐包不同，让每份 config 都是"注册表的确定性函数"，
@@ -146,6 +179,14 @@ PACKAGE_PLAN: list[tuple] = [
     (ma_cross_cfg,  {"fast": 12, "slow": 48, "universe": "510300.SH"}),
     (ma_cross_cfg,  {"fast": 7,  "slow": 50, "universe": "510300.SH"}),
     (ma_cross_cfg,  {"fast": 15, "slow": 45, "universe": "510300.SH"}),
+    # ---- 扩池 17..20（第 53 轮，M-C 出包线真实化）----
+    # 前三批 16 个包全是单标的择时（ma_cross / breakout），策略维度只有 2 种。
+    # 这四个换成 pool_rotation（池内轮动，骨架 pool_selection），让「策略类型」
+    # 这个维度真的产生差异，而不是继续在同一维上换参数。
+    (pool_rotation_cfg, {"fast": 5,  "slow": 20, "exit_ma": 20}),
+    (pool_rotation_cfg, {"fast": 10, "slow": 30, "exit_ma": 20}),
+    (pool_rotation_cfg, {"fast": 5,  "slow": 60, "exit_ma": 30}),
+    (pool_rotation_cfg, {"fast": 20, "slow": 60, "exit_ma": 20}),
 ]
 
 

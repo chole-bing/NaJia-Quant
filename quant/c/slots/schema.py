@@ -164,8 +164,13 @@ class SlotValue:
         return d
 
 
-def validate_value(key: str, value: object) -> list[str]:
-    """类型/枚举校验。返回错误清单（空 = 通过）。"""
+def validate_value(key: str, value: object, allow_multi: bool = False) -> list[str]:
+    """类型/枚举校验。返回错误清单（空 = 通过）。
+
+    allow_multi 只对 universe 生效，且只由 pool_selection 骨架传 True：
+    单标的择时的 universe 就是一只票，收下逗号列表会让 kh 只跑第一只，
+    回测结果看着正常但少了一半标的——这种「静默截断」比报错难查得多。
+    """
     d = SLOT_BY_KEY.get(key)
     if d is None:
         return [f"未知槽位 {key!r}（8 个合法 key 见 SLOTS）"]
@@ -185,6 +190,15 @@ def validate_value(key: str, value: object) -> list[str]:
     elif d.typ == "symbol":
         if not isinstance(value, str) or not value.strip():
             errs.append(f"{key} 应为非空标的代码")
+        elif allow_multi and "," in value:
+            parts = [x.strip() for x in value.split(",") if x.strip()]
+            if len(parts) < 2:
+                errs.append(f"{key} 标了池但解析后不足 2 个标的：{value!r}")
+            if len(set(parts)) != len(parts):
+                errs.append(f"{key} 池里有重复标的：{parts}")
+            for one in parts:
+                if _looks_like_prose(one) or not SYMBOL_RE.match(one):
+                    errs.append(f"{key} 池内元素 {one!r} 不是标的代码（要 6 位数字+后缀）")
         elif _looks_like_prose(value):
             # "长期看涨的票" 这类不是标的，必须拦下来
             errs.append(f"{key}={value!r} 看起来是一句话而不是标的代码")
@@ -255,7 +269,7 @@ def _check_costs(v: dict) -> list[str]:
     return errs
 
 
-def check_universe_available(value: str, data_root=None) -> list[str]:
+def check_universe_available(value: str, data_root=None, allow_multi: bool = False) -> list[str]:
     """标的在 kh 行情库里到底有没有那只票。
 
     `validate_value` 只能校验**形状**（6 位数字 + 后缀），校不了"这只票有没有数据"。
@@ -263,6 +277,14 @@ def check_universe_available(value: str, data_root=None) -> list[str]:
     找不到数据根目录时**宁可不放行**也要说清楚：fail-closed，不 fail-silent。
     """
     from pathlib import Path
+    parts = ([x.strip() for x in str(value).split(",") if x.strip()]
+             if allow_multi else [str(value).strip()])
+    if allow_multi and len(parts) > 1:
+        out: list[str] = []
+        for one in parts:
+            out.extend(check_universe_available(one, data_root=data_root))
+        return out
+    value = parts[0]
     if not SYMBOL_RE.match(str(value).strip()):
         return [f"universe={value!r} 不是标的代码"]
     code, ex = str(value).strip().split(".")

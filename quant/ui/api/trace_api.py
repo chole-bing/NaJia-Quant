@@ -221,8 +221,28 @@ def get_trace(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
                          if changed else None),
             }
 
+    # 整次运行的差异汇总（R53 · HR-78）：逐条 diff 已经有了，但老板要看的是
+    # 「这次运行和现在的真源差几项、差在哪」，不是自己在 40 行里找红点。
+    d_override = [ep.get("path") for ep in eparams if ep.get("source") == "override"]
+    d_now = [ep.get("path") for ep in eparams if ep.get("differs_from_yaml_now")]
+    d_nodef = [ep.get("path") for ep in eparams
+               if ep.get("yaml_default") is None and ep.get("default") is None]
+    diff_summary = {
+        "params_recorded": len(eparams),
+        "override_count": len(d_override),
+        "override_paths": d_override,
+        "differs_from_yaml_now_count": len(d_now),
+        "differs_from_yaml_now_paths": d_now,
+        "no_default_count": len(d_nodef),
+        "verdict": ("red" if (doc.get("verdict") == "red") else
+                    "changed" if d_now else "consistent"),
+        "note": ("该次运行与当前 accept/params.yaml 的差异：{0} 项 override，"
+                 "{1} 项运行后又被改过。".format(len(d_override), len(d_now))),
+    }
+
     return {
         "ok": True, "recorded": True, "run_id": run_id,
+        "diff_summary": diff_summary,
         "generated_at": doc.get("generated_at") or doc.get("created_at"),
         "schema": doc.get("schema"),
         "verdict": doc.get("verdict"),

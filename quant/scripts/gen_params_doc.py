@@ -75,6 +75,66 @@ def _call_sites(leaf: str, cap: int = 8) -> list[str]:
     return hits
 
 
+
+def _enclosing_func(tree, lineno: int):
+    """找到 lineno 所在的最内层函数定义（嵌套时取行号更大的那个）。"""
+    import ast
+    best = None
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            end = getattr(node, "end_lineno", node.lineno)
+            if node.lineno <= lineno <= end:
+                if best is None or node.lineno > best.lineno:
+                    best = node
+    return best
+
+
+def _returns_snippet(fn, limit: int = 2) -> list[str]:
+    import ast
+    out: list[str] = []
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Return) and node.value is not None:
+            try:
+                text = " ".join(ast.unparse(node.value).split())
+            except Exception:                                    # noqa: BLE001
+                continue
+            if len(text) > 90:
+                text = text[:87] + "..."
+            out.append(text)
+            if len(out) >= limit:
+                break
+    return out
+
+
+def _derive_outputs(call_sites: list[str]) -> str:
+    """从调用点所在函数的 return 语句派生「输出去向」（HR-69 ④ 段的可回溯替代）。
+
+    为什么只能这么派生：accept/params.yaml 里 69 条参数一条都没有 outputs 字段，
+    也没有任何需求文档逐条写「输出给谁」。手写 51 条说明就是编——比空着更坏。
+    能自动给出的**事实**只有一件：这个参数被哪个函数读了，该函数返回什么表达式。
+    于是只写这一件，并显式标「自动派生」；函数没有 return 就照实说没有。
+    """
+    import ast
+    parts: list[str] = []
+    for cs in call_sites[:2]:
+        try:
+            rel, ln_s = cs.rsplit(":", 1)
+            ln = int(ln_s)
+            src = (QUANT / rel).read_text(encoding="utf-8", errors="ignore")
+            tree = ast.parse(src)
+        except Exception:                                        # noqa: BLE001
+            continue
+        fn = _enclosing_func(tree, ln)
+        if fn is None:
+            continue
+        rets = _returns_snippet(fn)
+        if rets:
+            parts.append("{0}（{1}:{2}）返回 {3}".format(
+                fn.name, rel, ln, "；".join(rets)))
+        else:
+            parts.append("{0}（{1}:{2}）无 return（副作用型）".format(fn.name, rel, ln))
+    return ("自动派生（读代码得出，非人工撰写）：" + "；".join(parts)) if parts else ""
+
 def render() -> tuple[bytes, dict]:
     """按真源重算产物字节。纯函数：同样的输入永远得到同样的字节。"""
     if not TRUE_SOURCE.exists():
@@ -154,9 +214,11 @@ def render() -> tuple[bytes, dict]:
         # HR-69 六段：basis/name_cn/runtime/outputs 来自真源；inputs=代码调用点自动派生。
         item["name_cn"] = row.get("name_cn") or ""
         item["runtime"] = row.get("runtime") or ""
-        item["outputs"] = row.get("outputs") or ""
+        # 真源没有就自动派生（只认 return 语句这件事实），派生不出就保持空 → 页面标「缺」
+        _cs = _call_sites(path.split(".")[-1])
+        item["outputs"] = row.get("outputs") or _derive_outputs(_cs)
         item["basis"] = str(row.get("basis") or "").strip() or NO_BASIS
-        item["inputs"] = {"call_sites": _call_sites(path.split(".")[-1]),
+        item["inputs"] = {"call_sites": _cs,
                           "unit": row.get("unit"), "range": row.get("range")}
         item["source_sha256"] = src_sha
         out[path] = item

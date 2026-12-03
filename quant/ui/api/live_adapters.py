@@ -68,6 +68,87 @@ def _latest(pattern: str, root: Path = D_OUT) -> Optional[Path]:
     return Path(hits[-1]) if hits else None
 
 
+
+# ---------------------------------------------------------------- E 屏：区间重算
+def _valid_date(v: str) -> bool:
+    """既要格式对，也要这一天真实存在（2026-13-99 过得了正则，过不了日历）。"""
+    try:
+        datetime.strptime(v, "%Y-%m-%d")
+        return True
+    except ValueError:
+        return False
+
+
+def _parse_interval(p: Dict[str, Any]):
+    """解析 ?from=&to=。返回 ((frm,to) 或 None, 错误说明或 None)。"""
+    frm = str(p.get("from") or "").strip()
+    to = str(p.get("to") or "").strip()
+    if not frm and not to:
+        return None, None
+    for label, v in (("from", frm), ("to", to)):
+        if v and not _valid_date(v):
+            return None, "{0}={1!r} 不是 YYYY-MM-DD，拒绝静默忽略（区间不会自动退回全期）".format(label, v)
+    if frm and to and frm > to:
+        return None, "区间起点 {0} 晚于终点 {1}".format(frm, to)
+    return (frm or None, to or None), None
+
+
+def _window_metrics(account: str, frm: Optional[str], to: Optional[str]):
+    """按区间过滤成交后用同一口径（e/metrics/perf.metrics）重算。
+
+    分母口径（必须说清，否则区间收益率就是假数）：
+      · 期初权益 = CFG.INIT_CAPITAL + 区间开始前已实现盈亏（不含浮盈，账本无法回溯浮盈）
+      · 区间收益率 = 区间已实现盈亏 / 期初权益
+    """
+    from e import store
+    from e.metrics import perf
+    from e.config import CFG
+
+    conn = store.connect()
+    try:
+        trades = [dict(r) for r in store.get_trades(conn, account)]
+    finally:
+        conn.close()
+    if not trades:
+        return None, 0, None
+
+    before = [t for t in trades if frm and str(t.get("trade_date")) < frm]
+    inside = [t for t in trades
+              if (not frm or str(t.get("trade_date")) >= frm)
+              and (not to or str(t.get("trade_date")) <= to)]
+    base_metrics = perf.metrics(before, account) if before else None
+    base_pnl = float((base_metrics or {}).get("total_pnl") or 0.0)
+    base_equity = float(CFG.INIT_CAPITAL) + base_pnl
+    if not inside:
+        return None, 0, base_equity
+    m = perf.metrics(inside, account, init_capital=base_equity)
+    return m, len(inside), base_equity
+
+
+def _bench_window(frm: Optional[str], to: Optional[str]) -> Optional[Dict[str, Any]]:
+    """基准（沪深300）同区间涨跌幅。缺文件/缺区间 → None，由调用方显式标缺。"""
+    try:
+        import pandas as pd
+        f = QUANT / "d" / "data" / "index_ext" / "sh000300.parquet"
+        if not f.is_file():
+            return {"available": False, "reason": "缺 {0}".format(f.relative_to(QUANT))}
+        d = pd.read_parquet(f)
+        d["date"] = d["date"].astype(str)
+        if frm:
+            d = d[d["date"] >= frm]
+        if to:
+            d = d[d["date"] <= to]
+        if len(d) < 2:
+            return {"available": False, "reason": "该区间基准无行情（少于 2 个交易日）"}
+        c0 = float(d["close"].iloc[0]); c1 = float(d["close"].iloc[-1])
+        return {"available": True, "symbol": "sh000300", "from": d["date"].iloc[0],
+                "to": d["date"].iloc[-1], "close_from": c0, "close_to": c1,
+                "return": round(c1 / c0 - 1.0, 6), "days": int(len(d)),
+                "src": "d/data/index_ext/sh000300.parquet"}
+    except Exception as e:                                   # noqa: BLE001
+        return {"available": False, "reason": "读基准失败：{0}".format(e)}
+
+
 # ---------------------------------------------------------------- E 屏：绩效报告
 def _load_metrics(account: str) -> Optional[Dict[str, Any]]:
     """从 e.db 读成交、用 e/metrics/perf 算指标。只读，连接用完即关。
@@ -270,12 +351,70 @@ def _fee_basis() -> Dict[str, Any]:
     }
 
 
-def adapt_e_report(_params: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
-    """E 屏绩效报告：净值曲线 + sim/live 两套指标，全部实算。"""
+def adapt_e_report(params: Optional[Dict[str, Any]] = None) -> Optional[Dict[str, Any]]:
+    """E 屏绩效报告：净值曲线 + sim/live 两套指标，全部实算。
+
+    R53：支持 ?from=&to= **真重算**（按区间过滤成交后重跑 perf.metrics），
+    而不是切前端显示。非法日期/空区间一律显式报错或显式空，不静默回退全期。
+    """
+    p = dict(params or {})
+    interval, ierr = _parse_interval(p)
     sim = _load_metrics("sim")
     live = _load_metrics("live")
     if sim is None and live is None:
         return None                              # 真没数据 → 交回 stub，并在 status 标不可用
+    if interval:
+        frm, to = interval
+        m, n_rows, base_eq = _window_metrics("sim", frm, to)
+        if m is None:
+            # 区间内一笔成交都没有：显式说清，不拿全期数冒充
+            return {
+                "as_of": None, "nav": [], "summary": {}, "interval": {
+                    "from": frm, "to": to, "applied": True, "trades_in_window": 0,
+                    "message": "该区间内 sim 账户没有成交：净值/胜率无从计算。"
+                               "这不是「区间收益 0」，是没有可算的成交。",
+                },
+                "interval_error": ierr,
+                "_adapter": "e.db 区间过滤 + e/metrics/perf.metrics",
+                "_generated_at": _now(),
+            }
+        sim = m
+        nav = _nav_series(sim, None)
+        bench = _bench_window(frm, to)
+        ret_sim = float(m.get("total_pnl") or 0.0) / base_eq if base_eq else None
+        excess = (round(ret_sim - bench["return"], 6)
+                  if (ret_sim is not None and (bench or {}).get("available")) else None)
+        summary = {"sim": {
+            "return": round(ret_sim, 6) if ret_sim is not None else None,
+            "win_rate": m.get("win_rate"), "pl_ratio": m.get("profit_factor"),
+            "mdd": m.get("mdd"), "trades": m.get("closed_trades"),
+            "closed_trades": m.get("closed_trades"),
+            "filled_trades": m.get("trades"), "total_pnl": m.get("total_pnl"),
+            "equity_end": m.get("equity_end"), "_unavailable": False,
+        }, "live": {"_unavailable": True}}
+        return {
+            "as_of": m.get("last_trade_date"),
+            "nav": nav,
+            "summary": summary,
+            "interval": {
+                "from": frm, "to": to, "applied": True,
+                "trades_in_window": n_rows,
+                "base_equity": round(base_eq, 2),
+                "base_equity_note": "期初权益 = 初始资金 + 区间前已实现盈亏（不含浮盈）",
+                "return_note": "区间收益率 = 区间已实现盈亏 / 期初权益",
+            },
+            "benchmark": bench,
+            "excess_return": excess,
+            "interval_error": ierr,
+            "accounting_warning": _accounting_warning(),
+            "counts": _counts(),
+            "denominator_note": _denominator_note(_raw_trades("sim"), m.get("trades"),
+                                                  m.get("closed_trades")),
+            "data_note": "区间口径：按 trade_date 过滤成交后重跑 perf.metrics；"
+                         "不是前端截取显示。",
+            "_adapter": "e.db 区间过滤 + e/metrics/perf.metrics + sh000300",
+            "_generated_at": _now(),
+        }
 
     summary: Dict[str, Any] = {}
     for key, m in (("sim", sim), ("live", live)):
@@ -331,6 +470,8 @@ def adapt_e_report(_params: Optional[Dict[str, Any]] = None) -> Optional[Dict[st
                      "trades 字段 = 已平仓笔数，与胜率/盈亏比同分母；filled_trades = 含未平仓的成交笔数",
         # DOC-SIM-FEE（R37）：sim 账本费用口径随 payload 下发，前端渲染；读不到 → status=unknown
         "fee_basis": _fee_basis(),
+        "interval": {"applied": False, "from": None, "to": None},
+        "interval_error": ierr,
         "_adapter": "e.db + e/metrics/perf.metrics",
         "_generated_at": _now(),
     }

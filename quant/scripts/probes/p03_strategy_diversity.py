@@ -86,12 +86,17 @@ def main() -> int:
 
     shas, ranks = set(), {}
     types, logics, classes = {}, {}, {}
+    dup_of, counted = {}, {}
+    by_sha: dict[str, list[str]] = {}
     for f in pkgs:
         d = json.loads(f.read_text(encoding="utf-8-sig"))
         ge = d.get("gate_extra") or {}
         q11 = ge.get("Q11") or {}
         s = q11.get("config_sha256") or d.get("config_sha256")
         shas.add(str(s))
+        by_sha.setdefault(str(s), []).append(f.parent.name)
+        dup_of[f.parent.name] = d.get("duplicate_of")
+        counted[f.parent.name] = bool(d.get("supply_counted", True))
         ranks[d.get("rank")] = ranks.get(d.get("rank"), 0) + 1
         pkg = f.parent
         types[pkg.name] = str(d.get("strategy_type") or "")
@@ -139,6 +144,29 @@ def main() -> int:
                 m = re.search(r'["\']strategy_type["\']\s*:\s*["\']([a-z_0-9]+)["\']', line)
                 hard.append(f"{rel}:{i} → {m.group(1)}")
 
+    # 判据 5（r53b 新增）：复制件必须自己承认是复制件。
+    # 为什么：`distinct config_sha 20 / 包 24` 这个数，只要不点破，对外就还是「24 个包」。
+    # 历史上 5 个包共用 d8464ddf27（12-01 连点三次「定稿」，每次都复用最新 config 落新目录），
+    # 而 `check_pkg_pool_duplicates.py` 把它钉成「已知基线」——**知道不等于守住**。
+    # 现在要求组内非主包必须带 duplicate_of + supply_counted=false，
+    # 否则等于悄悄把 1 份配置当 2 份供给卖。
+    undeclared = []
+    for sha, names in by_sha.items():
+        if len(names) < 2:
+            continue
+        owners = [n for n in names if not dup_of.get(n)]
+        if len(owners) != 1:
+            undeclared.append(f"{sha[:12]}: 主包数 {len(owners)}（{sorted(owners)}）")
+            continue
+        for n in names:
+            if n == owners[0]:
+                continue
+            if dup_of.get(n) != owners[0] or counted.get(n):
+                undeclared.append(f"{n} 指向 {dup_of.get(n)}、计入供给={counted.get(n)}")
+
+    supply_pkgs = [n for n, c in counted.items() if c]
+    dup_pkgs = [n for n, c in counted.items() if not c]
+
     # fact 必须把三分口径同时写出来。这是本探针最重要的一句话：
     # 只报 distinct config_sha（13）会让人以为有 13 套策略；
     # 只报 production（0）又会让人以为「压根没开发」——两种都是错账。
@@ -150,6 +178,8 @@ def main() -> int:
             f"production {prod_supply} 套（可交付）/ 未登记 {len(unreg_logic)} 套；"
             f"包级 logic_class 分布 {class_cnt}；"
             f"distinct config_sha256 = {len(shas)}；rank 分布 {ranks}；"
+            f"供给口径：{len(pkgs)} 个包目录 / {len(shas)} 份不同配置 / "
+            f"{len(supply_pkgs)} 个计供给 / {len(dup_pkgs)} 个复制件 {sorted(dup_pkgs)}；"
             f"strategy_type 硬编码 {len(hard)} 处 {hard}")
     actual_supply = len(shas) * 4
 
@@ -187,6 +217,28 @@ def main() -> int:
                     repro=REPRO,
                     impact="无论注册多少包，产出的都是同一种策略，差异只体现在参数上")
 
+    # 判据 4（r53 新增）：包上写的 strategy_type 必须在 templates/registry.yaml 里登记。
+    # 为什么要有：登记表是「这个类型能不能被渲染」的唯一真源。台账里出现未登记的类型，
+    # 说明包是手改出来的（绕过 render 校验），其 strategy.py 与 config 未必来自同一份模板。
+    try:
+        import yaml
+        reg = yaml.safe_load((QUANT / "c" / "templates" / "registry.yaml").read_text(encoding="utf-8"))
+        registered = set((reg.get("strategies") or {}).keys())
+    except Exception as exc:                                     # noqa: BLE001
+        return blocked("P03", "策略注册表读不了", why=str(exc),
+                       source="quant/c/templates/registry.yaml", repro=REPRO,
+                       impact="无法判断包上的策略类型是否真能被渲染")
+    unreg = sorted({t for t in types.values() if t and t not in registered})
+    if unreg:
+        return emit("P03", RED, "包上出现了注册表里没有的策略类型",
+                    fact=fact,
+                    expect="strategy_type ⊆ registry.yaml::strategies（{0}）".format(sorted(registered)),
+                    actual="未登记类型：{0}".format(unreg),
+                    source="quant/c/packages/*/package.json.strategy_type",
+                    repro=REPRO,
+                    impact="这类包多半是手改出来的，绕过了 render 校验；"
+                           "它声明的策略与实际代码未必是一回事")
+
     # 判据 3：逻辑哈希必须与策略类型一致。
     # 同一份策略代码被标成两种类型，等于「改了个名字就说是新策略」——这是比同质更隐蔽的造假。
     if mixed:
@@ -209,15 +261,27 @@ def main() -> int:
                     impact="换参数能让 config_sha256 变化，但策略逻辑没变——"
                            "回撤会同步、分散度为零，等于一个策略配 12 组参数")
 
+    # 判据 5：复制件必须自认身份（否则「24 个包」里有 4 个是同一份配置的复制）
+    if undeclared:
+        return emit("P03", RED, "包池里有未声明身份的重复配置（复制件冒充独立供给）",
+                    fact=fact,
+                    expect="同一 config_sha256 的组内，非主包必须 duplicate_of=主包 且 supply_counted=false",
+                    actual="未声明：" + "；".join(undeclared[:6]),
+                    source="quant/c/packages/*/package.json（duplicate_of / supply_counted）",
+                    repro=REPRO,
+                    impact="对外报「24 个包」，实际只有 20 份配置；"
+                           "老板按包数量判断供给，会高估 4 份，且调参时对同一份配置调两遍")
+
     # 通过，但把「真实分散度 + 用途」写在结论里。
     # 这里刻意用「已开发 N 套 / 可交付 0 套」两个数字同框：
     # 不许用 config_sha 的数字冒充策略数，也不许用 production=0 抹掉已开发的事实。
     return emit("P03", GREEN,
-                f"{len(pkgs)} 个包 = 已开发 {developed} 套策略"
-                f"（用途 test_scaffold 测试脚手架），可交付生产 {prod_supply} 套",
+                f"{len(pkgs)} 个包目录 = {len(supply_pkgs)} 份计供给配置（另 {len(dup_pkgs)} 个复制件已标身份）"
+                f"，已开发 {developed} 套策略（用途 test_scaffold 测试脚手架），可交付生产 {prod_supply} 套",
                 fact=fact,
-                expect="distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾",
-                actual=f"distinct config_sha {len(shas)} / 已开发 logic_sha {developed} / "
+                expect="distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾、复制件自认身份",
+                actual=f"distinct config_sha {len(shas)} / 计供给 {len(supply_pkgs)} / "
+                       f"复制件 {len(dup_pkgs)} / 已开发 logic_sha {developed} / "
                        f"production {prod_supply} / test_scaffold {len(scaffold_logic)} / "
                        f"strategy_type {n_type} 种 {type_cnt}",
                 source="quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）",

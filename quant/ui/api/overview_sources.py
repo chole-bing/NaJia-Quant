@@ -20,10 +20,11 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 QUANT = Path(__file__).resolve().parents[2]
 
@@ -178,9 +179,61 @@ BLOCKS: List[Dict[str, Any]] = [
 ]
 
 
-def build(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """只读声明：七块 × {label, source, fields, status, updated_at, note}。"""
+def _extract_date(picked: Optional[Dict[str, Any]]) -> Tuple[Optional[str], Optional[str]]:
+    """从块的源路径/更新时间里取出「这块数据是哪天的」。
+
+    为什么必须做（2026-12-03 第 53 轮实测）：
+      接口对外只说一个 `staleness.behind_days=1`（按 scores parquet 2026-12-02 算），
+      但 ov-advice / ov-strategy-brief 实际读的是 `d/out/2026-11-27/health_report.json`
+      —— 比 12-02 还早 3 个交易日。一个整体数覆盖不了两条不同的数据线，
+      于是「落后 1 天」这句话对其中两块是假的。
+    解：每块单独给出 data_date + behind_days，并标明这个日期是从哪儿来的
+      （路径 / 文件修改时间 / 取不到），不许拿整体数代替。
+
+    返回 (data_date, date_src)：
+      date_src = "path"  路径里带日期（最可信）
+               = "mtime" 路径不带日期，按文件修改时间推断（次可信，必须标明）
+               = None    都取不到
+    """
+    if not isinstance(picked, dict):
+        return None, None
+    path = str(picked.get("source_path") or "")
+    m = re.search(r"(20\d{2})-(\d{2})-(\d{2})", path)
+    if m:
+        return "{0}-{1}-{2}".format(m.group(1), m.group(2), m.group(3)), "path"
+    m = re.search(r"[_-](20\d{2})(\d{2})(\d{2})", path)
+    if m:
+        return "{0}-{1}-{2}".format(m.group(1), m.group(2), m.group(3)), "path"
+    upd = picked.get("updated_at")
+    if isinstance(upd, str) and len(upd) >= 10:
+        m = re.match(r"(20\d{2}-\d{2}-\d{2})", upd)
+        if m:
+            return m.group(1), "mtime"
+    return None, None
+
+
+def _behind_days(data_date: Optional[str], ref: Optional[str]) -> Optional[int]:
+    """data_date 比参照日晚几个自然日（ref 缺省则不判）。"""
+    if not data_date or not ref:
+        return None
+    try:
+        d = date.fromisoformat(data_date)
+        r = date.fromisoformat(str(ref)[:10])
+    except (TypeError, ValueError):
+        return None
+    return (r - d).days
+
+
+def build(params: Optional[Dict[str, Any]] = None,
+          ref_date: Optional[str] = None) -> Dict[str, Any]:
+    """只读声明：七块 × {label, source, fields, status, data_date, behind_days, note}.
+
+    `status` 的语义只说「源声明存在且能读」，**不代表今天有数据**。
+    本函数另外给出 `data_date` / `behind_days` / `today_data` / `freshness`，
+    消费方要判断「今天到底有没有」必须读这四个，不能读 status。
+    """
     params = params or {}
+    today = date.today().isoformat()
     out: Dict[str, Any] = {}
     for b in BLOCKS:
         item: Dict[str, Any] = {
@@ -200,22 +253,67 @@ def build(params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             item["source_path"] = named
             item["note"] = item.get("note") or "缺数据源 {}：字段 {} 未取到（文件不存在或不可解析）".format(
                 named or b["source"], ", ".join(b["fields"]))
+            item.update({"data_date": None, "date_src": None, "behind_days": None,
+                         "today_data": False, "freshness": "missing"})
         else:
             item["status"] = "ok"
             item["updated_at"] = picked.get("updated_at")
             item["source_path"] = picked.get("source_path")
+            dd, dsrc = _extract_date(picked)
+            bd = _behind_days(dd, ref_date)
+            item["data_date"] = dd
+            item["date_src"] = dsrc
+            item["behind_days"] = bd
+            item["today_data"] = bool(dd == today)
+            if dd is None:
+                item["freshness"] = "unknown"
+            elif item["today_data"]:
+                item["freshness"] = "today"
+            elif bd == 0:
+                # 参照日当天有数据、但不是今天 → 不是「落后」，是「最新可用」
+                item["freshness"] = "latest_available"
+            else:
+                item["freshness"] = "lagged"
         out[b["id"]] = item
+
+    # 只统计算得出天数的块（ref_date 缺省时 behind_days 全为 None，不能拿去 max）
+    lagged = {k: v["behind_days"] for k, v in out.items()
+              if v.get("freshness") == "lagged" and isinstance(v.get("behind_days"), int)}
+    # 「今天到底有几块真有数据」——必须单独给一个数。
+    # 为什么：`status` 的语义是「源声明存在且能读」，七块全 ok 而 today_artifact=missing
+    # 两个字段同时成立时，任何读 status 的人都会得出「今天一切正常」。
+    # 一个字段名承载不了两种含义，就再给一个字段，别指望消费方去看 note。
+    has_today = [k for k, v in out.items() if v.get("today_data")]
+    without_today = sorted(k for k, v in out.items() if not v.get("today_data"))
     return {"blocks": out, "count": len(BLOCKS),
-            "as_of": datetime.now().isoformat(timespec="seconds")}
+            "as_of": datetime.now().isoformat(timespec="seconds"),
+            "ref_date": ref_date,
+            # 一块一个数，另外给一个「最差的那块」——整体结论必须按最差的报，
+            # 不许拿最新的一条线代表全部。
+            "worst_behind_days": max(lagged.values()) if lagged else None,
+            "worst_block": (max(lagged, key=lambda k: lagged[k]) if lagged else None),
+            "lagged_blocks": sorted(lagged),
+            "today_data_count": len(has_today),
+            "today_data_blocks": sorted(has_today),
+            "blocks_without_today": without_today,
+            "today_note": ("{0}/{1} 块有今日数据；其余按最新可用日显示，不冒充今天"
+                           .format(len(has_today), len(BLOCKS))),
+            "status_semantics": "ok = 源声明存在且可读，不代表今天有数据；判断今天请读 today_data",
+            "schema": "r53+per-block-staleness"}
 
 
 def attach(data: Dict[str, Any]) -> Dict[str, Any]:
-    """挂到 /api/overview：只加 `sources` 一个键，不动既有键。"""
+    """挂到 /api/overview：只加 `sources` 一个键，不动既有键。
+
+    ref_date 取 overview 自己算出来的 `latest_artifact_date`——两处口径必须同一个数，
+    否则「每块落后几天」与页面上的「落后 N 天」会打架。
+    """
     if not isinstance(data, dict):
         return data
     data = dict(data)
+    ref = data.get("latest_artifact_date") or data.get("as_of")
     try:
-        data["sources"] = build()
+        data["sources"] = build(ref_date=str(ref)[:10] if ref else None)
     except Exception as exc:  # noqa: BLE001
         data["sources"] = {"blocks": {}, "count": 0, "error": str(exc)}
     return data

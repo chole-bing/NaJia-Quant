@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>绩效复盘 · 纳佳量化工作台</title>
+<title>绩效复盘</title>
 <link rel="stylesheet" href="/static/ui_common.css">
 <link rel="stylesheet" href="/static/tokens.css">
 <script src="/static/job_history.js"></script>
@@ -61,10 +61,16 @@
       <div class="card__head"><h2>④ 归因报告</h2>
         <div class="card__head-right" id="e-report-right"></div></div>
       <div class="card__body">
-        <div class="form-actions">
+        <div class="form-actions" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
+          <label class="field" style="min-width:150px"><span>区间起</span>
+            <input id="e-from" type="date"></label>
+          <label class="field" style="min-width:150px"><span>区间止</span>
+            <input id="e-to" type="date"></label>
           <button class="btn btn--primary" data-act="report">刷新归因</button>
-          <span class="pill-note">净值曲线手写 SVG，不引第三方图表库。</span>
+          <button class="btn" id="e-reset" type="button">回全期</button>
+          <span class="pill-note">选区间会按 trade_date 过滤成交**重算**指标，不是只截显示。</span>
         </div>
+        <div id="e-interval-note" class="small" style="margin-top:8px"></div>
         <div class="chart-legend" style="margin-top:12px">
           <span><i class="k-sim"></i>sim（纸上记账）</span>
           <span><i class="k-live"></i>live（真实成交）</span>
@@ -275,7 +281,36 @@
 
   function loadReport() {
     $('e-chart').innerHTML = UI.loadingHtml('加载净值');
-    UI.api('/api/e/report').then(function (d) {
+    var f = ($('e-from') || {}).value || '';
+    var t = ($('e-to') || {}).value || '';
+    if (f && t && f > t) {
+      $('e-interval-note').innerHTML = '<span style="color:var(--danger);font-weight:700">' +
+        '区间起点晚于终点，未发起请求。</span>';
+      $('e-chart').innerHTML = '';
+      return;
+    }
+    var q = '';
+    if (f || t) { q = '?from=' + encodeURIComponent(f) + '&to=' + encodeURIComponent(t); }
+    UI.api('/api/e/report' + q).then(function (d) {
+      var iv = d.interval || {};
+      var bm = d.benchmark || {};
+      var note;
+      if (d.interval_error) {
+        note = '<span style="color:var(--danger);font-weight:700">区间接被拒：' +
+          UI.esc(d.interval_error) + '</span>';
+      } else if (iv.applied) {
+        note = '区间 ' + UI.esc(iv.from || '不限') + ' ~ ' + UI.esc(iv.to || '不限') +
+          ' · 区间内成交 ' + UI.esc(iv.trades_in_window) + ' 笔 · 期初权益 ' +
+          UI.esc(iv.base_equity_disp || iv.base_equity) + ' 元（' + UI.esc(iv.base_equity_note) + '）' +
+          (bm.available
+            ? ' · 基准 ' + UI.esc(bm.symbol) + ' 同区间 ' + (bm.return * 100).toFixed(2) + '%' +
+              ' · 超额 ' + (d.excess_return === null || d.excess_return === undefined
+                ? '—' : (d.excess_return * 100).toFixed(2) + '%')
+            : ' · 基准缺失：' + UI.esc(bm.reason || '无数据'));
+      } else {
+        note = '<span class="muted">全期口径（未设区间）</span>';
+      }
+      $('e-interval-note').innerHTML = note;
       $('e-report-right').innerHTML = '<span class="pill-note">' + UI.dash(d.as_of) + '</span>';
       $('e-chart').innerHTML = renderChart(d.nav);
       $('e-summary').innerHTML = renderSummary(d);
@@ -395,6 +430,14 @@
     loadChannels();
     loadReport();
     loadInterventions();
+    var rst = document.getElementById('e-reset');
+    if (rst) {
+      rst.addEventListener('click', function () {
+        document.getElementById('e-from').value = '';
+        document.getElementById('e-to').value = '';
+        loadReport();
+      });
+    }
   });
 })();
 </script>

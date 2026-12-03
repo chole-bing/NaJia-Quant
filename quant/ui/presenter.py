@@ -37,6 +37,29 @@ def pct(x: Any, digits: int = 2, signed: bool = False) -> Optional[str]:
     return f"{scaled:.{digits}f}%"
 
 
+def pct_num(x: Any, digits: int = 2) -> Optional[float]:
+    """0–1 比值 → 百分点数值（给需要参与比较/画图的调用方，不是给人看的串）。
+
+    为什么要有这个函数（2026-12-03 第 53 轮 A8 判红后补）：
+      `ui/api/exposure_api.py` 里直接写了 `round(eff * 100, 2)` 三处，被 A8 判「量纲泄漏」。
+      那不是误报——宪法 §2 写着「×100 只允许出现在 ui/presenter.py」，
+      而敞口是 0–1 比值，×100 是展示换算，确实该在这一层做。
+
+      但调用方（接口/页面/控制组）需要的是**能参与算术的百分点数值**，
+      不是 `pct()` 返回的 `"29.89%"` 字符串。所以补一个数值版：
+      换算仍然只在本文件发生，调用方不再各写一遍 ×100。
+
+    与 pct() 的分工：
+      pct()      → 给人看的串（"29.89%"），带 % 号和正负号
+      pct_num()  → 给机器算的数（29.89），可比较、可插表、可断言
+    """
+    try:
+        v = float(x)
+    except (TypeError, ValueError):
+        return None
+    return round(v * 100, digits)  # ← 宪法 §2 第 1 项：×100 只在本文件
+
+
 def score100(t_low: Any) -> Optional[str]:
     """t_low 存储值 0.26 → 界面「26 分」。**唯一的 t_low ×100 换算点。**"""
     try:

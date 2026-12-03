@@ -21,6 +21,50 @@ ROOT = Path(__file__).resolve().parents[1]          # quant/
 DAILY_EXT_DIR = ROOT / "d" / "data" / "daily_ext"
 TRADE_CAL = ROOT / "data" / "trade_cal.parquet"
 
+# ---------------------------------------------------------------------------
+# 缓存（R53 性能修复）
+# ---------------------------------------------------------------------------
+# 为什么需要：`market_frontier()` 在总览首屏每次请求都被调用一次
+# （`ui/api/overview_today.py:today_artifacts` → 这里），而它原来做两件重活：
+#   ① 13 个 parquet 全列读进来只为了取 date 的 max；
+#   ② trade_cal 3621 行用 `iterrows()` 逐行筛 `is_trade`。
+# 实测 204 ms / 次，首屏 HTTP 因此 0.55 s。
+#
+# 为什么用「文件指纹」而不是 TTL：前沿的唯一变化源是**磁盘上新落了 parquet**。
+# TTL 会让「数据刚落、看板还显示昨天」有一个窗口；指纹（mtime_ns + size）
+# 在文件一变就立刻失效，语义上等价于「每次都重算」，只是跳过了没必要的 IO。
+# 反例控制组见 `scripts/test_frontier_cache.py`：touch 任一 parquet → 指纹变 → 必须重算。
+_CACHE: dict[str, object] = {"fp": None, "value": None, "hits": 0, "misses": 0}
+
+
+def _stat_fp(paths: list[str]) -> tuple:
+    """文件集合指纹：路径 + mtime_ns + size。文件消失/新增/改写都会改变它。"""
+    out = []
+    for p in sorted(paths):
+        try:
+            st = os.stat(p)
+            out.append((os.path.basename(p), st.st_mtime_ns, st.st_size))
+        except OSError:
+            out.append((os.path.basename(p), -1, -1))
+    return tuple(out)
+
+
+def _scan_paths(pattern: str) -> list[str]:
+    return sorted(glob.glob(pattern))
+
+
+def cache_stats() -> dict:
+    """缓存命中统计（只读，供控制组与探针核对「真的走了缓存」）。"""
+    return {"hits": _CACHE["hits"], "misses": _CACHE["misses"], "cached": _CACHE["value"] is not None}
+
+
+def reset_cache() -> None:
+    """清缓存（控制组用；生产路径不需要）。"""
+    _CACHE["fp"] = None
+    _CACHE["value"] = None
+    _CACHE["hits"] = 0
+    _CACHE["misses"] = 0
+
 
 def _d(x) -> str | None:
     """把日期列的值统一成 YYYY-MM-DD。"""
@@ -38,25 +82,40 @@ def _d(x) -> str | None:
 
 
 def _max_parquet_date(pattern: str, cols: tuple[str, ...] = ("date", "trade_date")) -> tuple[str | None, int]:
-    """扫描一组 parquet，返回 (最大日期, 命中文件数)。取不到就 (None, 0)。"""
-    try:
-        import pandas as pd
-    except Exception:
-        return None, 0
+    """扫描一组 parquet，返回 (最大日期, 命中文件数)。取不到就 (None, 0)。
+
+    R53 改法：**只读日期那一列**。原来 `pd.read_parquet(p)` 把 13 个文件的全部列
+    （含几十个因子列）搬进内存只为取一个 max，是首屏 200 ms 的主因。
+    列名先用 parquet schema 探，探不到再退回全列读（保持旧行为，不许静默变 None）。
+    """
     best, n = None, 0
-    for p in sorted(glob.glob(pattern)):
+    for p in _scan_paths(pattern):
         try:
-            df = pd.read_parquet(p)
+            import pyarrow.parquet as pq
+            names = pq.ParquetFile(p).schema_arrow.names
+            col = next((c for c in cols if c in names), None)
+            if col is None:
+                continue
+            tbl = pq.read_table(p, columns=[col])
+            if tbl.num_rows == 0:
+                n += 1
+                continue
+            # 分块文件末行不一定是最大日；用 pyarrow 的 C 层 max 内核，
+            # 不要 to_pylist()（52664 行转 Python 对象要 80 ms/文件，是上一版的坑）
+            import pyarrow.compute as pc
+            v = _d(pc.max(tbl.column(col)).as_py())
+            n += 1
         except Exception:
-            continue
-        col = next((c for c in cols if c in df.columns), None)
-        if col is None:
-            continue
-        n += 1
-        try:
-            v = _d(df[col].max())
-        except Exception:
-            continue
+            try:
+                import pandas as pd
+                df = pd.read_parquet(p)
+                col = next((c for c in cols if c in df.columns), None)
+                if col is None:
+                    continue
+                n += 1
+                v = _d(df[col].max())
+            except Exception:
+                continue
         if v and (best is None or v > best):
             best = v
     return best, n
@@ -100,7 +159,9 @@ def trading_day_gap(target: str | None, calendar_end: str | None) -> int | None:
         col = next((c for c in ("date", "trade_date", "cal_date") if c in cal.columns), None)
         if col is not None:
             if "is_trade" in cal.columns:
-                days = sorted({_d(r[col]) for _, r in cal.iterrows() if bool(r["is_trade"])})
+                # R53：原来 `cal.iterrows()` 逐行筛 is_trade（3621 行 → 0.29 s），改布尔掩码
+                mask = cal["is_trade"].fillna(0).astype(bool)
+                days = sorted({_d(x) for x in cal.loc[mask, col].tolist()})
             else:
                 days = sorted({_d(x) for x in cal[col].tolist()})
     except Exception:
@@ -119,12 +180,24 @@ def trading_day_gap(target: str | None, calendar_end: str | None) -> int | None:
         return None
 
 
-def market_frontier() -> dict:
-    """返回行情前沿。字段：frontier / calendar_end / stale_days / source。"""
+def market_frontier(use_cache: bool = True) -> dict:
+    """返回行情前沿。字段：frontier / calendar_end / stale_days / source。
+
+    R53：带文件指纹缓存。`use_cache=False` 强制重算（控制组用它证明「缓存之外真的在算」）。
+    """
+    ext_paths = _scan_paths(str(DAILY_EXT_DIR / "*.parquet"))
+    kh_glob = _kh_daily_glob()
+    kh_paths = _scan_paths(kh_glob) if kh_glob else []
+    fp = (_stat_fp(ext_paths), tuple(kh_paths) if kh_paths else (), _stat_fp([str(TRADE_CAL)]))
+
+    if use_cache and _CACHE["fp"] == fp and _CACHE["value"] is not None:
+        _CACHE["hits"] = int(_CACHE["hits"]) + 1
+        return dict(_CACHE["value"])          # 返回副本：调用方改字段不许污染缓存
+    _CACHE["misses"] = int(_CACHE["misses"]) + 1
+
     frontier, n_ext = _max_parquet_date(str(DAILY_EXT_DIR / "*.parquet"))
     sources = [f"d/data/daily_ext({n_ext})"]
 
-    kh_glob = _kh_daily_glob()
     if kh_glob:
         kh_max, n_kh = _max_parquet_date(kh_glob)
         if kh_max:
@@ -143,9 +216,11 @@ def market_frontier() -> dict:
             cal = pd.read_parquet(TRADE_CAL)
             col = next((c for c in ("date", "trade_date", "cal_date") if c in cal.columns), None)
             if col is not None:
-                days = sorted({_d(x) for x in cal[col].tolist()})
                 if "is_trade" in cal.columns:
-                    days = sorted({_d(r[col]) for _, r in cal.iterrows() if bool(r["is_trade"])})
+                    mask = cal["is_trade"].fillna(0).astype(bool)
+                    days = sorted({_d(x) for x in cal.loc[mask, col].tolist()})
+                else:
+                    days = sorted({_d(x) for x in cal[col].tolist()})
                 stale_days = sum(1 for d in days if frontier < d <= calendar_end)
         except Exception:
             stale_days = None
@@ -155,7 +230,7 @@ def market_frontier() -> dict:
         except Exception:
             stale_days = None
 
-    return {
+    value = {
         "frontier": frontier,
         "calendar_end": calendar_end,
         "stale_days": stale_days,
@@ -163,6 +238,9 @@ def market_frontier() -> dict:
         "daily_ext_files": n_ext,
         "calendar_files": n_cal,
     }
+    _CACHE["fp"] = fp
+    _CACHE["value"] = dict(value)
+    return value
 
 
 if __name__ == "__main__":

@@ -66,6 +66,9 @@ from api import mining_api  # noqa: E402  HR-70 因子挖掘工具目录（AST �
 from api import methods_api  # noqa: E402  HR-71 方法论库出口 + 自由文本 → 未校验骨架（三步闸门）
 from api import param_six  # noqa: E402  HR-119 参数六段说明书 + 依赖箭头（缺就标缺）
 from api import param_graph  # noqa: E402  NF72 参数依赖图（declared / co_site 两类边分开）
+from api import factor_api  # noqa: E402  HR-78 因子分析真算（IC 从 parquet+指数算，不许硬编码）
+from api import exposure_api  # noqa: E402  HR-103 四档 λ → 敞口实测（reject/trim 分开）
+from api import jobs as jobs_api  # noqa: E402  HR-72 13 动作可点性（控制台表）
 
 SERVER_VERSION = "NajiaUI/0.1.0-w7"
 ENUMS = stubs.ENUMS
@@ -342,6 +345,12 @@ ADAPTERS: Dict[str, Callable[[Dict[str, Any]], Optional[Dict[str, Any]]]] = {
     # HR-119：六段说明书（悬停气泡只够快查，这里是要能交付的完整说明）
     "params/six": param_six.get_six,
     "params/graph": param_graph.get_graph,
+    # HR-78：因子分析三步闭环（真算 IC，不返回编造值）
+    "factor/analyze": factor_api.analyze,
+    "factor/series": factor_api.series,
+    "exposure/levels": exposure_api.get_levels,
+    "exposure/chain": exposure_api.chain,       # R50-05 解释链路：λ→三道门→敞口
+    "actions/preflight": jobs_api.preflight_all,
     "a/tasks": a_adapt.adapt_a_tasks,
     # 2026-11-20 第七组：首屏四指标与健康度改真数据。
     # /api/overview 原来走 stubs（snapshot_id=SN20261116-07、信号 12 条、510300 价 4.117
@@ -625,6 +634,14 @@ ROUTES: Dict[str, Dict[str, Endpoint]] = {
     "/api/params/six": {"GET": ("params/six", param_six.get_six)},
     # ---- NF72 参数依赖图（全图 / 1 跳子图）----
     "/api/params/graph": {"GET": ("params/graph", param_graph.get_graph)},
+    # ---- HR-78 因子分析：选因子 → 设条件 → 出结果（IC 真算）----
+    "/api/factor/analyze": {"GET": ("factor/analyze", factor_api.analyze)},
+    "/api/factor/series": {"GET": ("factor/series", factor_api.series)},
+    # ---- HR-103 敞口档位实测对照（读 bench 产物，不贴设计值）----
+    "/api/exposure/levels": {"GET": ("exposure/levels", exposure_api.get_levels)},
+    "/api/exposure/chain": {"GET": ("exposure/chain", exposure_api.chain)},
+    # ---- HR-72 13 个动作的可点性（控制台直接看，不用点试试）----
+    "/api/actions/preflight": {"GET": ("actions/preflight", jobs_api.preflight_all)},
 }
 
 

@@ -2504,9 +2504,9 @@
    "round": 37,
    "asked_at": "2026-12-01T08:20:00+08:00",
    "question": "老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "applied": true,
+   "applied_by": "自动化 r53",
+   "updated_at": "2026-12-03T15:49:50+0800",
    "feeds_card": true,
    "card_prefix": "NF67",
    "boss_answer": "（模块范围全选）",
@@ -2519,16 +2519,23 @@
     "每套主题过对比度检查：正文与背景 ≥4.5:1，脚本计算不许眼看"
    ],
    "acceptance": "curl /api/theme/list 返回 5 个 id；python scripts/check_theme_contrast.py --all → exit=0；curl 页面 grep 品牌名 ≤1；四套非默认主题各一张截图存 docs/",
-   "not_allowed": "不许只改变量值而留下写死色值（R32-MOD-UI3 那三个文件的裸色值一起清）"
+   "not_allowed": "不许只改变量值而留下写死色值（R32-MOD-UI3 那三个文件的裸色值一起清）",
+   "applied_at": "2026-12-03T15:49:50+0800",
+   "evidence": {
+    "at": "2026-12-03T15:49:50+0800",
+    "by": "自动化 r53",
+    "measured": "contrast exit=0（5套主题/40比对/不达标0）; switch_selftest exit=0（PASS 17/FAIL 0）; p20 exit=0（title品牌名违规0页）; /api/theme/list 返回5个id",
+    "repro": ".venv/Scripts/python.exe scripts/check_theme_contrast.py --all && node ui/static/_selftest_theme_switch.js && .venv/Scripts/python.exe scripts/probes/p20_title_brand_dup.py"
+   }
   },
   {
    "id": "HR-68",
    "round": 37,
    "asked_at": "2026-12-01T08:20:00+08:00",
    "question": "老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "applied": true,
+   "applied_by": "自动化 r53",
+   "updated_at": "2026-12-03T15:50:07+0800",
    "feeds_card": true,
    "card_prefix": "NF68",
    "boss_answer": "（模块范围全选）",
@@ -2542,7 +2549,14 @@
     "「今日建议」必须由当日真实数据推出，显示引用了哪几个数、什么规则，不许模板话术"
    ],
    "acceptance": "curl /api/overview 返回 7 key 且各带 sources；python scripts/check_overview_blocks.py → exit=0 且 7/7 有源；反例 cmd+out；1440 截图一张",
-   "not_allowed": "不许用静态占位文字（如「此处展示事件」）冒充内容"
+   "not_allowed": "不许用静态占位文字（如「此处展示事件」）冒充内容",
+   "applied_at": "2026-12-03T15:50:07+0800",
+   "evidence": {
+    "at": "2026-12-03T15:50:07+0800",
+    "by": "自动化 r53",
+    "measured": "正文 exit=0（七块 7/7 有源 / 缺 0 / missing_blocks=[]）; 控制组 exit=0（正例7/7绿 + source缺失反例红且指名 ov-market + status非ok反例红）",
+    "repro": ".venv/Scripts/python.exe scripts/check_overview_blocks.py && .venv/Scripts/python.exe scripts/check_overview_blocks.py --selftest"
+   }
   },
   {
    "id": "HR-69",

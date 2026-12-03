@@ -1,3 +1,26 @@
+## 2026-12-03 15:30 · 第 52 轮（sweep · 6 条功能链 + 1 探针，33 分钟）→ round 仍 52（FAIL）
+
+**结果**：闸门 **exit=1 / PASS 26 WARN 2 FAIL 2**。G23 `equivalent_closed=8 < 12`、G24 `33.1 分钟 < 70` 两条真未达 → `round` 不推进，`loop_state.status=gate_failed_wait_next`。不申请豁免（backlog 未解冻 26 / HR 未 applied 48，队列不真空）。
+
+**协议版本坑（下轮先看这条）**：本轮触发指令写「应为 v2.8.14，读到更低就停」，实际文件是 **v2.8.33**（更高）。按指令字面只对「更低」停 → 继续执行；指令里的探针 5 条 / 3 红 2 绿、distinct_pkg_sha=1 全是 v2.8.14 期事实，现已 18 条探针全绿 / sha=16。
+
+**本轮产出（下轮不要重做）**
+- HR-70：`/api/mining/tools` ast 扫出 104 工具（45 无 docstring 显式标缺）+ `/api/mining/pipeline` 读 state/pipeline 真实记录（移走 f_daily.parquet → factors 判 failed 点名缺文件）。
+- HR-71：`/api/c/methods`（原本 404，数据一直在 yaml 里）+ 自由文本 draft→confirm→materialize 三步闸门（未确认 409 / 越界 422）。
+- HR-119：`/api/params/six` 六段 + 箭头，抽不到标「缺」。
+- NF72：`/api/params/graph` 69 节点/98 边，参数页 SVG 可点下钻。
+- P18 探针（未校验产物不许进 c/work）、错误体加 `error.error_code`。
+- 控制组脚本：`test_mining_and_methods.py`(14) / `test_param_six.py`(4) / `test_param_graph.py`(5) / `gate_g27_selftest`(8) 全绿。
+
+**三处必须记住**
+1. **`pairs_with` 可能是 str**：当 list 遍历会按字符拆，首版依赖图凭空生成 232 条假悬空边（a/s/_ 成节点）。已改「像参数路径才算边」，dangling 232→2，另设 prose_skipped。
+2. **未校验 config 会抢 C 屏预览**：`adapt_c_preview` 默认取 `c/work/*/config.json` 最新一份；自由文本产物已改落 `c/drafts/<id>/`。
+3. **收证据脚本别用 `.venv/Scripts/python.exe` 裸拼 shell**：路径含空格（`Deepseek Harness Project`）会被切断 → 全部假红 exit=1。必须带引号或走独立脚本。
+
+**下轮必做**：G23 要 12 条等效 → 单轮得 4–5 个完整功能批；`NF89` 历史账回填；`PARAMS-PAGE-GAP` 补 51 条 outputs；HR103 把 bench 实数（reject 0.26→敞口 0.0% vs trim 26.0%）搬上看板。
+
+---
+
 ## 2026-11-30 10:20 · 第 31 轮 r5 续跑（必读 G 客户交付 + 闸门收口，约 13 分钟）→ round 31→32
 
 **结果**：闸门 **REAL_EXIT=0 / PASS=18 WARN=1 FAIL=0**（首跑 exit=1：G03 幽灵 id / G05 缺 request_id / G19 报告过期，修账后转绿）；`round` 31→**32**，`verdict=REJECT`。recheck 2 closed / 17 still_open / 1 unverifiable。判 underload（本段 13′）；未熔断（新冻 1 条 R29-12 minor）。

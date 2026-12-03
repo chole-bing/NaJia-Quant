@@ -820,3 +820,80 @@ def _age_hours(then: Optional[str], now_iso: str) -> Optional[float]:
         return round((b - a).total_seconds() / 3600.0, 2)
     except Exception:                                          # noqa: BLE001
         return None
+
+def preflight(action: str) -> Dict[str, Any]:
+    """某个动作「现在能不能点」，供任务列表每行直接显示原因（HR-72）。
+
+    为什么要在列表里给（不是点了才说）：老板的原话是「任务列表随便点一个就报错」。
+    点完才告诉他 409，体验上就是「每个按钮都坏」；先把原因写在行上，
+    「谁在跑、跑了多久、要不要等」一眼可见，按钮才不会像随机故障。
+    """
+    slug = _slug(action)
+    p = _lock_path(slug)
+    if not p.is_file():
+        return {"action": action, "state": "free", "blocked_reason": None,
+                "lock_path": str(p.relative_to(QUANT)) if str(p).startswith(str(QUANT)) else str(p)}
+    try:
+        raw = p.read_bytes().decode("utf-8", errors="replace").strip()
+    except Exception as exc:                                    # noqa: BLE001
+        return {"action": action, "state": "unknown",
+                "blocked_reason": "{0} 的锁文件读不了：{1}".format(action, exc),
+                "lock_path": str(p)}
+    # 锁文件里放的是 **job_id 文本**（submit 用 job_id 直接写盘），不是 JSON 文档。
+    # 首版把锁内容当 JSON、又把路径传给 _read()，实测 TypeError:
+    # expected string or bytes-like object, got 'WindowsPath'。两种形态都兼容：
+    # 能解析成 JSON 就用字段，否则整串当 job_id 去读 state/jobs/<job_id>.json。
+    job_id, doc = raw[:120], {}
+    try:
+        _maybe = json.loads(raw)
+        if isinstance(_maybe, dict):
+            job_id = str(_maybe.get("job_id") or _maybe.get("id") or job_id)
+            doc = _maybe
+    except Exception:                                           # noqa: BLE001
+        pass
+    if not doc:
+        doc = _read(job_id) or {}
+    pid = doc.get("pid")
+    started = doc.get("started_at") or doc.get("created_at")
+    alive = _pid_alive(pid) if pid is not None else False
+    if alive:
+        return {
+            "action": action, "state": "busy", "job_id": job_id, "pid": pid,
+            "blocked_reason": "{0} 正被作业 {1} 占用（pid {2} 存活，{3} 启动）。"
+                              "这不是故障，是互斥；等它结束再点。".format(
+                                  action, job_id, pid, started or "时刻未知"),
+            "lock_path": str(p),
+        }
+    return {
+        "action": action, "state": "stale", "job_id": job_id, "pid": pid,
+        "blocked_reason": "{0} 有陈旧锁 {1}（pid {2} 已不在）。现在点会先自动释放再开跑；"
+                          "若释放失败会明确报 LOCK_STUCK 并给出要删的文件。".format(
+                              action, job_id, pid),
+        "lock_path": str(p),
+    }
+
+def preflight_all(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """`GET /api/actions/preflight`：13 个动作逐个给「现在能不能点 + 为什么」。
+
+    HR-72 的验收要求「13 个动作逐个 dry-run 出表」。脚本 check_actions.py 已有，
+    但那只有跑脚本的人看得见；控制台要能直接看到同一张表，否则老板还是得
+    「点一下试试」才知道哪个按钮是坏的。
+    """
+    rows = []
+    for act in ACTIONS:
+        try:
+            st = preflight(act)
+        except Exception as exc:                              # noqa: BLE001
+            st = {"action": act, "state": "unknown",
+                  "blocked_reason": "预检异常：{0}".format(exc)}
+        st["label"] = ACTION_LABELS.get(act, act)
+        rows.append(st)
+    bad = [r for r in rows if r.get("state") in ("busy", "unknown")]
+    return {
+        "ok": True, "count": len(rows), "rows": rows,
+        "clickable": len(rows) - len(bad),
+        "blocked": len(bad),
+        "note": ("全部可点" if not bad else
+                 "{0} 个动作当前不可点（锁被占或状态读不出），原因见行内".format(len(bad))),
+        "src": "ui/api/jobs.preflight（读 state/jobs/.lock.* 与 pid 存活）",
+    }

@@ -19,7 +19,9 @@
    "inputs": "(panel)",
    "output": "tuple[pd.DataFrame, pd.DataFrame]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.backtest import build_tradable\nbuild_tradable(panel)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backtest::run_portfolio",
@@ -31,7 +33,9 @@
    "inputs": "(factor: pd.DataFrame, panel, top_n: int=5, min_n: int=MIN_CROSS_SECTION, mask: pd.DataFrame | None=None, commission: float=COMMISSION, slippage: float=SLIPPAGE_TICK)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.backtest import run_portfolio\nrun_portfolio(factor, panel, top_n, min_n, mask, commission, slippage)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::strip_outer_cross",
@@ -43,7 +47,9 @@
    "inputs": "(node: dsl.Node)",
    "output": "tuple[dsl.Node, int]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import strip_outer_cross\nstrip_outer_cross(node)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::serialize",
@@ -57,7 +63,9 @@
    "failure": "抛 TypeError",
    "raises": [
     "TypeError"
-   ]
+   ],
+   "usage": "from engine.dedupe import serialize\nserialize(node)",
+   "on_error": "捕获 TypeError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "dedupe::skeleton",
@@ -69,7 +77,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import skeleton\nskeleton(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::skeleton_hash",
@@ -81,7 +91,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import skeleton_hash\nskeleton_hash(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::main_operator",
@@ -93,7 +105,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import main_operator\nmain_operator(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::base_columns",
@@ -105,7 +119,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import base_columns\nbase_columns(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::base_key",
@@ -117,7 +133,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import base_key\nbase_key(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::ic_equivalent",
@@ -129,7 +147,9 @@
    "inputs": "(a: pd.Series, b: pd.Series, tol: float=1e-09, min_overlap: float=0.8, rho_min: float=0.9995)",
    "output": "bool",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import ic_equivalent\nic_equivalent(a, b, tol, min_overlap, rho_min)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::build",
@@ -141,7 +161,9 @@
    "inputs": "(trials: pd.DataFrame, ic_loader, t_map: dict[str, float] | None=None)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import build\nbuild(trials, ic_loader, t_map)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::load_ic",
@@ -153,7 +175,9 @@
    "inputs": "(trial_id: str, ic_dir: Path=IC_DIR)",
    "output": "pd.Series | None",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import load_ic\nload_ic(trial_id, ic_dir)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::reconcile",
@@ -165,7 +189,9 @@
    "inputs": "(result: dict)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import reconcile\nreconcile(result)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dedupe::selftest",
@@ -177,7 +203,9 @@
    "inputs": "(verbose: bool=True)",
    "output": "bool",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dedupe import selftest\nselftest(verbose)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::walk",
@@ -189,7 +217,9 @@
    "inputs": "(node: Node)",
    "output": "Iterator[Node]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import walk\nwalk(node)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::count_ops",
@@ -201,7 +231,9 @@
    "inputs": "(node: Node)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import count_ops\ncount_ops(node)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::depth_of",
@@ -213,7 +245,9 @@
    "inputs": "(node: Node)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import depth_of\ndepth_of(node)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::max_ifelse_nesting",
@@ -225,7 +259,9 @@
    "inputs": "(node: Node, cur: int=0)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import max_ifelse_nesting\nmax_ifelse_nesting(node, cur)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::referenced_columns",
@@ -237,7 +273,9 @@
    "inputs": "(node: Node)",
    "output": "set[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import referenced_columns\nreferenced_columns(node)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::tokenize",
@@ -251,7 +289,9 @@
    "failure": "抛 ParseError",
    "raises": [
     "ParseError"
-   ]
+   ],
+   "usage": "from engine.dsl import tokenize\ntokenize(expr)",
+   "on_error": "捕获 ParseError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "dsl::parse_raw",
@@ -263,7 +303,9 @@
    "inputs": "(expr: str)",
    "output": "Node",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import parse_raw\nparse_raw(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::parse",
@@ -275,7 +317,9 @@
    "inputs": "(expr: str)",
    "output": "Node",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import parse\nparse(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::validate",
@@ -291,7 +335,9 @@
     "ComplexityError",
     "FutureFunctionError",
     "WhiteListError"
-   ]
+   ],
+   "usage": "from engine.dsl import validate\nvalidate(ast, expr)",
+   "on_error": "捕获 ComplexityError / FutureFunctionError / WhiteListError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "dsl::bind_windows",
@@ -305,7 +351,9 @@
    "failure": "抛 ParseError",
    "raises": [
     "ParseError"
-   ]
+   ],
+   "usage": "from engine.dsl import bind_windows\nbind_windows(ast, expr)",
+   "on_error": "捕获 ParseError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "dsl::check_rank_inputs",
@@ -319,7 +367,9 @@
    "failure": "抛 RankInputError",
    "raises": [
     "RankInputError"
-   ]
+   ],
+   "usage": "from engine.dsl import check_rank_inputs\ncheck_rank_inputs(ast, n_codes, expr)",
+   "on_error": "捕获 RankInputError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "dsl::compile_expr",
@@ -331,7 +381,9 @@
    "inputs": "(expr: str, n_codes: int | None=None)",
    "output": "Node",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import compile_expr\ncompile_expr(expr, n_codes)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::expr_hash",
@@ -343,7 +395,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import expr_hash\nexpr_hash(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "dsl::canonical",
@@ -355,7 +409,9 @@
    "inputs": "(expr: str)",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.dsl import canonical\ncanonical(expr)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::forward_return",
@@ -367,7 +423,9 @@
    "inputs": "(open_adj: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import forward_return\nforward_return(open_adj)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::winsorize",
@@ -379,7 +437,9 @@
    "inputs": "(x: pd.DataFrame, lower: float=0.01, upper: float=0.99)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import winsorize\nwinsorize(x, lower, upper)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::ic_series",
@@ -391,7 +451,9 @@
    "inputs": "(factor: pd.DataFrame, ret: pd.DataFrame, min_n: int=MIN_CROSS_SECTION)",
    "output": "pd.Series",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import ic_series\nic_series(factor, ret, min_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::rank_ic_series",
@@ -403,7 +465,9 @@
    "inputs": "(factor: pd.DataFrame, ret: pd.DataFrame, min_n: int=MIN_CROSS_SECTION)",
    "output": "pd.Series",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import rank_ic_series\nrank_ic_series(factor, ret, min_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::icir",
@@ -415,7 +479,9 @@
    "inputs": "(ic: pd.Series)",
    "output": "float",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import icir\nicir(ic)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::layer_returns",
@@ -427,7 +493,9 @@
    "inputs": "(factor: pd.DataFrame, ret: pd.DataFrame, n_layers: int=5, min_n: int=MIN_CROSS_SECTION)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import layer_returns\nlayer_returns(factor, ret, n_layers, min_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::top_set",
@@ -439,7 +507,9 @@
    "inputs": "(factor: pd.DataFrame, t: pd.Timestamp, top_n: int)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import top_set\ntop_set(factor, t, top_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::turnover",
@@ -451,7 +521,9 @@
    "inputs": "(factor: pd.DataFrame, top_n: int=5)",
    "output": "pd.Series",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import turnover\nturnover(factor, top_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "evaluate::evaluate_factor",
@@ -463,7 +535,9 @@
    "inputs": "(factor: pd.DataFrame, panel, mask: pd.DataFrame | None=None, top_n: int=5, min_n: int=MIN_CROSS_SECTION)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.evaluate import evaluate_factor\nevaluate_factor(factor, panel, mask, top_n, min_n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::nw_bandwidth",
@@ -475,7 +549,9 @@
    "inputs": "(T: int)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import nw_bandwidth\nnw_bandwidth(T)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::nw_tstat",
@@ -487,7 +563,9 @@
    "inputs": "(x, L: int | None=None)",
    "output": "tuple[float, int, float]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import nw_tstat\nnw_tstat(x, L)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::deflated_sharpe_ratio",
@@ -499,7 +577,9 @@
    "inputs": "(sr: float, n_obs: int, n_trials: int, skew: float=0.0, kurt: float=3.0, sr_variance: float | None=None)",
    "output": "float",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import deflated_sharpe_ratio\ndeflated_sharpe_ratio(sr, n_obs, n_trials, skew, kurt, sr_variance)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::pbo_cscv",
@@ -511,7 +591,9 @@
    "inputs": "(returns_matrix: np.ndarray, n_blocks: int=16, max_combos: int=4000, seed: int=7)",
    "output": "float",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import pbo_cscv\npbo_cscv(returns_matrix, n_blocks, max_combos, seed)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::g5_recompute",
@@ -523,7 +605,9 @@
    "inputs": "(daily_returns: pd.Series, trial_sharpes: np.ndarray, n_trials: int)",
    "output": "GateResult",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import g5_recompute\ng5_recompute(daily_returns, trial_sharpes, n_trials)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::g8_recompute",
@@ -535,7 +619,9 @@
    "inputs": "(factor_values: pd.DataFrame, others: dict[str, pd.DataFrame])",
    "output": "GateResult",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import g8_recompute\ng8_recompute(factor_values, others)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::run_gates",
@@ -547,7 +633,9 @@
    "inputs": "(ctx: GateContext)",
    "output": "list[GateResult]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import run_gates\nrun_gates(ctx)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "gates::all_passed",
@@ -559,7 +647,9 @@
    "inputs": "(results: list[GateResult])",
    "output": "bool",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.gates import all_passed\nall_passed(results)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "hypotheses::round_01",
@@ -571,7 +661,9 @@
    "inputs": "()",
    "output": "list[dict]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.hypotheses import round_01\nround_01()",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "hypotheses_r6::round_06",
@@ -583,7 +675,9 @@
    "inputs": "()",
    "output": "list[dict]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.hypotheses_r6 import round_06\nround_06()",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ledger::utcnow",
@@ -595,7 +689,9 @@
    "inputs": "()",
    "output": "str",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ledger import utcnow\nutcnow()",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "mutate::mutate",
@@ -607,7 +703,9 @@
    "inputs": "(expr: str, rng: random.Random | None=None)",
    "output": "str | None",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.mutate import mutate\nmutate(expr, rng)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "mutate::breed",
@@ -619,7 +717,9 @@
    "inputs": "(parents: list[str], n_target: int=20, seed: int=0, max_attempts: int=600)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.mutate import breed\nbreed(parents, n_target, seed, max_attempts)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_mean",
@@ -631,7 +731,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_mean\nts_mean(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_std",
@@ -643,7 +745,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_std\nts_std(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_sum",
@@ -655,7 +759,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_sum\nts_sum(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_min",
@@ -667,7 +773,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_min\nts_min(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_max",
@@ -679,7 +787,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_max\nts_max(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_delta",
@@ -691,7 +801,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_delta\nts_delta(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_pctchange",
@@ -703,7 +815,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_pctchange\nts_pctchange(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_corr",
@@ -715,7 +829,9 @@
    "inputs": "(x: pd.DataFrame, y: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_corr\nts_corr(x, y, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_cov",
@@ -727,7 +843,9 @@
    "inputs": "(x: pd.DataFrame, y: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_cov\nts_cov(x, y, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_rank",
@@ -739,7 +857,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_rank\nts_rank(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_skew",
@@ -751,7 +871,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_skew\nts_skew(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_kurt",
@@ -763,7 +885,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_kurt\nts_kurt(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_argmax",
@@ -775,7 +899,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_argmax\nts_argmax(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::ts_argmin",
@@ -787,7 +913,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import ts_argmin\nts_argmin(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::decay_linear",
@@ -799,7 +927,9 @@
    "inputs": "(x: pd.DataFrame, n: int)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import decay_linear\ndecay_linear(x, n)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::rank",
@@ -811,7 +941,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import rank\nrank(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::zscore",
@@ -823,7 +955,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import zscore\nzscore(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::min_max",
@@ -835,7 +969,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import min_max\nmin_max(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::log",
@@ -847,7 +983,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import log\nlog(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::abs_",
@@ -859,7 +997,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import abs_\nabs_(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::sign",
@@ -871,7 +1011,9 @@
    "inputs": "(x: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import sign\nsign(x)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::if_else",
@@ -883,7 +1025,9 @@
    "inputs": "(cond: pd.DataFrame, a: pd.DataFrame, b: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.ops import if_else\nif_else(cond, a, b)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "ops::evaluate",
@@ -899,7 +1043,9 @@
     "ValueError",
     "TypeError",
     "KeyError"
-   ]
+   ],
+   "usage": "from engine.ops import evaluate\nevaluate(node, data)",
+   "on_error": "捕获 ValueError / TypeError / KeyError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "panel::adjust_factor",
@@ -911,7 +1057,9 @@
    "inputs": "(adj: pd.DataFrame)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.panel import adjust_factor\nadjust_factor(adj)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "panel::apply_adjust",
@@ -923,7 +1071,9 @@
    "inputs": "(data: dict[str, pd.DataFrame])",
    "output": "dict[str, pd.DataFrame]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.panel import apply_adjust\napply_adjust(data)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "panel::load_panel",
@@ -935,7 +1085,9 @@
    "inputs": "(codes: list[str] | None=None, start: pd.Timestamp | str | None=None, end: pd.Timestamp | str=TRAIN_END, apply_adj: bool=True, data_dir: Path=DATA)",
    "output": "Panel",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.panel import load_panel\nload_panel(codes, start, end, apply_adj, data_dir)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "pool::load_inputs",
@@ -947,7 +1099,9 @@
    "inputs": "(end: pd.Timestamp=OUT_END)",
    "output": "tuple[pd.DataFrame, pd.DataFrame]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.pool import load_inputs\nload_inputs(end)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "pool::eligible_date_map",
@@ -959,7 +1113,9 @@
    "inputs": "(list_dates: pd.Series, calendar: pd.DatetimeIndex)",
    "output": "pd.Series",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.pool import eligible_date_map\neligible_date_map(list_dates, calendar)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "pool::build_pool_snapshot",
@@ -971,7 +1127,9 @@
    "inputs": "(out_start: pd.Timestamp=OUT_START, out_end: pd.Timestamp=OUT_END, out_path: Path | None=None, verbose: bool=True)",
    "output": "tuple[pd.DataFrame, dict]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.pool import build_pool_snapshot\nbuild_pool_snapshot(out_start, out_end, out_path, verbose)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "runner::load_pool_mask",
@@ -983,7 +1141,9 @@
    "inputs": "(pool_path: Path, panel)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.runner import load_pool_mask\nload_pool_mask(pool_path, panel)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "runner::write_round_file",
@@ -995,7 +1155,9 @@
    "inputs": "(out_dir: Path, result: dict)",
    "output": "Path",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from engine.runner import write_round_file\nwrite_round_file(out_dir, result)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::load_source_tiers",
@@ -1007,7 +1169,9 @@
    "inputs": "(path: Path | str | None=None, cfg: dict | None=None)",
    "output": "dict[str, int]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import load_source_tiers\nload_source_tiers(path, cfg)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::three_layer",
@@ -1019,7 +1183,9 @@
    "inputs": "(s: pd.Series, cfg: dict | None=None, n_window: int | None=None, z_threshold: float | None=None, cusum_k: float | None=None, cusum_h: float | None=None, drift_n: int | None=None, drift_threshold: float | None=None)",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import three_layer\nthree_layer(s, cfg, n_window, z_threshold, cusum_k, cusum_h, drift_n, drift_threshold)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::tracking_state",
@@ -1031,7 +1197,9 @@
    "inputs": "(dates: pd.Index, hit: pd.Series, tier_days: int)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import tracking_state\ntracking_state(dates, hit, tier_days)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::tracking_span",
@@ -1043,7 +1211,9 @@
    "inputs": "(theme_tiers: dict[str, int])",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import tracking_span\ntracking_span(theme_tiers)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::detect_series",
@@ -1055,7 +1225,9 @@
    "inputs": "(name: str, s: pd.Series, cfg: dict | None=None, tier_days: int | None=None, desc: str='', recent_days: int=90, max_hits: int=200)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import detect_series\ndetect_series(name, s, cfg, tier_days, desc, recent_days, max_hits)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::synthetic_spike",
@@ -1067,7 +1239,9 @@
    "inputs": "(n: int=200, base: float=100.0, amp: float=0.5, jump: float=0.1, daily: float=0.03, jump_at: int=180)",
    "output": "pd.Series",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import synthetic_spike\nsynthetic_spike(n, base, amp, jump, daily, jump_at)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "anomaly::main",
@@ -1079,7 +1253,9 @@
    "inputs": "(argv: list[str] | None=None)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.anomaly import main\nmain(argv)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backfill_tdx::trading_days",
@@ -1091,7 +1267,9 @@
    "inputs": "(start: str, end: str)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.backfill_tdx import trading_days\ntrading_days(start, end)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backfill_tdx::last_n_trading_days",
@@ -1103,7 +1281,9 @@
    "inputs": "(n: int, end: str | None=None)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.backfill_tdx import last_n_trading_days\nlast_n_trading_days(n, end)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backfill_tdx::aggregate",
@@ -1115,7 +1295,9 @@
    "inputs": "(rows: list[dict])",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.backfill_tdx import aggregate\naggregate(rows)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backfill_tdx::backfill",
@@ -1127,7 +1309,9 @@
    "inputs": "(days: list[str], force: bool=False, flush_every: int=25, gap: float=0.2)",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.backfill_tdx import backfill\nbackfill(days, force, flush_every, gap)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "backfill_tdx::main",
@@ -1139,7 +1323,9 @@
    "inputs": "(argv: list[str] | None=None)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.backfill_tdx import main\nmain(argv)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::load_cfg",
@@ -1151,7 +1337,9 @@
    "inputs": "()",
    "output": "dict",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import load_cfg\nload_cfg()",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::factors",
@@ -1163,7 +1351,9 @@
    "inputs": "(cfg: dict)",
    "output": "list[dict]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import factors\nfactors(cfg)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::enabled_ids",
@@ -1175,7 +1365,9 @@
    "inputs": "(cfg: dict)",
    "output": "list[str]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import enabled_ids\nenabled_ids(cfg)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::params",
@@ -1189,7 +1381,9 @@
    "failure": "抛 KeyError",
    "raises": [
     "KeyError"
-   ]
+   ],
+   "usage": "from d.f.compute import params\nparams(cfg, fid)",
+   "on_error": "捕获 KeyError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "compute::build_market_frame",
@@ -1203,7 +1397,9 @@
    "failure": "抛 RuntimeError",
    "raises": [
     "RuntimeError"
-   ]
+   ],
+   "usage": "from d.f.compute import build_market_frame\nbuild_market_frame(start, end)",
+   "on_error": "捕获 RuntimeError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "compute::load_breadth",
@@ -1215,7 +1411,9 @@
    "inputs": "()",
    "output": "pd.DataFrame",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import load_breadth\nload_breadth()",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::compute_volume",
@@ -1227,7 +1425,9 @@
    "inputs": "(df: pd.DataFrame, p: dict)",
    "output": "tuple[pd.Series, pd.Series]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import compute_volume\ncompute_volume(df, p)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::compute_breadth",
@@ -1239,7 +1439,9 @@
    "inputs": "(df: pd.DataFrame, p: dict)",
    "output": "tuple[pd.Series, pd.Series]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import compute_breadth\ncompute_breadth(df, p)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::compute_limit",
@@ -1251,7 +1453,9 @@
    "inputs": "(df: pd.DataFrame, p: dict)",
    "output": "tuple[pd.Series, pd.Series]",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import compute_limit\ncompute_limit(df, p)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   },
   {
    "id": "compute::run",
@@ -1265,7 +1469,9 @@
    "failure": "抛 RuntimeError",
    "raises": [
     "RuntimeError"
-   ]
+   ],
+   "usage": "from d.f.compute import run\nrun(days, dry, end)",
+   "on_error": "捕获 RuntimeError；按 docstring 的 Raises 段处理"
   },
   {
    "id": "compute::main",
@@ -1277,7 +1483,9 @@
    "inputs": "(argv: list[str] | None=None)",
    "output": "int",
    "failure": "未标注（无显式 raise）",
-   "raises": []
+   "raises": [],
+   "usage": "from d.f.compute import main\nmain(argv)",
+   "on_error": "无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数（这是已知缺口，不是承诺）"
   }
  ]
 }
