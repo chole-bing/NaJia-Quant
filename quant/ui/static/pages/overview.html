@@ -162,10 +162,25 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
   <!-- NF77-HR-77 策略供给三数同框（口径来源：HR-77 / 探针 P03 · state/loop/probe_report_41.json） -->
   <section id="nf77-supply-trio" aria-label="策略供给三数同框" style="border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:12px 16px;margin:12px 0">
     <div style="font-size:13px;opacity:.8;margin-bottom:6px">策略供给 · 三数同框（口径来源：HR-77 / 探针 P03）</div>
+    <!-- r55：原先把「2 套 / 0 套」写死在 HTML 里，实测 distinct_strategy_type 已是 3（P03 同口径），
+         写死数 = 对外假数。改为读 /api/loop/quality 的 tu 段，取不到就写「无法判定」。 -->
     <div style="display:flex;gap:24px;flex-wrap:wrap;font-weight:600">
-      <span>已开发 <b style="font-size:20px">2</b> 套</span>
-      <span>用途 = 测试脚手架 test_scaffold</span>
-      <span>可交付生产 <b style="font-size:20px">0</b> 套</span>
+      <span>包目录 <b style="font-size:20px" id="nf77-pkgs">…</b> 个</span>
+      <span>不同配置 <b style="font-size:20px" id="nf77-sha">…</b> 份</span>
+      <span>策略 <b style="font-size:20px" id="nf77-types">…</b> 类</span>
+      <span style="opacity:.7;font-weight:400">用途分级与「可交付生产」以探针 P03 为准（当前 production 0 套）</span>
+    </div>
+  </section>
+
+  <!-- 质量闸门一屏（r55）：探针退出码 / 裁定欠账 / TU 前置体检。数字全部来自 /api/loop/quality，
+       页面不写死任何数；取不到就显式写「无法判定」并说明缺什么。 -->
+  <section class="card" id="ov-quality" aria-label="质量闸门" style="margin:12px 0">
+    <div class="card__head">
+      <h2 style="font-size:14px">质量闸门 · 探针 / 裁定欠账 / 调优前置</h2>
+      <div class="card__head-right" id="ov-quality-src">来源 /api/loop/quality</div>
+    </div>
+    <div class="card__body card__body--tight" id="ov-quality-body" data-stale-hide>
+      正在读取质量闸门（/api/loop/quality）…
     </div>
   </section>
 
@@ -913,6 +928,71 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
     });
   }
 
+  // 质量闸门一屏：只陈述机器判据（探针 exit / 欠账条数 / TU 结论），三处都缺就写缺源
+  function renderQuality() {
+    var box = $('ov-quality-body');
+    var srcEl = $('ov-quality-src');
+    if (!box) return;
+    function row(label, value, tone, note) {
+      var color = tone === 'red' ? '#ff7b72' : (tone === 'green' ? '#3fb950' : 'inherit');
+      return '<div style="display:flex;gap:12px;align-items:baseline;padding:4px 0">' +
+        '<span style="min-width:120px;opacity:.75;font-size:13px">' + UI.esc(label) + '</span>' +
+        '<b style="color:' + color + ';font-size:16px">' + UI.esc(String(value)) + '</b>' +
+        '<span style="opacity:.7;font-size:12px">' + UI.esc(note || '') + '</span></div>';
+    }
+    UI.api('/api/loop/quality').then(function (q) {
+      var out = [];
+      if (q.probe) {
+        var p = q.probe;
+        var tone = p.exit === 0 ? 'green' : 'red';
+        out.push(row('探针', p.green + '/' + p.total + ' GREEN · exit ' + p.exit, tone,
+          '第 ' + p.round + ' 轮 · RED ' + p.red + ' / BLOCKED ' + p.blocked + ' · ' + p.src));
+      } else {
+        out.push(row('探针', '无法判定', 'red', '缺 probe_report'));
+      }
+      if (q.rulings) {
+        var r = q.rulings;
+        var t2 = (r.bad_total === 0) ? 'green' : 'red';
+        out.push(row('裁定已执行',
+          '实现 ' + (r.implemented === null ? '?' : r.implemented) +
+          ' / 仅录裁定 ' + (r.decision_only === null ? '?' : r.decision_only),
+          t2,
+          '未证实 ' + (r.bad_total === null ? '?' : r.bad_total) + ' 条' +
+          (r.bad_ids && r.bad_ids.length ? '：' + r.bad_ids.slice(0, 8).join(' ') + (r.bad_ids.length > 8 ? ' …' : '') : '')));
+      } else {
+        out.push(row('裁定已执行', '无法判定', 'red', '缺 human_rulings.json'));
+      }
+      if (q.tu) {
+        out.push(row('调优前置', q.tu.verdict,
+          q.tu.verdict === 'TU_READY' ? 'green' : 'red',
+          q.tu.pkg_dirs + ' 个包 / ' + q.tu.distinct_config_sha + ' 份不同配置 / ' +
+          q.tu.distinct_strategy_type + ' 类策略'));
+      } else {
+        out.push(row('调优前置', '无法判定', 'red', '缺 tu_preflight'));
+      }
+      if (q.missing && q.missing.length) {
+        out.push(row('缺源', q.missing.length + ' 项', 'red', q.missing.join('；')));
+      }
+      box.innerHTML = out.join('');
+      // 三数同框（NF77）：数字来自同一份 tu 体检，取不到写「无法判定」而不是留着旧数
+      if (q.tu) {
+        var set = function (id, v) { var el = $(id); if (el) el.textContent = (v === null || v === undefined) ? '无法判定' : v; };
+        set('nf77-pkgs', q.tu.pkg_dirs);
+        set('nf77-sha', q.tu.distinct_config_sha);
+        set('nf77-types', q.tu.distinct_strategy_type);
+      } else {
+        ['nf77-pkgs', 'nf77-sha', 'nf77-types'].forEach(function (id) {
+          var el = $(id); if (el) el.textContent = '无法判定';
+        });
+      }
+      if (srcEl) srcEl.textContent = '口径：探针只认 red/blocked，欠账只认机读清单，缺源不填绿';
+    }).catch(function (err) {
+      UI.renderError(box, err, renderQuality, {
+        title: '质量闸门读取失败', hint: '本块独立加载，其余区块不受影响'
+      });
+    });
+  }
+
   function load() {
     BLOCKS.forEach(function (id) {
       var el = $(id);
@@ -948,6 +1028,8 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       safe('ov-pipeline', function () { return pipelineCards(d.pipeline); });
       // HR-68 七块：真数据 + 数据源声明
       try { renderSeven(d); } catch (e) { /* 七块失败不影响其余旧块 */ }
+      // 质量闸门一屏（r55）：与主数据独立，失败只影响本卡
+      try { renderQuality(); } catch (e) { /* 质量卡失败不影响其余区块 */ }
     }).catch(function (err) {
       renderBanner(null);
       // 整屏失败也逐块给错误态，不再 failAll 把整屏清成一片空白

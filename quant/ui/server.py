@@ -51,6 +51,7 @@ from api import ask as ask_api  # noqa: E402  看板 → dsh 的文件工单通�
 from api import param_api  # noqa: E402  参数改动：报告 → 批准 → 写入（65 项全开）
 from api import trace_api  # noqa: E402  HR-44 运行追踪（只读 state/run_trace/**）
 from api import probe_api  # noqa: E402  探针结果（只读 state/loop/probe_report_*.json，R46）
+from api import loop_quality  # noqa: E402  质量闸门一屏（探针/裁定欠账/TU 体检，只读）
 # 2026-11-20 第六组：第 1/2 批 stub 端点接真（只读文件，不跑计算）
 from api import adapt_meta as meta_adapt  # noqa: E402  meta/enums ← 两份 registry
 from api import adapt_b as b_adapt  # noqa: E402  B 屏对拍报告 / 网格空态
@@ -370,6 +371,10 @@ ADAPTERS: Dict[str, Callable[[Dict[str, Any]], Optional[Dict[str, Any]]]] = {
     # 于是「端点零 stub 全覆盖」长期报 55/56。probe_api 读的是
     # state/loop/probe_report_*.json（真文件），注册即真，不存在编数路径。
     "probes/latest": probe_api.get_latest,
+    # r55：/api/loop/quality 首次落 ROUTES 时忘了登记 ADAPTERS，端点自检立刻报
+    # 「69/70 有适配器」——这正是 R46 同型（能出数但 source 被判 stub）。
+    # 它读 state/loop 三份真文件，注册即真。
+    "loop/quality": loop_quality.get_quality,
 }
 
 # POST 端点也需要真实数据（d/preview 是试算，天然是 POST）。
@@ -621,6 +626,8 @@ ROUTES: Dict[str, Dict[str, Endpoint]] = {
     "/api/trace/runs": {"GET": ("trace/runs", trace_api.get_runs)},
     # ---- 探针结果（只读）R46：看板上墙的数字必须读这里，不许写死 ----
     "/api/probes/latest": {"GET": ("probes/latest", probe_api.get_latest)},
+    # ---- 质量闸门一屏（r55）：探针退出码 / 裁定欠账 / TU 前置体检，全部只读 ----
+    "/api/loop/quality": {"GET": ("loop/quality", loop_quality.get_quality)},
     # ---- HR-71 方法论库 / 自由文本兜底（三步闸门，未确认不许落 config）----
     "/api/c/methods": {"GET": ("c/methods", methods_api.get_methods)},
     "/api/c/freeform": {"POST": ("c/freeform", methods_api.post_freeform)},

@@ -1,51 +1,164 @@
 @echo off
-chcp 65001 >nul
-title çº³ä½³é‡åŒ–å·¥ä½œå° - ä»»åŠ¡çœ‹æ¿ï¼ˆä¸­æ–‡ï¼‰
+chcp 936 >nul
+setlocal enableextensions
+title ÄÉ¼ÑÁ¿»¯¹¤×÷Ì¨ - ÈÎÎñ¿´°å£¨ÖÐÎÄ£©
 cd /d "%~dp0"
 
+set "ROOT=%~dp0"
+set "PYQ=%ROOT%quant\.venv\Scripts\python.exe"
+set "PROXY=%ROOT%quant\scripts\board_proxy.py"
+set "PORTCHK=%ROOT%quant\scripts\port_check.py"
+set "IN_PORT=8990"
+set "OUT_PORT=8991"
+
 echo ============================================
-echo   çº³ä½³é‡åŒ–å·¥ä½œå° - ä»»åŠ¡çœ‹æ¿ï¼ˆä¸­æ–‡ç•Œé¢ï¼‰
+echo   ÄÉ¼ÑÁ¿»¯¹¤×÷Ì¨ - ÈÎÎñ¿´°å£¨ÖÐÎÄ½çÃæ£©
 echo ============================================
 echo.
-echo æ­£åœ¨å¯åŠ¨ï¼Œè¯·ç¨å€™...
+
+rem ============================================================
+rem  µÚÒ»¶Î£ºÒÀÀµ×Ô¼ì¡£È±ÈÎºÎÒ»Ïî¶¼Í£ÏÂÀ´°Ñ»°ËµÇå³þ£¬²»´ø²¡Æô¶¯¡£
+rem ============================================================
+if not exist "%PYQ%" goto :no_python
+if not exist "%PROXY%" goto :no_proxy
+if not exist "%PORTCHK%" goto :no_portchk
 
 where backlog >nul 2>nul
-if errorlevel 1 (
-  echo [é”™è¯¯] æ²¡æ‰¾åˆ° backlog å‘½ä»¤ã€‚
-  echo è¯·å…ˆæ‰§è¡Œä¸€æ¬¡ï¼šnpm i -g backlog.md
-  echo.
-  pause
-  exit /b 1
-)
+if errorlevel 1 goto :no_backlog
 
-rem ä¸Šæ¸¸ï¼šBacklog.md åŽŸå§‹æœåŠ¡ï¼ˆè‹±æ–‡ï¼‰è·‘åœ¨ 8990ï¼Œä¸ç›´æŽ¥è®¿é—®
-rem å¯¹å¤–ï¼š8991 æ˜¯ä¸­æ–‡ç¿»è¯‘ä»£ç†ï¼Œæµè§ˆå™¨åªå¼€ 8991
+rem ============================================================
+rem  µÚ¶þ¶Î£º¶Ë¿ÚÔ¤¼ì¡£ÒÑÔÚ¼àÌýËµÃ÷ÉÏ´ÎµÄ´°¿ÚÃ»¹Ø£¬²»ÐíÔÙÆðÒ»Ì×¡£
+rem ============================================================
+"%PYQ%" "%PORTCHK%" free %IN_PORT% >nul 2>nul
+if errorlevel 1 goto :busy_in
 
-echo.
-echo çœ‹æ¿åœ°å€ï¼šhttp://127.0.0.1:8991/  ï¼ˆä¸­æ–‡ç•Œé¢ï¼‰
-echo.
-echo è¯´æ˜Žï¼š
-echo   - æœ¬çª—å£ä¸è¦å…³ï¼›å…³æŽ‰çª—å£ = çœ‹æ¿æœåŠ¡åœæ­¢
-echo   - æµè§ˆå™¨é‡Œå¯ä»¥æ‹–åŠ¨ä»»åŠ¡å¡ç‰‡æ”¹çŠ¶æ€
-echo   - ç”¨å®Œåœ¨æµè§ˆå™¨é‡Œç›´æŽ¥å…³æ ‡ç­¾é¡µå³å¯
-echo   - åœæ­¢æœåŠ¡ï¼šåœ¨æœ¬çª—å£æŒ‰ Ctrl+C
-echo.
+"%PYQ%" "%PORTCHK%" free %OUT_PORT% >nul 2>nul
+if errorlevel 1 goto :busy_out
 
-set PYQ=%~dp0quant\.venv\Scripts\python.exe
-if not exist "%PYQ%" set PYQ=python
+rem ============================================================
+rem  ×Ô¼ìÄ£Ê½£ºÖ»±¨¸æ²»Æô¶¯
+rem ============================================================
+if /i "%~1"=="--check" goto :selfcheck
 
-echo [1/2] å¯åŠ¨çœ‹æ¿æœåŠ¡ï¼ˆå†…éƒ¨ç«¯å£ 8990ï¼‰...
-start "backlog-8990" /min cmd /c "backlog browser --port 8990 --no-open --non-interactive"
+rem ============================================================
+rem  µÚÈý¶Î£ºÆô¶¯Á½²ã·þÎñ£¬²¢ÖðÒ»È·ÈÏ¶Ë¿ÚÕæµÄ½øÈë¼àÌý
+rem ============================================================
+echo [1/2] Æô¶¯¿´°å·þÎñ£¨ÄÚ²¿¶Ë¿Ú %IN_PORT%£¬Ó¢ÎÄÔ­°æ£¬ä¯ÀÀÆ÷²»Ö±½Ó·ÃÎÊ£©...
+start "backlog-%IN_PORT%" /min cmd /c "backlog browser --port %IN_PORT% --no-open --non-interactive"
 
-echo [2/2] å¯åŠ¨ä¸­æ–‡ç•Œé¢ä»£ç†ï¼ˆå¯¹å¤–ç«¯å£ 8991ï¼‰...
-timeout /t 2 /nobreak >nul
-start "board-proxy-8991" /min cmd /c ""%PYQ%" "%~dp0quant\scripts\board_proxy.py" --upstream 127.0.0.1:8990 --port 8991"
+"%PYQ%" "%PORTCHK%" wait %IN_PORT% 25 >nul 2>nul
+if errorlevel 1 goto :fail_in
 
-timeout /t 3 /nobreak >nul
-start "" "http://127.0.0.1:8991/"
+echo [2/2] Æô¶¯ÖÐÎÄ½çÃæ´úÀí£¨¶ÔÍâ¶Ë¿Ú %OUT_PORT%£©...
+start "board-proxy-%OUT_PORT%" /min "%PYQ%" "%PROXY%" --upstream 127.0.0.1:%IN_PORT% --port %OUT_PORT%
+
+"%PYQ%" "%PORTCHK%" wait %OUT_PORT% 25 >nul 2>nul
+if errorlevel 1 goto :fail_out
 
 echo.
-echo å·²åœ¨æµè§ˆå™¨æ‰“å¼€ã€‚ä¸¤ä¸ªæœ€å°åŒ–çª—å£æ˜¯æœåŠ¡æœ¬ä½“ï¼Œä»»åŠ¡æ å¯æœ€å°åŒ–ä½†åˆ«å…³é—­ã€‚
-echo è‹¥é¡µé¢æ‰“ä¸å¼€ï¼šç­‰å‡ ç§’åˆ·æ–°ï¼Œæˆ–é‡æ–°åŒå‡»æœ¬è„šæœ¬ã€‚
+echo Æô¶¯Íê³É¡£¿´°åµØÖ·£ºhttp://127.0.0.1:%OUT_PORT%/  £¨ÖÐÎÄ½çÃæ£©
+echo.
+echo ´°¿ÚËµÃ÷£º
+echo   - ÈÎÎñÀ¸»á¶à³öÁ½¸ö×îÐ¡»¯´°¿Ú£ºbacklog-%IN_PORT% Óë board-proxy-%OUT_PORT%
+echo   - ÕâÁ½¸ö´°¿Ú¾ÍÊÇ·þÎñ±¾Ìå£¬¿ÉÒÔ×îÐ¡»¯£¬µ«²»ÄÜ¹Ø±Õ
+echo   - ¹Ø±ÕÈÎÒ»·þÎñ´°¿Ú = ¿´°åÁ¢¼´Ê§Ð§
+echo   - Í£Ö¹È«²¿·þÎñ£º·Ö±ðÔÚÁ½¸ö´°¿Ú°´ Ctrl+C
+echo.
+start "" "http://127.0.0.1:%OUT_PORT%/"
+echo ÒÑÔÚä¯ÀÀÆ÷´ò¿ª¡£ÈôÒ³ÃæÊÇ¿Õ°×£¬µÈÁ½ÈýÃëË¢ÐÂÒ»´Î¡£
 echo.
 pause
+exit /b 0
+
+rem ============================================================
+rem  ÒÔÏÂÊÇ¸÷ÀàÊ§°Ü·ÖÖ§£ºÃ¿Ò»Ö§¶¼ËµÇå"ÆÚÍûÊ²Ã´¡¢Êµ¼ÊÊ²Ã´¡¢ÔõÃ´°ì"
+rem ============================================================
+:no_python
+echo [´íÎó] Ã»ÕÒµ½ÏîÄ¿ Python ½âÊÍÆ÷¡£
+echo        ÆÚÍûÂ·¾¶£º%PYQ%
+echo        Êµ¼Ê×´Ì¬£º¸ÃÎÄ¼þ²»´æÔÚ
+echo        ´¦Àí°ì·¨£ºÈ·ÈÏ quant\.venv ÐéÄâ»·¾³ÊÇ·ñ±»É¾³ý»òÒÆ¶¯£»ÖØ½¨ºóÔÙÅÜ±¾½Å±¾¡£
+echo.
+pause
+exit /b 1
+
+:no_proxy
+echo [´íÎó] Ã»ÕÒµ½ÖÐÎÄ´úÀí½Å±¾¡£
+echo        ÆÚÍûÂ·¾¶£º%PROXY%
+echo        Êµ¼Ê×´Ì¬£º¸ÃÎÄ¼þ²»´æÔÚ
+echo        ´¦Àí°ì·¨£º´Ó°æ±¾¿â»Ö¸´ quant\scripts\board_proxy.py£»È±ÁËËüÖ»ÓÐÓ¢ÎÄ½çÃæ¡£
+echo.
+pause
+exit /b 1
+
+:no_portchk
+echo [´íÎó] Ã»ÕÒµ½¶Ë¿ÚÌ½»î½Å±¾¡£
+echo        ÆÚÍûÂ·¾¶£º%PORTCHK%
+echo        Êµ¼Ê×´Ì¬£º¸ÃÎÄ¼þ²»´æÔÚ
+echo        ´¦Àí°ì·¨£º»Ö¸´ quant\scripts\port_check.py£»È±ÁËËüÎÞ·¨ÅÐ¶Ï·þÎñÊÇ·ñÕæÆðÀ´¡£
+echo.
+pause
+exit /b 1
+
+:no_backlog
+echo [´íÎó] Ã»ÕÒµ½ backlog ÃüÁî¡£
+echo        ÆÚÍûÃüÁî£ºbacklog.cmd£¨ÔÚ PATH ÖÐ£©
+echo        Êµ¼Ê×´Ì¬£ºwhere backlog Ã»ÓÐ·µ»ØÈÎºÎ½á¹û
+echo        ´¦Àí°ì·¨£ºnpm i -g backlog.md °²×°Ò»´Î£»×°ÍêÖØ¿ª´°¿ÚÔÙÅÜ¡£
+echo.
+pause
+exit /b 1
+
+:busy_in
+echo [Õ¼ÓÃ] ÄÚ²¿¶Ë¿Ú %IN_PORT% ÒÑ±»Õ¼ÓÃ£¬¿´°å·þÎñ¿ÉÄÜÒÑ¾­ÔÚÔËÐÐ¡£
+"%PYQ%" "%PORTCHK%" whois %IN_PORT%
+echo.
+echo        ´¦Àí°ì·¨£ºÏÈµ½ÈÎÎñÀ¸ÕÒµ½±êÌâÎª backlog-%IN_PORT% µÄ´°¿Ú²¢¹Ø±Õ£»
+echo                  »ò°´ÉÏÃæÌáÊ¾µÄ taskkill ÃüÁî½áÊø¸Ã½ø³Ì£¬È»ºóÖØÅÜ±¾½Å±¾¡£
+echo.
+pause
+exit /b 1
+
+:busy_out
+echo [Õ¼ÓÃ] ¶ÔÍâ¶Ë¿Ú %OUT_PORT% ÒÑ±»Õ¼ÓÃ£¬ÖÐÎÄ´úÀí¿ÉÄÜÒÑ¾­ÔÚÔËÐÐ¡£
+"%PYQ%" "%PORTCHK%" whois %OUT_PORT%
+echo.
+echo        ´¦Àí°ì·¨£ºÏÈµ½ÈÎÎñÀ¸ÕÒµ½±êÌâÎª board-proxy-%OUT_PORT% µÄ´°¿Ú²¢¹Ø±Õ£»
+echo                  »ò°´ÉÏÃæÌáÊ¾µÄ taskkill ÃüÁî½áÊø¸Ã½ø³Ì£¬È»ºóÖØÅÜ±¾½Å±¾¡£
+echo.
+pause
+exit /b 1
+
+:fail_in
+echo [Ê§°Ü] ¿´°å·þÎñÃ»ÓÐÔÚ 25 ÃëÄÚ¼àÌý %IN_PORT% ¶Ë¿Ú¡£
+echo        ËµÃ÷£ºbacklog browser ÒÑ·¢³öµ«Ã»ÆðÀ´£¬³£¼ûÔ­ÒòÊÇ¶Ë¿Ú±»ÇÀ»ò backlog ×°»µÁË¡£
+echo        ×Ô²éÃüÁî£ºbacklog browser --port %IN_PORT% --no-open
+echo                 Ö±½ÓÔÚÇ°Ì¨ÔËÐÐËü£¬¾ÍÄÜ¿´µ½ÕæÊµ±¨´í¡£
+echo.
+pause
+exit /b 1
+
+:fail_out
+echo [Ê§°Ü] ÖÐÎÄ´úÀíÃ»ÓÐÔÚ 25 ÃëÄÚ¼àÌý %OUT_PORT% ¶Ë¿Ú¡£
+echo        ËµÃ÷£º%PROXY% Æô¶¯ºóÁ¢¿ÌÍË³öÁË£¬Í¨³£ÊÇ²ÎÊý´í»ò¶Ë¿Ú±»ÇÀ¡£
+echo        ×Ô²éÃüÁî£º"%PYQ%" "%PROXY%" --upstream 127.0.0.1:%IN_PORT% --port %OUT_PORT%
+echo                 Ç°Ì¨ÔËÐÐ¿É¿´µ½ÍêÕû±¨´íÕ»¡£
+echo.
+pause
+exit /b 1
+
+:selfcheck
+echo [×Ô¼ì] ÖðÏîºË¶ÔÆô¶¯Ìõ¼þ£¨±¾Ä£Ê½²»»áÆô¶¯ÈÎºÎ·þÎñ£©
+echo.
+echo   Python ½âÊÍÆ÷   OK   %PYQ%
+echo   ÖÐÎÄ´úÀí½Å±¾     OK   %PROXY%
+echo   ¶Ë¿ÚÌ½»î½Å±¾     OK   %PORTCHK%
+echo   backlog ÃüÁî     OK
+where backlog
+echo   ¶Ë¿Ú %IN_PORT%         ¿ÕÏÐ
+echo   ¶Ë¿Ú %OUT_PORT%         ¿ÕÏÐ
+echo.
+echo [×Ô¼ì½áÂÛ] È«²¿¾ÍÐ÷£¬¿ÉÒÔË«»÷±¾½Å±¾Æô¶¯¿´°å¡£
+echo.
+pause
+exit /b 0

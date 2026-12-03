@@ -193,6 +193,7 @@
         (g.desc ? '<div class="small muted" style="margin-bottom:10px">' + UI.esc(g.desc) + '</div>' : '') +
         '<div class="form-grid">' + (g.params || []).map(renderParam).join('') + '</div></div>';
     }).join('');
+    bindSix($('d-panels'));   // 参数是异步渲染的，DOMContentLoaded 时还不存在，必须在这里绑定
     validate();
   }
 
@@ -242,6 +243,10 @@
       '<details style="margin-top:6px"><summary class="small muted" style="cursor:pointer">' +
       '这个参数管什么 / 改了会怎样（点开看人话解释）</summary>' +
       '<div class="small" style="margin-top:6px;line-height:1.6">' + explainHtml(p) + '</div></details>' +
+      '<details class="six-wrap" data-six-src="' + UI.esc(p._src || p.path || '') + '" style="margin-top:4px">' +
+      '<summary class="small muted" style="cursor:pointer">六段说明书 · 输入契约 / 运行时 / 输出契约 / 连锁 / 决策依据（点开加载）</summary>' +
+      '<div class="small six-box" style="margin-top:6px;line-height:1.6;opacity:.85">点开即从 /api/params/six 取真源，抽不到的段标「缺」。</div>' +
+      '</details>' +
       '<span class="field-msg"></span></div>';
   }
 
@@ -256,6 +261,54 @@
       else out[k] = n.value;
     }
     return out;
+  }
+
+  /* HR-119 / HR-69：六段说明书懒加载。
+     老板要的是「输入契约 / 运行时做了什么运算 / 输出给谁 / 连锁 / 决策依据」，
+     而 explain 只有四段（含义/配合/改了会怎样/依据）。六段真源在 /api/params/six，
+     按需取，取不到就把错误原样显示，不回落成四段假装齐了。 */
+  function sixHtml(d) {
+    var segs = (d && d.segments) || [];
+    if (!segs.length) return '<span class="muted">六段取不到（接口未返回 segments）</span>';
+    var h = '<div class="muted" style="margin-bottom:4px">覆盖 ' + UI.esc(d.coverage || '?') + '</div>';
+    segs.forEach(function (s) {
+      var bad = s.missing ? ' <span style="color:#ff7b72">[缺]</span>' : '';
+      h += '<div style="padding:4px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+        '<b>' + UI.esc(s.label) + '</b>' + bad + '：' + UI.esc(s.text || '缺') + '</div>';
+    });
+    var ar = (d.arrows || []).map(function (a) {
+      return UI.esc(a.from) + ' → ' + UI.esc(a.to) + '（' + UI.esc(a.label) + '）';
+    });
+    if (ar.length) h += '<div style="margin-top:4px"><b>依赖箭头</b>：' + ar.join('；') + '</div>';
+    return h;
+  }
+
+  function bindSix(root) {
+    var nodes = (root || document).querySelectorAll('details.six-wrap');
+    Array.prototype.forEach.call(nodes, function (d) {
+      if (d.getAttribute('data-bound') === '1') return;
+      d.setAttribute('data-bound', '1');
+      d.addEventListener('toggle', function () {
+        if (!d.open || d.getAttribute('data-loaded') === '1') return;
+        var src = d.getAttribute('data-six-src') || '';
+        var box = d.querySelector('.six-box');
+        if (!src) { box.innerHTML = '<span style="color:#ff7b72">这个参数没有真源路径（_src 为空），六段无法定位</span>'; return; }
+        box.innerHTML = '加载中…';
+        fetch('/api/params/six?path=' + encodeURIComponent(src))
+          .then(function (r) { return r.json().then(function (j) { return { status: r.status, body: j }; }); })
+          .then(function (res) {
+            var dd = (res.body && res.body.data) || {};
+            if (res.status !== 200) {
+              box.innerHTML = '<span style="color:#ff7b72">取数失败：' +
+                UI.esc((res.body && res.body.error && res.body.error.message) || res.status) + '</span>';
+              return;
+            }
+            box.innerHTML = sixHtml(dd);
+            d.setAttribute('data-loaded', '1');
+          })
+          .catch(function (e) { box.innerHTML = '<span style="color:#ff7b72">网络错误：' + UI.esc(e.message || e) + '</span>'; });
+      });
+    });
   }
 
   /* ② 前端即时校验（后端会再校验一遍） */
@@ -795,6 +848,10 @@
     loadExposure();
   });
 })();
+
+  document.addEventListener('DOMContentLoaded', function () {
+    bindSix(document);
+  });
 </script>
 </body>
 </html>
