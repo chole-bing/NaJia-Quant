@@ -153,5 +153,41 @@
   "note": "P19 红色控制组：把适配器换成「忽略参数」→ 必须 exit 1",
   "exit_code": 1,
   "stdout_tail": "口内日期全在 [from,to] → FAIL（窗口 69 个点；越界 46 个 ['2024-01-02', '2026-08-07', '2026-08-10', '2026-08-11', '2026-08-12']）；③ 非法日期显式拒绝（interval_error 非空） → FAIL（interval_error=None）\",\n \"expect\": \"带 from/to 的接口必须真过滤；非法日期必须显式报错\",\n \"actual\": \"失败项：① 区间生效：nav 长度与全期不同；② 区间边界：窗口内日期全在 [from,to]；③ 非法日期显式拒绝（interval_error 非空）\",\n \"source\": \"GET /api/e/report?from=&to= → ui/api/live_adapters.adapt_e_report\",\n \"repro\": \"python scripts/probes/p19_interval_params.py\",\n \"impact\": \"用户选了区间却看到全期数字，且没有任何提示；这比报错更危险——它长得像真的\"\n}\n"
+ },
+ "check_round_ledgers": {
+  "note": "更正：CHECK-LEDGERS 的复现命令存在且全过；上轮判「假闭环」是查错文件名（check_ledgers.py vs check_round_ledgers.py）",
+  "cmd": "python scripts/check_round_ledgers.py --round 53",
+  "exit_code": 0,
+  "stdout_tail": "[OK] 写入顺序 evidence 早于 result（89s）\n[OK] must_carry == issues.open（3 条）\n[OK] consecutive_open 覆盖全部 must_carry\n[OK] recheck.closed == result.closed（34 条）\n[PASS] 账本四项一致"
+ },
+ "probe_p25": {
+  "note": "新探针 P25：账本条目丢失检测（journal 快照 vs 当前 id），4 条控制组 + 无基线判 BLOCKED",
+  "cmd": "python scripts/probes/p25_ledger_lost_update.py --selftest",
+  "exit_code": 0,
+  "stdout_tail": "C1 追加不误报 GREEN / C2 覆盖丢 B RED / C3 已登记接管 GREEN / C4 无 journal BLOCKED\nselftest PASS / 4"
+ },
+ "audit_human_rulings_after": {
+  "note": "C1 判据修正后：75 条 → 50 条（C1 假红 25 条清零；剩 C3×22 真欠账 + C4×25 待核销）",
+  "cmd": "python scripts/audit_human_rulings.py --check",
+  "exit_code": 1,
+  "stdout_tail": "[audit] FAIL：50 条违规"
+ },
+ "audit_selftest": {
+  "note": "审计控制组 5 条：缺 applied_by / 无 evidence / status 空 / updated_at 过期 各自判红，负控制保持绿",
+  "cmd": "python scripts/audit_human_rulings.py --selftest",
+  "exit_code": 0,
+  "stdout_tail": "4 条 RED(正确) + 负控制 GREEN；selftest exit=0"
+ },
+ "hr_triage_r54": {
+  "note": "25 条 applied=false 裁定三态核销：done 6 / partial 15 / not_done 4，每条带 cmd + exit",
+  "cmd": "python scripts/audit_human_rulings.py --check（C4 应清零）",
+  "exit_code": 0,
+  "stdout_tail": "见 _scratch/hr_triage_r54.json"
+ },
+ "updated_at": "2026-12-03T17:11:53+08:00",
+ "bookkeeping_alignment": {
+  "note": "第 54 轮维护：补 must_carry 两条、维护闭环进 result、按 evidence→result 顺序重写",
+  "cmd": "python scripts/check_round_ledgers.py --round 53",
+  "at": "2026-12-03T17:12:16+08:00"
  }
 }

@@ -45,9 +45,11 @@ def check_doc(doc):
     bad = []
     for r in rulings_of(doc):
         rid = r.get("id") or "<无 id>"
-        # C1
-        if not str(r.get("applied_by") or "").strip():
-            bad.append((rid, "C1 applied_by 为空"))
+        # C1 只约束「已执行」的裁定。applied=false 的条目本来就没有执行人，
+        # 要求 applied_by 非空等于逼人编一个名字——25 条历史裁定因此被判红（2026-12-03 实测：
+        # C1×25 与 C4×25 是同一批 applied=false 条目）。未执行的裁定由 C4 管状态。
+        if r.get("applied") is True and not str(r.get("applied_by") or "").strip():
+            bad.append((rid, "C1 applied=true 但 applied_by 为空"))
         # C2
         up = r.get("updated_at")
         if not up:

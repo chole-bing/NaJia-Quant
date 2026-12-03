@@ -537,6 +537,7 @@ def main() -> int:
     print(f"详情已展开 {N_DETAIL} 条 / 其余 {N_ALL - N_DETAIL} 条只给索引，"
           f"按 priority 顺序吃到第 {N_DETAIL + 1} 条时去真源取详情")
     print(f"单轮预计吃得下 {BATCH_MAX} 条（{BATCH_MAX_NOTE}）")
+    print(f"单轮闭环上限 {BATCH_MAX} 条 / expected_deferred {_expected_deferred} 条")
     print(f"读取成本：索引 {_il/1000:.1f}k + 详情 {_dl/1000:.1f}k = {(_il+_dl)/1000:.1f}k 字符"
           f"（若不分层，完整塞进去是 {_old/1000:.1f}k）")
     if _expected_deferred:
@@ -608,6 +609,11 @@ def main() -> int:
             "boss_quota_note": "老板亲提需求每轮强制前移 2 条（HR-118）；已前移的记入 "
                                "state/loop/boss_quota_rotation.json，下轮换下 2 条",
             "expected_deferred": _expected_deferred,
+            # HR-95 ②：draft 必须同时带 close_cap 与 expected_deferred。r45 有、r53 丢了
+            # （实测 draft_53.close_cap=None），是回归而不是没做。close_cap 与 batch_max
+            # 同源，都是「一轮最多闭环几条」。
+            "close_cap": BATCH_MAX,
+            "close_cap_note": "单轮闭环上限；超出的顺延到下一轮，不进本轮 closed_count",
             "expected_deferred_note": "队列长度 − 单轮吃得下。这些**不是丢了**：队列稳定，下一轮原样出现在同一 priority 位置",
             "read_cost_chars": {"index": _il, "detail": _dl, "total": _il + _dl, "if_flat": _old},
             "distinct_pkg_sha": dsha,

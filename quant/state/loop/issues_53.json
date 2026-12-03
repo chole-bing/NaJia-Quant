@@ -446,6 +446,102 @@
    "status": "open",
    "escalate": "L2",
    "note": "本轮未做，原因见报告 not_reached"
+  },
+  {
+   "id": "FRONTIER-CACHE-PERF",
+   "severity": "major",
+   "area": "看板 · 总览首屏",
+   "claim": "GET /api/overview 每次请求都重算行情前沿：d/frontier.market_frontier 单次 204 ms（13 个 parquet 全列读只为取 date max + trade_cal 3621 行 iterrows），首屏 HTTP p50 0.565 s",
+   "evidence": "evidence_r53.json#frontier_cache, #probe_p23, #http_overview_after",
+   "criterion": "首屏 p50 ≤300 ms；缓存真命中（hits 增长）；缓存值必须等于现场重算值",
+   "repro": "python scripts/test_frontier_cache.py && python scripts/probes/p23_overview_latency.py",
+   "status": "closed_by_dev",
+   "escalate": "L1",
+   "note": "只读 date 列 + pyarrow C 层 max + 文件指纹缓存（mtime_ns+size）。market_frontier 204→0.44 ms 热 / 37.7 ms 冷，首屏 0.565→0.182 s；P23 红控制组 --threshold-ms 0 → exit=1。本条在 16:46 被并发整份重写抹掉，本轮从 evidence 恢复"
+  },
+  {
+   "id": "PKG-DUP-DECLARE",
+   "severity": "major",
+   "area": "C 出包 · 供给口径",
+   "claim": "包池 24 个目录只有 20 份不同 config_sha256：d8464ddf27 被 5 个包共用（P20261130-C-0001/0013、P20261201-C-0001..0003），而对外口径仍是「24 个包」",
+   "evidence": "evidence_r53.json#probe_p03_r53b, #probe_p03_negcontrol",
+   "criterion": "同一 config_sha256 组内非主包必须 duplicate_of=主包 且 supply_counted=false；P03 必须同框报出「N 包 / M 份配置 / K 复制件」",
+   "repro": "python scripts/probes/p03_strategy_diversity.py（反例：cp -r P20261130-C-0001 P20991231-C-9999 → exit=1）",
+   "status": "closed_by_dev",
+   "escalate": "L1",
+   "note": "4 个复制件写 duplicate_of + supply_counted=false；P03 加第 5 判据。实测 24 目录 / 20 配置 / 4 复制件。本条同样被 16:46 覆盖抹掉，本轮恢复"
+  },
+  {
+   "id": "CHECK-LEDGERS-NOEV",
+   "severity": "major",
+   "area": "账本 · 闭环可信度",
+   "claim": "result_53/recheck_53 把 CHECK-LEDGERS 记为 closed，但 evidence_r53.json 里没有该条目的命令与输出，仓库里也找不到 scripts/check_round_ledgers.py",
+   "evidence": "本轮更正：ls scripts/check_round_ledgers.py 存在（2047 字节）；重跑 --round 53 四项全过 exit=0",
+   "criterion": "每条 closed 必须能在 evidence 里找到 cmd + exit_code + 输出",
+   "repro": "python scripts/check_round_ledgers.py --round 53",
+   "status": "closed_by_dev",
+   "escalate": "L2",
+   "note": "更正上一轮的结论：不是假闭环，是我查错文件名（查了 check_ledgers.py，实际是 check_round_ledgers.py）。脚本存在且四项全过。真实缺口只有「当时没把输出写进 evidence」，本轮已补 evidence_r53.json#check_round_ledgers"
+  },
+  {
+   "id": "HR43-STATUS-GAP",
+   "severity": "major",
+   "area": "账本 · 裁定销账",
+   "claim": "audit_human_rulings.py --check = 75 条违规，其中 C1×25 与 C4×25 是同一批 applied=false 裁定：从未核销，且判据要求未执行的裁定填执行人",
+   "evidence": "本轮：C1 判据修正 + 25 条逐条三态判定（每条带 cmd 与 exit）",
+   "criterion": "applied=false 的每条必须有 status∈{done,partial,not_done}；C1 只约束 applied=true",
+   "repro": "python scripts/audit_human_rulings.py --check；python scripts/audit_human_rulings.py --selftest",
+   "status": "closed_by_dev",
+   "escalate": "L1",
+   "note": "C1 改为只查 applied=true（25 条假红消失）；25 条裁定核销：done 6 / partial 15 / not_done 4，判不准一律 not_done。违规 75→50，剩 22 条 C3 真欠账另立 HR43-C3-NOEVID，3 条时间倒挂另立 LEDGER-C2-INVERSION"
+  },
+  {
+   "id": "LEDGER-LOST-UPDATE",
+   "severity": "critical",
+   "area": "账本 · 并发写",
+   "claim": "2026-12-03 16:46 另一实例整份重写 issues_53.json，把本轮 4 条 issue（2 closed / 2 open）静默抹掉；P04 全绿，因为它只比四本账彼此一致，两边一起被重写时是瞎的",
+   "evidence": "issues_53.json 与 result_53.json 的 mtime 16:48 / 16:50；4 条 id 在现行文件中查无；HR-84 验收④「同轮不得两个进程写」从未销账",
+   "criterion": "曾出现过的 id 必须仍在，或被 supersede_map 登记接管；缺失即红（P25 三态，无基线判 BLOCKED）",
+   "repro": "python scripts/probes/p25_ledger_lost_update.py --selftest（4 条控制组）",
+   "status": "closed_by_dev",
+   "escalate": "L1",
+   "note": "新增 scripts/ledger_io.py（msvcrt/fcntl 跨进程锁 + tmp+os.replace 原子写 + journal id 快照）与探针 P25；4 条被抹条目已恢复。局限如实说明：锁只约束愿意拿锁的写入方，另一实例若直接 write_text 仍拦不住，P25 只能事后抓——彻底解决要 HR-84 的分片归属"
+  },
+  {
+   "id": "HR43-C1-FALSE-RED",
+   "severity": "major",
+   "area": "审计 · 判据",
+   "claim": "audit_human_rulings.py 的 C1 对 applied=false 的裁定也要求 applied_by 非空，等于逼人给「没执行过的裁定」编一个执行人；25 条历史裁定因此长期假红",
+   "evidence": "C1×25 与 C4×25 的 id 集合完全相同（applied 全为 false）",
+   "criterion": "C1 只对 applied=true 生效；控制组 5 条（4 红 1 负控制）必须全对",
+   "repro": "python scripts/audit_human_rulings.py --selftest",
+   "status": "closed_by_dev",
+   "escalate": "L2",
+   "note": "改后违规 75→50；selftest 仍 5/5 正确（种子行 HR-01 是 applied=true，缺 applied_by 仍判红）"
+  },
+  {
+   "id": "HR43-C3-NOEVID",
+   "severity": "major",
+   "area": "账本 · 假闭环",
+   "claim": "22 条 applied=true 的裁定抽不出任何可跑证据（4 种证据形态都没有 cmd/out），却标着已执行",
+   "evidence": "python scripts/audit_human_rulings.py --check → C3×22（HR-32 等）",
+   "criterion": "要么补出可重跑命令与输出，要么把 applied 降为 false 并给 status；不许长期停在「已执行但无凭据」",
+   "repro": "python scripts/audit_human_rulings.py --check 2>&1 | grep C3",
+   "status": "open",
+   "escalate": "L1",
+   "note": "本轮不批量降级：降级会连带 22 条 status 判定，属另一批工作量。先立条点名，禁止再增长"
+  },
+  {
+   "id": "LEDGER-C2-INVERSION",
+   "severity": "minor",
+   "area": "账本 · 时间戳",
+   "claim": "HR-23 / HR-41 / HR-62 的 updated_at 早于 applied_at，三者 applied_at 同为 2026-12-01T08:10:27（批量回填痕迹）",
+   "evidence": "audit --check C2×3",
+   "criterion": "updated_at >= applied_at；或标明 applied_at 是批量回填、不可当真实执行时刻",
+   "repro": "python scripts/audit_human_rulings.py --check 2>&1 | grep C2",
+   "status": "open",
+   "escalate": "L2",
+   "note": "不改时间戳消红：改 updated_at 就是伪造「最近维护过」。需要先确认 applied_at 的批量回填来源"
   }
  ],
  "coverage": {
@@ -457,7 +553,7 @@
   "L6": 0,
   "L7": 0
  },
- "new_findings_count": 3,
+ "new_findings_count": 11,
  "carryover": 3,
- "updated_at": "2026-12-03T16:48:00+08:00"
+ "updated_at": "2026-12-03T17:11:53+08:00"
 }

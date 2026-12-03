@@ -10,7 +10,9 @@
   "R50-06": 2,
   "R50-07": 2,
   "CHECK-LEDGERS-NOEV": 1,
-  "HR43-STATUS-GAP": 1
+  "HR43-STATUS-GAP": 1,
+  "HR43-C3-NOEVID": 1,
+  "LEDGER-C2-INVERSION": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -1332,7 +1334,9 @@
  "must_carry": [
   "MC-P11-OBS",
   "R50-06",
-  "R50-07"
+  "R50-07",
+  "HR43-C3-NOEVID",
+  "LEDGER-C2-INVERSION"
  ],
  "protocol_version": "v2.8.29",
  "protocol_v280": {
@@ -3647,5 +3651,6 @@
  "last_gate_exit": 0,
  "last_round_finished_at": "2026-12-03T16:34:25+08:00",
  "next_round_first_action": "r54 开工第一件事：① 跑 scripts/probes/p24_g28_bookkeeping.py --round 54 与 accept/_loop_gate.py --round 54，确认 G28 的账本通路还在（regate 机制 r53 段三才接通，r50–r52 一直空过）；② r53 两个 WARN 必须处理：G23（closed 34 vs equivalent 25，差 9 条是包线拆件/跨轮核销，r54 不许再涨）、G25（碎片化连跑，r54 与 r53 间隔须 ≥30′）",
- "pending_round_note": "r53 段三（16:35–16:5x）补：G28 维护通路断三周已修（close_round_postwrite.py + P24）、DOM 基线把哈希 id 当结构判据已修（DOM-BASELINE-DYNID）。闸门 PASS=28 WARN=2 FAIL=0"
+ "pending_round_note": "r53 段三（16:35–16:5x）补：G28 维护通路断三周已修（close_round_postwrite.py + P24）、DOM 基线把哈希 id 当结构判据已修（DOM-BASELINE-DYNID）。闸门 PASS=28 WARN=2 FAIL=0",
+ "r54_maintenance_note": "第 54 轮维护：并发覆盖恢复 4 条 issue、审计 C1 假红修正、25 条裁定核销、ledger_io + P25 上线。新立 HR43-C3-NOEVID / LEDGER-C2-INVERSION 进 carry。"
 }

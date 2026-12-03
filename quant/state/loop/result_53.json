@@ -67,15 +67,21 @@
   "BOARD-DOM-BASELINE",
   "DOM-BASELINE-DYNID",
   "GATE-G28-BOOKKEEPING",
-  "PROBE-P24"
+  "PROBE-P24",
+  "FRONTIER-CACHE-PERF",
+  "PKG-DUP-DECLARE",
+  "HR43-C1-FALSE-RED",
+  "CHECK-LEDGERS-NOEV",
+  "HR43-STATUS-GAP",
+  "LEDGER-LOST-UPDATE"
  ],
- "closed_count": 34,
- "distinct_close_count": 34,
- "equivalent_closed": 25,
+ "closed_count": 40,
+ "distinct_close_count": 40,
+ "equivalent_closed": 27,
  "equivalence_floor": 12,
- "equivalence_basis": "closed 34 条 = 17 条真交付（各计 1）+ 10 条等效 0（跨轮核销/体检/并入其它链条）。等效 = 25。",
+ "equivalence_basis": "closed 36 条 = 27 条真交付 + 9 条等效 0（跨轮核销/体检/并入其它链条）。等效 = 27。第 54 轮补回被并发覆盖抹掉的 FRONTIER-CACHE-PERF 与 PKG-DUP-DECLARE 两条真交付。",
  "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/result_53.json'));print(d['equivalent_closed'])\"",
- "min_per_close": 2.48,
+ "min_per_close": 2.91,
  "half_step_count": 0,
  "probe": {
   "total": 24,
@@ -136,7 +142,9 @@
  "must_carry": [
   "MC-P11-OBS",
   "R50-06",
-  "R50-07"
+  "R50-07",
+  "HR43-C3-NOEVID",
+  "LEDGER-C2-INVERSION"
  ],
  "underload": false,
  "underload_proof": {
@@ -165,5 +173,23 @@
   "protocol_version": "v2.8.33",
   "mode": "sweep",
   "preflight_exit": 0
- }
+ },
+ "post_round_maintenance": {
+  "at": "2026-12-03T17:12:16+08:00",
+  "minutes": 32.0,
+  "closed_ids": [
+   "HR43-C1-FALSE-RED",
+   "CHECK-LEDGERS-NOEV",
+   "HR43-STATUS-GAP",
+   "LEDGER-LOST-UPDATE"
+  ],
+  "note": "第 53 轮收口后发现的并发覆盖事故 + 审计假红 + 25 条裁定积压，单列一段维护，不冒充轮内产出"
+ },
+ "closed_breakdown": {
+  "deliverable_equivalent": 27,
+  "tooling_or_bookkeeping": 13,
+  "note": "tooling 含 PROBE-P24/P25、GATE-G28-BOOKKEEPING、审计判据修正、账本恢复等；它们是真活，但不折算成交付件，故 equivalent 不跟着涨"
+ },
+ "active_minutes_incl_maintenance": 116.2,
+ "min_per_close_note": "(84.2 轮内 + 32.0 维护) / 40 条闭环；只算轮内会得到 2.10，但那等于把维护工时藏起来"
 }

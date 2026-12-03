@@ -2,7 +2,7 @@
  "schema": "human_rulings/v1",
  "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
  "created_at": "2026-11-25T08:51:56+08:00",
- "updated_at": "2026-12-03T12:44:27+08:00",
+ "updated_at": "2026-12-03T17:11:53+08:00",
  "source": "2026-11-25 08:4x 会话答 Q02/Q03/Q06/Q07/Q08；12:0x 补 6 条；13:5x/14:0x 补 HR-13~HR-19；14:2x 补 HR-20（dsh 两处隐患）",
  "rules": [
   "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
@@ -2493,11 +2493,17 @@
    "acceptance": "python ui/api/ask.py --selftest（或等价自测入口）三个反例全过；state/ask/ 下出现 2026-12-01 之后的新工单且带 .answer.json；实测提交→应答耗时 <60 秒。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T08:12:00+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF66",
    "note": "证据：heartbeat 文件 beat_at=2026-12-01T00:03:17Z（=北京 08:03:17），消费者 pid 26272 活着、processed=1，而看板显示「dsh 离线」。实测相减抛 TypeError: can't subtract offset-naive and offset-aware datetimes。",
-   "batch": "第1批"
+   "batch": "第1批",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "自测 5 PASS/0 FAIL，机制在；验收还要「12-01 之后新工单 + 提交→应答 <60s」，state/ask 最新工单仍是 12-01 11:46，无新单实测",
+   "triage_cmd": "python ui/api/ask.py --selftest",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-67",
@@ -2565,7 +2571,7 @@
    "question": "老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF69",
    "boss_answer": "先 20 个高频打样，你验收规范后全量",
@@ -2580,7 +2586,13 @@
     "反例：改某参数默认值不动文档 → --check 必须 exit=1 并点名该参数"
    ],
    "acceptance": "python scripts/gen_param_docs.py --check → exit=0；20 条六段齐全，chain 首句是人话（抽 3 条确认）；反例 cmd+out；风控网关截图一张",
-   "not_allowed": "不许把「静态文档，非运行时推算」继续留着当免责说明"
+   "not_allowed": "不许把「静态文档，非运行时推算」继续留着当免责说明",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "覆盖 69/69，source_sha256=66f1f13b…，手改会判红",
+   "triage_cmd": "python scripts/gen_param_docs.py --check",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-70",
@@ -2648,7 +2660,7 @@
    "question": "老板反馈：任务列表随便点一个就报错（JOB_RUNNING/409）；绩效复盘、回测、运行追踪也不好直接用",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T08:20:00+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF72",
    "boss_answer": "（模块范围全选）",
@@ -2662,7 +2674,13 @@
     "反例：造 pid 已死的 running 锁 → 开跑必须成功且提示已释放；造 pid 存活 → 必须 409 且说清谁在跑"
    ],
    "acceptance": "python scripts/check_actions.py → exit=0 且 13 行表格；两反例 cmd+out；三页各一张截图 + 取数命令",
-   "not_allowed": "不许把 409 统一改成放行（会并发写坏产物）"
+   "not_allowed": "不许把 409 统一改成放行（会并发写坏产物）",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "13 个动作全部可执行/需参数，有问题 0",
+   "triage_cmd": "python scripts/check_actions.py",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-73",
@@ -2710,11 +2728,17 @@
    "acceptance": "python scripts/probes/p10_ruling_honesty.py → exit=0 且扫描条数 ≥75；两条反例 cmd+out；人工抽查 3 条 applied=true 的裁定，其 evidence 均含可重跑命令",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T08:19:00+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF74",
    "batch": "第1批",
-   "note": "实例：HR-64 的 boss_answer 原文写「【待老板拍板：A=给 D1 加豁免机制 / B=判据改成最近 N 天连续 / C=不改一直挂 partial】」，r38 的开发方以「HR-63 r38 销账」名义标 applied=true。后果不是账错，是老板再也看不到这件要他决策的事。"
+   "note": "实例：HR-64 的 boss_answer 原文写「【待老板拍板：A=给 D1 加豁免机制 / B=判据改成最近 N 天连续 / C=不改一直挂 partial】」，r38 的开发方以「HR-63 r38 销账」名义标 applied=true。后果不是账错，是老板再也看不到这件要他决策的事。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "探针 GREEN 无违规，但验收要求「扫描条数 ≥75」而探针不打印扫描数，无法核这一项",
+   "triage_cmd": "python scripts/probes/p10_ruling_honesty.py",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-75",
@@ -2732,7 +2756,7 @@
    "acceptance": "observation 台账 ≥10 个交易日记录齐全（缺日期要显式记 missing 及原因）；P10 探针三态可判（0/1/2）；对照材料含可重跑命令；f_dry_run 仍为 true。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-02T23:27:22+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF75",
    "batch": "第2批",
@@ -2749,7 +2773,13 @@
    },
    "superseded_by": "HR-102",
    "superseded_at": "2026-12-02T23:27:22+0800",
-   "supersede_reason": "老板 2026-12-02 03:08 回执 D（HR-102）已裁定 F 保持 dry+score 零行为变更；HR-75 的『观察 10 个交易日再决定是否转正』路径与之冲突（现 1/10 天）。观察台账 f_reduction_observation.json 保留作为历史证据，但不作为转正依据。"
+   "supersede_reason": "老板 2026-12-02 03:08 回执 D（HR-102）已裁定 F 保持 dry+score 零行为变更；HR-75 的『观察 10 个交易日再决定是否转正』路径与之冲突（现 1/10 天）。观察台账 f_reduction_observation.json 保留作为历史证据，但不作为转正依据。",
+   "status": "not_done",
+   "status_source": "r54_driver_triage",
+   "status_note": "只有 f_reduction_observation.json，没有 ≥10 个交易日的 observation 台账",
+   "triage_cmd": "ls state/loop/*observation*",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-76",
@@ -2767,7 +2797,7 @@
    "acceptance": "每轮有且仅 1 条 ME- 条目且状态可追溯；资料文档含三列表；主链闭环数不因 ME- 条目虚增（报告须分开列）。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T13:17:10+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF76",
    "batch": "第3批",
@@ -2779,7 +2809,13 @@
     ],
     "remaining": "12-15 交付前每轮匀 1 条继续做资料；12-15 后才进入正式开发",
     "why_not_done": "这条是「12-15 前每轮匀 1 条」的持续性任务，做 1 次不等于结案；若现在标 applied=true，此账永久消失，往后没人再检查每轮有没有匀这 1 条"
-   }
+   },
+   "status": "not_done",
+   "status_source": "r54_driver_triage",
+   "status_note": "issues_53 无任何 ME- 条目，验收要求每轮恰有 1 条",
+   "triage_cmd": "grep -o '\"ME-[A-Z0-9-]*\"' state/loop/issues_53.json",
+   "triage_exit": 1,
+   "last_checked_round": 54
   },
   {
    "id": "HR-77",
@@ -2834,11 +2870,17 @@
    "acceptance": "四页各有一条可重跑自检命令 + exit code；四页在无命令行介入下各完成一次真实闭环（附截图或接口返回）；四条反例输出齐全。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:35:31+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF78",
    "batch": "第1批",
-   "note": "⚠ 与 HR-72 的区别：72 管「13 个动作能不能点」，本条管「四页能不能走完一条完整链路」。两条不许合并销账。"
+   "note": "⚠ 与 HR-72 的区别：72 管「13 个动作能不能点」，本条管「四页能不能走完一条完整链路」。两条不许合并销账。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "四页可访问；但「每页一条可重跑自检命令 + 无命令行介入完成闭环」没有统一证据",
+   "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/d",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-79",
@@ -2856,11 +2898,17 @@
    "acceptance": "真跑一次因子挖掘，全程可见 N 步进度且每步有真实耗时；第 3 步异常反例输出齐全；刷新页面后能续上当前进度（不丢）。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:35:31+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF79",
    "batch": "第2批",
-   "note": "⚠ HR-70 是「上一次跑完是什么结果」，本条是「这一次跑到哪了」。两条都要，不许用一条顶两条。"
+   "note": "⚠ HR-70 是「上一次跑完是什么结果」，本条是「这一次跑到哪了」。两条都要，不许用一条顶两条。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "链路接口读 state/pipeline 真实记录（52 轮交付）；「刷新页面续上进度不丢」未验",
+   "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/api/mining/pipeline",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-80",
@@ -2908,11 +2956,17 @@
    "acceptance": "扫描表格齐全且每一行有实测退出码；check_param_docs_coverage.py 在 FAIL 时 exit=1；新固化的检查项在控制组下可判红绿。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:35:31+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF81",
    "batch": "第1批",
-   "note": "⚠ 为什么排第 1 批：只要退出码说谎，「靠退出码判定」的所有机制（闸门、探针、出题门槛）都可能是假绿。这是元规则 37 的地基。"
+   "note": "⚠ 为什么排第 1 批：只要退出码说谎，「靠退出码判定」的所有机制（闸门、探针、出题门槛）都可能是假绿。这是元规则 37 的地基。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "脚本只接受 --json，不支持 --check（unrecognized arguments）；FAIL 时退出码未实测",
+   "triage_cmd": "python scripts/check_param_docs_coverage.py --check",
+   "triage_exit": 2,
+   "last_checked_round": 54
   },
   {
    "id": "HR-82",
@@ -2932,11 +2986,17 @@
    "acceptance": "result_35..result_40 各有可复算的 equivalent_closed 且折算过程写清；报告首段两个数同框；推进门槛按 equivalent_closed 判定；控制组：① 把 r40 真实数据喂给新算法 → 输出必须落在 7~8 之间且与手工折算一致；② 12 主体各 1/4 步 → 输出必须 ≈3；③ 空输入（本轮无闭环）→ 必须不崩且不判绿。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:56:33+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF82",
    "batch": "第1批",
-   "note": "拆件充数不是动机问题，是判据缺分母——每步等权就必然鼓励拆步骤。老板已拍板「等效取代门槛」，故本条从「口径建议」升级为「判据变更」，必须同轮升协议版本。"
+   "note": "拆件充数不是动机问题，是判据缺分母——每步等权就必然鼓励拆步骤。老板已拍板「等效取代门槛」，故本条从「口径建议」升级为「判据变更」，必须同轮升协议版本。",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "实测 10 / 6，两份都带 equivalence_cmd，满足验收 ①",
+   "triage_cmd": "python -c \"import json;print(json.load(open('state/loop/result_42.json'))['equivalent_closed'],json.load(open('state/loop/result_43.json'))['equivalent_closed'])\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-83",
@@ -2955,11 +3015,17 @@
    "acceptance": "G 系列新增跨轮查重项在控制组下可判红；r40 的 distinct_close_count 重算为 19；7 条重复在报告中显式列出并扣除。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:43:32+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF83",
    "batch": "第1批",
-   "note": "这正是结构性缺陷第 3 条「假红/假绿」的新实例：判据存在但范围不足，等于没有。"
+   "note": "这正是结构性缺陷第 3 条「假红/假绿」的新实例：判据存在但范围不足，等于没有。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "r40 的 distinct_close_count 未重算到 19，7 条重复也未在报告里逐条列出；后续轮已换口径，未回补",
+   "triage_cmd": "python -c \"import json;print(json.load(open('state/loop/result_40.json')).get('distinct_close_count'))\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-84",
@@ -2981,11 +3047,17 @@
    "acceptance": "① state/loop/shard/ 下有真实分片产物，每片带 owner 与 self_sha256；② 归并器能复算出总账且与分片逐条对得上；③ 三个控制组全部实测通过（越界写被拦 / 缺片判红 / 超时判不完整）；④ 同轮不得出现两个进程写 human_rulings.json 或 loop_state.json；⑤ 报告须给出并行前后的单轮墙钟对比，且用 equivalent_closed 而非 raw 作分母。⑥ 防跳步：提交时必须在 evidence 里贴 HR-82 与 HR-83 的 applied 状态；任一为 false 则本条的 applied 必须保持 false。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:58:35+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF84",
    "batch": "第1批",
-   "note": "老板已拍板 A。本条改为 feeds_card=true 进卡，但执行前置是 HR-82/HR-83 先完成。另外提醒：老板原话中的「两个 agent」在技术上落地为「1 个 automation + 多路可写 subagent」，不是新增调度位——因为平台已静默重建过 2 次 automation，双开风险翻倍且 12-06 前来不及。"
+   "note": "老板已拍板 A。本条改为 feeds_card=true 进卡，但执行前置是 HR-82/HR-83 先完成。另外提醒：老板原话中的「两个 agent」在技术上落地为「1 个 automation + 多路可写 subagent」，不是新增调度位——因为平台已静默重建过 2 次 automation，双开风险翻倍且 12-06 前来不及。",
+   "status": "not_done",
+   "status_source": "r54_driver_triage",
+   "status_note": "无 shard 目录、无 shard_ownership.json、无归并器；验收④「同轮不得两个进程写」在 2026-12-03 16:46 被实际违反（见 LEDGER-LOST-UPDATE）",
+   "triage_cmd": "ls state/loop/shard",
+   "triage_exit": 2,
+   "last_checked_round": 54
   },
   {
    "id": "HR-85",
@@ -3003,11 +3075,17 @@
    "acceptance": "build_task_card.py 打印入卡 12 条且顺延条数正确；hrfed_rotation.json 记录本轮 12 条的入卡轮次；报告中出现「入卡条数 ≠ 能做完条数」的显式说明。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T11:56:33+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": false,
    "card_prefix": "NF85",
    "batch": null,
-   "note": "feeds_card=false 刻意的：这是编排层参数改动，由编排方直接执行，不需要开发方再去做一遍。放进卡片只会占一个格子，反而挤掉真活。"
+   "note": "feeds_card=false 刻意的：这是编排层参数改动，由编排方直接执行，不需要开发方再去做一遍。放进卡片只会占一个格子，反而挤掉真活。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "轮转文件存在；「入卡 12 条且记录入卡轮次 + 报告说明顺延条数」未逐项核",
+   "triage_cmd": "ls state/loop/hrfed_rotation.json",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-86",
@@ -3028,11 +3106,17 @@
    "acceptance": "P10 在四个控制组下红绿正确；r41 的 HR-75/76 假销账被 P10 重跑时判红；回滚后 human_rulings.json 里不存在「无 evidence 却 applied=true」的条目。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T13:18:38+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF86",
    "batch": "第1批",
-   "note": "这是 HR-74 立了之后同月再犯一次，且犯的是 P10 判据的结构性盲区，不是执行疏忽。"
+   "note": "这是 HR-74 立了之后同月再犯一次，且犯的是 P10 判据的结构性盲区，不是执行疏忽。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "P10/审计控制组 5 条通过；「r41 的 HR-75/76 假销账被重跑判红」未复现",
+   "triage_cmd": "python scripts/audit_human_rulings.py --selftest",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-87",
@@ -3053,11 +3137,17 @@
    "acceptance": "G22 在控制组下红绿正确；r41 重跑时点名 1 条说明类 + 6 条 REG/MC 类；closed_count 与 len(set(closed)) 恒等（加自测断言）。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T15:18:17+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF87",
    "batch": "第0批",
-   "note": "这条与 HR-82（拆件折算）互补：82 管「一份活记成四份」，87 管「不是活的也记成一份」。 ｜2026-12-01 15:15 编排方改批次：第1批（0）→ 第0批（-1）。依据=实测推算 r44 入卡前 12 条为 HR-88/66/67/69/72/74/78/81/82/83/84/86，HR-87 排第 13 位被挤出；而它正是拦「closed 装非交付条目」的闸门，闸门进不了卡 → r42 违反 3 条、r43 违反 7 条。这是「检查者自身被排在队外」的结构性漏洞，不是产能问题。｜📄 可读工单：`_AGENT-LOOP/工单/HR-87-工单.md`（由 scripts/gen_hr_workorder.py 从本文件渲染，幂等；改了工单不改这里＝没改，改这里不重跑脚本＝工单过期）"
+   "note": "这条与 HR-82（拆件折算）互补：82 管「一份活记成四份」，87 管「不是活的也记成一份」。 ｜2026-12-01 15:15 编排方改批次：第1批（0）→ 第0批（-1）。依据=实测推算 r44 入卡前 12 条为 HR-88/66/67/69/72/74/78/81/82/83/84/86，HR-87 排第 13 位被挤出；而它正是拦「closed 装非交付条目」的闸门，闸门进不了卡 → r42 违反 3 条、r43 违反 7 条。这是「检查者自身被排在队外」的结构性漏洞，不是产能问题。｜📄 可读工单：`_AGENT-LOOP/工单/HR-87-工单.md`（由 scripts/gen_hr_workorder.py 从本文件渲染，幂等；改了工单不改这里＝没改，改这里不重跑脚本＝工单过期）",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "G27 自测 8 条在（52 轮）；G22 五类控制组未逐项实测",
+   "triage_cmd": "ls accept/gate_g27_selftest.py",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-88",
@@ -3076,11 +3166,17 @@
    "acceptance": "G23 在控制组下可判红（造一个 27/25/25 的三处不一致输入）；版本号登记表覆盖 v2.8.16–v2.8.21 且每行有对应 HR；HR-82 实现时使用的是未被占用的新版本号，且 changelog 里能查到一一对应。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T13:17:10+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF88",
    "batch": "第1批",
-   "note": "版本号被借用这件事不修，以后每次升版都会有人误判「那件事已经做了」。"
+   "note": "版本号被借用这件事不修，以后每次升版都会有人误判「那件事已经做了」。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "G23 在当前闸门仍判 WARN 且能说出差额；「造 27/25/25 三处不一致输入必红」的控制组未跑",
+   "triage_cmd": "python -c \"import json;print(json.load(open('state/loop/gate_53.json'))['summary'])\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-89",
@@ -3101,11 +3197,17 @@
    "acceptance": "① result_42.equivalent_closed == 10 且 result_43.equivalent_closed == 6，两者都带 equivalence_basis 与 equivalence_cmd，重跑 equivalence_cmd 得到同一个数（幂等）。② result_42.closed 不含 REG-KEEP42 / REG-BOARD42 / MC-C3-PROTOCOL-VERSION；result_43.closed 不含那 7 条；两轮的 milestone 里能找到这 10 条且 evidence 字段非空。③ result_43.closed 不含 FUNC-05 / FUNC-07 / FUNC-09；result_42.closed 不含 NF69-74-HR43-AUDIT；两轮的 cross_round_duplicates_removed 与实际扣除一致；G24 存在且有反例控制组。④ result_42.still_open_count == 73，且 still_open_basis 写明算法。⑤ HR-77 的 evidence 含 cmd/produced_files/rotation_defect 三个键；hrfed_rotation.json 里 HR-77 == 41；`grep -c 'HR-77' hrfed_rotation.json` ≥ 1。⑥ G22 五类判据全部就位（编排方已在 HR-87 写全），且反向控制组五个全绿：造 REG-* 进 closed → 必 FAIL；造审计镜像条进 closed → 必 FAIL；造 evidence 早于 task_card → 必 FAIL；造跨轮重复 id → G24 必 FAIL；造一条真交付 → 必 PASS 且 equivalent_closed +1。⑦ 本轮报告必须有「本轮清账」独立小节，且 closed 里不含任何改账动作。",
    "applied": false,
    "applied_by": "",
-   "updated_at": "2026-12-01T15:18:17+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "card_prefix": "NF89",
    "batch": "第0批",
-   "note": "第0批（清账专用）——与 HR-87 同批。这两条是配套的：HR-87 建 G22 拦「以后」的污，HR-89 清「已经」的污。缺一条都不成：只建 G22 不清理，r42/r43 的假账会永久留在基线里；只清理不建 G22，下一轮照犯。⚠ 本条不含新功能需求，全部是「把已错记的账改对」，符合第0批的使用约束。⚠ 若 r44 同时要做 HR-82（等效交付门槛）与本条，两者会撞：HR-82 要用基线定门槛，而基线正是本条算出来的。执行顺序必须是「先本条算出 10/6，再用 10/6 定 HR-82 的门槛」，不许反过来。｜📄 可读工单：`_AGENT-LOOP/工单/HR-89-工单.md`（由 scripts/gen_hr_workorder.py 从本文件渲染，幂等；改了工单不改这里＝没改，改这里不重跑脚本＝工单过期）"
+   "note": "第0批（清账专用）——与 HR-87 同批。这两条是配套的：HR-87 建 G22 拦「以后」的污，HR-89 清「已经」的污。缺一条都不成：只建 G22 不清理，r42/r43 的假账会永久留在基线里；只清理不建 G22，下一轮照犯。⚠ 本条不含新功能需求，全部是「把已错记的账改对」，符合第0批的使用约束。⚠ 若 r44 同时要做 HR-82（等效交付门槛）与本条，两者会撞：HR-82 要用基线定门槛，而基线正是本条算出来的。执行顺序必须是「先本条算出 10/6，再用 10/6 定 HR-82 的门槛」，不许反过来。｜📄 可读工单：`_AGENT-LOOP/工单/HR-89-工单.md`（由 scripts/gen_hr_workorder.py 从本文件渲染，幂等；改了工单不改这里＝没改，改这里不重跑脚本＝工单过期）",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "① 数字对上（10/6 带 cmd）；② 的排除项（REG-KEEP42 等不在 closed）未逐条核",
+   "triage_cmd": "python -c \"import json;print(json.load(open('state/loop/result_42.json'))['equivalent_closed'])\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-90",
@@ -3145,7 +3247,7 @@
   {
    "id": "HR-91",
    "asked_at": "2026-12-01T15:49:24+08:00",
-   "updated_at": "2026-12-01T15:49:24+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "source": "老板会话 2026-12-01 15:34",
    "question": "「单位工作时间还是上不去」——不是效率低，是**提早收工且无人能抓**。【实测 2026-12-01 15:48】协议 v2.8.20 定的时间盒是 52+8=60 分钟，元规则 41 要求「提前收口的唯一合法理由＝队列真空」，须贴三个数：backlog 未解冻 0 / HR 未 applied 0 / 探针全绿。而 r43 实际 `round_elapsed_min=12.0`（只用了 52 分钟的 23%），同一时刻三个条件实测：backlog 未解冻 **26**、HR 未 applied **43**、探针 **2 RED** ——三个全部不满足，却照样收口。更关键：`result_41/42/43.json` 里**根本没有 `underload` 字段**，元规则 41 从未落地成可机检的东西，所以没人能判它红。另：`active_minutes` 长期失真（r38=0.3 / r39=0.4 / r42=0.0 / r43=2.1，而墙钟 10–32 分钟），这个字段不能用来判有没有干活。",
    "boss_answer": "单位工作时间还是上不去（2026-12-01 15:34）",
@@ -3169,12 +3271,18 @@
     "补一条「填满」的正面要求：本轮开工前先看卡里剩余条数，若 >10 条而未到 45 分钟就无事可做，说明是**任务卡粒度或阻塞的问题**，须在报告里写清卡在哪，不许直接收口"
    ],
    "acceptance": "① `grep -l underload state/loop/result_4*.json` 命中后续每轮；② 闸门 G25 存在且四个控制组真跑过、输出贴在 evidence；③ 用 r43 的数据回放：12.0 分钟 + 三数(26/43/2) → 必须判 underload=true / FAIL。④ 下一轮若仍 <45 分钟收口且未贴三数，须在报告首段标红自曝，不许静默。",
-   "note": "本条是「同一事实两套判据」的又一例：协议写了规则（元规则 41），但没写可机检的字段与闸门，于是规则等于不存在。与 HR-86（P10 无 evidence 判据）、HR-89（G24 跨轮重复）同族。"
+   "note": "本条是「同一事实两套判据」的又一例：协议写了规则（元规则 41），但没写可机检的字段与闸门，于是规则等于不存在。与 HR-86（P10 无 evidence 判据）、HR-89（G24 跨轮重复）同族。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "result_40/48/49 有 underload 字段；「后续每轮都有」不成立，r50-53 未逐轮核",
+   "triage_cmd": "grep -l underload state/loop/result_4*.json",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-92",
    "asked_at": "2026-12-01T16:41:08+0800",
-   "updated_at": "2026-12-01T16:41:08+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "source": "老板会话 2026-12-01 16:25「按照你的分析进行修复，同步给自动化」",
    "question": "【前因】结构闸门是每轮收尾的验收，exit=0 才允许 round+1；loop_state / _last_check / result 是下一轮的输入。【问题·实测 2026-12-01】第 44 轮 16:06:51 闸门判 PASS(19/0/0) → 16:07:41 重写 accept/_last_check.json → 16:08:48 同时写 result_44.json 与 loop_state.json（把 must_carry 换成 10 条带说明的字符串、写 last_round_verdict=PASS、round=45）。16:11 用同一脚本复跑 --round 44 → exit=1、FAIL 2 项（G17 报 5 条丢掉 / G19 报告比真源旧 4332 秒）。【后果】那份 PASS 验的是 16:06:51 的快照，而交给第 45 轮的输入从未被任何闸门验过 —— 老板在账面上看到 PASS，实际下一轮从没被检查过的状态起跑。这不是造假，是**验完再改且不复跑**。",
    "boss_answer": "按照你的分析进行修复，同步给自动化",
@@ -3198,7 +3306,13 @@
     "控制组三个：① 闸门后无写入 → PASS；② 闸门后改了 loop_state 且未复跑 → FAIL 并点名文件；③ 闸门后改了但复跑了且 exit=0 → PASS"
    ],
    "acceptance": "① 后续每轮 gate_<NN>.json 里存在 regate 记录或 post_gate_writes 为空；② G23 三个控制组真跑、输出贴在 evidence；③ 用第 44 轮的真实时间线回放必须判 FAIL。",
-   "note": "与 HR-88（版本号一码一用）、元规则 37（PASS 只认退出码）同族：都是「判定对象与判定时刻错位」。"
+   "note": "与 HR-88（版本号一码一用）、元规则 37（PASS 只认退出码）同族：都是「判定对象与判定时刻错位」。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "gate_48/49/50 有 regate；P24 刚证实 G28 曾空过三周（维护脚本写死 round 49），已由 close_round_postwrite.py + P24 修",
+   "triage_cmd": "grep -l regate state/loop/gate_5*.json",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-93",
@@ -3262,7 +3376,7 @@
   {
    "id": "HR-95",
    "asked_at": "2026-12-01T16:41:08+0800",
-   "updated_at": "2026-12-01T16:41:08+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "source": "老板会话 2026-12-01 16:25「按照你的分析进行修复，同步给自动化」",
    "question": "【前因】build_task_card.py 里有 `CAP = 24`（一轮最多闭环 24 条），打印成「条数 43 / 目标 20 / 上限 24」。【问题·实测】该常量只被打印、从未参与任何判定；判定只有 `len(items) >= TARGET`。于是 43 条照发并判 PASS，读者必然理解成「卡片被限制在 24 条」。更严重的是：第 44、45 轮的正式卡 `task_card_44.json` / `task_card_45.json` **都不存在**，流程降级去抓 `task_card_draft_44.json` 当自己的卡 —— 而那份草稿是主 Agent 15:54 手动 --write 的测试产物，结果第 44 轮的耗时起点被钉在这份草稿的 mtime 上。【后果】① 假约束（以为有人管条数）；② 静默兜底（正式卡缺失不报错，找份像的顶上），正是老板明令反对的行为。",
    "boss_answer": "按照你的分析进行修复，同步给自动化",
@@ -3287,7 +3401,13 @@
     "**待做**：`round_elapsed_src` 指向 draft 时，该轮 round_elapsed_min 记 null 并标 elapsed_unreliable，不许当效率依据"
    ],
    "acceptance": "① 打印首行同时出现「单轮闭环上限」与 expected_deferred；② 草稿 json 含 close_cap / expected_deferred 两字段；③ 删掉 task_card_<NN>.json 后跑一轮，必须以 missing_card 停轮且不产出 result；④ 卡内无重复 id（同一条探针不同时以 PROBE-x 与 FIX-PROBE-x 出现）。",
-   "note": "第 ③ 项目前未做，故 applied=false。①②④ 已当场完成并有输出为证。"
+   "note": "第 ③ 项目前未做，故 applied=false。①②④ 已当场完成并有输出为证。",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "draft_53.close_cap=None（r45 有、r53 丢，属回归）；本轮已在 build_task_card.py 补回 close_cap 与打印行，draft 尚未重生成；③ missing_card 守卫仍未落地",
+   "triage_cmd": "python -c \"import json;d=json.load(open('state/loop/task_card_draft_53.json'));print(d.get('close_cap'),d.get('expected_deferred'))\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-96",
@@ -3528,11 +3648,17 @@
    "applied_by": "",
    "applied_at": "",
    "asked_at": "2026-12-02T11:10:00+08:00",
-   "updated_at": "2026-12-02T11:10:00+08:00",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "decision_id": "DEC49-F-APPLY-MODE",
    "batch": "第0批",
-   "priority": "blocker"
+   "priority": "blocker",
+   "status": "partial",
+   "status_source": "r54_driver_triage",
+   "status_note": "P21 GREEN：trim 5/5 档有效、reject 3/5 档有效；验收 ④ 的「7 交易日 × 4 档两列实数」对照未产出",
+   "triage_cmd": "python scripts/probes/p21_exposure_ladder.py",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-106",
@@ -3830,7 +3956,13 @@
    "applied_by": null,
    "applied_at": null,
    "asked_at": "2026-12-03T08:10:00+08:00",
-   "updated_at": "2026-12-03T08:22:37+0800"
+   "updated_at": "2026-12-03T17:11:53+08:00",
+   "status": "not_done",
+   "status_source": "r54_driver_triage",
+   "status_note": "阻塞在老板选 A/B/C（40% 硬顶吃掉档位），不是开发欠账；在裁定前不许自行改参数",
+   "triage_cmd": "python -c \"import json;print([r.get('applied') for r in json.load(open('state/loop/human_rulings.json'))['rulings'] if r['id']=='HR-117'])\"",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "source": "老板 2026-12-03 10:39 四问回执（主Agent逐项核查后提问）",
@@ -3858,14 +3990,20 @@
    "applied_by": null,
    "applied_at": null,
    "asked_at": "2026-12-03T10:39:00+08:00",
-   "updated_at": "2026-12-03T10:53:05+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "batch": "第1批",
    "id": "HR-119",
    "title": "参数解释口径细化：六段大白话 + 依赖箭头图",
    "boss_answer": "选「六段大白话 + 依赖箭头图」",
    "decision": "老板以 F_volume M2 缩量为例：现文案只有一行『5日均成交量>20日均量且低于此值→触发缩量』，看不懂在做什么。六段必须是：①参数名与大白话含义；②输入契约（谁给、从哪个功能哪个参数来、标准/格式/内容）；③运行时做了什么分析、用了什么运算、得到什么结果；④输出契约（输出什么、给谁、标准化结果、有无校验与风控）；⑤连锁（跟谁配合、互相怎么影响）；⑥决策依据（哪个参考文档/哪条需求）+是否随自动化更新同步更新。另加依赖箭头图：谁喂它 → 它算什么 → 喂给谁。全站 69 条参数按此口径，先 20 条打样再全量。",
-   "acceptance": "params.html 与 risk.html 的每条参数都能展开看到六段+箭头图；字段缺失显式标『缺』，不许编；脚本从真源生成，手改判红。"
+   "acceptance": "params.html 与 risk.html 的每条参数都能展开看到六段+箭头图；字段缺失显式标『缺』，不许编；脚本从真源生成，手改判红。",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "接口 200 + gen_param_docs --check exit 0（69/69 覆盖、手改判红），六段与缺失标『缺』均在",
+   "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/api/params/six",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "source": "老板 2026-12-03 10:39 四问回执（主Agent逐项核查后提问）",
@@ -3873,14 +4011,20 @@
    "applied_by": null,
    "applied_at": null,
    "asked_at": "2026-12-03T10:39:00+08:00",
-   "updated_at": "2026-12-03T10:53:05+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "batch": "第1批",
    "id": "HR-120",
    "title": "盘感转策略口径确认：方法论库 + 自由文本兜底（两者都要）",
    "boss_answer": "选「方法论库 + 自由文本兜底（两者都要）」",
    "decision": "老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线交叉/突破/池内轮动/量价关系/趋势结构）+ methods_loader.py，但 adapt_c.py 只读 c/templates/registry.yaml 的 3 个类型，方法论库建了没接线（元规则 47 反例）。本轮已接线：/api/c/types 新增 methods 组，页面新增方法论库卡片，5 种全展示，3 种标可生成、2 种标仅参考（不假装能用）。下一步：补波浪/缠论第二批 yaml；每种方法论加原理教学页（它是什么、适用什么行情、为什么这么设参数）；自由文本通道已在，需能把未覆盖的盘感生成策略骨架并标未校验。",
-   "acceptance": "页面能看到 ≥7 种方法论且新增 yaml 不改代码可上墙；每种含适用盘感/必答问题/参数槽位/模板/依据；自由文本提交后产出标未校验的策略骨架。"
+   "acceptance": "页面能看到 ≥7 种方法论且新增 yaml 不改代码可上墙；每种含适用盘感/必答问题/参数槽位/模板/依据；自由文本提交后产出标未校验的策略骨架。",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "接口 200；方法论 yaml 驱动、新增不改代码，52 轮 14 条测试通过",
+   "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/api/c/methods",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "source": "老板 2026-12-03 10:39 四问回执（主Agent逐项核查后提问）",
@@ -3888,14 +4032,20 @@
    "applied_by": null,
    "applied_at": null,
    "asked_at": "2026-12-03T10:39:00+08:00",
-   "updated_at": "2026-12-03T10:53:05+0800",
+   "updated_at": "2026-12-03T17:11:53+08:00",
    "feeds_card": true,
    "batch": "第1批",
    "id": "HR-121",
    "title": "因子挖掘工具介绍口径：脚本层/库层/数据层三层全要",
    "boss_answer": "选「三层全要，分层展示」",
    "decision": "老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输出什么、失败后果；②库层 pandas/numpy/回测框架是什么、在本项目负责哪一步；③数据层 kh 接口/parquet/复权因子怎么取、口径差异在哪。每层都要能点进去看细节。另：工具介绍必须从代码扫描得出，不许手编列表；运行链路读 state/ 真记录，渲染 步骤→状态→耗时→产物路径；实时进度从后端上报，不许前端估时。",
-   "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。"
+   "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。",
+   "status": "done",
+   "status_source": "r54_driver_triage",
+   "status_note": "接口 200；ast 扫出 104 工具（45 条无 docstring 显式标缺），链路读真实 pipeline 记录",
+   "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/api/mining/tools",
+   "triage_exit": 0,
+   "last_checked_round": 54
   },
   {
    "id": "HR-122",
