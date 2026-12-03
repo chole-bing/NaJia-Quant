@@ -1,6 +1,6 @@
 {
  "round": 53,
- "checked_at": "2026-12-03T16:32:05+08:00",
+ "checked_at": "2026-12-03T16:33:59+08:00",
  "items": [
   {
    "id": "NF78-FACTOR-IC",
@@ -171,6 +171,26 @@
    "id": "R50-07",
    "verdict": "still_open",
    "note": "证据仍缺，见 issues_53"
+  },
+  {
+   "id": "FRONTIER-CACHE-PERF",
+   "verdict": "closed",
+   "note": "只读 date 列 + pyarrow C 层 max（避免 to_pylist 80ms/文件）+ 文件指纹缓存（mtime_ns+size）。实测 204→0.44 ms（热）/37.7 ms（冷），首屏 0.565→0.182 s p50；新增 P23 + 5 条控制组，红控制组 --threshold-ms 0 → exit=1"
+  },
+  {
+   "id": "PKG-DUP-DECLARE",
+   "verdict": "closed",
+   "note": "4 个复制件写 duplicate_of + supply_counted=false（台账属性放 package.json，不进 config_sha 以免 C4 报红）；P03 加第 5 条判据。实测 24 目录 / 20 份配置 / 20 计供给 / 4 复制件；克隆主包反例 exit=1，删除后回 0"
+  },
+  {
+   "id": "CHECK-LEDGERS-NOEV",
+   "verdict": "still_open",
+   "note": "驱动抽验「最近 closed 里哪条最可能是没修的」时发现；不撤销其 closed 状态（复核方判过），补凭据或降级留待下一轮裁决"
+  },
+  {
+   "id": "HR43-STATUS-GAP",
+   "verdict": "still_open",
+   "note": "本轮不填 applied_by（不知道谁执行的，编一个就是假账），也不批量刷 updated_at 消红；只把 75 条如实立账"
   }
  ],
  "summary": {

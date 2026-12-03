@@ -1,0 +1,62 @@
+[PASS] G01 id 一条一个（禁斜杠/顿号/逗号合并）
+        38 个 id 全部单条
+[PASS] G02 issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）
+        38 条全覆盖（result 33 / terminal 33 / deferred 0 / recheck 38）
+[PASS] G11 terminal 状态须有前轮闭环史证（禁本轮自封闭环）
+        33 条 terminal 全部可追溯（史证 33 条）
+[FAIL] G12 recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）
+        复核判仍开但没进熔断计数：['CHECK-LEDGERS-NOEV', 'HR43-STATUS-GAP']
+[PASS] G13 时间戳不得超前当前时刻（超前的 heartbeat / paused_since 会让锁窗口与 24h 降级永久失效）
+        时间戳均不晚于当前时刻
+[PASS] G14 熔断豁免只给「已达阈值的 L2」且必须指向问题单编号
+        无豁免条目
+[PASS] G15 issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3
+        枚举与 deferred 归宿均合规
+[PASS] G03 result 里的 id 必须都存在于 issues
+        无幽灵 id
+[PASS] G04 deferred 只装 L3，L2 不许挂起
+        deferred 0 条，均非 L2
+[PASS] G05 ruling.choose 必须逐字属于 options[].key
+        0 条裁定全部合法
+[PASS] G06 ask 里不许写「由开发方定」
+        无
+[PASS] G07 baseline 自洽 pass+len(failed)==total
+        399+0=399 vs total=399
+[PASS] G08 recheck 覆盖 issues 的 open/doing
+        38 条全覆盖
+[PASS] G09 裁定已出 → executed 必须为 true
+        无需执行或已回写 executed=true
+[PASS] G10 每条 issue 必须有 escalate ∈ {L1,L2,L3}
+        38 条齐全
+[PASS] G16 审核报告覆盖矩阵须触达 L1–L7 七层（v2.8.0 起）
+        七层齐全：['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']
+[PASS] G17 loop_state.must_carry 的条目必须出现在本轮 issues（或被本轮闭环）
+        3 条全部带回或本轮已闭环
+[PASS] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）
+        主表红条 0 条：[]；已认领 0 条；跨轮无换号
+[PASS] G19 last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）
+        md - json = 0.0s（容差 60s 内）；真源 _last_check.json
+[PASS] G20 探针发现的问题必须立账（RED/BLOCKED 不许无人认领）
+        probe_report_53.json：全部 GREEN，产品层探针零红
+[PASS] G21 同一轮 closed 不许有同义条（拆条虚增闭环数）
+        闭环 33 条，无同一条命令被 ≥2 条闭环共用
+[PASS] G22 单位工时 min_per_close 必须 ≤2.7（<1.5 判刷碎活）
+        min_per_close=2.13（elapsed=70.2′ / distinct=33 条，即平均 128 秒一条）
+[WARN] G23 等效交付数须 ≥12 件（v2.8.26 · 真交付口径，只认 equivalent_closed）
+        equivalent_closed=24 达标，但 closed_count=33 比它多 9 条——差额是包线拆件/跨轮重复/非交付条目。连续两轮出现要查是不是在刷条数。
+[PASS] G24 单轮实质工作须撑到 70 分钟以上（时间盒 105 分钟）
+        elapsed=70.2 分钟 / 时间盒 105 = 利用率 67%；backlog 未解冻=26 / HR 未 applied=46 / 探针 RED+BLOCKED=0（三数阈值：均须=0 才算队列真空）；underload 声明=False 与闸门实测一致；耗时来源 started_at（15:23:48）至本文件写入；段一 58.5′ + 段二续跑，无 sleep
+[WARN] G25 轮间间隔须 ≥30 分钟（碎片化连跑会把固定开销摊多遍）
+        距上一轮收工仅 2.3 分钟 → 碎片化连跑：每轮都要重跑 preflight、重读协议、重生成卡片、重跑闸门、重写报告。这些固定开销被摊了多遍，而时间盒内的实质工作只有 70.2 分钟。正确做法是把这几轮合并成一整轮跑满 105 分钟。
+[PASS] G26 卡上的 blocker 必须在本轮吃完（时间够了就不许剩）
+        卡上 8 条 blocker 全部在本轮闭环
+[PASS] G27 非交付条目不许进 closed（说明类/REG/MC/审计镜像/事后补卡 五类）
+        closed 33 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 1 条）
+[PASS] G28 闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）
+        闸门通过于 2026-12-03T11:21:55+08:00，之后无写入 → PASS 对应的是最新快照
+[PASS] G29 风控传导完整性：比例削减 + 档位实数（元规则 45）
+        本轮 closed 无 EXPOSURE-*/THROTTLE-* 条目 → 未声称完成风控传导，判据不适用
+[PASS] G30 每轮必须认领看板待办 + 回执写回 + --check 通过（老板 11:42 回执）
+        看板认领/回执三端齐全；--check 实跑 exit=0；认领 2 条 / 回执 2 条
+
+GATE RESULT: FAIL  (PASS=27 WARN=2 FAIL=1)  round=53
