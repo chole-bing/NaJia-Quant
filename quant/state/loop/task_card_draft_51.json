@@ -3,29 +3,29 @@
  "schema": "v2.8.26-two-layer",
  "generated_by": "scripts/build_task_card.py",
  "policy": "全量队列（老板 2026-12-02 回执 D1=A）：所有已知活源全部进卡，不再按 CAP 截断；items=索引层（全量，每条 120 字摘要）/ detail=详情层（前 12 条完整 must_do+acceptance）。吃到第 13 条时按 id 去真源取详情，卡片本身只放指针，不承载第二份真源",
- "count": 91,
+ "count": 94,
  "detail_expanded": 12,
  "batch_max": 12,
  "batch_max_note": "不是上限，吃更多不罚；吃不到才是问题",
  "boss_quota": 2,
  "boss_forced_this_round": [
-  "HR-66",
-  "HR-67"
+  "HR-68",
+  "HR-69"
  ],
  "boss_quota_note": "老板亲提需求每轮强制前移 2 条（HR-118）；已前移的记入 state/loop/boss_quota_rotation.json，下轮换下 2 条",
- "expected_deferred": 79,
+ "expected_deferred": 82,
  "expected_deferred_note": "队列长度 − 单轮吃得下。这些**不是丢了**：队列稳定，下一轮原样出现在同一 priority 位置",
  "read_cost_chars": {
-  "index": 21630,
-  "detail": 8011,
-  "total": 29641,
-  "if_flat": 44040
+  "index": 22443,
+  "detail": 7725,
+  "total": 30168,
+  "if_flat": 45558
  },
  "distinct_pkg_sha": 16,
  "by_source": {
   "BOSS": 2,
   "HR-44": 2,
-  "HR-FEED": 24,
+  "HR-FEED": 27,
   "P3": 11,
   "P1": 26,
   "P2": 16,
@@ -33,7 +33,7 @@
  },
  "by_severity": {
   "blocker": 7,
-  "major": 79,
+  "major": 82,
   "minor": 5
  },
  "deduped": [
@@ -46,23 +46,23 @@
  "items": [
   {
    "priority": 1,
-   "id": "NF66-HR-66",
+   "id": "NF69-HR-69",
    "source": "BOSS",
    "severity": "blocker",
-   "task": "【本轮老板亲提配额·必须先做】[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_statu",
+   "task": "【本轮老板亲提配额·必须先做】[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_param_docs.py：从 reg",
    "issue_ids": [
-    "HR-66-NF66"
+    "HR-69-NF69"
    ],
    "detail": "inline"
   },
   {
    "priority": 2,
-   "id": "NF67-HR-67",
+   "id": "NF68-HR-68",
    "source": "BOSS",
    "severity": "blocker",
-   "task": "【本轮老板亲提配额·必须先做】[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好｜老板结论：（模块范围全选）｜要求：tokens.css 扩成 5 组变量（同一批变量名，切换只",
+   "task": "【本轮老板亲提配额·必须先做】[HR-68] 老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）｜老板结论：（模块范围全选）｜要求：7 块各有稳定 id（ov-advice/ov-eve",
    "issue_ids": [
-    "HR-67-NF67"
+    "HR-68-NF68"
    ],
    "detail": "inline"
   },
@@ -156,17 +156,61 @@
   },
   {
    "priority": 11,
-   "id": "NF69-HR-69",
+   "id": "HR119-HR-119",
    "source": "HR-FEED",
    "severity": "major",
-   "task": "[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_param_docs.py：从 registry 的 desc/de",
+   "task": "[HR-119] ｜老板结论：选「六段大白话 + 依赖箭头图」｜要求：老板以 F_volume M2 缩量为例：现文案只有一行『5日均成交量>20日均量且低于此值→触发缩量』，看不懂在做什么。六段必须是：①参数名与大白话含义；②输入契约（谁",
    "issue_ids": [
-    "HR-69-NF69"
+    "HR-119-HR119"
    ],
    "detail": "inline"
   },
   {
    "priority": 12,
+   "id": "HR120-HR-120",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-120] ｜老板结论：选「方法论库 + 自由文本兜底（两者都要）」｜要求：老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线",
+   "issue_ids": [
+    "HR-120-HR120"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 13,
+   "id": "HR121-HR-121",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-121] ｜老板结论：选「三层全要，分层展示」｜要求：老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输",
+   "issue_ids": [
+    "HR-121-HR121"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 14,
+   "id": "NF66-HR-66",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_status()：beat_at 是带 ",
+   "issue_ids": [
+    "HR-66-NF66"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 15,
+   "id": "NF67-HR-67",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好｜老板结论：（模块范围全选）｜要求：tokens.css 扩成 5 组变量（同一批变量名，切换只换 data-theme 属性",
+   "issue_ids": [
+    "HR-67-NF67"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 16,
    "id": "NF72-HR-72",
    "source": "HR-FEED",
    "severity": "major",
@@ -174,10 +218,10 @@
    "issue_ids": [
     "HR-72-NF72"
    ],
-   "detail": "inline"
+   "detail": "see detail_ref"
   },
   {
-   "priority": 13,
+   "priority": 17,
    "id": "NF74-HR-74",
    "source": "HR-FEED",
    "severity": "major",
@@ -188,7 +232,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 14,
+   "priority": 18,
    "id": "NF78-HR-78",
    "source": "HR-FEED",
    "severity": "major",
@@ -199,7 +243,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 15,
+   "priority": 19,
    "id": "NF81-HR-81",
    "source": "HR-FEED",
    "severity": "major",
@@ -210,7 +254,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 16,
+   "priority": 20,
    "id": "NF82-HR-82",
    "source": "HR-FEED",
    "severity": "major",
@@ -221,7 +265,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 17,
+   "priority": 21,
    "id": "NF83-HR-83",
    "source": "HR-FEED",
    "severity": "major",
@@ -232,7 +276,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 18,
+   "priority": 22,
    "id": "NF84-HR-84",
    "source": "HR-FEED",
    "severity": "major",
@@ -243,7 +287,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 19,
+   "priority": 23,
    "id": "NF86-HR-86",
    "source": "HR-FEED",
    "severity": "major",
@@ -254,7 +298,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 20,
+   "priority": 24,
    "id": "NF88-HR-88",
    "source": "HR-FEED",
    "severity": "major",
@@ -265,7 +309,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 21,
+   "priority": 25,
    "id": "NF61-HR-61",
    "source": "HR-FEED",
    "severity": "major",
@@ -276,18 +320,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 22,
-   "id": "NF68-HR-68",
-   "source": "HR-FEED",
-   "severity": "major",
-   "task": "[HR-68] 老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）｜老板结论：（模块范围全选）｜要求：7 块各有稳定 id（ov-advice/ov-events/ov-event-an",
-   "issue_ids": [
-    "HR-68-NF68"
-   ],
-   "detail": "see detail_ref"
-  },
-  {
-   "priority": 23,
+   "priority": 26,
    "id": "NF70-HR-70",
    "source": "HR-FEED",
    "severity": "major",
@@ -298,7 +331,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 24,
+   "priority": 27,
    "id": "NF75-HR-75",
    "source": "HR-FEED",
    "severity": "major",
@@ -309,7 +342,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 25,
+   "priority": 28,
    "id": "NF79-HR-79",
    "source": "HR-FEED",
    "severity": "major",
@@ -320,7 +353,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 26,
+   "priority": 29,
    "id": "NF80-HR-80",
    "source": "HR-FEED",
    "severity": "major",
@@ -331,7 +364,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 27,
+   "priority": 30,
    "id": "NF71-HR-71",
    "source": "HR-FEED",
    "severity": "major",
@@ -342,7 +375,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 28,
+   "priority": 31,
    "id": "NF76-HR-76",
    "source": "HR-FEED",
    "severity": "major",
@@ -353,7 +386,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 29,
+   "priority": 32,
    "id": "FIX-HR103-HR-103",
    "source": "P3",
    "severity": "major",
@@ -364,7 +397,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 30,
+   "priority": 33,
    "id": "FIX-MC-P11-OBS",
    "source": "P3",
    "severity": "major",
@@ -375,7 +408,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 31,
+   "priority": 34,
    "id": "FIX-PARAMS-PAGE-GAP",
    "source": "P3",
    "severity": "major",
@@ -386,7 +419,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 32,
+   "priority": 35,
    "id": "FIX-R49-08",
    "source": "P3",
    "severity": "major",
@@ -397,7 +430,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 33,
+   "priority": 36,
    "id": "FIX-R49-10",
    "source": "P3",
    "severity": "major",
@@ -408,7 +441,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 34,
+   "priority": 37,
    "id": "FIX-R50-02",
    "source": "P3",
    "severity": "major",
@@ -419,7 +452,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 35,
+   "priority": 38,
    "id": "FIX-R50-03",
    "source": "P3",
    "severity": "major",
@@ -430,7 +463,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 36,
+   "priority": 39,
    "id": "FIX-R50-04",
    "source": "P3",
    "severity": "major",
@@ -441,7 +474,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 37,
+   "priority": 40,
    "id": "FIX-R50-05",
    "source": "P3",
    "severity": "major",
@@ -452,7 +485,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 38,
+   "priority": 41,
    "id": "FIX-R50-07",
    "source": "P3",
    "severity": "major",
@@ -463,7 +496,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 39,
+   "priority": 42,
    "id": "FIX-R50-08",
    "source": "P3",
    "severity": "major",
@@ -474,7 +507,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 40,
+   "priority": 43,
    "id": "UNFREEZE-R16-02",
    "source": "P1",
    "severity": "major",
@@ -485,7 +518,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 41,
+   "priority": 44,
    "id": "UNFREEZE-R16-03",
    "source": "P1",
    "severity": "major",
@@ -496,7 +529,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 42,
+   "priority": 45,
    "id": "UNFREEZE-R16-04",
    "source": "P1",
    "severity": "major",
@@ -507,7 +540,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 43,
+   "priority": 46,
    "id": "UNFREEZE-R16-07",
    "source": "P1",
    "severity": "major",
@@ -518,7 +551,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 44,
+   "priority": 47,
    "id": "UNFREEZE-R15-05",
    "source": "P1",
    "severity": "major",
@@ -529,7 +562,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 45,
+   "priority": 48,
    "id": "UNFREEZE-R15-09",
    "source": "P1",
    "severity": "major",
@@ -540,7 +573,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 46,
+   "priority": 49,
    "id": "UNFREEZE-R15-12",
    "source": "P1",
    "severity": "major",
@@ -551,7 +584,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 47,
+   "priority": 50,
    "id": "UNFREEZE-R16-13",
    "source": "P1",
    "severity": "major",
@@ -562,7 +595,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 48,
+   "priority": 51,
    "id": "UNFREEZE-R17-03",
    "source": "P1",
    "severity": "major",
@@ -573,7 +606,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 49,
+   "priority": 52,
    "id": "UNFREEZE-R16-14",
    "source": "P1",
    "severity": "major",
@@ -584,7 +617,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 50,
+   "priority": 53,
    "id": "UNFREEZE-R1-07",
    "source": "P1",
    "severity": "major",
@@ -595,7 +628,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 51,
+   "priority": 54,
    "id": "UNFREEZE-R3-04",
    "source": "P1",
    "severity": "major",
@@ -606,7 +639,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 52,
+   "priority": 55,
    "id": "UNFREEZE-R18-02",
    "source": "P1",
    "severity": "major",
@@ -617,7 +650,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 53,
+   "priority": 56,
    "id": "UNFREEZE-R18-04",
    "source": "P1",
    "severity": "major",
@@ -628,7 +661,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 54,
+   "priority": 57,
    "id": "UNFREEZE-R18-05",
    "source": "P1",
    "severity": "major",
@@ -639,7 +672,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 55,
+   "priority": 58,
    "id": "UNFREEZE-R18-09",
    "source": "P1",
    "severity": "major",
@@ -650,7 +683,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 56,
+   "priority": 59,
    "id": "UNFREEZE-R18-10",
    "source": "P1",
    "severity": "major",
@@ -661,7 +694,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 57,
+   "priority": 60,
    "id": "UNFREEZE-R20-05",
    "source": "P1",
    "severity": "major",
@@ -672,7 +705,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 58,
+   "priority": 61,
    "id": "UNFREEZE-R21-B01",
    "source": "P1",
    "severity": "major",
@@ -683,7 +716,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 59,
+   "priority": 62,
    "id": "UNFREEZE-R21-B02",
    "source": "P1",
    "severity": "major",
@@ -694,7 +727,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 60,
+   "priority": 63,
    "id": "UNFREEZE-R22-B01",
    "source": "P1",
    "severity": "major",
@@ -705,7 +738,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 61,
+   "priority": 64,
    "id": "PKG-SHA1",
    "source": "P2",
    "severity": "major",
@@ -716,7 +749,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 62,
+   "priority": 65,
    "id": "PKG-SHA2",
    "source": "P2",
    "severity": "major",
@@ -727,7 +760,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 63,
+   "priority": 66,
    "id": "PKG-SHA3",
    "source": "P2",
    "severity": "major",
@@ -738,7 +771,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 64,
+   "priority": 67,
    "id": "PKG-SHA4",
    "source": "P2",
    "severity": "major",
@@ -749,7 +782,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 65,
+   "priority": 68,
    "id": "PKG-SHA5",
    "source": "P2",
    "severity": "major",
@@ -760,7 +793,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 66,
+   "priority": 69,
    "id": "PKG-SHA6",
    "source": "P2",
    "severity": "major",
@@ -771,7 +804,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 67,
+   "priority": 70,
    "id": "PKG-SHA7",
    "source": "P2",
    "severity": "major",
@@ -782,7 +815,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 68,
+   "priority": 71,
    "id": "PKG-SHA8",
    "source": "P2",
    "severity": "major",
@@ -793,7 +826,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 69,
+   "priority": 72,
    "id": "PKG-SHA9",
    "source": "P2",
    "severity": "major",
@@ -804,7 +837,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 70,
+   "priority": 73,
    "id": "PKG-SHA10",
    "source": "P2",
    "severity": "major",
@@ -815,7 +848,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 71,
+   "priority": 74,
    "id": "PKG-SHA11",
    "source": "P2",
    "severity": "major",
@@ -826,7 +859,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 72,
+   "priority": 75,
    "id": "PKG-SHA12",
    "source": "P2",
    "severity": "major",
@@ -837,7 +870,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 73,
+   "priority": 76,
    "id": "PKG-SHA13",
    "source": "P2",
    "severity": "major",
@@ -848,7 +881,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 74,
+   "priority": 77,
    "id": "PKG-SHA14",
    "source": "P2",
    "severity": "major",
@@ -859,7 +892,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 75,
+   "priority": 78,
    "id": "PKG-SHA15",
    "source": "P2",
    "severity": "major",
@@ -870,7 +903,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 76,
+   "priority": 79,
    "id": "PKG-SHA16",
    "source": "P2",
    "severity": "major",
@@ -881,7 +914,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 77,
+   "priority": 80,
    "id": "FUNC-01",
    "source": "P4",
    "severity": "major",
@@ -892,7 +925,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 78,
+   "priority": 81,
    "id": "FUNC-02",
    "source": "P4",
    "severity": "major",
@@ -903,7 +936,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 79,
+   "priority": 82,
    "id": "FUNC-03",
    "source": "P4",
    "severity": "major",
@@ -914,7 +947,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 80,
+   "priority": 83,
    "id": "FUNC-04",
    "source": "P4",
    "severity": "major",
@@ -925,7 +958,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 81,
+   "priority": 84,
    "id": "FUNC-05",
    "source": "P4",
    "severity": "major",
@@ -936,7 +969,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 82,
+   "priority": 85,
    "id": "FUNC-06",
    "source": "P4",
    "severity": "major",
@@ -947,7 +980,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 83,
+   "priority": 86,
    "id": "FUNC-07",
    "source": "P4",
    "severity": "major",
@@ -958,7 +991,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 84,
+   "priority": 87,
    "id": "FUNC-08",
    "source": "P4",
    "severity": "major",
@@ -969,7 +1002,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 85,
+   "priority": 88,
    "id": "FUNC-09",
    "source": "P4",
    "severity": "major",
@@ -980,7 +1013,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 86,
+   "priority": 89,
    "id": "FUNC-10",
    "source": "P4",
    "severity": "major",
@@ -991,7 +1024,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 87,
+   "priority": 90,
    "id": "UNFREEZE-R15-13",
    "source": "P1",
    "severity": "minor",
@@ -1002,7 +1035,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 88,
+   "priority": 91,
    "id": "UNFREEZE-R15-06",
    "source": "P1",
    "severity": "minor",
@@ -1013,7 +1046,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 89,
+   "priority": 92,
    "id": "UNFREEZE-R18-07",
    "source": "P1",
    "severity": "minor",
@@ -1024,7 +1057,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 90,
+   "priority": 93,
    "id": "UNFREEZE-R18-08",
    "source": "P1",
    "severity": "minor",
@@ -1035,7 +1068,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 91,
+   "priority": 94,
    "id": "UNFREEZE-R20-06",
    "source": "P1",
    "severity": "minor",
@@ -1047,14 +1080,14 @@
   }
  ],
  "detail": {
-  "NF66-HR-66": {
-   "task": "【本轮老板亲提配额·必须先做】[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_status()：beat_at 是带 Z 的 UTC，datetime.fromisoformat 返回 aware，而 datetime.now() 是 naive，相减抛 TypeError，被 except Exception: pass 吞掉 → age=None → alive=False。改为统一用 timezone-aware 比较（datetime.now(timezone.utc)），或解析后按 UTC 归一；那个 except 不许再静默：解析失败必须返回 alive=None + 明确 note（「心跳时间格式无法解析：<原文>」），不许把「算不出来」当成「离线」；反例①：心跳写 now_utc 的 ISO+Z → 必须判在线（这条现在必失败，修好后必过）；反例②：心跳写成 5 分钟前的 UTC+Z → 必须判离线且",
-   "acceptance": "python ui/api/ask.py --selftest（或等价自测入口）三个反例全过；state/ask/ 下出现 2026-12-01 之后的新工单且带 .answer.json；实测提交→应答耗时 <60 秒。",
+  "NF69-HR-69": {
+   "task": "【本轮老板亲提配额·必须先做】[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_param_docs.py：从 registry 的 desc/default/range + 代码调用点(文件:行) + 单测现场抽字段生成 params_docs.json；--check 比对真源，不一致 exit=1；六字段固定：name_cn / inputs（来自哪模块哪参数、格式、单位、合法区间）/ runtime（怎么算、在链路第几步）/ outputs（输出什么给谁、标准格式、有无校验与风控）/ chain（先说人话再说术语）/ basis（依据哪份文档或需求，没有写未裁定）；首批 20 个含 F_volume 的 M2 缩量、t_low、W_L0~W_L3、max_symbol_pos、行业上限、单票上限等；basis 找不到出处一律写「未裁定（真源无出处）」，不许编文档号；风控网关四组参数改两列网格+可折叠，标题不再横排；反例：改某参数默",
+   "acceptance": "python scripts/gen_param_docs.py --check → exit=0；20 条六段齐全，chain 首句是人话（抽 3 条确认）；反例 cmd+out；风控网关截图一张",
    "why_first": "老板 2026-12-03 回执：每轮先吃 2 条亲提需求（HR-118）"
   },
-  "NF67-HR-67": {
-   "task": "【本轮老板亲提配额·必须先做】[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好｜老板结论：（模块范围全选）｜要求：tokens.css 扩成 5 组变量（同一批变量名，切换只换 data-theme 属性）；右上角加风格选择器，选完立刻生效并写 localStorage + /api/pref；页面 title 从「总览 · 纳佳量化工作台」改为「总览」；品牌名全页面出现次数 ≤1；每套主题过对比度检查：正文与背景 ≥4.5:1，脚本计算不许眼看",
-   "acceptance": "curl /api/theme/list 返回 5 个 id；python scripts/check_theme_contrast.py --all → exit=0；curl 页面 grep 品牌名 ≤1；四套非默认主题各一张截图存 docs/",
+  "NF68-HR-68": {
+   "task": "【本轮老板亲提配额·必须先做】[HR-68] 老板要求：总览看不到重要板块（事件/事件分析/今日建议/策略运行/策略简述/今日市场数据/市场数据分析）｜老板结论：（模块范围全选）｜要求：7 块各有稳定 id（ov-advice/ov-events/ov-event-analysis/ov-strategy-run/ov-strategy-brief/ov-market/ov-market-analysis）供断言；每块在 /api/overview 的 sources 里声明数据源：块名→文件/表→字段→更新时间；抽不到标 missing 并指名缺哪个源；允许「暂无数据」，但必须同时给原因（哪个源/字段/条件未满足），不许只显示「—」；反例：把某块数据源改名 → 该块必须 missing + 指名文件，不许静默为空或 0；「今日建议」必须由当日真实数据推出，显示引用了哪几个数、什么规则，不许模板话术",
+   "acceptance": "curl /api/overview 返回 7 key 且各带 sources；python scripts/check_overview_blocks.py → exit=0 且 7/7 有源；反例 cmd+out；1440 截图一张",
    "why_first": "老板 2026-12-03 回执：每轮先吃 2 条亲提需求（HR-118）"
   },
   "PT-运行追踪最小闭环": {
@@ -1097,14 +1130,14 @@
    "acceptance": "① 打印首行同时出现「单轮闭环上限」与 expected_deferred；② 草稿 json 含 close_cap / expected_deferred 两字段；③ 删掉 task_card_<NN>.json 后跑一轮，必须以 missing_card 停轮且不产出 result；④ 卡内无重复 id（同一条探针不同时以 PROBE-x 与 FIX-PROBE-x 出现）。",
    "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
   },
-  "NF69-HR-69": {
-   "task": "[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_param_docs.py：从 registry 的 desc/default/range + 代码调用点(文件:行) + 单测现场抽字段生成 params_docs.json；--check 比对真源，不一致 exit=1；六字段固定：name_cn / inputs（来自哪模块哪参数、格式、单位、合法区间）/ runtime（怎么算、在链路第几步）/ outputs（输出什么给谁、标准格式、有无校验与风控）/ chain（先说人话再说术语）/ basis（依据哪份文档或需求，没有写未裁定）；首批 20 个含 F_volume 的 M2 缩量、t_low、W_L0~W_L3、max_symbol_pos、行业上限、单票上限等；basis 找不到出处一律写「未裁定（真源无出处）」，不许编文档号；风控网关四组参数改两列网格+可折叠，标题不再横排；反例：改某参数默",
-   "acceptance": "python scripts/gen_param_docs.py --check → exit=0；20 条六段齐全，chain 首句是人话（抽 3 条确认）；反例 cmd+out；风控网关截图一张",
+  "HR119-HR-119": {
+   "task": "[HR-119] ｜老板结论：选「六段大白话 + 依赖箭头图」｜要求：老板以 F_volume M2 缩量为例：现文案只有一行『5日均成交量>20日均量且低于此值→触发缩量』，看不懂在做什么。六段必须是：①参数名与大白话含义；②输入契约（谁给、从哪个功能哪个参数来、标准/格式/内容）；③运行时做了什么分析、用了什么运算、得到什么结果；④输出契约（输出什么、给谁、标准化结果、有无校验与风控）；⑤连锁（跟谁配合、互相怎么影响）；⑥决策依据（哪个参考文档/哪条需求）+是否",
+   "acceptance": "params.html 与 risk.html 的每条参数都能展开看到六段+箭头图；字段缺失显式标『缺』，不许编；脚本从真源生成，手改判红。",
    "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
   },
-  "NF72-HR-72": {
-   "task": "[HR-72] 老板反馈：任务列表随便点一个就报错（JOB_RUNNING/409）；绩效复盘、回测、运行追踪也不好直接用｜老板结论：（模块范围全选）｜要求：新建 scripts/check_actions.py：13 个动作逐个 dry-run，输出表格（动作/路由/HTTP/是否需参数/锁状态/结论），exit=0 仅当 13 个全部可执行或明确标「需参数」；409 区分：pid 存活且 running → 真在跑；pid 已死 → 陈旧锁，自动释放并在响应说明「已释放陈旧锁 <文件>」；任务列表每行给「为什么不能点」：锁被谁占、缺什么参数，不许只弹 JOB_RUNNING；绩效复盘/回测/运行追踪三页各给一条最小可用路径自检命令；反例：造 pid 已死的 running 锁 → 开跑必须成功且提示已释放；造 pid 存活 → 必须 409 且说清谁在跑",
-   "acceptance": "python scripts/check_actions.py → exit=0 且 13 行表格；两反例 cmd+out；三页各一张截图 + 取数命令",
+  "HR120-HR-120": {
+   "task": "[HR-120] ｜老板结论：选「方法论库 + 自由文本兜底（两者都要）」｜要求：老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线交叉/突破/池内轮动/量价关系/趋势结构）+ methods_loader.py，但 adapt_c.py 只读 c/templates/registry.yaml 的 3 个类型，方法论库建了没接线（元规则 47 反例）。本轮已接线：/ap",
+   "acceptance": "页面能看到 ≥7 种方法论且新增 yaml 不改代码可上墙；每种含适用盘感/必答问题/参数槽位/模板/依据；自由文本提交后产出标未校验的策略骨架。",
    "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
   }
  }

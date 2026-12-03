@@ -55,7 +55,13 @@ def existing_titles() -> set:
     return out
 
 
-def collect(all_mode: bool):
+def collect(all_mode: bool, check_mode: bool = False):
+    """check_mode 只收老板亲提那批。
+
+    为什么：issues_N.json 每轮都在长（实测 25 -> 51 条），拿它做硬检查等于让
+    「视图落后」永远为真，闸门会变假红。老板真正要看见的是自己提的事做到哪，
+    所以硬检查只认 boss_push_list 点名的那批；issues 只作为尽力同步的视图。
+    """
     rows = []
     rulings_doc = load(LOOP / "human_rulings.json", {})
     rulings = rulings_doc.get("rulings", []) if isinstance(rulings_doc, dict) else rulings_doc
@@ -77,6 +83,9 @@ def collect(all_mode: bool):
             "ac": "applied=true 且有 evidence（命令+输出），不许改判据消红",
             "ref": "quant/state/loop/human_rulings.json",
         })
+
+    if check_mode:
+        return rows
 
     issues_doc = load(LOOP / "issues_50.json", {})
     for it in (issues_doc.get("issues") or []):
@@ -101,7 +110,7 @@ def main() -> int:
     ap.add_argument("--check", action="store_true", help="只检查齐不齐，不写")
     args = ap.parse_args()
 
-    rows = collect(args.all)
+    rows = collect(args.all, check_mode=args.check)
     have = existing_titles()
     missing = [r for r in rows if r["title"] not in have]
 

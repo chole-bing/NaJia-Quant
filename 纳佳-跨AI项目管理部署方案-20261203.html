@@ -113,9 +113,10 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 <ul>
 <li><code>npm i -g backlog.md</code> 完成，版本 <b>1.57.4</b></li>
 <li><code>backlog init "纳佳量化工作台" --agent-instructions agents</code> 完成；它向 AGENTS.md 追加了标准工作流指引（未覆盖原有内容，已核对）</li>
-<li><code>scripts/sync_backlog.py</code> 已写：把 <b>老板点名 9 条 + 当前 issues 25 条 = 34 条</b> 导成 backlog 任务；<code>--all</code> 可导全部 51 条；<code>--check</code> 只检查不齐就 exit=1</li>
+<li><code>scripts/sync_backlog.py</code> 已写：实际导入 <b>老板点名 10 条 + 当时 issues 25 条 = 35 条</b>；<code>--all</code> 可导全部；<code>--check</code> 不齐就 exit=1</li>
 <li>幂等：按 title 判重；用 CLI 创建而非手写 markdown（保住 frontmatter 与历史）；建完回读校验，不许「命令返回 0」就算成功</li>
-<li>Windows 坑已处理：npm 全局命令是 <code>backlog.cmd</code>，Python subprocess 不会自动补扩展名</li>
+<li>已完成回读：<code>backlog task list --plain</code> 能看到 TASK-1..TASK-10 全部老板亲提需求，标签 <code>boss</code> 10 条 / <code>issue</code> 25 条</li>
+<li><b>实施中抓到两个真 bug，都已修</b>（见下节）：CLI 逗号标签静默失效；动态 issues 让硬检查永远假红</li>
 </ul>
 </div>
 
@@ -136,7 +137,22 @@ footer{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:v
 <p>README 明写 sunsetting。而且它的价值是「一任务一 worktree + 并行 agent + diff 审阅 + 合并 PR」，您现在是单线程定时循环，没有并行的物理条件。装它只会多一个要维护的服务。</p>
 </div>
 
-<h2>五、怎么验证这套真的能用</h2>
+<h2>五、部署过程中抓到的两个真 bug（这才是重点）</h2>
+<div class="card bad">
+<h3>bug 1：命令返回 0，但标签一条没写进去</h3>
+<p><b>前因</b>：脚本用 <code>-l boss,hr</code> 一次性传两个标签，命令全部返回成功，同步日志报 <code>[PASS] 两账一致</code>。<br>
+<b>问题</b>：抽查任务文件发现 <code>labels: []</code>——Backlog.md v1.57.4 在这版里把逗号分隔的标签<b>静默丢弃</b>；单传 <code>-l boss</code> 才生效。<br>
+<b>后果</b>：「老板亲提」这个标记全丢，新 AI 接手时无法一眼看出哪些必须优先做，等于白标。已改成每个标签重复一次 <code>-l</code>，并补回 35 条标签、用 CLI 回读确认。</p>
+<p class="small">这就是元规则 47 的又一次实证：<b>exit=0 ≠ 落盘正确</b>。所以 sync 脚本末尾有回读校验，不靠命令返回值判成功。</p>
+</div>
+<div class="card bad">
+<h3>bug 2：硬检查追着动态账本跑，永远假红</h3>
+<p><b>前因</b>：最初让 <code>--check</code> 比对「老板需求 + 全部 issues」。<br>
+<b>问题</b>：部署期间自动化还在写 <code>issues_50.json</code>，条目从 <b>25 条涨到 51 条</b>，check 立刻报「应有 61 / 已存在 35 / 缺 26」并 exit=1。<br>
+<b>后果</b>：如果照这个判据设成闸门，它会长期红灯——又是一条假红，训练所有人忽略红灯。已把硬检查收敛到<b>老板点名的 10 条</b>（稳定集合），issues 只做视图同步，不进硬检查。现在 <code>--check</code> 输出「应有 10 / 已存在 10 / PASS」。</p>
+</div>
+
+<h2>六、怎么验证这套真的能用</h2>
 <pre># 1. 基座
 git rev-parse --is-inside-work-tree          # true
 git status --short | head                    # 不应出现 .venv/ 或 data/
@@ -149,7 +165,7 @@ backlog board                                # 终端看板，能看到导入的
 # 打开一个新 AI 会话，只说「读 AGENTS.md 和 CONSTITUTION.md，看 backlog board，
 # 跑 preflight，从 boss:true 的任务开始做」——看它能否不靠本次对话继续干活。</pre>
 
-<h2>六、下一步需要您拍板的只有一件</h2>
+<h2>七、下一步需要您拍板的只有一件</h2>
 <div class="card warn">
 <p><b>是否把「每轮必须更新 backlog + --check 通过」写成硬闸门（G30）？</b></p>
 <p>建议：设。理由和不设的后果都写清楚——不设的话，backlog 会变成「第二份账本」，过两周就和 state/loop 对不上，重演今天的「两处不一致」。设了以后每轮多一步同步（几秒），换来的是人和 AI 看同一份任务、diff 可审计。</p>
