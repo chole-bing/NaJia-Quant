@@ -44,6 +44,8 @@
 
 > 一句话记法：**颜色去 tokens，零件去 ui_common，本屏特产在 index.html 的 style 块。**
 
+> **你的改动是安全的**：`tools/build.py` 默认不覆盖已存在的 `assets/*.css`，也会检测 `index.html` 被手改后拒绝重建（须显式 `--keep-index` 或 `--force`）。唯一会冲掉你工作的命令是 `--sync-assets`，别随手加。
+
 ---
 
 ## 3. 页面解剖（自上而下）

@@ -16,6 +16,7 @@
 | 改样式 | 改 `assets/ui_common.css`（组件层）/ `assets/tokens.css`（配色层）刷新即见 |
 | 更新数据 | 跑 `quant\.venv\Scripts\python.exe offline-board\tools\build.py`（需 8877 在跑） |
 | 既改样式又要更新数据 | `build.py --keep-index` —— 只重抓数据，保留你改过的 `index.html` |
+| 拉线上最新样式 | `build.py --sync-assets` —— **会覆盖你在 `assets/` 里的改动**，谨慎 |
 | 拷走 | 整个 `offline-board/` 目录复制到任何机器，直接开 |
 
 ---
@@ -64,6 +65,8 @@ offline-board/
 - 改过 → **停下来报错**，并给两条路：`--keep-index`（保留页面、只更新数据）或 `--force`（确认丢弃页面改动）。
 
 指纹记在 `.build-manifest.json`，别手删 —— 删了等于"改过也不拦"。
+
+`assets/` 同理：`build.py` **默认不覆盖已存在的文件**，所以美术改的 css 是安全的；要拉线上最新版必须显式 `--sync-assets`。
 
 ## 一句话提醒
 

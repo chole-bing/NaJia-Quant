@@ -100,12 +100,20 @@ def write_snapshot(snap: dict) -> None:
     print(f"  snapshot.js  {len(body.encode('utf-8'))} B / {len(snap)} 接口 / {stamp}")
 
 
-def copy_assets() -> None:
+def copy_assets(force: bool = False) -> None:
+    """复制静态资源。**默认不覆盖已存在的文件** —— 离线包是设计工作区，
+    assets/*.css 正是美术要改的东西；每次 build 都覆盖等于把人家的工作冲掉。
+    要拉线上最新版，显式加 --sync-assets。
+    """
     for src_name, dst_name in ASSETS_MAP.items():
         src = SRC_STATIC / src_name
+        dst = ASSETS / dst_name
         if not src.exists():
             raise SystemExit(f"FAIL: 静态资源缺失 {src}")
-        shutil.copyfile(src, ASSETS / dst_name)
+        if dst.exists() and not force:
+            print(f"  {dst_name} 已存在 → 保留（--sync-assets 可强制同步线上版）")
+            continue
+        shutil.copyfile(src, dst)
         print(f"  {src_name} → assets/{dst_name}")
 
     # nav_common.js 需要三处离线改造（只改导航壳，不动 UI 工具集）
@@ -210,6 +218,8 @@ def main() -> int:
     ap.add_argument("--no-fetch", action="store_true", help="沿用已有 snapshot.js")
     ap.add_argument("--keep-index", action="store_true", help="只更新 snapshot，不动 index.html")
     ap.add_argument("--force", action="store_true", help="丢弃 index.html 的手工改动，强制重生成")
+    ap.add_argument("--sync-assets", action="store_true",
+                    help="强制用线上最新版覆盖 assets/*.css|js（会丢掉美术在离线包里的样式改动）")
     args = ap.parse_args()
 
     (HERE / "assets").mkdir(parents=True, exist_ok=True)
@@ -219,7 +229,7 @@ def main() -> int:
         raise SystemExit("FAIL: " + guarded)
 
     print("[1/3] 静态资源")
-    copy_assets()
+    copy_assets(force=args.sync_assets)
 
     print("[2/3] 数据快照")
     if args.no_fetch:
