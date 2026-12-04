@@ -1,0 +1,64 @@
+{
+  "round": 3,
+  "round_type": "fast",
+  "generated_at": "2026-11-24T20:00:34+08:00",
+  "closed": [
+    {"id": "R2-01", "note": "上一轮裁定补执行（不计本轮 3 条配额）：DR2-01 choose=A 三条约束全部落地，ruling_2.executed 已回写 true", "evidence": [1, 2, 3]},
+    {"id": "R1-13", "note": "238 三处全为历史教训语境且已带 356 注，按 02 §3.1b 纪律 2 保留原数字，不属漏改", "evidence": [4]},
+    {"id": "R3-03", "note": "六份轮外改动已取证并按 00 §十一 补登记到 _AGENT-LOOP/人工改动登记.md", "evidence": [5]}
+  ],
+  "partial": [
+    {"id": "R1-16", "reason": "L2：调度载体是岔路口，方案已拆进 decision_request DR3-01，未动手", "progress": "60%", "pending_ruling": true},
+    {"id": "R1-14", "reason": "L2：三条新断言的上车方式（六组 vs 单开 G 组）已拆进 DR3-02；另外它必然改 accept/check.py 指纹，而指纹正被 T1 基线待裁问题占用", "progress": "50%", "pending_ruling": true},
+    {"id": "R1-03", "reason": "本轮未动（T2 起，20 分钟时间盒到点；键名统一属 L2，下轮先拆方案）", "progress": "0%"},
+    {"id": "R1-04", "reason": "本轮未动（T2；候选夏普集合口径 L2，下轮拆方案）", "progress": "0%"},
+    {"id": "R1-05", "reason": "本轮未动（T2；PBO 块内统计量口径 L2）", "progress": "0%"},
+    {"id": "R1-06", "reason": "本轮未动（T2；截断口径 L2）", "progress": "0%"},
+    {"id": "R1-17", "reason": "本轮未动（T2；兜底策略 L2）", "progress": "0%"},
+    {"id": "R3-01", "reason": "本轮未动（T2；G8 对照集合 L2，且改门语义要等 T2 前序）", "progress": "0%"},
+    {"id": "R3-02", "reason": "本轮未动（T2；顶层 pbo 语义 L2）", "progress": "0%"},
+    {"id": "R1-07", "reason": "本轮未动（T3，需人在场）", "progress": "0%"},
+    {"id": "R1-18", "reason": "本轮未动（T3；落盘方式 L2）", "progress": "0%"},
+    {"id": "R1-08", "reason": "本轮未动（T4；排除范围 L2）", "progress": "0%"},
+    {"id": "R1-15", "reason": "本轮未动（T5；接线范围 L2）", "progress": "0%"}
+  ],
+  "deferred": [
+    {"id": "R3-04", "reason": "审核方判 L3，escalate_why 指到 00 §2.6 ③（两选项都违反硬约束）；按协议不重复提问，等主 Agent 判", "queue": "Q-待主 Agent 裁"}
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R1-13",
+      "level": "L1",
+      "question": "三处「238 项」写成 356，还是保留原数字只加注",
+      "chose": "保留原数字 238，维持现有「当时基线，现为 356 项 / 21 组」的注，不再改动",
+      "why": "不是岔路口：02 §3.1b 纪律 2 已把三种语境分开——「历史教训」一律保留原数字、只加注当时基线现为 X，理由是改写历史数字会让教训失真。这三处（P0:331「238 项全绿但公式一份进不了库」、P0:332 的注、P-C:15「当时 238 项，2026-11-24 实测 356 项」）全部是历史教训语境且已带 356 注，只剩「保留」这一个动作。判据侧也没有第二种写法：它不是「跑一遍要等于某个数」的期望值。",
+      "rollback": "如审核方复议认为该改，把 P0-公共宪法.md:331/332、P-C-盘感转策略.md:15 的 238 改成 356（并删掉 332 的注）——三处行号已列在 evidence 第 4 条，逐行 Edit 即可",
+      "affects": ["_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md", "_AGENT-LOOP/contracts/05-提示词/P-C-盘感转策略.md"]
+    },
+    {
+      "issue_id": "R3-03",
+      "level": "L1",
+      "question": "轮外改动：补登记后视为有效，还是回退到下轮重做",
+      "chose": "补登记后视为有效（在 _AGENT-LOOP/人工改动登记.md 新增 18:50-18:53 段）",
+      "why": "不是岔路口：00 §十一 明文只规定「必须登记、格式为 日期/改了什么/为什么/谁改的/是否已复核」，没有给出「回退」这一支；而回退会把这批已按 §3.1b 纪律 1（先实跑再改数）改对的数字改回去（36→38、九份→十份、last_report 重生成 18:53），等于主动制造一次新的数字错误。剩唯一可执行动作就是补登记。",
+      "rollback": "删掉 _AGENT-LOOP/人工改动登记.md 末尾「## 2026-11-24 · 18:50-18:53 · 轮外」整段即可，不改其它文件",
+      "affects": ["_AGENT-LOOP/人工改动登记.md"]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "selftest": {"cmd": "python -m _selftest_all", "total": 356, "pass": 356, "exit": 0, "log": "logs/loop/R2-01.log"},
+    "checklist": {"cmd": "python -c 读 accept/_last_check.json", "n": 38, "summary": "33 PASS / 4 WARN(B1,B4,B7,C3) / 1 FAIL(C2)"},
+    "note": "本轮未改任何代码、未改判定逻辑、未动阈值，故 38 条结论应与第 3 轮复核一致"
+  },
+  "rulings_executed": [
+    {"file": "state/loop/ruling_2.json", "request_id": "DR2-01", "issue_id": "R2-01", "choose": "A", "executed": true, "constraints_done": 3}
+  ],
+  "tree_state": {
+    "mode": "§2.2 选项 1（工作树可编译）",
+    "git": "非 git 仓库，无法给 git diff --stat；以 compileall + 改动清单替代",
+    "compileall": "见 report_3-dev.md",
+    "stash": null
+  }
+}

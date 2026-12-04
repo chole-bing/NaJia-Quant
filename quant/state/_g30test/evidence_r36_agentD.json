@@ -1,0 +1,52 @@
+{
+ "agent": "D",
+ "round": 36,
+ "items": [
+  {
+   "id": "FIX-R35-02",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py（三条路径：改错值/还原/缺键）",
+   "out": "空转实锤：把 state/gate_report.json param_coverage.covered 由 69 改为 68 后，修复前脚本打印「L4 gate_report covered=None resolved=None」且 exit=0——顶层取键取到 None 被静默跳过。修复：改读 gate.param_coverage 嵌套键，缺键/None 报 BLOCKED 计入 blocked 列表返回 exit=2 并指名缺哪个键；值不一致报 exit=1 并给两边数值。复跑：covered=68 → exit=1（✗ L4 gate_report.param_coverage.covered=68 != C2=69）；删 resolved 键 → exit=2（⛔ L4 gate_report.param_coverage.resolved 缺失或为 null（BLOCKED））；还原 covered=69/resolved=69 → exit=0 [PASS] 0 处不一致。gate_report.json 已还原原值（covered=69 resolved=69，行数 1667 与 r35 一致），备份临时文件已删。",
+   "exit_code": 0,
+   "files_changed": ["quant/scripts/check_denominators.py", "quant/state/gate_report.json（临时改值复现后已还原原值）"],
+   "notes": "只动 L4 断言本身，未动 L1-L3 数据对平（B 路域）。L1-L5 当前全部一致（C2=69，resolved/covered=69），无 B 路遗留不一致项。"
+  },
+  {
+   "id": "HR-59-NF59-P04反例复验",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/_recheck_p04_counter_r36.py",
+   "out": "case1 原样：p04 exit=0 GREEN（closed_count=25；probe.red 两侧集合相等）。case2 注入反例：probe_report_35 把 P06/P07 置 RED（probe_report.red={P06,P07}），result_35.probe.red 删掉 P07 只剩 ['P06'] → p04 exit=1 RED，title「result.probe.red 与 probe_report red 集合不一致（HR-59）」，actual 指名差集「result 少 ['P07']」。case3 还原：p04 exit=0 GREEN。三个 case 全部符合预期，P04 的集合比对真能拦（删 id → RED 且指名缺失 id；原样 → GREEN）。测试用 *.tmp_r36bak 备份已自动删除，state/loop 无脏文件，p04 本体未改。",
+   "exit_code": 0,
+   "files_changed": ["quant/scripts/probes/_recheck_p04_counter_r36.py（新增只读复验脚本）"],
+   "notes": "只读测试脚本，不动 p04_ledger_reconcile.py 本体；数据文件临时注入并自动还原。"
+  },
+  {
+   "id": "UNFREEZE-R16-07",
+   "status": "already_fixed",
+   "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py --round 34 --only C12,C13",
+   "out": "BASELINE round=34 exit=0 PASS=19 WARN=1 FAIL=0；C12 G18 期望 FAIL 实际 FAIL（一条红条拆两个队列键 [\"ZZ9:['R98-01','R98-02']\"]）；C13 G18 期望 WARN 实际 WARN；M4 20 条闸门全部有证伪用例；SELFTEST RESULT: PASS fail=0 blocked=0 total=7，EXIT=0。全绿，维持 r35 closed，already_fixed 不计闭环。",
+   "exit_code": 0,
+   "files_changed": [],
+   "notes": "r35 closed 复验通过，无退化。"
+  },
+  {
+   "id": "UNFREEZE-R15-09",
+   "status": "already_fixed",
+   "cmd": "wc -l state/gate_report.json；读 gate_report.param_coverage；读 backlog_frozen R15-09",
+   "out": "state/gate_report.json 在档 1667 行（与 r35 验收口径一致）；param_coverage resolved=69 covered=69 ghost_dropped=0；backlog_frozen R15-09 unfrozen_at_round=35。「gate_report.json 不存在」claim 不成立复测证实。全绿，维持 r35 closed，already_fixed 不计闭环。",
+   "exit_code": 0,
+   "files_changed": [],
+   "notes": "无退化。"
+  },
+  {
+   "id": "ISSUES-36",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/build_issues_36.py && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+   "out": "issues_36.json 建账：P00 探针区 1 条（本轮探针 7/7 全绿，无 PROBE 红条）+ 卡片机械映射 73 条（id=issue_ids[0]，泛号 PKG 用 card id）+ R35-02 带回 = 共 75 条，id 无重复，全部 doing（探针区 done）。still_open 4 条（R16-02/R30-01/R35-01/R35-02）原样带回（claim 不变）。元规则34 相似度去重（阈值 0.8，语料 backlog_frozen + issues_31..35）：候选新号 HR-42（card FUNC-02）↔R34-10 ratio=0.9655、M-C（card FUNC-03）↔R34-11 ratio=0.9645，均不许立新号、沿用老号，已写 supersede_report（在 issues_36.json 内）；老号沿用 20 条（R30-01/R16-02/R35-01/R16-03/R16-04/R16-07/R15-05/R15-09/R15-12/R16-13/NF54/NF56/NF57/PKG-SHA1-1..4/R32-B4/R32-B5/R33-01/R33-04/R32-04/R32-MOD-UI3）。check_lost_issues.py：round=36 快照 36 份，历史 id 349，已收口 192 / 仍活跃 157 / 失联 0，EXIT=0。issues_36.json UTF-8 无 BOM。",
+   "exit_code": 0,
+   "files_changed": ["quant/state/loop/issues_36.json（新增）", "quant/scripts/build_issues_36.py（新增建账脚本，可复核重跑）"],
+   "notes": "未发明任何新条目：除 P00 探针区（任务书指定）与 still_open 带回外全部机械映射卡片；相似度拦截对全文留在 supersede_report 由复核方裁决。supersede_map.json 未改动（无新号替换旧号场景）。"
+  }
+ ],
+ "notes": "R35-02 本轮已修（见 FIX-R35-02 closed），issues_36 仍按任务书要求原样带回（claim 不变、status=doing），闭环判定交复核方。全程无 ≥30s sleep；所有临时备份/脏文件已清理。"
+}

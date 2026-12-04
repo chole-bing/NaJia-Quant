@@ -1,0 +1,51 @@
+{
+  "agent": "B",
+  "round": 36,
+  "items": [
+    {
+      "id": "FIX-R30-01",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py && .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-30 --dry-run",
+      "out": "p07 exit=0 GREEN：31 源 576 条可比间隔，未豁免违规 0（修复前历史 6 条已登记豁免）。P06 exit=0 GREEN。历史缺口天数 N=4（2026-11-20/26/27/28，均带 acceptD.json 登记接受，不可回填 HR-56）；当前连续达标天数 M=1（2026-11-30 九步 9/9 ok）。逐日明细：11-18=9/9；11-20=6/9（failed=accept，skipped=flow/ingest，已登记）；11-26=6/9（同前，已登记）；11-27=7/9（skipped=flow/ingest，已登记）；11-28=6/9（同 11-20 类，已登记）；11-30=9/9 ok。当前为 12-01 盘前 04:33，最新可得交易日仍为 11-30 且已 9/9；flow/ingest 为 today_only 实时步，今日重跑 11-30 会把两步置 skipped 并覆盖 9/9 state（正是 HR-56 禁止的历史污染回填），故不重跑，以 --dry-run 验证九步计划选中 9/9。结论：连续 M=1 天，待 2026-12-01 盘后数据跑下一轮九步续连。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "重跑命令：cd quant && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py（盘后跑 .venv/Scripts/python.exe scripts/auto_ingest.py --check-due 触发当日九步）。P06 探针本轮新鲜跑 exit=0。"
+    },
+    {
+      "id": "UNFREEZE-R15-12",
+      "status": "already_fixed",
+      "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py && grep counts accept/params.yaml && python -c 'json.load d/config 两侧计数'",
+      "out": "check_denominators.py exit=0，展示层不一致 0 处。单一真源：C1 baseline.selftest.total=11（自检项分母，非参数分母）；C2 参数分母 = d/config.yaml 54 + d/f/registry.yaml 12 + e/config.py 3 = 69（d 侧 locked 18）。三层对平：L1 accept/params.yaml counts resolved=69/expected=69/source_sum=69（54+12+3）；L2 state/params_six_fields.json total=69（stat basis 69/69）；L3 d/param_docs.json _meta.count=69、coverage 69/69 covered。附 L4 gate_report covered=69/resolved=69、L5 params.yaml↔d/config.yaml 值漂移 0 行。旧口径 65/66/234 已在先前轮次收敛，本轮复验三分母同为 69。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "本轮零编辑：check_denominators.py 归 D 路所有未动；accept/params.yaml 未改；三层计数天然一致，无需重生成。"
+    },
+    {
+      "id": "FUNC-01-02-trade_cal",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -c 'tc.load() 检查 12-01' && .venv/Scripts/python.exe -c 'd.trade_cal.build()' && .venv/Scripts/python.exe scripts/auto_ingest.py --check-due && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --sim --limit 10 --skip-postprocess --out-dir state/_r36_drill_ingest --ledger-dir state/_r36_drill_ledger --json （跑两次） && --as-of 2026-11-29（非交易日）",
+      "out": "trade_cal 修复前：latest=2026-11-30，is_trade_day(2026-12-01)=False，确实缺 12-01。走既有管道 d.trade_cal.build()（baostock 主源+archive+tdx 探测，写 data/trade_cal.parquet）exit=0：重建后 latest=2026-12-01、is_trade_day(12-01)=True、meta end=2026-12-01；conflicts 仅 1 条既有 tdx_missing(2026-11-26，盘后包未发布类)。幂等复验（--sim 演练目录，不碰真实数据）：check-due={today:2026-12-01,is_trade:true,can_trigger:false,next_window:15:00}；同日 11-30 两次：第1次 verdict=ok coverage=1.0 sha=68701af3…，第2次 action=skip_idempotent、target_sha256 前=后（68701af3… 未变，未落新行）；非交易日 11-29（周日）action=skip_not_trade_day skipped_reason=not_trade_day。三条 exit 均 0。",
+      "exit_code": 0,
+      "files_changed": ["data/trade_cal.parquet", "data/trade_cal_meta.json"],
+      "notes": "日历补齐走既有 build 管道从源拉取，非联网绕闸。演练目录 state/_r36_drill_ingest/_r36_drill_ledger 已清理。FUNC-01/02 本身幂等逻辑全绿（already_fixed），日历缺日为真实缺陷已修故整条记 closed。"
+    },
+    {
+      "id": "UNFREEZE-R16-03",
+      "status": "already_fixed",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_cost_params.py && .venv/Scripts/python.exe -c 'e.config 运行时 vs d/config.yaml cost default 断言'",
+      "out": "verify_cost_params.py exit=0：参数台 cost.COMMISSION_RATE=0.0003/SLIPPAGE_TICKS=1/MIN_COMMISSION=5.0/INIT_CAPITAL=100000.0 共 4/4 visible、locked=True editable=False；写路径两次提交均 rejected（changes=0，d/config.yaml sha fd2f521c9c063a05 前后不变）；成对断言 3/3 X≠Y；d/config.yaml↔e/config.yaml+e.config 运行时不一致 0 处。另做运行时断言：e.config live (0.0003,1,5.0) == d/config.yaml::cost default (0.0003,1,5.0)，一致。与 r35 closed 状态无退化。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "复验性质，未改任何文件。"
+    },
+    {
+      "id": "UNFREEZE-R16-04",
+      "status": "already_fixed",
+      "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py",
+      "out": "exit=0：C1 baseline.selftest.total=11；C2 参数分母 54+12+3=69（d 侧 locked 18）；kind 分布 structural 42/formula_constant 6/threshold 6；L4 gate_report covered=69 resolved=69；L5 params.yaml↔d/config.yaml 值漂移 0 行；展示层不一致 0 处。横幅数字与参数页均由同一 C2 派生，与 r35 closed 状态无退化。",
+      "exit_code": 0,
+      "files_changed": [],
+      "notes": "复验性质，与 UNFREEZE-R15-12 同一命令同一次跑。"
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+applied=true 81 条｜超时 45s｜只读白名单才执行
+  reproduced           35
+  rerun-no-verify      10
+  mismatch             10
+  placeholder-cmd      0
+  skipped-side-effect  15
+  no-cmd               9
+
+[mismatch] 10 条：
+  - HR-41: 台账记 exit=0，本次=1｜.venv/Scripts/python.exe -c "json.load(open('state/loop/task_card_draft_38.json',encoding=
+  - HR-43: 台账未记退出码，本次 exit=1（非 0 不算跑通）｜.venv/Scripts/python.exe scripts/audit_human_rulings.py --check
+  - HR-60: 台账记 exit=0，本次=1｜.venv/Scripts/python.exe scripts/check_lost_issues.py
+  - HR-77: 台账记 exit=0，本次=1｜python -c "import urllib.request;[print(p, all(w in urllib.request.urlopen("http://127.0.0
+  - HR-96: 台账记 exit=0，本次=1｜.venv/Scripts/python.exe scripts/selftest_g23_threshold.py
+  - HR-107: 台账记 exit=0，本次=1｜python -c "读 d/gate/exposure_throttle.json 的 levels[*].lambda"
+  - HR-108: 台账记 exit=0，本次=1｜python -c "读 levels 前四档 lambda 是否为 1.00/0.85/0.65/0.50"
+  - HR-110: 台账记 exit=0，本次=1｜python -c "from d.gate import load_config,values; 读 max_symbol_pos/holdings_n"
+  - HR-111: 台账记 exit=0，本次=1｜.venv/Scripts/python.exe -c "<见 CODE>"
+  - HR-112: 台账记 exit=0，本次=1｜python -c "from d.gate import load_config,values; 读 anomaly.z_threshold/cusum_h/drift_thre
+
+[skipped-side-effect] 15 条：
+  - HR-09: 命中写盘动词：'mv'｜mv bars_train.csv 临时改名; python -c 'from b.batch import _load_bars;_load_bars(250)'; echo $
+  - HR-13a: 无只读白名单特征，保守跳过｜evidence_27.json#HR-36；00-循环协议.md 首行『版本：v2.8.4』；accept/_loop_gate.py:425 注释『G16 七层触达』、:436
+  - HR-37: 命中写盘动词：'rm'｜bash -c "rm -f accept/last_report.md && .venv/Scripts/python.exe accept/check.py --all > /
+  - HR-70: 无只读白名单特征，保守跳过｜curl -s http://127.0.0.1:8877/api/mining/tools ; curl -s http://127.0.0.1:8877/api/mining/
+  - HR-90: 命中写盘动词：'build_task_card'｜cd quant && .venv/Scripts/python.exe scripts/build_task_card.py --round 999 --write
+  - HR-91: 无只读白名单特征，保守跳过｜.venv/Scripts/python.exe scripts/test_gate_underload.py
+  - HR-93: 无只读白名单特征，保守跳过｜cd quant && .venv/Scripts/python.exe scripts/_ctl_g17.py  (等价：_stage_g17_ctl_1201.py)
+  - HR-94: 无只读白名单特征，保守跳过｜cd quant && .venv/Scripts/python.exe _stage_g22_ctl_1201.py
+  - HR-97: 无只读白名单特征，保守跳过｜.venv\Scripts\python.exe scripts/test_gate_underload.py
+  - HR-98: 无只读白名单特征，保守跳过｜.venv\Scripts\python.exe scripts/test_gate_underload.py
+  - HR-99: 命中写盘动词：'build_task_card'｜.venv/Scripts/python.exe scripts/build_task_card.py --round 48
+  - HR-101: 无只读白名单特征，保守跳过｜_stage_g26_ctl_1202.py
+  - HR-106: 无只读白名单特征，保守跳过｜curl -s "http://127.0.0.1:8877/api/params/explain?path=chain.full_exposure_base"
+  - HR-118: 命中写盘动词：'build_task_card'｜.venv/Scripts/python.exe scripts/build_task_card.py --round 56
+  - HR-122: 无只读白名单特征，保守跳过｜.venv/Scripts/python.exe accept/_loop_gate.py --round 50 --state-dir E:/_NAJIA_TMP/loop_g3
+
+[no-cmd] 9 条：
+  - HR-03: 空命令｜第 13 轮：basis 改为「P0 §2 | <门名> <阈值原文>」；新增 scripts/check_lineage_anchors.py 独立重跑 69/69 OK、EXI
+  - HR-13: 空命令｜协议文件实测：_AGENT-LOOP/03-自动化任务提示词.md 第 3 行「版本：v2.8.6」、第 585 行「## 第 2 步 · 定本轮编号（不再分轮类型，v2.8.0）
+  - HR-18: 空命令｜round22/M4：ui/api/jobs.py 新建（13 action 白名单 + 单飞锁 409 JOB_RUNNING + TIMEOUT_BATCH=900/120 +
+  - HR-19: 空命令｜第29轮由审核 Agent（非开发方）自跑 scripts/verify_board.py --round 29 exit=0，据 state/board_shots/round2
+  - HR-26: 台账自述未记命令｜（历史未记命令，R33-02 补登）
+  - HR-33: 台账自述未记命令｜（历史未记命令，R33-02 补登）
+  - HR-40: 台账自述未记命令｜（历史未记命令，R33-02 补登）
+  - HR-69: 空命令｜E:\Deepseek Harness Project\纳佳量化工作台\quant\.venv\Scripts\python.exe scripts/gen_param_docs.
+  - HR-80: 空命令｜真实复验：grep -c source_sha256 d/param_docs.json
+
+RESULT=FAIL：重跑不一致 10 条

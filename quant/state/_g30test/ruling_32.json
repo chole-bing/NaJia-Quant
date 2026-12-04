@@ -1,0 +1,90 @@
+{
+ "round": 32,
+ "created_at": "2026-11-30T17:47:00+08:00",
+ "decider": "driver(main-agent)",
+ "protocol_version": "v2.8.6",
+ "rulings": [
+  {
+   "issue_id": "R32-02",
+   "decision_id": "DRQ32-10",
+   "level": "L2",
+   "question": "Q11 字段已修正、B5 转 PASS 之后，12 个 draft 包先升 1 个 official 并跑 promote 负例，还是先只补 promote 负例、official 留到下一轮？",
+   "options_seen": [
+    "official_after_field_fix",
+    "promote_negative_first"
+   ],
+   "choose": "promote_negative_first",
+   "dev_lean": "倾向 promote_negative_first：字段修好后 B5 只是从假红转真绿，B1/B4 两条硬红仍在。",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B --json logs/loop/R32-B5.check.json",
+     "out": "合计 8 条 → {'PASS': 5, 'WARN': 1, 'FAIL': 2, 'BLOCKED': 0}；✗ 硬失败 2 条 → 退出码 1：B1, B4",
+     "what": "驱动 17:45 实跑：B5 已转 PASS，但 B1/B4 仍硬红，升级门本身还拦着。"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/assert_q11_fields.py",
+     "out": "1) 真实包 gate_extra.Q11 双 sha 齐全：12/12；2) 反例（无 Q11 记录）→ 'MISSING'；ASSERT PASS",
+     "what": "驱动 17:45 实跑：字段口径已确认正确，双 sha 不是 0 而是 12/12。"
+    }
+   ],
+   "why": "E1 显示 B1/B4 两条硬红仍在（exit=1），此时升 official 等于在门自己报红的状态下强推；而 E2 证明 B5 的『0 双 sha』是取错字段造成的假红。先补 promote 负例（证明门在错误包上真会拦），下一轮再升 official。",
+   "rollback": "无需回滚：本轮不动 rank，12 包保持 draft。",
+   "request_id": "DRQ32-10"
+  },
+  {
+   "issue_id": "R32-B1",
+   "decision_id": "DRQ32-11",
+   "level": "L2",
+   "question": "B1 红条要对象：直接升 1 个 official，还是先复核『12 包 sha 全同』的成因再升？",
+   "options_seen": [
+    "promote_one_now",
+    "audit_same_sha_first"
+   ],
+   "choose": "audit_same_sha_first",
+   "dev_lean": "倾向 audit_same_sha_first：12 个包的 sha_a 逐字节相同，不像 12 个独立候选。",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json;fs=sorted(glob.glob('c/packages/*/package.json'));shas={}...\"",
+     "out": "packages 12；sha_a 30f9ee7ac315d353 count 12 ['P20261117-C-0001','P20261117-C-0002','P20261117-C-0003','P20261126-C-0001']",
+     "what": "驱动 17:45 实跑：12 个包的 sha_a 完全一致，等于同一份内容被复制 12 次。"
+    }
+   ],
+   "why": "E3 实测 12 包 sha_a 完全相同（30f9ee7a…，12/12）。在这种状态下升任意一个 official，等于把『一份内容』当『12 个独立候选之一』报给客户，Q9 一致率也会变成自己跟自己比。先查成因（是否同一模板/同一批导出）再谈升级。",
+   "rollback": "无需回滚：本轮不升 official。",
+   "request_id": "DRQ32-11"
+  },
+  {
+   "issue_id": "R32-B4",
+   "decision_id": "DRQ32-12",
+   "level": "L2",
+   "question": "B4 红条：本轮产出 1 个真实 B 包并写 Q9≥90% 记录，还是只修检查器空目录文案与 Q9 判定、包留到下一轮？",
+   "options_seen": [
+    "build_one_b_package",
+    "fix_message_only"
+   ],
+   "choose": "fix_message_only",
+   "dev_lean": "倾向 fix_message_only：造一个包要跑整条 B 链路，本轮时间不够；先让提示话术不骗人。",
+   "fallback_used": false,
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B 2>&1 | grep -i B4",
+     "out": "FAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对，当前 0 个包可升级；补齐包目录后本条才有核对对象",
+     "what": "驱动 17:45 实跑：文案已点名『b/packages 不存在』，但未区分『目录不存在』与『目录存在但为空』。"
+    },
+    {
+     "cmd": "cd quant && ls b/packages | wc -l",
+     "out": "0",
+     "what": "驱动 17:45 实跑：目录为空（ls 失败或空），确认当前无 B 包。"
+    }
+   ],
+   "why": "E4/E5 显示 B4 现在是『真红且有对象缺失』，造包是整条链路的活，本轮剩余时间不足（<15 分钟）；先按 E4 把两种空态（目录不存在 / 存在但空）分开提示并让 Q9 判定不把空集当通过，包留到下一轮。",
+   "rollback": "只改提示与判定分支，回退 _bak 内 accept/check.py 备份即可。",
+   "request_id": "DRQ32-12"
+  }
+ ],
+ "note": "三条均为保守选项：不在门自报红的状态下强推 official。第二轮开发趟（17:48-17:55）执行，证据追加进 evidence_32。",
+ "executed": true,
+ "executed_at": "2026-11-30T17:44:09+08:00"
+}

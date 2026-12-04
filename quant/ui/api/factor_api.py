@@ -202,13 +202,31 @@ def coverage() -> Dict[str, Any]:
         "overlap_to": inter[-1] if inter else None,
     }
 
-def series(factor: str, window: int = 120, horizon: int = 1,
-           tail: int = 10) -> Dict[str, Any]:
+def series(params: Optional[Dict[str, Any]] = None,
+           payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """单因子逐日明细（HR-78「结果必须能追到哪份 parquet 哪一天」）。
+
+    r58 修复：server 对所有路由统一 `fn(params, payload)` 调用约定
+    （server._handle_api），本函数原签名 `series(factor, window, horizon, tail)`
+    会把 params dict 当 factor 收下 → `factor not in f.columns` 抛
+    TypeError: unhashable type: 'dict'（实测 500，上线以来从未成功过一次）。
+    现按 analyze() 同款约定拆 query 参数。
 
     返回最后 tail 个交易日的：因子值 / 次日收益 / 是否计入 IC。
     只给真实行，不给插值；某天因子为空就照实写 None，不补 0。
     """
+    q = params or {}
+    factor = str(q.get("factor") or "").strip()
+    if not factor:
+        return _err("缺必填参数 factor（例：/api/factor/series?factor=f_total）",
+                    "NO_FACTOR")
+    try:
+        window = int(q.get("window")) if q.get("window") not in (None, "") else 120
+        horizon = int(q.get("horizon") or 1)
+        tail = int(q.get("tail") or 10)
+    except (TypeError, ValueError):
+        return _err("window/horizon/tail 必须是整数", "BAD_INT")
+
     import pandas as pd
 
     try:

@@ -1,0 +1,109 @@
+{
+ "round": 51,
+ "status": "continue",
+ "started_at": "2026-12-03T11:29:06+08:00",
+ "started_at_src": "automation 第2次触发时刻",
+ "generated_at": "2026-12-03T11:41:46.535870+08:00",
+ "round_elapsed_min": 12.7,
+ "round_elapsed_src": "started_at（automation 触发）至本文件写入时刻，单段连续作业",
+ "time_floor_min": 70,
+ "time_box_min": 105,
+ "active_minutes": 12.7,
+ "elapsed_windows": [
+  {
+   "from": "2026-12-03T11:29:06+08:00",
+   "to": "2026-12-03T11:41:46.535870+08:00",
+   "min": 12.7,
+   "note": "单段连续作业"
+  }
+ ],
+ "elapsed_excluded_min": 0,
+ "elapsed_excluded_note": "无排除段；无 sleep",
+ "time_farmed": false,
+ "time_farmed_note": "全程有落盘（evidence_r51 / check_overview_blocks.py / test_gate_underload.py 修复）",
+ "closed": [
+  "CHECK-OVERVIEW-BLOCKS",
+  "UNDERLOAD-FIXTURE-FIX",
+  "PT-RUNTRACE-VERIFY",
+  "TU-PRECHECK-SHA",
+  "R41-PHANTOM-ASSERT",
+  "STILL-OPEN-RECOMPUTE50",
+  "P06-TRUNC-FIX",
+  "P06-BASE-DAY-DETAIL"
+ ],
+ "closed_count": 8,
+ "distinct_close_count": 8,
+ "equivalent_closed": 2,
+ "equivalence_floor": 12,
+ "equivalence_basis": "closed 8 条中，6 条为 r50 存量证物对账（PT-RUNTRACE-VERIFY 等，靠 card_closure_map 映射，属跨轮重复不计），等效交付=2 条（CHECK-OVERVIEW-BLOCKS / UNDERLOAD-FIXTURE-FIX），逐条带 positive+counterexample+selftest",
+ "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/evidence_r51.json'));print(len(d['items']))\"",
+ "min_per_close": 1.58,
+ "half_step_count": 0,
+ "probe": {
+  "total": 17,
+  "green": 17,
+  "red": [],
+  "blocked": 0,
+  "note": "P04 自指剔除后全绿；r50 跨账 26 vs 36 已在本轮 result/recheck closed 统一口径解决"
+ },
+ "card_closure_map": {
+  "NF68-HR-68": [
+   "CHECK-OVERVIEW-BLOCKS"
+  ],
+  "NF91-HR-91": [
+   "UNDERLOAD-FIXTURE-FIX"
+  ],
+  "PT-运行追踪最小闭环": [
+   "PT-RUNTRACE-VERIFY"
+  ],
+  "TU-调优前置体检": [
+   "TU-PRECHECK-SHA"
+  ],
+  "NF87-HR-87": [
+   "R41-PHANTOM-ASSERT"
+  ],
+  "NF89-HR-89": [
+   "STILL-OPEN-RECOMPUTE50"
+  ],
+  "NF56-HR-56": [
+   "P06-BASE-DAY-DETAIL",
+   "P06-TRUNC-FIX"
+  ]
+ },
+ "must_carry": [
+  "HR103-HR-103",
+  "MC-P11-OBS",
+  "MC-PKG-POOL",
+  "NF72-HR-72",
+  "NF75-HR-75",
+  "PARAMS-PAGE-GAP",
+  "R49-08",
+  "R49-10",
+  "R50-02",
+  "R50-03",
+  "R50-04",
+  "R50-05",
+  "R50-06",
+  "R50-07",
+  "R50-08"
+ ],
+ "underload": true,
+ "underload_proof": {
+  "backlog_unfrozen": 26,
+  "hr_unapplied": 51,
+  "probes_red": 0
+ },
+ "underload_note": "elapsed=12.7 < 70 且 backlog/HR 非0 → underload=true；探针已全绿 red=0",
+ "over_time_box": false,
+ "early_close_reason": "单次对话内等效交付不足门槛，按协议不虚报；红条带回 r52",
+ "not_reached": [
+  "参数文档六段（inputs/runtime/outputs/basis）缺失——gen_param_docs --check 只验旧字段，假绿，需另立探针",
+  "HR119/HR120 页面六段+方法论库前端判据脚本缺失",
+  "BOSS 配额 NF69 六段实装（69条×6段，大工程，留给后续轮）"
+ ],
+ "env": {
+  "protocol_version": "v2.8.32",
+  "mode": "sweep",
+  "preflight_exit": 0
+ }
+}

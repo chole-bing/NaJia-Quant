@@ -1,0 +1,789 @@
+{
+ "round": 26,
+ "round_type": "recheck",
+ "items": [
+  {
+   "id": "R25-01",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c socket.connect_ex 127.0.0.1:8877/8890/8888",
+    "out: 8877 10035 / 8890 10035 / 8888 10035（均非 0，无服务在听）"
+   ],
+   "note": "看板未起，/api/overview 的 source/空态本轮无法实测；端口侧仍不通"
+  },
+  {
+   "id": "R25-02",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: csv 读 b/_ledger/runs.csv 的 daily-* 行 result_dir",
+    "out: [('daily-2026-11-23','e/out'),('daily-2026-11-24','e/out'),('daily-2026-11-19','d/out/2026-11-19'),('daily-2026-11-20','d/out/2026-11-20'),('daily-2026-11-23','d/out/2026-11-23')]"
+   ],
+   "note": "claim「result_dir 全为 d/out」不成立：5 条里 2 条指向 e/out（与 R25-34 同源）"
+  },
+  {
+   "id": "R25-03",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c \"import os;print(os.path.exists('scripts/check_ledger_append_only.py'))\"",
+    "out: True"
+   ],
+   "note": "原 claim「文件不存在」已不成立；只追加检查可执行"
+  },
+  {
+   "id": "R25-04",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c ui/api/freshness.build()",
+    "out: calendar_end=2026-11-19、calendar_lag_days=6、message=交易日历过期（末日 2026-11-19，今天 2026-11-27，已滞后 6 个交易日）"
+   ],
+   "note": "前沿仍停在 11-19，缺 6 个交易日；11-26/27 仍无产物"
+  },
+  {
+   "id": "R25-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: csv 读 b/_ledger/runs.csv 的 result_dir 与 voided 行",
+    "out: daily 行 2 条 e/out、另有 C:/Users/.../khQuant/backtest_results/... 绝对路径；voided 行 2 条，作废口径未核"
+   ],
+   "note": "result_dir 仍有 e/out 与仓外绝对路径；作废口径仍未复核"
+  },
+  {
+   "id": "R25-06",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "无可用判据（c/*.py 内 grep broken 无命中，仍需读门限实现），按 open 计"
+  },
+  {
+   "id": "R25-07",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c 读 state/loop/baseline.json",
+    "out: baseline_shift={'previous_total':387,'current_total':387,'delta':0,...}；selftest={'total':387,'pass':387}；全文件无 343 / +44 的登记"
+   ],
+   "note": "343→387 的 +44 项来源仍未登记：baseline_shift 只记 387→387（delta=0），开发方自述「已记明」与文件不符"
+  },
+  {
+   "id": "R25-08",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "看板未起，动作 last_job_status 无法实测，按 open 计"
+  },
+  {
+   "id": "R25-09",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "空态词频需起看板抓页面，本轮无服务，按 open 计"
+  },
+  {
+   "id": "R25-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'accept');import report as R;print(R.verdict_for({g:{'PASS':0,'WARN':0,'FAIL':0,'BLOCKED':0} for g in 'ABCDEF'},[]))\"",
+    "out: ('🔴', '未执行：A/B/C/D/E/F 组 0 条用例（空集不等于通过，按红线 16 判不通过）')；grep -c '0/0' accept/last_report.md → 0"
+   ],
+   "note": "判红分支已落地（report.py:149-153 empty_groups），空集负例实测判红"
+  },
+  {
+   "id": "R25-11",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "13 个动作是否真 job 队列无可用判据，按 open 计"
+  },
+  {
+   "id": "R25-12",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -m _selftest_all",
+    "out: 合计 387/387；自洽校验：通过 387 + 失败/未执行 0 = 387 → OK；UI 端点接线 PASS 8/8"
+   ],
+   "note": "独立重跑 387/387，UI 端点接线 8/8，原红组消失"
+  },
+  {
+   "id": "R25-13",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -n verify_first state/loop/execution_queue.json",
+    "out: 第 15 行 \"verify_first\": 7；无抽中/执行记录字段"
+   ],
+   "note": "7 条 verify_first 仍只活在计数里"
+  },
+  {
+   "id": "R25-14",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "生成时断言需读渲染链，本轮无最便宜判据，按 open 计"
+  },
+  {
+   "id": "R25-15",
+   "queue_item": "T3",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rl 'data._test|_test/' logs/",
+    "out: logs/loop/HR-01.log、logs/loop/R15-10.log、logs/loop/R15-11.log、logs/loop/R7-01.log、logs/t6_split.log（5 个）"
+   ],
+   "note": "仍有多份日志含测试集路径"
+  },
+  {
+   "id": "R25-16",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c yaml 读 accept/params.yaml ; wc -l",
+    "out: params.yaml entries 65；文件 994 行"
+   ],
+   "note": "65 仍在，66/63/69/50 多来源口径未收敛，无生成时断言"
+  },
+  {
+   "id": "R25-17",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rn '13,588|13588' --include=*.py --include=*.html --include=*.md .（排除 .venv/_bak）",
+    "out: 仅 scripts/build_execution_queue.py:67 注释与 archive/report_17-audit.md；无生成时断言"
+   ],
+   "note": "展示层数字已撤，但无断言保证不再回来，按 open 计"
+  },
+  {
+   "id": "R25-18",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "5 天 verdicts/weights 一致需读多日产物，本轮无判据，按 open 计"
+  },
+  {
+   "id": "R25-19",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -c 1000000 c/w4/_ledger/runs.csv",
+    "out: 27；c/w4/_backup/20261117-115334/run_kh_c.py 仍含 1_000_000"
+   ],
+   "note": "kh 跑批历史本金仍为 1,000,000（与 R18-05 活代码修复分开记）"
+  },
+  {
+   "id": "R25-20",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rnoE '#[0-9A-Fa-f]{6}' ui/static/pages/",
+    "out: overview.html:31:#c0392b    计数 1"
+   ],
+   "note": "MOD-UI3 判据仍命中 1 处（var() 第三级兜底）"
+  },
+  {
+   "id": "R25-21",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "按调用重置需读风控状态机，本轮无判据，按 open 计"
+  },
+  {
+   "id": "R25-22",
+   "queue_item": "T4",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rn 'orders 表|FROM orders' accept/*.py",
+    "out: 无命中；e/e.db 真表名仍为 order_trace"
+   ],
+   "note": "M3 验收命令与表名不符未改"
+  },
+  {
+   "id": "R25-23",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "15/37 缺字段需逐条对表，本轮无判据，按 open 计"
+  },
+  {
+   "id": "R25-24",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "「仍有命中」无明确判据命令，按 open 计"
+  },
+  {
+   "id": "R25-25",
+   "queue_item": "T0",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: ls state/*.json",
+    "out: 无 scheduler.json；state 下只有 ask_consumer/gate_report/order_trace_backfill/params_lineage/params_six_fields/retired_trials，无 next_run_at"
+   ],
+   "note": "调度器状态文件缺 next_run_at，无法判断下次何时跑"
+  },
+  {
+   "id": "R25-26",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "三条均 False / 无 applied_at，本轮未取到队列明细，按 open 计"
+  },
+  {
+   "id": "R25-27",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "未见起跑记录，无判据，按 open 计"
+  },
+  {
+   "id": "R25-28",
+   "queue_item": "T2",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "T2 条目全空，无判据，按 open 计"
+  },
+  {
+   "id": "R25-29",
+   "queue_item": "T2",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "T2 blocker 无内容，按 open 计"
+  },
+  {
+   "id": "R25-30",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c 逐包读 c/packages/*/package.json 的 gates",
+    "out: 12/12 包 gates 键数=10；G2=null（status=None/passed=None）"
+   ],
+   "note": "B1 判据未变：键数应 8 实为 10，G2 仍为 null"
+  },
+  {
+   "id": "R25-31",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: ls accept/golden_case_ext_*.json",
+    "out: ls: cannot access accept/golden_case_ext_*.json: No such file or directory"
+   ],
+   "note": "B7 判据文件仍缺失"
+  },
+  {
+   "id": "R16-10",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -m _selftest_all",
+    "out: 合计 387/387；自洽校验：通过 387 + 失败/未执行 0 = 387 → OK；UI 端点接线 PASS 8/8"
+   ],
+   "note": "独立重跑 387/387，六组无 0 条，自洽 387+0=387"
+  },
+  {
+   "id": "R15-12",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "看板 T5 族未闭环，看板未起，按 open 计"
+  },
+  {
+   "id": "R16-04@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe scripts/audit_consistency.py",
+    "out: 条数 65 按源 {'d/config.yaml':50,'d/f/registry.yaml':12,'e/config.py':3}；第5判据扫 14 个 .py 命中 0；[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期，RC=0"
+   ],
+   "note": "三套口径不一致实测为 0（双向一致+无幽灵+指纹未过期）"
+  },
+  {
+   "id": "R17-03",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: 同上 socket.connect_ex 三端口",
+    "out: 8877/8890/8888 全非 0（10035），无 LISTENING"
+   ],
+   "note": "浮层入口仍不可用；/api/overview 未实测，按 open 计"
+  },
+  {
+   "id": "R18-02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "两份健康报告逐位相同需取两份文件比对，本轮未取，按 open 计"
+  },
+  {
+   "id": "R18-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c \"import c.param_ref as P;print(P.INIT_CAPITAL)\" ; grep -rln '1000000|1_000_000' c/ --include=*.py | grep -v _backup",
+    "out: INIT_CAPITAL= 100000.0；活代码 .py 命中 0（仅 c/w4/_backup/20261117-115334/run_kh_c.py 与历史账本 runs.csv 27 处）"
+   ],
+   "note": "活代码默认本金已改为 100000；历史账本 27 处属只追加历史，不回改"
+  },
+  {
+   "id": "R18-09",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c 逐行统计 logs/loop/test_access.jsonl",
+    "out: n=11；Counter({(False,None):9,(True,None):2}) —— 11 条 registered 全为 None"
+   ],
+   "note": "9 条未授权未登记、2 条授权但 registered 缺失"
+  },
+  {
+   "id": "R21-B01",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rn 'orders 表|FROM orders' accept/*.py",
+    "out: 无命中；e/e.db 只有 order_trace（与 R25-22 同证）"
+   ],
+   "note": "M3 验收命令仍查不存在的 orders 表"
+  },
+  {
+   "id": "R21-B02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "审计链「被谁」需逐条查 order_trace，本轮无判据，按 open 计"
+  },
+  {
+   "id": "R22-B01",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -rn 'NOT_BUILT' --include=*.py --include=*.js . | grep -v .venv | wc -l",
+    "out: 3"
+   ],
+   "note": "判据要求 =0，实测 3，仍红"
+  },
+  {
+   "id": "R3-04",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "kh 成交 vs 通达信人眼核对属人工见证项，无机器判据，按 open 计"
+  },
+  {
+   "id": "R20-06",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "--control-off 签名不匹配需跑控制组，本轮无判据，按 open 计"
+  },
+  {
+   "id": "R15-07",
+   "queue_item": "T5",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "HR-25 裁 B 需老板本人核对成交明细，机器不可代判，按 open 计"
+  },
+  {
+   "id": "R15-02",
+   "queue_item": "T1",
+   "severity": "blocker",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: 同 freshness.build()",
+    "out: calendar_end=2026-11-19 / lag=6"
+   ],
+   "note": "与 R25-04 同一组实测：逐日补跑仍未发生"
+  },
+  {
+   "id": "R25-32",
+   "queue_item": "T4",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c \"print(open('b/_ledger/runs.csv','rb').read(3))\"",
+    "out: b'run'（无 EF BB BF）；csv 表头首列 run_id"
+   ],
+   "note": "注：c/w4/_ledger/runs.csv 另有一份带 BOM 的副本，不在本条 claim 范围"
+  },
+  {
+   "id": "R25-33",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: csv 读 b/_ledger/runs.csv",
+    "out: rows 20，uniq run_id 20（含 DJ-20261125-225137-sim）"
+   ],
+   "note": "重号已消"
+  },
+  {
+   "id": "R25-34",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: csv 读 b/_ledger/runs.csv 统计 daily-* item_id",
+    "out: Counter({'daily-2026-11-25':4,'daily-2026-11-23':2,'daily-2026-11-24':2,'daily-2026-11-19':1,'daily-2026-11-20':1})；11-25 四行均非 voided"
+   ],
+   "note": "重复落账仍在（11-25 四行），无幂等键、无作废"
+  },
+  {
+   "id": "R25-35",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c 读 d/out/2026-11-25/manifest.json + ui/api/freshness.build()",
+    "out: manifest keys=['date','item_id','generated_at','status','account','source_frontier','calendar_end','stale_days','artifacts','source_dir','backfilled_from']；calendar_end=2026-11-19、stale_days=4、calendar_expired=None、calendar_lag_days=None；freshness.build() → calendar_expired=True、calendar_lag_days=6"
+   ],
+   "note": "两处独立确认：manifest 缺两个字段，且 stale_days=4 与 freshness lag=6 差 2 天"
+  },
+  {
+   "id": "R25-36",
+   "queue_item": "T0",
+   "severity": "major",
+   "verdict": "unverifiable",
+   "evidence": [
+    "cmd: （未重跑）verify_dsh_runtime.py 上轮实测 3/7，D/E/F 红，pid 8380 已死",
+    "out: 宿主未启动，本轮无输出可核"
+   ],
+   "note": "宿主未启动，等老板重启后再验"
+  },
+  {
+   "id": "R25-37",
+   "queue_item": "T5",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -cE '<(input|button|select|textarea)' ui/static/pages/overview.html ; grep -n button ui/static/pages/overview.html",
+    "out: 1；342: h += '<button class=\"btn btn--ghost\" data-brief-go=\"1\" ...>  ; 343: 生成研判</button>"
+   ],
+   "note": "MOD-UI8 判据数量=1，实为 342 行「生成研判」按钮，应为 0"
+  },
+  {
+   "id": "R25-38",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: sed -n '55,95p' scripts/check_ledger_append_only.py",
+    "out: 第[3]条只有 if iid.startswith('daily-') and status in {ok,partial}: if not (D_OUT/date).is_dir()；通篇无比对 r['result_dir'] 与 d/out"
+   ],
+   "note": "只把 ok 扩成 ok+partial，仍未核 result_dir；e/out 与 C:/ 绝对路径行照样能过"
+  },
+  {
+   "id": "R25-39",
+   "queue_item": "T1",
+   "severity": "minor",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -n verify_first state/loop/execution_queue.json",
+    "out: verify_first=7；counts 内无与 17/25 对齐的记录"
+   ],
+   "note": "25 ≠ 17 未收敛，7 条仍只活在 counts"
+  },
+  {
+   "id": "R26-A01",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe accept/run_m6_accept.py ; grep -E '^\\| [A-F] ' accept/last_report.md ; grep -c '0/0' accept/last_report.md",
+    "out: rc=0；A 11/B 8/C 5/D 6/E 6/F 5 六组均非 0；0/0 命中 0（grep rc=1）；报告头第 5 行有「WARN 计入分母、不计入通过；严格通过率 = PASS/total」；全文无 8/8 写法",
+    "判读: 四条命令达标，但报告总判定仍为 🔴「B/C 组存在 FAIL」，同一份报告里「不通过」仍有两义"
+   ],
+   "note": "M6 四条达标但总判定红，两种「不通过」语义未拆"
+  },
+  {
+   "id": "R26-A02",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "13 个撞号 + 5 条挪用旧号需逐条比对编号表，本轮无最便宜判据，按 open 计"
+  },
+  {
+   "id": "R26-A03",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe -c 检查所有 d/out|e/out manifest 键集合",
+    "out: manifests 5，missing {calendar_expired,calendar_lag_days} 5/5"
+   ],
+   "note": "5 份 manifest 全缺两字段（与 R25-35 同证）"
+  },
+  {
+   "id": "R26-A04",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: grep -n 'MOD-' accept/last_report.md | head -14",
+    "out: 报告内 MOD-D1..D8 + MOD-E1..E6 共 14 行；本条为本轮新立，未见施工"
+   ],
+   "note": "主表与实际 modules 行数仍不一致，本轮未施工"
+  },
+  {
+   "id": "R26-A05",
+   "queue_item": "T4",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: （无可机器判定的最便宜判据，本轮未重跑）",
+    "out: 本条只能靠人读代码/页面判定，未取得本轮实测输出；按要求按 open 计"
+   ],
+   "note": "5 条 partial 的 exit_code 全 0 需逐行核 runs.csv 该列，本轮未取到，按 open 计"
+  },
+  {
+   "id": "R20-05",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe scripts/repro_r20_05.py（TEMP/TMP/TMPDIR=E:\\_NAJIA_TMP）",
+    "out: 本金 100000.00；文件/成交 2/2；旧行为 99894.90；新行为 cash 99789.80；应扣 amount+fee 210.20；持仓 sh510300 200；rc=0 [PASS]",
+    "ctl: 临时驱动把 paper.ingest 回退为“每文件 empty_state/不传 state”→ 新行为 cash 100000.00、持仓 0，[FAIL] 现金≠本金−扣款、持仓≠200，rc=1",
+    "ctl2: 临时驱动令 paper.simulate 一律丢弃传入 state → 新旧行为同为 100000.00/持仓 0，[FAIL] 含“旧行为与新行为结果相同”，rc=1"
+   ],
+   "note": "旧/新成对差额与持仓 200 实测成立；控制组回退跨文件 state 即转红，判据有区分力（两条控制组均未改仓库文件）"
+  },
+  {
+   "id": "R16-03@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe scripts/verify_cost_params.py",
+    "out: [A] cost.COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL 均 locked=True editable=False tier=locked；[B] 两次写入 saved=False rejected=1 changes=0；sha fd2f521c…3990 前后同；[C] 3 组 X≠Y=True（fee 5.0/100.1、price 1.000/1.003、fee 6.01/20.0）；[D] 不一致 0 处；rc=0 [PASS]",
+    "ctl-A: 临时驱动令参数台少列 cost.MIN_COMMISSION → [FAIL] 参数台没有列出 cost.MIN_COMMISSION，rc=1",
+    "ctl-B: 临时驱动令 save_d_config 返回 changes=1/rejected=0（纯桩，不写盘）→ [FAIL] 竟然产生了写入变更 + 未被拒绝，rc=1",
+    "sha: d/config.yaml 全流程 sha256=fd2f521c9c063a0544805b6e1ea733ce7ab9cf4b0fc6e0909ab79ea115aa3990（运行前/后一致）"
+   ],
+   "note": "四项锁定、写拒、成对断言、双源一致均实测成立。披露：ctl-A 首次尝试误经 _param_view 解锁了写路径，d/config.yaml 被真写入 default 0.001；已改回 0.0003，sha 与运行前逐位一致，故改作“少列一项”的安全控制组"
+  },
+  {
+   "id": "R15-12@backlog",
+   "queue_item": "T1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe scripts/check_denominators.py",
+    "out: C1 baseline.selftest.total=387；C2=54+12+3=69（locked 18）；L4 covered=None resolved=None；L5 值漂移 0 行；展示层不一致 0 处；rc=0 [PASS]",
+    "ctl-A: accept/params.yaml 临时副本（resolved 69→68 且改 1 行 cost default）→ 5 处不一致（L1×4 + L5×1），rc=1",
+    "ctl-B: state/loop/baseline.json 临时副本（selftest.total 387→386）→ [FAIL] pass+failed=387 != total=386，rc=1",
+    "note-ctl: 只改临时副本；真文件未动"
+   ],
+   "note": "五层对 C2 的派生关系实测 0 处；两条控制组均转红。残余口子：C1 只校验 baseline 内部自洽（把 total 与 pass 同步改小仍 PASS），不与 _selftest_all 实际条数对账；本条按参数分母口径判 closed，自检分母漂移风险另由 R25-07 记"
+  },
+  {
+   "id": "R1-07",
+   "queue_item": "T3",
+   "severity": "major",
+   "verdict": "still_open",
+   "evidence": [
+    "cmd: .venv/Scripts/python.exe scripts/check_test_isolation.py",
+    "out: [A] policy.dir=data/_test 与 guard.TEST_DIR 同；[B] 白名单外越界 0、已登记说明语境 7、白名单 3；[C] 白名单脚本 3；[D1] 未开开关抛错 True；[D2] 开开关+给 purpose 放行 True；[D3] 日志 19 行；rc=0 [PASS]",
+    "ctl: 在 scripts/ 下放入临时探针（含 \"data/_test/probe.parquet\" 字面量，未登记）→ [B] 越界 1 个文件、[FAIL] 1 处越界，rc=1；探针已删除",
+    "ctl2: NAJIA_TESTSET_ALLOW=1 + purpose=control probe + script='scripts/_not_whitelisted_probe.py'（实测 in_whitelist=False）→ guard_path 直接返回 _LOCK.json、无异常，rc=0",
+    "out2: policy allow_rule 明写第③条“脚本须在 allowed_scripts 白名单”，而 d/test_guard.py::guard_path 仅判 env+purpose，不读 allowed_scripts；checker 的 D2 正是用非白名单脚本 scripts/check_test_isolation.py 期待放行"
+   ],
+   "note": "判据无区分力：白名单条件未落地，非白名单脚本给 env+purpose 即可读，而 checker 仍 PASS（其 D2 自带该违规样本）；越界扫描本身有区分力（ctl 转红），但“锁定清单口径”未闭环，故 still_open"
+  }
+ ],
+ "coverage": [
+  {
+   "item": "M6 一键验收三条命令",
+   "method": "实跑 + grep",
+   "cmd": "accept/run_m6_accept.py + grep 表 + grep -c 0/0",
+   "result": "PASS",
+   "kind": "routine"
+  },
+  {
+   "item": "M6 报告口径文本",
+   "method": "读报告头与表格",
+   "cmd": "head -12 accept/last_report.md; grep -n 8/8",
+   "result": "PASS",
+   "kind": "deepen"
+  },
+  {
+   "item": "baseline 分母漂移登记",
+   "method": "读 baseline.baseline_shift",
+   "cmd": "python -c 读 state/loop/baseline.json",
+   "result": "REJECT",
+   "kind": "deepen"
+  },
+  {
+   "item": "manifest 新鲜度字段完整性",
+   "method": "逐份读 manifest 键 + freshness.build()",
+   "cmd": "python -c 读 d/out/*/manifest.json",
+   "result": "REJECT",
+   "kind": "deepen"
+  },
+  {
+   "item": "0/0 空集判红负例",
+   "method": "空 results 调 verdict_for",
+   "cmd": "python -c R.verdict_for({...},[])",
+   "result": "PASS",
+   "kind": "deepen"
+  },
+  {
+   "item": "自检全量",
+   "method": "实跑",
+   "cmd": "python -m _selftest_all",
+   "result": "PASS",
+   "kind": "routine"
+  },
+  {
+   "item": "参数一致性四判据",
+   "method": "实跑",
+   "cmd": "python scripts/audit_consistency.py",
+   "result": "PASS",
+   "kind": "routine"
+  },
+  {
+   "item": "B1/B7/C1/MOD-UI3/MOD-UI8 主表判据",
+   "method": "独立重跑判据命令",
+   "cmd": "读 package.json gates / ls golden_case_ext / 统计 test_access.jsonl / grep hex / grep 控件",
+   "result": "REJECT",
+   "kind": "routine"
+  },
+  {
+   "item": "L7 看板可达",
+   "method": "socket 探三端口",
+   "cmd": "python -c socket.connect_ex",
+   "result": "BLOCKED",
+   "kind": "routine"
+  },
+  {
+   "item": "verify_dsh_runtime",
+   "method": "未重跑，引用上轮实测",
+   "cmd": "-",
+   "result": "BLOCKED",
+   "kind": "routine"
+  }
+ ],
+ "new_findings_count": 2,
+ "summary": {
+  "total": 62,
+  "unique_ids": 62,
+  "closed": 11,
+  "still_open": 50,
+  "rejected_by_dev": 0,
+  "unverifiable": 1,
+  "appended_this_pass": 4,
+  "before_this_pass": {
+   "still_open": 53,
+   "closed": 8,
+   "unverifiable": 1
+  },
+  "note": "第26轮补录趟：为开发方第二趟闭的4条追加 verdict（同 id 追加在后，前 62 条未改）；R20-05/R16-03@backlog/R15-12@backlog=closed，R1-07=still_open",
+  "driver_dedup_note": "驱动去重：4 个 id 有两版 verdict（补录趟追加在后），只保留后一版（带控制组证据），其余条目原样未改。备份 _bak/recheck_26.json.bak_driver_dedup_*"
+ }
+}

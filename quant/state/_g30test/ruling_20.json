@@ -1,0 +1,38 @@
+{
+ "round": 20,
+ "executed": true,
+ "executed_at": "2026-11-26T02:13:02+08:00",
+ "executed_note": "方案 A 已由第一趟开发按 dev_lean 落地（limits.py industry_of = etf_list.category，unknown 拒单），本轮复核实跑已确认行为与 A 一致，无需第二趟；证据见 evidence_20.json 与 state/risk_replay/sim.json。",
+ "rulings": [
+  {
+   "request_id": "DR20-01",
+   "issue_id": "R20-01",
+   "options_count": 3,
+   "choose": "A_category_proxy",
+   "why": "evidence_checked 三条实测：① etf_list.category 分布={'其他':969,'股票':435,'商品':15,'债券':12,'可转债':2}，1433 只里 969 只无细分行业，说明 A 的 40% 实际是「股票类资产≤40%」而不是真行业分散；② 同一份数据下 replay 实跑 cash=61688 / exposure=0.387 / negative_positions=[]，三道门全绿；③ data/ 下无任何 industry 分类文件（ls|grep industry exit=1），C 在数据层就无法成立。B 会直接让验收命令③「超行业被 suppressed」无法通过，M2 记不成 done。选 A 的理由不是它口径最准，而是它此刻唯一能在不伪造数据的前提下让三道门真跑起来，且回滚只需改 limits.py:industry_of 一处——把它当过渡口径，接权威源时替换。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd;print(pd.read_parquet('data/etf_list.parquet')['category'].value_counts().to_dict())\"",
+     "out": "{'其他': 969, '股票': 435, '商品': 15, '债券': 12, '可转债': 2}"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+     "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}\n[OK] cash>=0=True exposure<=1.0=True negative_positions=[]=True  RC=0"
+    },
+    {
+     "cmd": "cd quant && ls data | grep -i industry ; echo EXIT=$?",
+     "out": "EXIT=1（无行业分类数据文件）"
+    }
+   ],
+   "constraints": [
+    "A 是过渡口径：必须在 issues 里留一条 open，注明「category 代理，接权威行业源后替换 industry_of」",
+    "行业门不得因 unknown 而静默放行"
+   ],
+   "rollback": "改 d/gate/limits.py 的 industry_of 返回 index_name 或 unknown，重跑 replay 与 d/gate/selftest.py；不影响总仓门与现金/持仓检查。",
+   "fallback_used": false,
+   "decided_at": "2026-11-26T02:13:02+08:00",
+   "decision_request_file": "decision_request_20.json"
+  }
+ ],
+ "structure_note": "顶层 rulings + 顶层 executed（00 §2.9）。本轮只有 1 条 L2，3 个方案，实测 3 条证据后裁定，未用兜底。"
+}

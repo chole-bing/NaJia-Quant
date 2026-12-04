@@ -97,6 +97,19 @@ PAGES: Dict[str, str] = {
 
 STATIC_ROOT = (BASE / "static").resolve()
 
+# r58（R58-PAGE-ROUTE-404）：静态文件名 → 正规路由的别名表。
+# 为什么不改 PAGES：正规路由名是七屏契约（/a /b /c /d /e），PAGES 加键会让
+# 「页面路由清单」有两个真源；别名只做重定向映射，不产生新路由。
+_PAGE_ALIASES: Dict[str, str] = {
+    "/mining": "/a",      # mining.html（因子分析·挖掘）
+    "/convert": "/b",     # convert.html（通达信转换）
+    "/pitch": "/c",       # pitch.html（盘感转策略）
+    "/risk": "/d",        # risk.html（风控网关）
+    "/review": "/e",      # review.html（绩效复盘）
+    "/overview": "/",     # overview.html（总览）
+    "/trace/": "/trace",
+}
+
 # ---------------------------------------------------------------------------
 # 真实产物薄适配（只读；失败即回退 stub，绝不改 d/ 与 e/ 的代码）
 # ---------------------------------------------------------------------------
@@ -1063,6 +1076,9 @@ def _g_page(path: str, params: Dict[str, Any], method: str, head_only: bool) -> 
     norm = path.rstrip("/") or "/"
     if norm == "/index.html":
         norm = "/"
+    # r58（R58-PAGE-ROUTE-404）：常见同义名别名 → 正规路由。
+    # 静态文件名（mining.html/review.html…）与路由名（/a /e…）不一致，外部链接按文件名猜必踩 404。
+    norm = _PAGE_ALIASES.get(norm, norm)
     page = PAGES.get(norm)
     if not page:
         body = (
@@ -1072,7 +1088,11 @@ def _g_page(path: str, params: Dict[str, Any], method: str, head_only: bool) -> 
             "<link rel=\"stylesheet\" href=\"/static/ui_common.css\"></head>"
             "<body><div data-nav></div><div class=\"wrap\"><div class=\"empty\">"
             "<div class=\"empty__title\">页面不存在：{0}</div>"
-            "<div class=\"small\">七屏只有 / 、/a 、/b 、/c 、/d 、/e 、/help。</div>"
+            # r58（R58-PAGE-ROUTE-404）：旧文案「七屏只有 / /a /b /c /d /e /help」早过时——
+            # /params /admin /trace 2026-11 起已上线，外部链接按文件名猜路由（/mining 等）极易踩 404。
+            # 文案列全真实路由；顺带把常见同义名 301 到正规路由（下方 _PAGE_ALIASES）。
+            "<div class=\"small\">全部页面路由：/（总览）、/a（因子分析·挖掘）、/b（通达信转换）、/c（盘感转策略）、"
+            "/d（风控网关）、/e（绩效复盘）、/params（参数台）、/admin（控制台）、/trace（运行追踪）、/help（说明）。</div>"
             "<div class=\"row\"><a class=\"btn\" href=\"/\">回总览</a></div>"
             "</div></div><script src=\"/static/nav_common.js\"></script></body></html>"
         ).format(path)

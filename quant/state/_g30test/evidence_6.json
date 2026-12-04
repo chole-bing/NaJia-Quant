@@ -1,0 +1,79 @@
+{
+  "round": 6,
+  "generated_at": "2026-11-24T23:33:03+08:00",
+  "note": "审核方只读本文件。每条 cmd 均在本机实跑，out 为真实输出片段（≤10 行）。",
+  "items": [
+    {
+      "idx": 1,
+      "issue_id": "R1-13",
+      "claim": "文档自检数字已由实跑生成，三种语境分档，双写源一致，副本由脚本重建",
+      "steps": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all",
+          "out": "...\nT2 G8 相关性门  PASS      3/3    有库仍返回 0.0 常量的装饰门；无库不记 RETIRED 却算通过\n------------------------------------------------------------------------------\n合计 360/360\n全部通过。\nexit= 0 / groups= 22",
+          "log": "E:\\_NAJIA_TMP\\R6_selftest_utf8.log"
+        },
+        {
+          "cmd": "python -c \"扫 _AGENT-LOOP/**/*.md 与 交付包/**/*.md 的 (356|357)/x 与 'N 项'\"",
+          "out": "改前 10 处（5 份文件）；改后 residual=5：\n_AGENT-LOOP/03:194（历史教训，已加注「当时基线；现为 360/360」）\n_AGENT-LOOP/03:609（同上）\n_AGENT-LOOP/人工改动登记:175（同上）\n_AGENT-LOOP/人工改动登记:373、374（变更留痕，已加注「该值为当时真值；现为 360」）\n结论：判据与现状描述语境已无 356/357",
+          "log": "quant/logs/loop/R1-13.log"
+        },
+        {
+          "cmd": "python -c \"sha256 三对双写源\"",
+          "out": "P-B 9bfa68c3e4ad == 9bfa68c3e4ad OK\nP-C e108fc5fc3dd == e108fc5fc3dd OK\nP0  5a2359518f64 == 5a2359518f64 OK\n（P0 改前两源差 1 行：因子工厂缺 R1-13 加注，本轮双写已抹平）"
+        },
+        {
+          "cmd": "python 交付包\\_工具-重建脚本.py",
+          "out": "done\n== 交付包\n W3-转换 -> 4 files / W4-盘感 -> 4 files ... exit=0\n== 因子工厂\\交付包\n W3-转换 -> 4 files ... exit=0\n复核：交付包内 12 份文件带上 360/360"
+        }
+      ]
+    },
+    {
+      "idx": 2,
+      "issue_id": "R6-02",
+      "claim": "换手率年化分母已改为全样本交易日（代码上轮已改，本轮取证）",
+      "steps": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r602_turnover_span.py",
+          "out": "总交易日 span=120 有仓日 active=55 累计换手 sum=25.500000\n新口径 turnover_mean = 0.212500  annual=53.550000\n旧口径（有仓日均值）     = 0.463636  annual=116.836364  放大 2.1818 倍\nPASS span 等于全样本交易日 120\nPASS turnover_mean = sum/span\nPASS 放大幅度 = span/active\nPASS annual_turnover = turnover_mean×252\nOK: 0 条断言未通过\nexit=0",
+          "log": "quant/logs/loop/R6-02.log"
+        },
+        {
+          "cmd": "python -c \"print engine/backtest.py:118-124\"",
+          "out": "# R6-02（2026-11-24 裁 A）：换手率与夏普同分母\n\"turnover_sum\": float(turn.sum())\n\"turnover_mean\": float(turn.sum() / max(len(net), 1))\n（len(net) = 全样本交易日）"
+        }
+      ]
+    },
+    {
+      "idx": 3,
+      "issue_id": "R6-03",
+      "claim": "复现脚本对照组已改用有仓日序列，与新口径分离",
+      "steps": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+          "out": "总交易日 = 120  有仓日 = 55  净收益序列长度 = 120\nrun_portfolio 返回 sharpe = -1.725794\n含空仓日手算 sharpe     = -1.725794\n仅按有仓日年化（旧口径） = -2.554531  （有仓日 55 天，分母差 65 天）\nOK: 旧口径（-2.554531）与新口径（-1.725794）已分离，差值 = 修复量\nexit=0",
+          "log": "quant/logs/loop/R6-03.log"
+        }
+      ]
+    }
+  ],
+  "l2_probe": {
+    "note": "四份 L2 方案的真实取证输出（DR6-01..DR6-04 的 evidence 即取自这里）",
+    "R1-05": {
+      "cmd": "python print engine/gates.py 158-176",
+      "out": "159 np.nanmean(m[b]) / 170 tr_mean=mean / 172 argmax(tr_mean) / 无 std"
+    },
+    "R5-01": {
+      "cmd": "python os.path.getsize+sha256 accept/_loop_gate.py; 数 signoff",
+      "out": "22568 bd2782d67724 / signoff=['signoff_4.json'] / _loop_gate 提及 0 次"
+    },
+    "R5-02": {
+      "cmd": "python 读 baseline.selftest + _selftest_all.py sha",
+      "out": "{'total':360,'pass':360,'failed':[]} / e57355faebd5 / selftest_groups 不存在"
+    },
+    "R6-01": {
+      "cmd": "duckdb where gate_id='G8'",
+      "out": "[(102,102,1,0.0,0.0)] / [('无已有因子可比对（首个因子）',102)] / max(created_at)=2026-11-19 16:43:28"
+    }
+  }
+}

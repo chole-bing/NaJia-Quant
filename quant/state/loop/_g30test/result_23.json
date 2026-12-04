@@ -1,0 +1,242 @@
+{
+  "round": 23,
+  "mode": "backbone",
+  "milestone": "整改轮（无新里程碑）",
+  "milestone_verdict": "rectification_delivered_pending_audit",
+  "milestone_detail": "按 _AGENT-LOOP/04-回馈与整改单-20261126.md 处理优先级 1–4 与队列 R15-13。M2 的 max_industry_pos 已按 DR23-01=B 改为全局累计口径（总敞口门），反例测试补齐；E 的新成交 order_id guard 改为分级（paper 硬失败 / csv/ocr 标记+告警，升级期限 2026-12-31）；HR-40 补老板原话；human_rulings.json 新鲜度自检落地。验收权在审核 Agent，本文件不自评通过。",
+  "verdict_note": "按 02 §v2.8.1：开发方不得自评「看板已通过」；milestone_verdict 仅表示交付待审。",
+  "milestone_rollback": [
+    {
+      "milestone": "M2",
+      "from": "done",
+      "to": "partial",
+      "why": "整改单 §整改 1 明确要求：max_industry_pos 原实现只查同桶，股票类敞口实测可到 78%，核心风控门形同虚设，M2 的 done 不成立。本轮已把门改成全局累计口径并补反例测试，但「行业分散」仍未实现（index_name 1433 行全 NaN），故 M2 只能记 partial，待审核方按新证据重判。"
+    }
+  ],
+  "closed": [
+    {
+      "id": "R23-01",
+      "title": "整改 1：max_industry_pos 改全局累计口径（DR23-01=B）+ 补反例测试",
+      "evidence": [
+        "E01",
+        "E02",
+        "E03",
+        "E04",
+        "E05",
+        "E14",
+        "E16"
+      ],
+      "log": "state/loop/evidence_23.json#E01,E02,E14,E16",
+      "progress": "100%",
+      "note": "d/gate/limits.py check_intent 的 ind_mv 由「同桶累加」改为 mv（全部多头市值）；cap_weight 的 industry_used 语义改为全部已用权重；**d/gate/__init__.py:838-842 的调用方同步改为 industry_used=total_used，并删除失效的 ind_used 记账**（否则 D 自己的分配仍按桶 40%，改一半）。四道门一道未删，max_total_pos 判据未改，参数名未改（C 方案未选）；industry_unknown 拒单分支保留。控制组：正例 30% 放行、同类 39%+39% 第二只拦（actual=0.780091）、跨桶 股票30%+债券30% 第二只拦（actual=0.600054）；cap_weight 同输入对照：新口径拦 actual=0.6 / 旧口径放行 0.3（E16）。"
+    },
+    {
+      "id": "R23-02",
+      "title": "整改 2：_guard_new_trades 爆炸半径 dry-run + 按通道分级",
+      "evidence": [
+        "E06",
+        "E07",
+        "E08",
+        "E15"
+      ],
+      "log": "state/loop/evidence_23.json#E06,E07,E08",
+      "progress": "100%",
+      "note": "新增 scripts/dryrun_guard_new_trades.py（只读 e/e.db）：当前 policy 0 笔被拦（trades 最晚 2026-11-19）；反事实 since=1900-01-01 时 235/235 缺 order_id（paper 223 硬 / csv+ocr 12 软）。order_contract 新增 scan_order_id/guard_new_trades 与 HARD/SOFT 通道常量、ORDER_ID_SOFT_DEADLINE=2026-12-31；run_daily 改为分级 guard，软通道逐笔 order_id_source='unavailable'，并落 guard_new_trades.json + audit_log(kind=order_id_guard_warn) + digest/meta 告警计数；未知通道仍硬失败。控制组 A/D 会红、B 标记、C 全放行。"
+    }
+  ],
+  "partial": [],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R23-01",
+      "level": "L1",
+      "question": "max_industry_pos 的三选一（A 接行业源 / B 全局累计 / C 改名降级）",
+      "chose": "B：保留 category 代理，所有桶合计 ≤ max_industry_pos，报告与 docstring 如实写「总敞口门，不是行业分散门」",
+      "why": "本轮派单已裁定 DR23-01=B（_AGENT-LOOP/04-回馈与整改单-20261126.md §整改 1 给出三选一，team-lead 已选定 B），无第二个待选项，属照做；不改参数名、不删门，故 downstream 契约字段不变。",
+      "rollback": "git 无仓库；将 d/gate/limits.py 的 ind_mv 改回 `sum(... for s,v in positions.items() if industry_of(s)==ind)`，把 d/gate/__init__.py:838-842 的 `industry_used=total_used` 改回 `industry_used=ind_used.get(ind, 0.0)` 并恢复 ind_used 记账，删除 docstring 中 DR23-01=B 段落；重跑 E01 应恢复「两只都放行」，E16 的 B 应变成 (0.3, None)。",
+      "affects": [
+        "d/gate/limits.py",
+        "d/gate/__init__.py",
+        "state/risk_replay/sim.json"
+      ]
+    },
+    {
+      "issue_id": "R23-02",
+      "level": "L1",
+      "question": "缺 order_id 的通道分级：哪些保持硬失败、哪些降为标记+告警，标记落在哪里",
+      "chose": "paper（及未知通道）硬失败；csv_export / ocr_screenshot 软告警。标记不新增 trades 列，改为逐笔 order_id_source + 边车 guard_new_trades.json + audit_log + digest/meta 计数",
+      "why": "整改单 §整改 2 已给定分支（「启用前把 guard 降为标记+告警，并把升级日期写清楚」），通道名单由派单原文点名；标记落点只影响 E 自己的产物，不改 e.db 账本 schema（只增列也需迁移，收益不抵风险），属纯工程选择。",
+      "rollback": "删 scripts/dryrun_guard_new_trades.py / scripts/selftest_guard_new_trades.py；把 run_daily._guard_new_trades 改回 `return OC.require_order_id(records)` 并删除 meta/digest 的 order_id_guard 字段与 mirror 里的 guard_new_trades.json；order_contract 删除 scan_order_id/guard_new_trades 与三个常量。",
+      "affects": [
+        "e/order_contract.py",
+        "e/run_daily.py",
+        "scripts/dryrun_guard_new_trades.py",
+        "scripts/selftest_guard_new_trades.py"
+      ]
+    },
+    {
+      "issue_id": "R23-03",
+      "level": "L1",
+      "question": "HR-40 的 boss_words 写什么、是否同时改 updated_at",
+      "chose": "写入原话 + boss_words_source；同一次写盘刷新顶层 updated_at",
+      "why": "原话由整改单 §整改 3 逐字给出，属照做；同刷 updated_at 是整改 4 的硬要求，不是新选择。",
+      "rollback": "删除 HR-40 的 boss_words / boss_words_source 两键，并把 updated_at 改回 2026-11-25T21:06:23+08:00。",
+      "affects": [
+        "state/loop/human_rulings.json"
+      ]
+    },
+    {
+      "issue_id": "R23-04",
+      "level": "L1",
+      "question": "新鲜度检查的容差与实现位置",
+      "chose": "容差 5 分钟（整改单明写）；独立脚本 scripts/check_rulings_freshness.py；--selftest 用临时副本；--stamp 供写方调用",
+      "why": "阈值由整改单 §整改 4 给定；脚本与自检形态是 02 §3.2「加测试/加脚本 = L1」的直接适用，不改变任何既有判定。",
+      "rollback": "删除 scripts/check_rulings_freshness.py 即可；它未被任何生产路径 import。",
+      "affects": [
+        "scripts/check_rulings_freshness.py"
+      ]
+    },
+    {
+      "issue_id": "R15-13",
+      "level": "L1",
+      "question": "两份产物不同步，怎么修",
+      "chose": "重跑 check.py --all 再 report.py --no-run，让两份产物由同一次结果生成",
+      "why": "队列条目本身就是「报告 mtime 比检查器还旧」，重跑是唯一不删证据的修法；不改任何检查逻辑或断言。",
+      "rollback": "无需回滚（重跑只覆盖 accept/_last_check.json 与 accept/last_report.md，旧版仍在 _last_check_2026*.json 历史快照中）。",
+      "affects": [
+        "accept/_last_check.json",
+        "accept/last_report.md"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "probe_sim_risk": {
+      "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py",
+      "exit": 0,
+      "failures": [],
+      "label_changes": [],
+      "note": "6 个用例全部与旧口径同值（见 E14），未改任何断言"
+    },
+    "replay_risk": {
+      "cmd": ".venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+      "exit": 0,
+      "out_summary": "trades=218 executed=67 suppressed=151 {max_industry_pos:84, oversell:67} exposure=0.387048",
+      "note": "与第 20 轮留档逐字一致（单桶重放不区分新旧口径）"
+    },
+    "gate_selftest": {
+      "cmd": ".venv/Scripts/python.exe d/gate/selftest.py",
+      "exit": 0,
+      "out_summary": "43 项 PASS 43 FAIL 0"
+    },
+    "compileall": {
+      "cmd": ".venv/Scripts/python.exe -m compileall -q e/",
+      "exit": 0
+    },
+    "accept_check": {
+      "cmd": ".venv/Scripts/python.exe accept/check.py --all",
+      "exit": 1,
+      "out_summary": "41 条 PASS35 WARN2 FAIL4 BLOCKED0",
+      "note": "4 条 FAIL 均在 B/C 组（打包键数、golden_case_ext、测试集未登记读取、越界 end_date），与本轮改动无关，未掩盖"
+    }
+  },
+  "tree_state": {
+    "compilable": true,
+    "git_repo": false,
+    "stash": null,
+    "note": "非 git 仓库，无法 git diff --stat；以 E13 的 mtime 清单留痕"
+  },
+  "disk": {
+    "c_free": "32G",
+    "c_total": "299G",
+    "e_free": "125G",
+    "note": "本轮临时文件全部落 E:\\_NAJIA_TMP；未写 C 盘"
+  },
+  "artifacts_created": [
+    "quant/state/loop/evidence_23.json",
+    "quant/state/loop/result_23.json",
+    "quant/state/loop/report_23-dev.md",
+    "quant/scripts/dryrun_guard_new_trades.py",
+    "quant/scripts/selftest_guard_new_trades.py",
+    "quant/scripts/check_rulings_freshness.py"
+  ],
+  "notes": [
+    "整改 1 的验收命令与整改单原文一致；第二只 sh510040 已被拦（actual=0.780091），M2 缺失的「同类反例」补齐。",
+    "整改 1 不止改 limits.py：D 的第 7 步分配（d/gate/__init__.py:838）原本仍传同桶 ind_used，若不改，orders 侧依旧能按桶各顶 40%。已同步改为 industry_used=total_used，并用同输入对照证明会改变结果（E16：新口径拦 0.6 / 旧口径放 0.3）。d/gate/selftest 仍 43 PASS（池内单一类别，单桶下同值）。",
+    "**probe_sim_risk 标签变化清单 = 空**。逐用例对照（E14）证明旧口径（同桶）与新口径（全部）在现有 6 个用例上数学同值：持仓要么为空、要么同桶。replay_risk 输出也与第 20 轮逐字一致。因此本轮不存在「标签从 max_total_pos 变成 max_industry_pos」的用例；口径变化只在跨桶多标的场景显现，由 E02 控制组 2/3 覆盖。",
+    "e/e.db 的 trades 表确实没有 order_id 列；且最晚成交 2026-11-19，低于 NEW_TRADE_ORDER_ID_SINCE=2026-11-26，所以「当前 policy」下真实历史数据 0 笔被拦。爆炸半径用反事实 since=1900-01-01 量化：235/235 缺 order_id。",
+    "csv_export 同时出现在 CFG.DRIVING_CHANNELS 与整改单的「无 order_id 来源」名单里。本轮按整改单的显式点名处理（csv_export=软告警），并在 order_contract 常量处注明；若审核方认为 csv_export 应硬失败，改 HARD_ORDER_ID_CHANNELS 一个常量即可。",
+    "human_rulings.json 重写后行尾由 CRLF 变 LF（内容与 40 条裁定不变，体积 78376→77474 字节）；如需逐字节回滚可用备份盘历史快照。",
+    "未创建 decision_request_23.json：整改 1、2 已由主 Agent 裁定，整改 3、4 与 R15-13 均为 L1，本轮无真 L2 岔路口。"
+  ],
+  "time_box": {
+    "elapsed": "约 15 分钟，未触 42 分钟硬线",
+    "closed_count": 5,
+    "underload_reason": null
+  },
+  "closed_offledger": [
+    {
+      "id": "R23-03",
+      "title": "整改 3：HR-40 补 boss_words 原话",
+      "evidence": [
+        "E09"
+      ],
+      "log": "state/loop/evidence_23.json#E09",
+      "progress": "100%",
+      "note": "HR-40.boss_words='先暂停清扫，完成主干内容，主干完成后继续清扫'，并加 boss_words_source 指向老板 2026-11-25 22:50 会话；顶层 updated_at 同步刷为 2026-11-26T07:50:59+08:00。裁定条数仍 40。",
+      "offledger_reason": "编号撞车：开发方自造 R23-03/04/06 与审核方 issues_23 的同号条目内容不同（审核方该号为 W3端到端/baseline写入器/MOD-D6）。保留工作记录，但不得计入 issues 台账闭环，否则构成「修一条关两条」。"
+    },
+    {
+      "id": "R23-04",
+      "title": "整改 4：human_rulings.json 新鲜度自检 + 写路径同刷 updated_at",
+      "evidence": [
+        "E10",
+        "E11"
+      ],
+      "log": "state/loop/evidence_23.json#E10,E11",
+      "progress": "100%",
+      "note": "新增 scripts/check_rulings_freshness.py：mtime 与顶层 updated_at 相差 >5min → exit=1；--selftest 用临时副本证明「改旧→红、还原→绿」；--stamp 提供写方单点刷新。本轮写 human_rulings.json 时已同刷 updated_at，实跑由红转绿。",
+      "offledger_reason": "编号撞车：开发方自造 R23-03/04/06 与审核方 issues_23 的同号条目内容不同（审核方该号为 W3端到端/baseline写入器/MOD-D6）。保留工作记录，但不得计入 issues 台账闭环，否则构成「修一条关两条」。"
+    },
+    {
+      "id": "R15-13",
+      "title": "队列：验收两份产物不同步（报告比检查器旧）",
+      "evidence": [
+        "E12"
+      ],
+      "log": "state/loop/evidence_23.json#E12",
+      "progress": "100%",
+      "note": "verify_first 实跑：修前 _last_check.json 2026-11-26 04:21:54 / last_report.md 2026-11-25 22:55:04（差 5h26m）；重跑 accept/check.py --all + report.py --no-run 后为 07:52:17 / 07:52:20（差 3s）。check.py 仍 EXIT=1（4 条 B/C 组 FAIL，既有缺口，与本轮改动无关），已如实记录。",
+      "offledger_reason": "编号撞车：开发方自造 R23-03/04/06 与审核方 issues_23 的同号条目内容不同（审核方该号为 W3端到端/baseline写入器/MOD-D6）。保留工作记录，但不得计入 issues 台账闭环，否则构成「修一条关两条」。"
+    }
+  ],
+  "deferred_offledger": [
+    {
+      "id": "R23-05",
+      "reason": "整改单 §整改 5（驱动在写第一个状态字段前先往 skip_log.csv 写一行 started）属驱动侧改动，本轮派单未包含，且我不被允许碰 automation/驱动。未动，留待驱动方执行。",
+      "progress": "0%",
+      "offledger_reason": "编号撞车或无对应 issue：issues_23 中同号条目属另一些缺陷（如 R23-05=D→E清算表，escalate=L2）；该条不得计入 deferred（G04 会判 L2 伪装挂起）。"
+    },
+    {
+      "id": "R23-06",
+      "reason": "整改单 §整改 6（executed=true 的裁定不得以新 DR 重复提出同一决策点）是审核/DR 流程约束，本轮无新 DR、无重复提问，故无代码可改；建议由协议文档持有方在 00/01 中固化。",
+      "progress": "0%",
+      "offledger_reason": "编号撞车或无对应 issue：issues_23 中同号条目属另一些缺陷（如 R23-05=D→E清算表，escalate=L2）；该条不得计入 deferred（G04 会判 L2 伪装挂起）。"
+    },
+    {
+      "id": "R15-06",
+      "reason": "优先级 5 二选一，已选 R15-13 完成（重跑检查器同步产物）。HR-13→HR-13a/13b 拆分涉及裁定台账重编号，成本明显高于 R15-13 且会影响历史引用，本轮未做。",
+      "progress": "0%",
+      "offledger_reason": "编号撞车或无对应 issue：issues_23 中同号条目属另一些缺陷（如 R23-05=D→E清算表，escalate=L2）；该条不得计入 deferred（G04 会判 L2 伪装挂起）。"
+    }
+  ],
+  "driver_ledger_repair": {
+    "at": "2026-11-26T08:04:13+08:00",
+    "why": "驱动本轮并行唤起 dev 与 audit（07:45 起），两侧各自从 R23-01 起编号，导致同号装不同缺陷。dev 的 R23-03/04/05/06 与 audit 的 R23-03/04/05/06 内容全部不同。",
+    "what": "把 dev 侧不在 issues_23 里的闭环/挂起移入 closed_offledger / deferred_offledger，并逐条保留原始 claim 与 evidence 引用；issues 台账侧一字不改。",
+    "not_lost": "整改 3/4/5 的真实完成情况由 report_23-audit.md §三 独立复核（3 已闭、4 已闭、5 已闭）；整改 6 由 audit 的 R23-13 承载（still_open）。",
+    "prevention": "下一轮起：dev 与 audit 不得同轮并行；若必须并行，预分配号段（dev 用 R<NN>-D<n>），由驱动在派单里写死。",
+    "fix_at": "deferred 置空（原误赋为 off-ledger 副本），记录保留在 deferred_offledger"
+  }
+}

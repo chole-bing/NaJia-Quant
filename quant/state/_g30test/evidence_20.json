@@ -1,0 +1,129 @@
+{
+  "round": 20,
+  "at": "2026-11-26T03:10:00+08:00",
+  "backup": {
+    "dir": "quant/_bak/m2_round20_20261126_030456/",
+    "files": ["e/ingest/paper.py", "e/run_daily.py", "e/selftest.py"],
+    "note": "工作根非 git 仓库；备份保持相对路径，可逐个回拷。run_daily.py 的守卫自测就是在临时改动后用这份副本还原的"
+  },
+  "entries": [
+    {
+      "id": "E1",
+      "issue_id": "R18-01",
+      "what": "两道组合限额门在 d/gate/ 的命中数（复跑留证）",
+      "cmd": "cd quant && grep -rn 'max_total_pos' d/gate/ | wc -l ; grep -rn 'max_industry_pos' d/gate/ | wc -l",
+      "out": "max_total_pos: 10\nmax_industry_pos: 9",
+      "exit": 0
+    },
+    {
+      "id": "E2",
+      "issue_id": "R18-01",
+      "what": "历史 218 笔重放（只读 e/e.db）",
+      "cmd": ".venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+      "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}\n[OK] cash>=0=True exposure<=1.0=True negative_positions=[]=True",
+      "exit": 0
+    },
+    {
+      "id": "E3",
+      "issue_id": "R18-01",
+      "what": "注入 3 类越界",
+      "cmd": ".venv/Scripts/python.exe scripts/replay_risk.py --account sim --inject-overrun",
+      "out": "[OK] 3 类越界全部 suppressed：['max_total_pos', 'max_industry_pos', 'oversell']；reason 字段均非空",
+      "exit": 0
+    },
+    {
+      "id": "E4",
+      "issue_id": "R18-01 / R20-03",
+      "what": "探针全量：生产 simulate 直接调用，6 用例 + 关闸 + 现金分支 + 守卫",
+      "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py",
+      "out": "[CASE] overrun_total: fill_status=suppressed_max_total_pos gate=max_total_pos expected=1.0 actual=1.01001\n[CASE] overrun_industry: fill_status=suppressed_max_industry_pos gate=max_industry_pos expected=0.4 actual=0.414162\n[CASE] cash_short: fill_status=suppressed_max_industry_pos gate=max_industry_pos expected=0.4 actual=0.996016\n[CASE] oversell: fill_status=suppressed_oversell gate=oversell expected=0.0 actual=800.0\n[CASE] normal_buy: 成交 1 笔（应 1），现金=98994.0 持仓={'sh510300': 1000.0}\n[CASE] sell_after_buy: 成交 2 笔（应 2），现金=99788.2 持仓={'sh510300': 200.0}\n[OK] 关闸：越界单被放行（['overrun_total', 'overrun_industry', 'oversell']）→ 拦单确实来自 check_intent\n[OK] 旁路守卫：生产调用点无 enforce_risk=False，check_intent 仍在生产路径上\n[OK] 现金门分支可独立触发：gate=cash_negative expected=0.0 actual=-1.0\n[OK] 生产路径风控：4 类越界全拦=True 关闸全放=True 无旁路=True 现金门=True",
+      "exit": 0
+    },
+    {
+      "id": "E5",
+      "issue_id": "R20-03",
+      "what": "单例：持仓 0 卖 800（裸卖）",
+      "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py --case oversell",
+      "out": "[CASE] oversell: fill_status=suppressed_oversell gate=oversell expected=0.0 actual=800.0\n[OK] --case oversell",
+      "exit": 0,
+      "note": "gate/expected/actual 三字段均非空：oversell / 0.0 / 800.0"
+    },
+    {
+      "id": "E6",
+      "issue_id": "R20-03",
+      "what": "单例：同批次先买 1000 再卖 800 —— 必须真成交（证明不是一律拦卖）",
+      "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py --case sell_after_buy",
+      "out": "[CASE] sell_after_buy: 成交 2 笔（应 2），现金=99788.2 持仓={'sh510300': 200.0}\n[OK] --case sell_after_buy",
+      "exit": 0,
+      "note": "排序差异实证：该用例的输入列表把 **卖单放在买单前面**（orders=[sell 800, buy 1000]）。simulate 内按 trade_date（+symbol/side 稳定次序键）升序后先成交买单再判卖单，故 2 笔全成交；若无排序，卖单会因持仓 0 被判 suppressed_oversell。"
+    },
+    {
+      "id": "E7",
+      "issue_id": "R18-01",
+      "what": "关闸模式：进程内把 e.ingest.paper.check_intent 换恒放行桩",
+      "cmd": ".venv/Scripts/python.exe scripts/probe_sim_risk.py --control-off",
+      "out": "[OK] 关闸：check_intent 换成恒放行桩后 3/3 类越界成交 ['overrun_total', 'overrun_industry', 'oversell']",
+      "exit": 0,
+      "note": "关闸仍全拦会被判 FAIL 并 exit 1（探针恒绿即装饰）"
+    },
+    {
+      "id": "E8",
+      "issue_id": "R18-01",
+      "what": "旁路守卫自测：临时给生产调用点加 enforce_risk=False，探针必须转红；还原后必须转绿",
+      "cmd": "（临时）把 e/run_daily.py 的 paper.simulate(... state=state) 改成 ... enforce_risk=False → 跑 probe；再还原 → 再跑 probe",
+      "out": "GUARD_SELFTEST_EXIT=1\n[FAIL] 旁路守卫：['e/run_daily.py:124: enforce_risk=False'] / [{'file': 'e/run_daily.py', 'production_call': False}, {'file': 'e/ingest/paper.py', 'check_intent_called': True}]\nRESTORED_EXIT=0\n[OK] 旁路守卫：生产调用点无 enforce_risk=False，check_intent 仍在生产路径上",
+      "exit": "1（注入违规）→ 0（还原后）",
+      "note": "守卫真的接线了：能对生产文件报红，不是只写在文档里"
+    },
+    {
+      "id": "E9",
+      "issue_id": "R18-01",
+      "what": "标识断言：生产与重放器共用同一个 check_intent 函数对象",
+      "cmd": ".venv/Scripts/python.exe -c \"import d.gate.limits as L, e.ingest.paper as P; print(P.check_intent is L.check_intent)\"",
+      "out": "True",
+      "exit": 0
+    },
+    {
+      "id": "E10",
+      "issue_id": "R18-01",
+      "what": "d/gate 自检",
+      "cmd": ".venv/Scripts/python.exe d/gate/selftest.py",
+      "out": "config: 50 参数 / end_to_end: 2026-11-19 | 435 行 | 发单 2 | 抽出 sh516160 / anomaly: types=['cusum','drift','single'] tier=3 / orders: {'max_industry_pos': 320, 'zero_weight': 113, '': 2}\nPASS",
+      "exit": 0
+    },
+    {
+      "id": "E11",
+      "issue_id": "R18-01",
+      "what": "e 自检整体",
+      "cmd": ".venv/Scripts/python.exe e/selftest.py",
+      "out": "[PASS] P-E §九-1 三通道入账 + 去重笔数 :: paper=11 csv=3 ocr=3 → kept=13 shadowed=4\n[PASS] D 真实 orders 列名映射（不写死路径） :: orders_20261118.csv → 436 行 / place 5 / skip 431；成交 5 笔\n[PASS] P0 §4.3-22 真实输入语义级自证 :: 2023-12-29 成交 3.489（TDX 开盘 3.488+1tick）\n11/11 PASS",
+      "exit": 0
+    },
+    {
+      "id": "E12",
+      "issue_id": "R18-01",
+      "what": "编译检查",
+      "cmd": ".venv/Scripts/python.exe -m compileall -q e/ingest/paper.py e/ingest/account_state.py e/run_daily.py e/selftest.py scripts/probe_sim_risk.py",
+      "out": "COMPILE=0",
+      "exit": 0
+    },
+    {
+      "id": "E13",
+      "issue_id": "R18-01",
+      "what": "生产路径冒烟（真实账本状态 + d/out 真实 orders）",
+      "cmd": ".venv/Scripts/python.exe -c \"from e.run_daily import ingest_all; r=ingest_all('2026-11-18','sim',source='d_out',db='e/e.db') ...\"",
+      "out": "files 3 counts {'paper': 0, 'csv': 0, 'ocr': 0, 'kept': 0} skips 1310 risk {'suppressed_max_total_pos': 15}",
+      "exit": 0,
+      "note": "成交 0 是 sim 账本现金 -197,804.15 的必然结果（脏账本），不是接线问题；15 笔越界带 fill_status/expected/actual 进 skips，其余为 D 自身 emitted=false 的 skip_decision"
+    },
+    {
+      "id": "E14",
+      "issue_id": "R20-03",
+      "what": "账本状态只读推导（dedup_status='kept' 口径）",
+      "cmd": ".venv/Scripts/python.exe -c \"from e.ingest.account_state import load_state; print(load_state('sim'))\"",
+      "out": "cash -197804.15 pos_n 18 neg {'sh512880': -800.0} n_trades 214 source 'e.db:trades(214 笔, 只读)'",
+      "exit": 0,
+      "note": "replay 用 218 笔（含 shadowed）得 -203,465.85；生产侧只算 kept 214 笔，偏差已留痕"
+    }
+  ]
+}

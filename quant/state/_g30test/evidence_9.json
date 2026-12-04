@@ -1,0 +1,49 @@
+{
+  "round": 9,
+  "generated_at": "2026-11-25T03:43:52+08:00",
+  "env": {
+    "python": "quant/.venv/Scripts/python.exe",
+    "cwd": "E:/Deepseek Harness Project/纳佳量化工作台/quant",
+    "env_vars": "PYTHONIOENCODING=utf-8, PYTHONUTF8=1, TEMP=TMP=TMPDIR=E:\\_NAJIA_TMP"
+  },
+  "items": {
+    "E1": {
+      "issue_id": "R8-02",
+      "claim": "runs.csv 7 行无任何 C:\\ 开头；6 个 exit_code=0 行用 KH_RESULT_ROOT 拼回真实存在目录；1 个 exit_code=1 行保持空值",
+      "backup": "E:\\_NAJIA_ARCHIVE\\round8_runs\\（runs.csv、kh_paths.py、plain.py、c_verify_run_kh.py、b_verify_run_kh.py）",
+      "cmd": "cd quant && .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r8_verify.py",
+      "out": "rows 7\nabs_drive_rows 0\nexit0 exists True | backtest_results/strategy_98cba0dd_20211027_20261113_20261119_165231\nexit0 exists True | backtest_results/strategy_98cba0dd_20211027_20261113_20261119_170125\nexit0 exists True | backtest_results/strategy_98cba0dd_20211027_20261113_20261119_170554\nexit0 exists True | backtest_results/strategy_98cba0dd_20211027_20261113_20261119_170956\nexit!=0 keep_empty ''\nexit0 exists True | backtest_results/strategy_98cba0dd_20251104_20261113_20261119_171515\nexit0 exists True | backtest_results/strategy_98cba0dd_20160920_20231229_20261120_123244\nexit0_total_exists 6\nroot C:\\Users\\14997\\AppData\\Local\\khQuant",
+      "code_change": [
+        "d/kh_paths.py 新增 KH_RESULT_ROOT（缺省 LOCALAPPDATA\\khQuant，可被 KH_RESULT_ROOT 覆盖）、rel_result_dir()、resolve_result_dir()；_ENV_KEYS 同步加一项",
+        "b/verify/run_kh.py 写账本处 str(run.result_dir or \"\") → rel_result_dir(run.result_dir)，并补 import",
+        "b/_ledger/runs.csv 6 行回填为 backtest_results/<name>，exit_code=1 行仍为空"
+      ]
+    },
+    "E2": {
+      "issue_id": "R1-13",
+      "claim": "quant 仓内 360 项/条///个 与 22 组 均命中 0；改前 11 份活文件共 30 处；archive/ 下 7 份副本未动",
+      "backup": "E:\\_NAJIA_ARCHIVE\\round8_md360\\（27 份 md 整目录）",
+      "cmd": "cd quant && .venv\\Scripts\\python.exe -c \"pat=re.compile(r'360\\\\s*(项|条|/|个)');pat2=re.compile(r'22\\\\s*组'); 扫 **/*.md 排除 .venv 与 state/loop/archive\"",
+      "out_before": "[('state\\\\loop\\\\report_5.md', 3), ('state\\\\loop\\\\report_6-audit.md', 3), ('state\\\\loop\\\\report_6-dev.md', 5), ('state\\\\loop\\\\report_6.md', 1), ('state\\\\loop\\\\report_7-audit.md', 4), ('state\\\\loop\\\\report_7-dev.md', 2), ('state\\\\loop\\\\report_7.md', 4), ('state\\\\loop\\\\report_8-audit.md', 2), ('state\\\\loop\\\\report_8.md', 2), ('state\\\\loop\\\\report_9-audit.md', 3), ('state\\\\loop\\\\问题单-给老板.md', 1)]  # 另 archive/ 7 份 19 处未动",
+      "out_after": "scanned 110 360hits 0 22zu_hits 0",
+      "residual": "_AGENT-LOOP/ 与 交付包/ 仍有约 40 处同类写法：_AGENT-LOOP 四份文档 + contracts/05-提示词 4 份 + 人工改动登记.md + 交付包 W0–W8 副本。本轮硬约束禁止改 _AGENT-LOOP/ 下任何文件；交付包副本必须由 _工具-重建脚本.py 生成，手改会报红，故未动。"
+    },
+    "E3": {
+      "claim": "改过的 py 可编译，整棵工作树（d/b/c）也可编译",
+      "cmd": "cd quant && .venv\\Scripts\\python.exe -m compileall -q d b c",
+      "out": "compileall_rc=0",
+      "out2": "cd quant && .venv\\Scripts\\python.exe -m compileall -q d/kh_paths.py b/verify/run_kh.py → compile_rc=0"
+    },
+    "E4": {
+      "issue_id": "R9-01",
+      "claim": "decision_request_7.json 的 ask→question、recoverable→reversible(bool) 已完成；decision_request_8.json 本就合规，未动",
+      "backup": "E:\\_NAJIA_ARCHIVE\\round9_dr7\\decision_request_7.json",
+      "cmd": "cd quant && .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r9_dr7_fix.py",
+      "out": "ask->question 1 recoverable->reversible 2\nDR7-01 True [('A', True), ('B', True)]\ndr8 keys ok True",
+      "note": "原字符串（如「能。日志文件删掉…」）未丢，存进同级的 reversible_note；accept/_loop_gate.py 只校验 JSON 可解析，不读这两个键"
+    }
+  },
+  "not_done": {
+    "DR8-01_R6-01": "G8 相关性门未执行，账本未动（G8 仍 102 行 passed=True/value=0.0），下一轮按 choose=C 直接执行"
+  }
+}

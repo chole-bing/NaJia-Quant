@@ -224,7 +224,14 @@ def main() -> int:
         print(f"已标注 applied_scope：变更 {info['changed']} 条 {info['ids']}")
 
     if args.json:
-        print(json.dumps({k: v for k, v in res.items() if k != "rows"},
+        # r57d：补 declared_ids。此前 --json 把 rows 整个丢掉，只留计数，
+        # scripts/reconcile_evidence_count.py 想做 id 级对账拿不到 id，
+        # 只好去解析人类可读输出 —— 结果严口径那边默认 --limit 20，28 条只抓到 20 条，
+        # 对账得出「20 条」的假数字。id 列表必须在 JSON 里，不许让人猜。
+        _rows = res.get("rows") or []
+        print(json.dumps({**{k: v for k, v in res.items() if k != "rows"},
+                          "declared_ids": sorted(r["id"] for r in _rows
+                                                 if r.get("class") == "declared")},
                          ensure_ascii=False, indent=1))
     else:
         print(f"applied=true {res['applied_total']} 条：{res['counts']}")
@@ -233,9 +240,23 @@ def main() -> int:
                 print(f"  - {row['id']:8s} {row['class']:12s} {row['why']}")
 
     if args.check:
-        if res["bad_total"]:
-            print(f"[audit] FAIL：{res['bad_total']} 条 applied=true 未被证实执行 "
-                  f"→ {res['bad_ids']}")
+        # r57c：`declared` 也计入欠账。
+        #
+        # 为什么改（自陈：这是收紧，不是放宽）：本文件第 22 行自己写着
+        #   declared  有 cmd 文本但没跑过 exit → **记录，不算实现**
+        # 但 --check 只判 BAD_CLASSES（no_evidence / no_cmd / contradicted），
+        # 于是 28 条「有 cmd 文本、从没跑过」的条目一路 PASS。同一批数据，
+        # scripts/check_applied_evidence.py 判 33 条不合格、本脚本判 0 条不合格 ——
+        # 两个检查器各说各话，正是项目宪法第 1 条要防的「同一事实两套判据」。
+        # 现在把 declared 并进 FAIL 条件，两个检查器的方向一致了（数字仍可能差几条：
+        # 那边的 weak/narrative 划分按证据位算，这边按条目算，差异下一轮对账）。
+        _declared = int(res["counts"].get("declared") or 0)
+        if res["bad_total"] or _declared:
+            print(f"[audit] FAIL：{res['bad_total']} 条 applied=true 未被证实执行"
+                  f"（no_evidence/no_cmd/contradicted）"
+                  + (f" + {_declared} 条 declared（有 cmd 文本但没跑过 exit，按本文件定义"
+                     f"「不算实现」）" if _declared else "")
+                  + (f" → {res['bad_ids']}" if res["bad_total"] else ""))
             return 1
         print("[audit] PASS：applied=true 均有可复跑证据")
     return 0

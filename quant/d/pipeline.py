@@ -396,9 +396,142 @@ def _reap_stale(as_of: str) -> list[str]:
     return stale
 
 
+# ====================================================================== 运行追踪（HR-44）
+TRACE_DIR = ROOT / "state" / "run_trace"
+TRACE_SCHEMA = "njquant.run_trace/v1"
+
+
+def _rel(p: str | Path) -> str:
+    """路径转相对 quant/ 的 posix 形式（trace 的 callsite 一律用这种）。"""
+    try:
+        return Path(p).resolve().relative_to(ROOT.resolve()).as_posix()
+    except Exception:                   # noqa: BLE001 —— 不在项目内就原样给出
+        return str(p).replace("\\", "/")
+
+
+def _param_lines() -> dict[str, int]:
+    """d/config.yaml 中每个参数节点的行号（1-based），键形如 `chain.t_low`。
+
+    为什么用 yaml.compose 而不是正则：callsite 要指回**真源的真实行**。
+    正则猜缩进在嵌套映射上极易错行，而错的 callsite 比没有更坏 ——
+    它让人以为查过了（元规则 47：只给模块名 / 只给函数级单测都不算闭环）。
+    2026-12-04 实测覆盖率 57/57。
+    """
+    import yaml
+
+    cfg = ROOT / "d" / "config.yaml"
+    out: dict[str, int] = {}
+    try:
+        root = yaml.compose(cfg.read_text(encoding="utf-8"))
+    except Exception:                   # noqa: BLE001 —— 读不了就返回空，调用方记 callsite_exact=false
+        return out
+
+    def walk(node, prefix: str) -> None:
+        if not isinstance(node, yaml.MappingNode):
+            return
+        for k, v in node.value:
+            key = str(k.value)
+            p = f"{prefix}.{key}" if prefix else key
+            if isinstance(v, yaml.MappingNode):
+                sub = {str(kk.value) for kk, _ in v.value}
+                if "default" in sub:    # 参数叶子：{default, range, desc}
+                    out[p] = v.start_mark.line + 1
+                else:
+                    walk(v, p)
+
+    walk(root, "")
+    return out
+
+
+def _effective_params() -> list[dict]:
+    """本次运行真正生效的参数清单：路径 → 取值 → 来源 → callsite。
+
+    source 一律 yaml_default：一期没有 UI 覆写层，`default` 即生效值
+    （d/config.yaml 头部第 5 行原文）。将来若接入覆写层，这里必须跟着判，
+    否则 trace 会把「被改过的值」报成默认值 —— 那正是 PT 反例要拦的事。
+    """
+    from d.gate import load_config, values
+
+    v = values(load_config())
+    lines = _param_lines()
+    out = []
+    for path in sorted(v):
+        ln = lines.get(path)
+        row = {
+            "path": path,
+            "value": v[path],
+            "source": "yaml_default",
+            "callsite": f"d/config.yaml:{ln}" if ln else "d/config.yaml:1",
+        }
+        if ln:
+            row["line_exact"] = True
+        else:                           # 不静默：显式标出这条 callsite 不精确
+            row["line_exact"] = False
+        out.append(row)
+    return out
+
+
+def _write_run_trace(as_of: str, records: dict, picked: list[str],
+                     subset: bool = False) -> Path | None:
+    """把本次运行落成 state/run_trace/<run_id>.json（HR-44 / PT 最小闭环）。
+
+    为什么必须由管线自己写
+    ----------------------
+    2026-12-04 实测：`state/run_trace/` 里 7 个文件**全是手造的测试件**
+    （R34/R45/R49），`d/` 与 `e/` 下 **0 处**引用 run_trace。看板 `/trace` 能读、
+    `check_run_trace.py` 能验，但**没有任何一次真实运行会留下记录** ——
+    典型「台上看得见，实际没人写」（元规则 47）。
+
+    返回值：写成功返回路径；子集运行（--only）返回 None 不写 ——
+    半条链的 trace 冒充「某次运行为什么失败」比没有更误导。
+    """
+    if subset:
+        return None
+    steps = []
+    for i, key in enumerate(picked, 1):
+        fn = STEP_INDEX[key]["call"]
+        code = getattr(fn, "__code__", None)
+        cs = (f"{_rel(code.co_filename)}:{code.co_firstlineno}"
+              if code is not None else _rel("d/pipeline.py"))
+        steps.append({"seq": i, "name": key,
+                      "name_cn": STEP_INDEX[key]["name"],
+                      "callsite": cs})
+    n_fail = sum(1 for k in picked if (records.get(k) or {}).get("status") == "failed")
+    n_skip = sum(1 for k in picked if (records.get(k) or {}).get("status") == "skipped")
+    verdict = "red" if n_fail else "green"
+    now = dt.datetime.now().astimezone()
+    doc = {
+        "schema": TRACE_SCHEMA,
+        "run_id": f"RUN-{as_of.replace('-', '')}-{now.strftime('%H%M%S')}",
+        "created_at": now.isoformat(timespec="seconds"),
+        "generator": "d/pipeline.py::_write_run_trace",
+        "entrypoint": f"python -m d.pipeline --as-of {as_of}",
+        "driver_source": "d/pipeline.py",
+        "counterfactual": False,
+        "verdict": verdict,
+        "invalid": verdict == "red",
+        "invalid_reasons": [
+            f"{k}: {(records.get(k) or {}).get('error') or ''}"[:300]
+            for k in picked if (records.get(k) or {}).get("status") == "failed"
+        ],
+        "steps": steps,
+        "effective_params": _effective_params(),
+        "run_evidence": {
+            "as_of": as_of,
+            "n_ok": sum(1 for k in picked if (records.get(k) or {}).get("status") == "ok"),
+            "n_failed": n_fail,
+            "n_skipped": n_skip,
+        },
+        "no_silent_fallback": True,
+    }
+    TRACE_DIR.mkdir(parents=True, exist_ok=True)
+    p = TRACE_DIR / f"{doc['run_id']}.json"
+    _atomic_write(p, doc)
+    return p
+
+
 def _run(as_of: str, picked: list[str], resume: bool, subset: bool = False) -> int:
     """跑选中的步骤。
-
     `subset=True`（`--only` 只跑了一部分）时**不许写当日正式账**：
     2026-12-04 实测踩到——为了验证第 0 步跑了一次 `--only config`，结果
     `state/pipeline/2026-12-04.json` 被写成「ok=1」，P06 立刻判「今日 9 步只 1 步 ok」。
@@ -553,6 +686,15 @@ def _run(as_of: str, picked: list[str], resume: bool, subset: bool = False) -> i
     print(f"合计 ok={n_ok} failed={n_fail} skipped={n_skip}  "
           f"耗时 {time.monotonic() - t_all:.1f}s  → "
           f"{(out_p.relative_to(ROOT) if out_p else '未写账（子集运行且当日正式账已存在）')}")
+
+    # HR-44 运行追踪：无论成功失败都留痕（失败的 trace 恰恰最有用）。
+    # 写失败不许影响退出码，但必须喊出来 —— 静默丢 trace 就是又一处「看起来有」。
+    try:
+        _tp = _write_run_trace(as_of, records, picked, subset=subset)
+        if _tp is not None:
+            print(f"运行追踪 → {_tp.relative_to(ROOT)}")
+    except Exception as _e:             # noqa: BLE001
+        print(f"[warn] 运行追踪写入失败（不影响本次结果）：{type(_e).__name__}: {_e}")
     return 1 if n_fail else 0
 
 

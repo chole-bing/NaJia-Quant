@@ -1,0 +1,82 @@
+{
+ "agent": "A",
+ "round": 36,
+ "items": [
+  {
+   "id": "FIX-R35-01",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B; .venv/Scripts/python.exe c/backfill_b_gates.py; [反例] 删包 gates.G5 → check --groups B → 还原 → 复跑",
+   "out": "b/batch.py::_build_package（emit_kh 出包源头）按 c/build.py:385-398 同模式写入 gates G1/G3-G8=ACTIVE+passed=null、G2=RETIRED+passed=null，共 8 键。check.py --groups B：9 条全 PASS（B1: 14 个 official 包 gates 均 8 键且 G2=RETIRED/null）exit=0。backfill_b_gates.py 重跑：『skip P20261130-B-0001 gates 已是 8 键且 G2=RETIRED+null，回填 0 个包，跳过 1 个』exit=0。反例：手工删 P20261130-B-0001 gates.G5（剩 7 键）→ check 必 FAIL『gates 键数=7（应 8）』exit=1；还原 → PASS exit=0。",
+   "exit_code": 0,
+   "files_changed": [
+    "b/batch.py"
+   ],
+   "notes": "根因在源头修复（非回填）。既有 14 个 official 包里 1 个 B 包的 gates 是 r35 回填产物，本轮验证其仍幂等 skip；新出 B 包将自带 8 键。"
+  },
+  {
+   "id": "FIX-R16-02",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B; [反例] 运行时把 d.gate._watch_state 桩化（无视开关、force_liquidate 恒 False）→ 跑 B9 同一断言路径 → 还原桩",
+   "out": "accept/check.py 新增 B9 条目，复用 accept/params_pair_selftest.py::_force_liquidate_pair + _expect_config_error（不重抄判据）：false→force_liquidate=False / true→True（X≠Y 成对），且 default='yes' 越界必 ConfigError。check.py --groups B：B9 PASS，9/9 条 PASS exit=0，输出可见『PASS | B9 | blacklist_force_liquidate 成对断言守住』。反例：桩化 _watch_state 后开关设 true 行为不变（true→False）→ 断言必 FAIL『FAIL | B9 | blacklist_force_liquidate 成对断言 | true → False』，还原后 PASS。d/ 域零改动（桩只存在于反例进程内存）。",
+   "exit_code": 0,
+   "files_changed": [
+    "accept/check.py"
+   ],
+   "notes": "该开关成对断言从『只在自测跑』升级为主验收常驻条目，开关被改坏时 check 必红。"
+  },
+  {
+   "id": "R15-05",
+   "status": "closed",
+   "cmd": "重建清单 + 更新基线 + .venv/Scripts/python.exe accept/_baseline_assert.py; [反例] 篡改清单中 check.py 行哈希 → 断言 → 还原",
+   "out": "① 逐文件清单 accept/_accept_manifest.sha256（18 个契约文件：*.py/*.yaml/golden_case_ext_*/_test_manifest.json，排除易变产物）。② _check_baseline.sha256 由旧值 6e2e70cf…（11-26 版）更新为当前 check.py=ae05781d…；r35 dev-D 备的 9bca71b4 未及并入即因本轮 B9 再漂移，按现状重建并 history 留痕。③ 可复跑断言 accept/_baseline_assert.py：正向 18 文件全一致 exit=0；反例篡改 check.py 行哈希 → 『FAIL sha256≠清单，1 条漂移 → exit 1』→ 还原 exit=0。④ diff 备份登记 accept/_drills/20261201_r36_agentA_baseline/。",
+   "exit_code": 0,
+   "files_changed": [
+    "accept/_accept_manifest.sha256",
+    "accept/_check_baseline.sha256",
+    "accept/_check_baseline.history",
+    "accept/_baseline_assert.py",
+    "accept/_drills/20261201_r36_agentA_baseline/_check_baseline.sha256.before",
+    "accept/_drills/20261201_r36_agentA_baseline/baseline.diff"
+   ],
+   "notes": "双轨齐：sha256 指纹（清单+独立基线）+ diff 备份（登记路径），断言可复跑、基线不匹配即 exit=1。"
+  },
+  {
+   "id": "R16-13",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe b/check_compare_window.py; [反例] 临时 _ledger 把 bars.csv 伪装成 bars_research.csv（=窗口设回 tail(250) 全量档）→ 走 _load_bars 真实代码路径 → 还原",
+   "out": "正向：对拍判定窗口 first=2022-12-21 last=2023-12-29 n=250，末日期 2023-12-29 ≤ 切分点 20231229 → exit=0。根因核实：2026-11-27 R1-07 已在 b/batch.py::_load_bars 把 ledger 档从 bars.csv（1225 行、693 行越过切分点、tail(250) 全落测试集）切到 bars_research.csv（532 行、末行恰为切分点），本轮未发现残余越界路径。反例：窗口设回 bars.csv tail(250) → _load_bars 源头硬门当场拦下『BarsConfigError: 训练集越界：693 行 date > 切分点 20231229（首行 2024-01-02）』，断言归一输出 FAIL exit=1；还原 → exit=0。",
+   "exit_code": 0,
+   "files_changed": [
+    "b/check_compare_window.py"
+   ],
+   "notes": "主体属 already_fixed（R1-07 修根因，不计入本轮闭环工作量），本轮补齐缺失的可复跑窗口边界断言与反例，两种越界形态（窗口越界/数据文件越界）均必红。"
+  },
+  {
+   "id": "TU-HR44-sweep",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"...distinct_pkg_sha...\"; .venv/Scripts/python.exe c/sweep_params_r36.py",
+   "out": "体检 distinct_pkg_sha=12>1 → 允许真 sweep。维度选【持仓周期】（r34/34b=MA/HHV 窗口、r35=退出语义+EMA，不重复）：BARSLAST(entry)>=N，N=5/10/15/20，外加 5 日吊灯对照（r35 只扫过 10/20），基准组 fast5_slow20。真跑 kh 回测 6/6 成功（exit 全 0，各 ~3s）。评分 cagr-|mdd|：BASE=-0.4266（cagr=-6.34%,mdd=36.32%）；hold10 最优=-0.3594（cagr=-6.09%,mdd=29.85%，n_trades=57），delta_score=+0.0672（回撤降 6.47pct、cagr 升 0.25pct）；hold5/hold15/hold20/chandelier5 均劣于 hold10。未改任何判据。结果落盘 c/out/sweep_r36.json + c/out/sweep_r36_runs/。",
+   "exit_code": 0,
+   "files_changed": [
+    "c/sweep_params_r36.py",
+    "c/out/sweep_r36.json",
+    "c/out/sweep_r36_runs/*"
+   ],
+   "notes": "调参产物标 assumed=true（V16）。hold10 是本轮 6 组中的相对最优，非全局承诺；是否入包待人裁，本轮只供数不擅改包。"
+  },
+  {
+   "id": "PKG-SHA4",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe -m c.verify_pkg_iface_r36",
+   "out": "选注册表 3 号包 P20261130-C-0003（breakout，config_sha256=eeeadb65…，r35 只走过 1 号 ma_cross，本包为未走过四步的 distinct sha 包）。① 接口可调用：validate_cfg=0 错、render 成功（single_timing，308 行）PASS；② 数据与契约落盘：包内 4 契约文件齐、RenderResult 字段齐、产物+trace 落盘 c/verify/r36_pkg_sha4_P20261130-C-0003/ PASS；③ 反例：FAKE(CLOSE,5)/描述性语言/entry=None 三例均被 validate_cfg 拦下 PASS；④ 双 sha：config_sha256=eeeadb65…（==package.json）、logic_sha=dfae57c1…（两次渲染一致、==盘上 strategy.py、==Q11.sha_a/b），签名落盘 dual_sha_signature.json PASS。4/4 步 exit=0。",
+   "exit_code": 0,
+   "files_changed": [
+    "c/verify_pkg_iface_r36.py",
+    "c/verify/r36_pkg_sha4_P20261130-C-0003/strategy.py",
+    "c/verify/r36_pkg_sha4_P20261130-C-0003/render_trace.json",
+    "c/verify/r36_pkg_sha4_P20261130-C-0003/dual_sha_signature.json"
+   ],
+   "notes": "复用 r35 verify_pkg_iface_r35 管线结构参数化到注册表 3 号，未重造渲染/校验逻辑。"
+  }
+ ]
+}

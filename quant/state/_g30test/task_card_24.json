@@ -1,0 +1,169 @@
+{
+  "round": 24,
+  "created_at": "2026-11-26T09:00:00+08:00",
+  "mode": "backbone",
+  "milestone": "M5 前置：整改 2 收口（order_id_source 落库）；同时清历史欠账队列头部 6 条",
+  "rule": "排序规则：第 1–6 位固定为 execution_queue.json 队列头 6 条（R16-10/R15-09/R15-05/R16-02/R16-07/R16-14，均 verify_first，先重跑原验收命令再动手）；第 7 位放上轮整改 2（R23-02）——它是 M5 开闸前置；其余按『离钱近』：kh 窗口吃测试段 > 总敞口门失效 > D→E 断链 > 验收假红 > 测试集隔离。本轮 12 条全部 open，无一条可标 closed_by_dev。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "C 31.34GB / E 112.03GB；kh 根与 kh.exe True；SH 3280 / SZ 3706 / BJ 0；KH_* 三级全空；temp=E:/_NAJIA_TMP；py 3.12.10"},
+    {"t": "T1", "state": "4 项", "note": "R24-01 自检 350/352（W3 端到端 0/0、UI 5/7）、R24-03 契约留痕指纹过期、R24-05 G18 缺位、R24-12 MOD-D6 假红"},
+    {"t": "T2", "state": "4 项", "note": "R24-02 G8 覆盖缺失、R24-08 D→E 缺 trade_date、R24-09 总敞口门失效、R24-10 kh_plan 越界 9 处（新包 3 个）"},
+    {"t": "T3", "state": "1 项", "note": "R24-11 测试集 9 条未登记读取（需人在场）"},
+    {"t": "T4", "state": "1 项", "note": "R24-07 order_id_source 不落库 —— M5 前置，必须先闭"},
+    {"t": "T5", "state": "2 项", "note": "R24-04 三参数无成对断言、R24-06 反向控制组脚本未建"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增；G4 与 G8 的判定依赖 R24-02 先给出 106×8 矩阵"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R24-01",
+      "issue_id": "R24-01",
+      "queue_id": "R16-10",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "status": "open",
+      "one_liner": "自检两组红：W3 端到端 0/0 空集仍占分母、UI 端点接线 6/7→5/7（/api/runs C 组退化）",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all && .venv/Scripts/python.exe -m accept.endpoints_selftest",
+      "done_when": "自检合计的 pass+failed==total 且每个失败组用例数>0（0/0 不许出现）；endpoints_selftest 输出 7/7，其中『总览四指标』六块齐全、/api/runs 的 C 组逐条非空"
+    },
+    {
+      "rank": 2,
+      "id": "R24-02",
+      "issue_id": "R24-02",
+      "queue_id": "R15-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "G8 覆盖仍不可复核：gate_report 只有 M1 65/65，无 106×8 秩相关；params 表 total=65 而 stat 分母 63",
+      "accept_cmd": "cd quant && python -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8'));print(d.get('g8'))\"",
+      "done_when": "gate_report 里出现 g8 段，含 106 个 trial × 8 指标的行数、有效秩相关计数与无效原因；params_six_fields 的 stat 分母等于 total（65）"
+    },
+    {
+      "rank": 3,
+      "id": "R24-03",
+      "issue_id": "R24-03",
+      "queue_id": "R15-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "契约留痕双轨只落一半：基线指纹仍是 db3a92d5…（当前 check.py=6c7e3155…），无 diff 存档",
+      "accept_cmd": "cd quant && sha256sum accept/check.py && cat accept/_check_baseline.sha256",
+      "done_when": "_check_baseline.sha256 与当前 check.py 的 sha256 一致；且改过 check.py 的每一版在 accept/_drills/ 下都有 diff + 旧指纹存档"
+    },
+    {
+      "rank": 4,
+      "id": "R24-04",
+      "issue_id": "R24-04",
+      "queue_id": "R16-02",
+      "queue_item": "T5",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "w_min / sources_registry / blacklist_force_liquidate 三个参数在验收集里 0 条断言",
+      "accept_cmd": "cd quant && grep -rn \"w_min\\|sources_registry\\|blacklist_force_liquidate\" accept/*.py | wc -l",
+      "done_when": "每个参数至少两条断言（合法值放行 / 越界值拦截），且故意改成坏值后 accept/check 对应条目转红"
+    },
+    {
+      "rank": 5,
+      "id": "R24-05",
+      "issue_id": "R24-05",
+      "queue_id": "R16-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "G18 仍未实现：主表 FAIL 不映射 issue id，同一缺陷每轮换号无人拦",
+      "accept_cmd": "cd quant && grep -c G18 accept/_loop_gate.py",
+      "done_when": "闸门出现 G18 且带控制组：人为制造一条『同缺陷换新号』的 issues，G18 必须红；还原后必须绿（改闸门需 signoff）"
+    },
+    {
+      "rank": 6,
+      "id": "R24-06",
+      "issue_id": "R24-06",
+      "queue_id": "R16-14",
+      "queue_item": "T5",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "HR-35 的反向控制组仍只有一份 11-17 的文字记录，没有可执行脚本",
+      "accept_cmd": "cd quant && ls -la accept/_drills && ls scripts | grep -i \"break\\|reverse\"",
+      "done_when": "一条脚本能：改坏某页布局/信息清晰度 → verify_board 或评分卡必须报红 → 自动还原后转绿；脚本可重复执行且退出码有意义"
+    },
+    {
+      "rank": 7,
+      "id": "R24-07",
+      "issue_id": "R24-07",
+      "queue_id": "R23-02",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "status": "open",
+      "one_liner": "M5 前置：order_id_source 只写进内存 dict，trades 表没有该列（整改 2 未闭环）",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;print([r[1] for r in sqlite3.connect('e/e.db').execute('pragma table_info(trades)')])\"",
+      "done_when": "pragma 结果里有 order_id_source；软通道（csv_export/ocr_screenshot）的 12 笔可查到 'unavailable'，带 order_id 的可查到 'contract' 或等价值；且 dryrun 控制组仍 15/15 全放行 ok=true"
+    },
+    {
+      "rank": 8,
+      "id": "R24-10",
+      "issue_id": "R24-10",
+      "queue_id": null,
+      "queue_item": "T2",
+      "severity": "blocker",
+      "status": "open",
+      "one_liner": "kh_plan end_time=20241231 越过切分点 2023-12-29，9 处，含今天新建的 3 个包",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -m accept.check --groups C --modules 2>&1 | grep -E \"C2|越界\"",
+      "done_when": "C2 转绿（越界 0 处）；且人为把某个 kh_plan 的 end_time 改回 20241231，出包/生成路径必须拒绝（不是只在事后检查里报）"
+    },
+    {
+      "rank": 9,
+      "id": "R24-09",
+      "issue_id": "R24-09",
+      "queue_id": null,
+      "queue_item": "T2",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "总敞口门失效：max_total_pos=1.0 永远打不开，实际可用上限变成 40%（六成资金闲置）",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -c \"from d.gate.limits import cap_weight,load_limits;L=load_limits();print(cap_weight(0.10,industry='股票',total_used=0.35,industry_used=0.35,limits=L))\"",
+      "done_when": "选定口径后两道门各自可达：给定 total_used=0.35、w=0.10 时，按选中的口径要么放行、要么拒单原因必须是该口径自己那道门；且参数台显示的可用上限与 cap_weight 实测一致"
+    },
+    {
+      "rank": 10,
+      "id": "R24-08",
+      "issue_id": "R24-08",
+      "queue_id": null,
+      "queue_item": "T2",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "D 清算指令表 9 列无 trade_date，进不了 E：e.selftest 10/11",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -4",
+      "done_when": "e.selftest 11/11；D 的清算表能被 load_orders 读入，且日期来源（列或文件名）写进 trace 可查"
+    },
+    {
+      "rank": 11,
+      "id": "R24-12",
+      "issue_id": "R24-12",
+      "queue_id": null,
+      "queue_item": "T1",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "MOD-D6 假红：判据要 suppressed_reason，产物列名是 reason，于是 14 行清算单被判成 0 发单",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -m accept.check --modules 2>&1 | grep MOD-D6",
+      "done_when": "MOD-D6 对现有产物判绿且理由可核对（已发单行数=产物里 emitted 为真的行数）；人为把 reason 列改坏后该条必须转红"
+    },
+    {
+      "rank": 12,
+      "id": "R24-11",
+      "issue_id": "R24-11",
+      "queue_id": null,
+      "queue_item": "T3",
+      "severity": "major",
+      "status": "open",
+      "one_liner": "测试集 11 条读取里 9 条未登记（首条 d/test_guard.py 读 etf_daily_test.parquet）",
+      "accept_cmd": "cd quant && .venv/Scripts/python.exe -m accept.check --groups C --modules 2>&1 | grep C1",
+      "done_when": "C1 未登记读取=0；且未登记的读取在文件层被拒（不是先放行再记日志）。本项须人在场"
+    }
+  ],
+  "not_in_scope": [
+    "R23-04 baseline 写入器在红基线时必崩（本轮未复现其触发条件，进 carryover）",
+    "R23-07 前端三红线剩余部分（lab.html 已不在导航、但文件仍是零接口静态壳；overview 硬编码色值 4 处仍在，已在 L7 记证据）",
+    "R23-09 出包按钮 argv 仍指向包根 → exit=3（本轮实测仍红，进 carryover）",
+    "R23-10 顶层镜像被 demo 覆盖（本轮仍在位，见 L4 证据，进 carryover）",
+    "R23-13 / R23-14 / R23-15 与验收集 B1（package.json gates 10≠8）、B7（golden_case_ext 缺失）——本轮已观测未立条，进下一轮队列"
+  ]
+}

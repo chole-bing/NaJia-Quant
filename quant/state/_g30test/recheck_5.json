@@ -1,0 +1,226 @@
+{
+  "round": 5,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; Select-String -Path b\\batch.py,b\\check_pkg.py -Pattern 'package_rank' → 0 命中（字段已对齐到 rank）",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('rank'), 'package_rank' in json.load(open(p,encoding='utf-8'))) for p in glob.glob('c/packages/*/package.json')]\" → C-0001 draft False / C-0002 draft False / C-0003 draft False",
+        "Get-ChildItem E:\\_NAJIA_ARCHIVE\\round4_pkg\\ -Recurse -File → 仅 2 个文件（kh_plan.json 583B、package.json 3105B），count=2；evidence_5 声称「package.json ×3 + kh_plan.json ×3」不成立",
+        "cd quant; Select-String -Path engine\\gates.py,b\\batch.py -Pattern '缺门|必抛' → 未补 promote 缺门必抛（开发方自述 not_done 属实）"
+      ],
+      "note": "字段读写已统一到 rank（真修），但 ruling_4 DR4-02 约束①「迁移前三包 Copy 到 round4_pkg」只落了 2 个文件、且约束③「缺门必抛」未做 → 不能判 closed。另：scripts/migrate_pkg_rank.py 对三个 package.json 无条件 json.dump 重写（before==after 也写），「连跑幂等」只在语义层成立，文件层每次都重写；本轮为遵守只读红线未实跑该脚本，幂等性判 unverifiable。"
+    },
+    {
+      "id": "R1-04",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; Select-String -Path engine\\runner.py -Pattern 'GateContext' → 150: ctx = gates.GateContext( ，其后无 trial_sharpes 实参",
+        "cd quant; .venv\\Scripts\\python.exe -m _selftest_all → exit=0，合计 360/360（无任何组覆盖「在线 G5 的 var_sr 非 0」）"
+      ],
+      "note": "本轮未动；var_sr 仍走 else 0.0。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import io;L=io.open('engine/gates.py',encoding='utf-8').read().splitlines();[print(n,L[n-1].strip()) for n in range(150,175) if 'mean' in L[n-1] or 'argmax' in L[n-1]]\" → 159 block_ret = np.array([np.nanmean(m[b], axis=0) ...])；172 best = int(np.argmax(tr_mean))"
+      ],
+      "note": "块内统计量仍是纯均值，排名仍按均值序；本轮 gates.py 只改了 G8 分支。"
+    },
+    {
+      "id": "R1-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"...\" → batch.py:986 _start, _end, _win_src = \"20200101\", \"20241231\", \"default(no-bars)\"",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in glob.glob('c/packages/*/kh_plan.json')]\" → 三包均 20241231（切分点 2023-12-29）",
+        "Test-Path E:\\_NAJIA_ARCHIVE\\round4_kh_old\\ → True 但目录内 0 个文件（空目录），DR4-03 未执行"
+      ],
+      "note": "ruling_4 DR4-03（choose=A）未执行，与 loop_state.round5_aborted 的「未开始」一致；故 ruling_4.executed=false 属实。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('data/_test/_LOCK.json',encoding='utf-8'));print(list(d.keys()))\" → ['locked', 'max_unlock', 'unlock_count', 'history']（仍无 files / sha256）"
+      ],
+      "note": "测试集锁仍只有开关位；属 L3（不可逆），等老板裁。"
+    },
+    {
+      "id": "R1-08",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"...\" → pool.py 第 75 行：cb = etf[\"is_cross_border\"].fillna(False).astype(bool)（仍无码表兜底）"
+      ],
+      "note": "池侧与网关侧口径仍不一致。"
+    },
+    {
+      "id": "R1-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant; .\\.venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py → 总交易日 = 120  有仓日 = 55  净收益序列长度 = 120；run_portfolio 返回 sharpe = -1.725794；含空仓日手算 sharpe = -1.725794；OK: 空仓日按 0 收益计入，年化分母为全样本交易日；exit=0",
+        "cd quant; 读 engine/backtest.py:95-106 → 99 net_active = (gross - cost).dropna()；100 net = gross.fillna(0.0) - cost.reindex(dates).fillna(0.0)；106 sharpe = net.mean()/net.std(ddof=1)*sqrt(252)（年度化分母已铺满交易日历）",
+        "cd quant; Get-Content logs\\loop\\R1-09.before.log → 总交易日 = 120  有仓日 = 55  净收益序列长度 = 55；run_portfolio 返回 sharpe = -2.554531（修复前值有日志实证）"
+      ],
+      "note": "独立重跑通过，修复前后两值（-2.554531 → -1.725794）均有日志/实跑支撑；序列长度 55→120 与「空仓日补 0」一致。"
+    },
+    {
+      "id": "R1-10",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"...\" → engine/backtest.py：cost.loc[t] = u * (2.0 * commission + 2.0 * slippage / px)（仍乘 2×，叠加 Jaccard 双边）"
+      ],
+      "note": "本轮未动；「高估约四成」的量级本轮同样未复现。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .\\.venv\\Scripts\\python.exe -m _selftest_all → 22 组全 PASS，末行「合计 360/360」；exit=0",
+        "Select-String -Path _AGENT-LOOP\\contracts\\05-提示词\\P0-公共宪法.md -Pattern '238' → 第 332 行注记写「现为 356 项 / 21 组」",
+        "cd quant; Select-String -Path _selftest_all.py -Pattern 'gates_selftest' → 52: (\"engine.gates_selftest\", \"T2 G8 相关性门\", ...)（+3 项已接线）"
+      ],
+      "note": "文档 356 / 实跑 360，仍不符；差异来源已定位（本轮新增 gates_selftest 3 项），但文档未改 → 未闭环。"
+    },
+    {
+      "id": "R1-18",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('kh_result_dir')) for p in glob.glob('c/packages/*/package.json')]\" → C-0001 None / C-0002 None / C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338"
+      ],
+      "note": "两包为 None 且无 not_run 字段，C-0003 仍是本机绝对路径（且区间越过切分点）。"
+    },
+    {
+      "id": "R3-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .\\.venv\\Scripts\\python.exe -m engine.gates_selftest → PASS 有库时给真实 rho [status=ACTIVE value=0.015936852687557165 passed=True]；PASS 自比 rho≈1 → passed=False [value=0.9999999999999998]；PASS 无库时 RETIRED 且 passed=None [status=RETIRED value=None]；exit=0",
+        "cd quant; Select-String -Path engine\\gates.py -Pattern 'RETIRED|def _g8|spearman' → 274 def _g8；285-286 无库 return status=\"RETIRED\"；294 rho = abs(corr(..., method=\"spearman\"))；313-315 all_passed 剔除 RETIRED 后按 7-len(retired) 判",
+        "cd quant; .venv\\Scripts\\python.exe -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print(collections.Counter(i['gates']['G8']['passed'] for i in it), collections.Counter(i['gates']['G8'].get('status') for i in it), collections.Counter(str(i['gates']['G8'].get('value')) for i in it).most_common(3))\" → Counter({True: 98}) Counter({'ACTIVE': 98}) [('0.0', 98)]"
+      ],
+      "note": "代码与自检（约束②）已真做到：无库 RETIRED、有库给非 0 真实 rho（0.01593685），且已接进 _selftest_all。但 ruling_4 DR4-04 约束①「RETIRED 必须写进 gate_report 的 G8.status」未落地——RUN-001 的 gate_report.json 仍是 98/98 ACTIVE、value 恒 0.0（未重生成）。故判 still_open，差最后一步：重跑 RUN-001 生成报告。"
+    },
+    {
+      "id": "R3-04",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('kh_result_dir')) for p in glob.glob('c/packages/*/package.json')]\" → 两包 None、一包库外绝对路径，包目录内无 kh_result 目录"
+      ],
+      "note": "仍无可读成交明细、无「kh 成交 vs 通达信图」人工比对留档；本条按设计只能由人做一次，审核方不出证。"
+    },
+    {
+      "id": "R4-01",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .venv\\Scripts\\python.exe -c \"...\" → signoff_4: auditor_decision pending / baseline_updated False；accept/_check_baseline.sha256 = e2d02bf120610cf6；accept/check.py sha256 = db3a92d530feeb6c（未回滚，仍是不一致态）",
+        "Get-ChildItem state\\loop\\signoff_*.json → 计 1（SO4-01，DR4-01 本轮所写）",
+        "cd quant; 读 accept/last_report.md 首段仍带「检查器完整性告警 … 本次结果不可采信」（无新报告生成）"
+      ],
+      "note": "signoff 文件已补（比以前 0 份是进展），但 auditor_decision 仍 pending、基线未同步、报告仍自认不可信 → 未闭环。批准由本轮 signoff_audit 给出（approve_with_conditions），执行仍需开发方下一步更新基线。"
+    },
+    {
+      "id": "R5-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-ChildItem state\\loop\\signoff_*.json → 仅 signoff_4.json（target=accept/check.py），无一条针对 accept/_loop_gate.py 的会签",
+        "cd quant; Select-String -Path accept\\_loop_gate.py -Pattern 'closed_by_dev|G11' → TERMINAL 集合仍含 closed_by_dev、G11 存在（改动本身在，见证仍缺）"
+      ],
+      "note": "闸门判定逻辑的改动至今无第二方见证，G02b/G11 的坏输入用例也未见负向输出留档。"
+    },
+    {
+      "id": "R5-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant; .\\.venv\\Scripts\\python.exe -m _selftest_all → 合计 360/360，22 组（baseline 记 356/356）",
+        "cd quant; baseline.json 的 selftest 仍为旧值，未逐组记录分母；日志格式仍为「组名 + PASS + n/m + 中文说明」，无机器可 diff 的 JSON"
+      ],
+      "note": "分母已从 356 → 357 → 360（+3 可归因到 gates_selftest 接线，+1 仍无法定位到具体组）；本轮仍未产出逐组分母的机器可读留档。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "R1-09 空仓日年化修复的独立重跑",
+      "method": "原样执行 evidence 里的 repro_cmd，并与修复前日志逐值对照",
+      "cmd": "cd quant; .\\.venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+      "result": "PASS",
+      "detail": "序列长度 55→120，sharpe -1.725794 与手算一致，exit=0；修复前 -2.554531 在 logs/loop/R1-09.before.log 中有原文",
+      "kind": "routine"
+    },
+    {
+      "item": "R3-01 G8 相关性门的独立重跑",
+      "method": "执行 engine.gates_selftest 三例，并读 gates.py 实现与 RUN-001 持久化报告",
+      "cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m engine.gates_selftest",
+      "result": "REJECT",
+      "detail": "自检三例全 PASS（有库 rho=0.01593685、自比 0.9999999999999998 判 False、无库 RETIRED）；但 runs/RUN-001/gate_report.json 仍 98/98 ACTIVE、value 恒 0.0，约束①未落地",
+      "kind": "deepen"
+    },
+    {
+      "item": "ruling_4 执行核对（DR4-01/02/03/04/05）",
+      "method": "逐条重跑裁定里的证据命令并核落地物：signoff 状态/基线哈希/备份目录/迁移幂等/gate_report",
+      "cmd": "cd quant; python -c \"...signoff_4 + _check_baseline.sha256 + check.py sha256...\"; Get-ChildItem E:\\_NAJIA_ARCHIVE\\round4_pkg\\ -Recurse -File; Select-String b\\batch.py,b\\check_pkg.py -Pattern 'package_rank'",
+      "result": "REJECT",
+      "detail": "DR4-01 只验签（pending / e2d02bf1 / check.py db3a92d5 未回滚）属实；DR4-02 备份目录仅 2 个文件（应 6）、promote 缺门必抛未补、迁移脚本无条件重写故幂等未实跑；DR4-03 未执行（end_time 仍 20241231、round4_kh_old 空）；DR4-04 代码与自检到位但 gate_report 未重生成；DR4-05 纯读属实（5 份文件 mtime 均早于本轮开跑 21:16），但其自述「P0 未加注」为误报（P0:332 有注）；ruling_4.executed=false 与 DR4-03 未执行一致，如实",
+      "kind": "first"
+    },
+    {
+      "item": "signoff_4 会签审查",
+      "method": "按 00 §2.3 四项判据逐项核：点名放宽哪条、from/to、影响历史结论、未自批、回滚可执行",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/signoff_4.json',encoding='utf-8'));print(d['auditor_decision'], len(d['relaxed_criteria']), len(d['conditions']))\"",
+      "result": "BLOCKED",
+      "detail": "A6/A7 三处放宽均写了 from/to 与受影响历史结论，pending 未自批，基线回滚命令可当场执行；缺「只放宽了这三处」的可比证据（e2d02bf1 版 check.py 无副本）、口径层回滚无原文，故给 approve_with_conditions",
+      "kind": "first"
+    },
+    {
+      "item": "本轮分母与自检总数",
+      "method": "实跑全量自检取末行，与 baseline 及文档注记三方对照",
+      "cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m _selftest_all",
+      "result": "REJECT",
+      "detail": "exit=0，22 组全 PASS，合计 360/360；baseline 记 356、P0:332 注记记 356，两处均未同步",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 4,
+  "signoff_audit": {
+    "signoff_id": "SO4-01",
+    "decision": "approve_with_conditions",
+    "why": "它点名了放宽的三处判据并给了 from/to（A6 比对基准：全表首条 trial → 本 run 首条 trial；A6 证据升级：单靠时间先后 → 增加 expr_hash+params_json+起止日+snapshot_id 四元组；A7 作用域：全账本跨 run → 本 run 内），也点名了受影响的历史结论（11-19 前后红绿不可直接互比、RUN-001 排除、N 从 RUN-002 起算），auditor_decision 保持 pending 未自批，基线回滚命令「把 accept/_check_baseline.sha256 单行改回 e2d02bf1…」可当场执行。四条硬要求里三条满足，唯一缺口是「只放宽了这三处」没有可比证据：基线哈希指向的 e2d02bf1 版 check.py 在仓库里不存在副本，任何第三方都无法复算 diff。故不是 reject（方向与留痕都对），也不能无条件 approve（放宽范围不可自证），给有条件通过。",
+    "conditions": [
+      "必须提供 e2d02bf1 版 accept/check.py 的可比副本或其逐段 diff（放 E:\\_NAJIA_ARCHIVE 亦可），证明除 A6:265-271、A6:295-297、A7:208-212 之外没有任何判据被改动；拿不出则本会签降为 reject。",
+      "回滚段必须补「11-19 之前 A6/A7 的原文或可直接执行的还原命令」，现在只有「恢复为全表基准写法」这句描述，无法照做。",
+      "批准后由开发方更新 accept/_check_baseline.sha256 到 DB3A92D5…，并重生成 accept/last_report.md；报告首段须保留一行注脚「2026-11-19 口径变更：A6/A7 由全表基准改为 run 作用域」。",
+      "补一条能红的负向用例：同一 run 内对同一 expr_hash 反复调参只报最优时，A6 必须判 FAIL——否则这次放宽在结构上无法被任何检查抓住。"
+    ]
+  }
+}

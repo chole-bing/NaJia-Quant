@@ -1,0 +1,173 @@
+[
+ {
+  "id": "PKG-SHA2",
+  "verdict": "closed",
+  "note": "复跑 c.verify_pkg_iface_r37a：4/4 步 PASS exit=0，数字与自报逐字一致（cfg_id=40cd8b7045c7、logic_sha=0e4d6962e29e82d2、config_sha256=b14e0d1ee8ea5504、n_lines=308、三反例全拦、Q11 双 True）。包身份核对：自复算 PACKAGE_PLAN 12 包 registry cfg 规范化 JSON sha（sort_keys）全表 distinct=12，2 号=4a60f3c9db42 与 notes 报值吻合，且 ≠1 号 419ccfa125ed（r35 PKG-SHA1）≠3 号 2cc1ff02a4bf（r36 PKG-SHA4 对应包）；盘上 package.json config_sha256 1-5 号（d8464ddf/b14e0d1e/eeeadb65/ab16e3fe/d7a1796f）亦互不相同。无条目错位。",
+  "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37a（exit=0）+ 自算 PACKAGE_PLAN 12 包 sha 查重（distinct=12）"
+ },
+ {
+  "id": "PKG-SHA3",
+  "verdict": "closed",
+  "note": "复跑 c.verify_pkg_iface_r37c：4/4 步 PASS exit=0（cfg_id=3fe43e3ba11e、logic_sha=30c0617b07ea8763、config_sha256=d7a1796f9f5eb772）。5 号 registry sha=8e2503272793 与 notes 一致，与已验 1/2/3/4 号（419ccfa125ed/4a60f3c9db42/2cc1ff02a4bf/409d5a689977）均不同——「第 3 个 distinct config」口径成立，四步全做非 partial。",
+  "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37c（exit=0）"
+ },
+ {
+  "id": "PKG-SHA5",
+  "verdict": "closed",
+  "note": "复跑 c.verify_pkg_iface_r37b：4/4 步 PASS exit=0（cfg_id=cecba71d84f7、logic_sha=ca5dd4bc94fb588a、config_sha256=ab16e3fe7595b9f3）。4 号 registry sha=409d5a689977（breakout 族第二个）实测吻合，与 2 号（ma_cross）异族，覆盖两策略类型各 ≥2 distinct 参数实例成立。",
+  "cmd": "cd quant && .venv/Scripts/python.exe -m c.verify_pkg_iface_r37b（exit=0）"
+ },
+ {
+  "id": "TU-sweep-r37",
+  "verdict": "closed",
+  "note": "c/out/sweep_r37.json 实测 6 组（≥5+基准）全 exit_code=0；score=cagr-|mdd| 重算 6 组全吻合（BASE=-0.4266、w000=-0.0243、w003=-0.4471、w005=-0.3815、w008=-0.5368、w012=-0.5781）；best_vs_baseline delta_score=+0.4023/delta_cagr=+0.0623/delta_mdd=-0.34 与自报逐字一致。抽验=整脚本复跑：6/6 组真跑 kh 成功 exit=0，cagr/mdd/trades 六组数字与盘上 json 及自报三方逐字一致（BASE -0.0634/0.3632/59；w000 -0.0011/0.0232/10）。",
+  "cmd": "cd quant && .venv/Scripts/python.exe -c 读 c/out/sweep_r37.json 重算评分 && .venv/Scripts/python.exe c/sweep_params_r37.py（exit=0）"
+ },
+ {
+  "id": "NF56-HR-56复验",
+  "verdict": "closed",
+  "note": "复跑 P06：GREEN exit=0，6 个交易日明细+历史缺口 4 天（11-20/26/27/28 已登记带 reason/evidence/accepted_by）在场。d.verify.streak --upto 2026-11-30：streak=1 met=False（11-30 9/9 ok、11-27 flow/ingest skipped 断点）——「当前连续 M」字段输出实测在场；「历史缺口 N」在 P06 输出实测在场。streak 反例 test_streak 6/6 PASS exit=0（t3 skipped≠ok 口径未放宽）。两字段齐、exit 合理。",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py（exit=0）&& .venv/Scripts/python.exe -m d.verify.streak --upto 2026-11-30（streak=1）&& .venv/Scripts/python.exe -m d.verify.test_streak（6/6 exit=0）"
+ },
+ {
+  "id": "NF57-HR-57复验",
+  "verdict": "closed",
+  "note": "复跑 P07：GREEN exit=0，31 真源、610 条可比间隔（记录数已随新采集增长为 894 条，属数据自然增长非分歧）、未豁免违规 0、豁免 6 条（em_push2×2/sina×3/szse×1，条目带 reason+evidence+accepted_by）与自报口径一致。反例守卫 test_ratelimit_guard.py 5 PASS / 0 FAIL exit=0：T1 强制等 0.609s、T2 0.406s≥0.4s、T3 调低 50ms 抛 RateLimitViolation、20ms 容差放行，逐项实测在场。",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（exit=0）&& .venv/Scripts/python.exe scripts/test_ratelimit_guard.py（5 PASS exit=0）"
+ },
+ {
+  "id": "R30-01-availability",
+  "verdict": "partial",
+  "note": "维持 partial（不许拔高）：date 实测当前 2026-12-01 06:36，A股未收盘，12-01 盘后数据不可能存在；d.verify.streak（默认判至 12-01）实测输出「✗ 2026-12-01 该交易日没有 state/pipeline 状态文件」→ streak=0 met=False；判至 11-30 streak=1。P05 GREEN（日历覆盖 2026-12-01，3620 交易日）。堵点=等 12-01 盘后数据自然触发九步，下一轮 15:30 后判定有意义，开发自报事实判定全部成立。",
+  "cmd": "date（2026-12-01 06:36）&& .venv/Scripts/python.exe -m d.verify.streak（streak=0）&& .venv/Scripts/python.exe -m d.verify.streak --upto 2026-11-30（streak=1）&& .venv/Scripts/python.exe scripts/probes/p05_calendar_freshness.py（GREEN exit=0）"
+ },
+ {
+  "id": "B-smoke",
+  "verdict": "closed",
+  "note": "复跑 d 网关自检：45 项 PASS 45 / FAIL 0，金标准 F2/F3/F4/F5 全 PASS，end_to_end 2026-11-30 435 行发单 2，exit=0。f_daily.parquet 实测 300 行、date 范围 2025-09-02~2026-11-30——最新日期真到 11-30（B 路补跑修复实测在盘）。",
+  "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.gate.selftest import main;sys.exit(main())\"（45/45 exit=0）&& .venv/Scripts/python.exe -c 读 d/out/f_daily.parquet（300 行 max=2026-11-30）"
+ },
+ {
+  "id": "MD-KEEP",
+  "verdict": "closed",
+  "note": "复跑 verify_board.py --round 37（整跑非读旧产物）：exit=0，无硬失败，页面 9/9、接口真数据 25/25（桩 0）、契约缺口 0（53/52）、POST 键对账 27/27、插件三页账 10/10/10、运行时前置 status 200、动作 13 条（b/package failed 如实列）、动作真接线 8/8、空态词频 45、截图 9/9 → round37；round37.json ok=true hard_fail=[] 全部实测。复核方抽查 overview.png/review.png 截图：渲染完整无空白破图、布局整齐、费用/风险披露可见，六维（美学/布局/易用/信息清晰度/简单易学/参数说明）抽评均 ≥3。",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 37（exit=0）+ 读 state/board_verify/round37.json（hard_fail=[]）+ 查看板截图 2 屏"
+ },
+ {
+  "id": "DOC-SIM-FEE",
+  "verdict": "closed",
+  "note": "数据流亲验三层：①只读核对渲染链 ui/api/live_adapters.py:231 _fee_basis() 从 e.config.CFG 读（e/config.py:64-66 从 d/config.yaml::cost 段覆盖默认常量，COST_SOURCE 如实标注）；②进程内直调 _fee_basis()：REAL=ok（0.0003/1/5.0，source=d/config.yaml::cost（权威源））；反例 sys.modules['e.config']=None → {'status':'unknown'}，前端 review.html:269 else 分支「费用口径未知」实测在场；③端到端：临时启动 ui/server.py --port 8877（复核方自启自停），curl /api/e/report HTTP=200，fee_basis 与自报 JSON 逐字一致（含 formula 文案与 commission_rate_bp=3）。未动任何真文件。",
+  "cmd": "grep 只读核对 e/config.py+live_adapters.py+review.html && .venv/Scripts/python.exe -c 进程内 _fee_basis()+反例 && 临时起服 curl http://127.0.0.1:8877/api/e/report（HTTP=200，服务已停）"
+ },
+ {
+  "id": "NF54-attestation",
+  "verdict": "closed",
+  "note": "复核窗口收窄到本轮：find ui -newermt \"2026-12-01 06:00\" 实测仅 2 个文件——06:27:27 ui/api/live_adapters.py、06:27:34 ui/static/pages/review.html，与 C 路 files_changed（DOC-SIM-FEE）完全一致，无多无少。04:38-05:02 批（trace_api/trace.html/jobs.py）与 evidence_r36_agentC TRACE-PAGE 及 recheck_36 R36-01 修复（jobs.py 停止链）互证吻合；01:22-01:30 批早于 r36 start_ts（_r36_start_ts=04:31:22），属前轮遗留（FUNC-08 三文件在 r36 已复核）。清单足以支撑「编排方越界=无」。",
+  "cmd": "cd quant && find ui -type f \\( -name \"*.py\" -o -name \"*.js\" -o -name \"*.html\" -o -name \"*.css\" \\) -newermt \"2026-12-01 06:00\" ! -path \"*_bak*\" ! -path \"*__pycache__*\" -printf \"%T+ %p\\n\" | sort（仅 2 条=C 路自报）+ ls _r36_start_ts（04:31）+ 交叉读 evidence_r36_agentC.json"
+ },
+ {
+  "id": "UI-TOKENS-KEEP",
+  "verdict": "already_fixed",
+  "note": "按 E.3 口径镜像条（史证 r34 复核过，不计入本轮 closed）。复跑令牌 grep：nav_common.js hex=0 rgba=0 var(--)=59；ask_widget.js hex=0 rgba=0 var(--)=65；_start_failed.html 裸 hex 仅 :root 8 个令牌色值（#0A0C0B/#0E1210/#111614/#1F2724/#A8B3AD/#C9F16A/#E9EDE9/#FF5C7A，r34 豁免基线逐字一致）var(--)=14；本轮新增 review.html hex/rgba=0 var(--)=3。实质判据「使用处裸色值=0」成立，无回潮。",
+  "cmd": "cd quant && grep -oE \"#[0-9a-fA-F]{3,8}\\b|rgba?\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html ui/static/pages/review.html | sort | uniq -c && grep -o \"var(--\" 四文件计数"
+ },
+ {
+  "id": "HR50-G21-零误伤",
+  "verdict": "closed",
+  "note": "复跑 scripts/check_duplicate_closures.py --round 36：closed_count=16、distinct_close_count=16、重复组=0、exit=0，与自报一致。补口径：accept/check.py --groups B 9 条闭环各自独立主命令（本轮亲跑见 NF58），verify_board/check_denominators 等白名单全量验证器共用属合理分工，未发现任何非白名单命令被 ≥2 条 closed 共用。 ｜[枚举归一] 复核方 verdict=pass → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_duplicate_closures.py --round 36（重复组=0 exit=0）"
+ },
+ {
+  "id": "HR50-G21-FAIL升级",
+  "verdict": "closed",
+  "note": "①读 accept/_loop_gate.py:776 确认重复组分支已 WARN→FAIL，PASS 分支与 GLOBAL_VERIFIERS 白名单（check_duplicate_closures.py:56-66）逐字未动，头部注释已改写为 HR-50 升级记录；②gate --round 36 实跑：G21 [PASS]（闭环 16 条无共用）、唯一 FAIL=G17（must_carry 既有问题）、GATE EXIT=1 与自报一致；③selftest 6 行 PASS EXIT=0；④反例亲手做：系统临时目录构造 recheck_99（NEG-A/NEG-B 两条 closed 共用 check_denominators.py）——evidence 结构下 analyze() 判 1 组重复、gate round=99 G21 [FAIL] 实测成立；扁平 cmd 字段下不判重（cmds_of 只读 evidence 结构，见 R37-01，开发已在零误伤 notes 自曝）。临时目录已清理。 ｜[枚举归一] 复核方 verdict=done → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "sed -n 735,790p accept/_loop_gate.py && .venv/Scripts/python.exe accept/_loop_gate.py --round 36（G21 PASS/G17 FAIL/EXIT=1）&& .venv/Scripts/python.exe accept/_loop_gate_selftest.py（EXIT=0）&& 自建 $TMP 反例 state-dir 跑 --round 99（G21 [FAIL]）"
+ },
+ {
+  "id": "NF58-HR-58复验",
+  "verdict": "closed",
+  "note": "①accept/check.py --groups B：9/9 PASS exit=0，B9 blacklist_force_liquidate 成对断言实测在场（default=false→False；true→True 双侧 block_buy；'yes'→ConfigError）——R16-02 守住；②verify_cost_params：[PASS] 四参数可见 4/4 locked 4/4 写盘 0 次成对断言 3/3 双源不一致 0 处 exit=0——R16-03 守住；③check_denominators：[PASS] 展示层不一致 0 处、L5 漂移 0 行 exit=0——R16-04 守住；④裸 hex 三文件口径复跑与 C 路 UI-TOKENS 同次 grep 吻合——R32-MOD-UI3 守住。无回潮。 ｜[枚举归一] 复核方 verdict=pass → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups B（9/9 exit=0）&& .venv/Scripts/python.exe scripts/verify_cost_params.py（exit=0）&& .venv/Scripts/python.exe scripts/check_denominators.py（exit=0）"
+ },
+ {
+  "id": "NF59-HR-59复验",
+  "verdict": "closed",
+  "note": "①真实数据复跑 P04：GREEN exit=0，fact 四账闭环 16/16/16、probe.red 两侧集合=[] 实测；②反例用仓库常驻官方自测 scripts/probes/_selftest_p04.py（开发临时根已删，改跑同判据官方反例）：用例2「手工从 result.probe.red 删 1 个 id」→ exit=1 期望 1 PASS、用例3 删字段→ exit=1 PASS、控制组 3/3 通过 exit=0——P04 集合比对真能拦『少报红』。 ｜[枚举归一] 复核方 verdict=pass → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py（GREEN exit=0）&& .venv/Scripts/python.exe scripts/probes/_selftest_p04.py（3/3 exit=0）"
+ },
+ {
+  "id": "HR43-AUDIT-37",
+  "verdict": "closed",
+  "note": "读 state/loop/hr43_audit_37.json：35 条 applied=false 全覆盖，汇总 done=15/partial=15/not_done=5 与自报逐字一致；全量程序化核查 verdict ∈ {done,partial,not_done} 无留空、done 条均带 evidence 无空证标 true；not_done 5 条=HR-25/28/30/31/35 与自报一致。抽查 3 条全貌：HR-50 done（evidence 记 G21 升级三自测，与本轮亲跑结果吻合）、HR-25 not_done（待老板签字，顺延合理）、HR-56 partial（连续 1 天+待勾选，与本轮亲跑 streak=1 吻合）。audit_human_rulings --check：PASS 0 违规 exit=0。 ｜[枚举归一] 复核方 verdict=done → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "cd quant && .venv/Scripts/python.exe -c 读 hr43_audit_37.json 全量字段核查+抽 3 条 && .venv/Scripts/python.exe scripts/audit_human_rulings.py --check（exit=0）"
+ },
+ {
+  "id": "P08-f-daily-freshness",
+  "verdict": "closed",
+  "note": "①正常态复跑 p08：GREEN exit=0（T=2026-11-30 已收盘、f_daily 最新行 2026-11-30 共 300 行）；②RED 反例亲手做：系统临时目录建隔离根（复制 p08+_common+trade_cal.parquet，f_daily 副本回退到 ≤11-27 共 299 行，真数据零改动）→ 复跑 verdict=RED exit=1、actual 指名缺 ['2026-11-30']——探针真能拦 f 步静默少行。③临时目录已清理。 ｜[枚举归一] 复核方 verdict=done → closed（语义不变：复核亲跑通过即闭环，G15 枚举先例 r34），归一由编排方机械执行",
+  "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py（GREEN exit=0）&& 临时隔离根（f_daily 回退副本）跑同探针（RED exit=1）"
+ },
+ {
+  "id": "R37-01",
+  "verdict": "closed",
+  "note": "severity=minor（开发已自曝、非隐瞒）。G21 同义条探测器的 cmds_of（scripts/check_duplicate_closures.py:74-83）只读 item['evidence'] 结构、不读扁平 cmd 字段：两条 closed 共用同一命令的 recheck 若用扁平 cmd 格式（如 recheck_36 全部条目、及按本轮复核输出口径的 recheck_37），analyze() 返回 no_primary、duplicate_groups=[]，G21 判空洞 PASS。本轮亲测双口径反例：同内容两条 closed，evidence 结构 → 1 组重复、G21 [FAIL]；扁平 cmd → 0 组、G21 [PASS]。开发在 HR50-G21-零误伤 notes 已披露并建议 cmds_of 兼容 cmd 字段（本轮未改，超出授权）。建议下轮把 cmds_of 兼容扁平 cmd 字段（scripts/ 域内一行改动），否则 G21 对扁平格式轮次形同虚设。 ｜[当轮修复] dev-D37b 加扁平 cmd 兼容；编排方复验：flat dup→1 组/normal→0 组/recheck_35 嵌套→0 组回归，PASS exit=0",
+  "cmd": "自建两版反例 recheck_99（内容相同、仅 evidence/cmd 字段结构不同）分别跑 analyze()+accept/_loop_gate.py --round 99：FAIL vs 空洞 PASS"
+ },
+ {
+  "_summary": {
+   "round": 37,
+   "audited_by": "auditor-r37（零上下文复核，全部 verdict 基于亲跑 cmd+exit，不采信开发自报 out）",
+   "items_total": 19,
+   "evidence_items": 18,
+   "audited": 18,
+   "new_finding": 1,
+   "verdicts": {
+    "closed": 9,
+    "partial": 1,
+    "already_fixed": 1,
+    "pass": 4,
+    "done": 3,
+    "new_finding": 1
+   },
+   "改判": [],
+   "must_carry": {
+    "R30-01": "partial 维持（now=2026-12-01 06:36 盘前，12-01 盘后数据不存在实测成立；streak 判至 12-01=0/判至 11-30=1；下轮须 15:30 后判定）",
+    "UI-TOKENS-KEEP": "already_fixed 镜像条（史证 r34），不计本轮 closed"
+   },
+   "new_findings": [
+    "R37-01（minor，开发已自曝）：G21/analyze() 的 cmds_of 不读扁平 cmd 字段，对扁平格式 recheck 检测空洞；建议下轮 scripts 域内一行兼容"
+   ],
+   "not_audited": [
+    "PROTO-v2.8.19：evidence_r37_agentD 无此条目，按指令『若 evidence 有』跳过"
+   ],
+   "数字级反作弊抽查": [
+    "sweep_r37 六组 cagr/mdd/trades/score 全部重算+整跑复现逐字一致",
+    "PKG-SHA2/3/5 三包 logic_sha/config_sha256 与盘上 package.json/Q11 三方一致",
+    "PACKAGE_PLAN 12 包 distinct=12 亲算",
+    "hr43_audit_37 done=15/partial=15/not_done=5 程序化复核",
+    "gate round36 PASS=20 WARN=0 FAIL=1（仅 G17）与自报一致"
+   ],
+   "临时文件": "全部置于系统临时目录并已清理（g21_neg_audit*/p08_neg*；含顺手清掉的开发遗留空目录 g21_neg）；未改任何产品代码/issues/result"
+  }
+ },
+ {
+  "id": "PROTO-V2.8.19",
+  "verdict": "closed",
+  "cmd": "grep 版本 03 头部 + python scripts/preflight.py --write + head protocol_changelog.md",
+  "note": "编排方亲跑：03 头部=v2.8.19；preflight --write exit=0 全绿（C5 漂移 v2.8.18→v2.8.19 按规程认账，drift log 追加 06:32:34 条目）；changelog v2.8.19 节含改动表/升级依据/新红灯/自测记录；preflight --expect-version 默认 2.8.19。HR-50 升级依据：r36 重复组=0 零误伤（编排方与 dev-D37 双通道独立复核一致）",
+  "cmd_note": "driver 补录"
+ },
+ {
+  "id": "ISSUES-37",
+  "verdict": "closed",
+  "cmd": "python scripts/build_issues_37.py（exit=0）+ 同步脚本",
+  "note": "P00 探针区 1 条 + 卡片映射 73 条 + 驱动新增（MD-KEEP/DOC-SIM-FEE/HR-50/HR43-AUDIT-37/PROBE-P08/R37-01/B-SMOKE-R37/PROTO-V2.8.19/ISSUES-37）；元规则34：FUNC-02→R34-10、FUNC-03→R34-11 沿用老号 ratio=1.0；DOC-SIM-FEE 为 r36 G17 must_carry 丢项本轮建账销红",
+  "cmd_note": "driver 补录"
+ },
+ {
+  "id": "R30-01",
+  "verdict": "partial",
+  "cmd": ".venv/Scripts/python.exe -m d.verify.streak --upto 2026-12-01",
+  "note": "别名条=R30-01-availability 同一事（复核口径 partial 如实）：12-01 盘后数据未产生（当前 06:5x 未开盘，P05 证实 12-01 为交易日），streak 判至 12-01 输出「该交易日没有 state/pipeline 状态文件」；连续达标 1 天（11-30）待当日九步续连。有效轮窗=2026-12-01 15:30 之后"
+ }
+]

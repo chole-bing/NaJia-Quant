@@ -1,0 +1,50 @@
+{
+  "request_id": "SO6-01",
+  "round": 6,
+  "issue_id": "R5-01",
+  "change_type": "check_logic",
+  "created_at": "2026-11-25T00:58:18+08:00",
+  "target": "accept/_loop_gate.py 的 G11/G12/G13/G14 四条判定段（G11 terminal 自封闭环、G12 still_open 未计熔断、G13 未来时间戳、G14 熔断豁免后门），以及配套固化用例 accept/_loop_gate_selftest.py 与 _selftest_all.py 中对应 GROUPS 行",
+  "before": "原件不存在：仓内与 E:\\_NAJIA_ARCHIVE 均找不到 2026-11-24T22:39:36 之前的 _loop_gate.py 版本（DR6-02 B 方案所称「16058 字节可回滚旧版」经检索不存在），故改前行为只能用「无 G11–G14 四条判定」描述，无法给出改前哈希",
+  "after": "accept/_loop_gate.py：22568 字节，mtime 2026-11-24T22:39:36，sha256 前 12 位 BD2782D67724；含 G11/G12/G13/G14 四条判定，坏输入 5/5 能红、干净输入不误红",
+  "reason": "追认 ruling_6 DR6-02 = A：这批改动（G02 放宽一寸 + G11–G14 四条收紧）是同一批 v2.7.6 改动，未走会签就落地；四条收紧正是对 G02 那一寸的补偿，净严格度不降。旧版原件不存在，逆向重写无法自证等价，比追认更不可信",
+  "impact": "影响 accept/_loop_gate.py 对 loop_state 的四类坏输入判定（terminal 自封闭环 / still_open 未计熔断 / 未来时间戳 / 豁免后门）；不改任何阈值数值，不改 check.py 与 scripts/audit/* 的判定；对干净输入不误红（G12 在干净输入为 WARN，属非阻断态）",
+  "reversible": true,
+  "conditions": [
+    "C1 补齐 00 §2.3 七项必填键，其中 target 要指到 accept/_loop_gate.py 的具体函数/判定段，before 要给改前该文件的哈希或行为（无原件则写明「原件不存在」），after 给 BD2782D67724/22568 字节",
+    "C2 由开发方在 signoff_6.json 回写 auditor_decision=approve_with_conditions、decided_at、auditor_note（内容照抄 signoff_audit 段），不得改成 approve、不得自批",
+    "C3 不得回写旧的 selftest 数字：baseline 已由本轮审核方重定版为 368/368、23 组、_selftest_all.py=33FE5DBF9BEB",
+    "C4 若后续再改 accept/_loop_gate.py 的判定逻辑，必须重新走 signoff（本次见证只覆盖 mtime 22:39:36 的这一版）"
+  ],
+  "change_scope": "accept/_loop_gate.py 新增 G11/G12/G13/G14 四条判定（mtime 2026-11-24T22:39:36，22568 字节，sha256_12=BD2782D67724），改前无任何 signoff 记录（state/loop 下仅 signoff_4.json，提及 _loop_gate 的为 0 条）",
+  "requested_action": "追认（ruling_6 DR6-02 = A）。不回滚、不改判据，用「坏输入必然红」的固化用例反证这次改动没有放宽检查。",
+  "dev_argument": [
+    "四条新判定全部是收紧，不是放宽：G11 堵 terminal 自封闭环，G12 堵「反复判 still_open 却不计熔断」，G13 堵未来时间戳，G14 堵熔断豁免后门。",
+    "放宽的那一寸（G02 认 terminal / deferred / recheck 作归宿）是第 6 轮已裁的 v2.7.6 改动，与本次 G11–G14 是同一批；四条收紧正是对那一寸的补偿，净严格度不降。",
+    "物理前提不成立：仓库与 archive 里都找不到 DR6-02 B 方案所称的「可回滚旧版（16058 字节）」，逆向重写无法自证等价，比追认更不可信。"
+  ],
+  "evidence": [
+    {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m accept._loop_gate_selftest",
+      "out": "PASS 干净 input 下 G11–G14 均不 FAIL  [G11=PASS G12=WARN G13=PASS G14=PASS]\nPASS G11 坏输入（terminal 无前轮史证）必须 FAIL  [G11=FAIL]\nPASS G12 坏输入（still_open 未计入熔断计数）必须 FAIL  [G12=FAIL]\nPASS G13 坏输入（heartbeat_at 超前 2 小时）必须 FAIL  [G13=FAIL]\nPASS G14 坏输入（L1 条目拿到熔断豁免）必须 FAIL  [G14=FAIL]\nexit=0",
+      "supports": "四条判定均能对坏输入报红，且干净输入下不误红"
+    },
+    {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_selftest.json",
+      "out": "groups=23 total=368/368 failed=（空）; 末两组：T2 G8 相关性门|PASS|6/6、循环闸门坏输入|PASS|5/5",
+      "supports": "坏输入用例已固化进 GROUPS，成为常驻自检的一部分（23 组 / 368 项，exit=0）"
+    },
+    {
+      "cmd": "Get-FileHash accept\\_loop_gate.py; (Get-Item accept\\_loop_gate.py).Length",
+      "out": "22568 字节；sha256 前 12 位 BD2782D67724（与 baseline.checklist_hash 一致，本轮未再改判定逻辑）",
+      "supports": "本轮只新增用例文件 accept/_loop_gate_selftest.py，未修改被测判定逻辑"
+    }
+  ],
+  "risk_if_rejected": "G11–G14 的改动仍留在仓里但无见证；下一轮审核方会继续判 R5-01 still_open，且因为已无可回滚原件，最终还是只能走到追认。",
+  "rollback": "若裁定 reject 且要求回滚：删除新增的 accept/_loop_gate_selftest.py 与 _selftest_all.py 中对应 GROUPS 行（git 无仓，按 archive/ 里 22 组版本的 _selftest_all.py 恢复），并对 accept/_loop_gate.py 按 v2.7.5 版本重写 G11–G14 四段——但该旧版原件不存在，需老板确认「按描述重写」可接受。",
+  "auditor_decision": "approve_with_conditions",
+  "auditor_note": "【审核方独立复核】1) 重跑 -m accept._loop_gate_selftest → EXIT=0，5/5：干净输入 G11=PASS G12=WARN G13=PASS G14=PASS；坏输入 G11/G12/G13/G14 分别 FAIL。2) 重算 accept/_loop_gate.py sha256 前 12 位 = BD2782D67724（22568 字节，mtime 11-24 22:39:36），与该文件本轮未被再改一致。3) 重跑 -m _selftest_all --json → 23 组 / 368/368，无失败组，第 23 组「循环闸门坏输入」5/5 PASS。【why_approved】四条判定全是收紧（G11 堵 terminal 自封闭环、G12 堵 still_open 不计熔断、G13 堵未来时间戳、G14 堵豁免后门），实测对坏输入 5/5 能红、对干净输入不误红，未删任何断言、未降任何阈值——这正是第二方见证要回答的问题，答案成立。【why_not_clean_approve】signoff_6.json 缺 00 §2.3 的 target/before/after/reason/impact/reversible/conditions 七项，第二方无法按原件核对「改前是什么」。形式不合规不得当成 approve 放行。【附加条件】C1 补齐 00 §2.3 七项必填键，其中 target 要指到 accept/_loop_gate.py 的具体函数/判定段，before 要给改前该文件的哈希或行为（无原件则写明「原件不存在」），after 给 BD2782D67724/22568 字节。C2 由开发方在 signoff_6.json 回写 auditor_decision=approve_with_conditions、decided_at、auditor_note（内容照抄本段），不得改成 approve、不得自批。C3 不得回写旧的 selftest 数字：baseline 已由本轮审核方重定版为 368/368、23 组、_selftest_all.py=33FE5DBF9BEB。C4 若后续再改 accept/_loop_gate.py 的判定逻辑，必须重新走 signoff（本次见证只覆盖 mtime 22:39:36 的这一版）。【注】本字段是 00 §2.3 的 auditor_decision 枚举值，不是「有条件通过」的轮次判定；第 8 轮 verdict 仍为 REJECT。",
+  "decided_at": "2026-11-25T02:18:00+08:00",
+  "self_approved": false,
+  "note": "开发方与驱动均不得自批。auditor_decision/decided_at/auditor_note 三项目前为「审核方 signoff_audit 段的落盘抄录」（inputs_8.signoff_audit），不是开发方判断；C1 七项已按本轮补齐。"
+}

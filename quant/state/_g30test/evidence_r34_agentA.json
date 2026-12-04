@@ -1,0 +1,50 @@
+{
+  "agent": "dev-a-packages",
+  "round": 34,
+  "policy": "v2.8.18",
+  "items": [
+    {
+      "issue_id": "FIX-R32-B1",
+      "verdict": "closed",
+      "cmd": "for pid in P20261130-C-0002..0013: .venv/Scripts/python.exe -m c.build --check c/packages/$pid   # 12/12 rc=0 PASS 14/14；随后逐包 .venv/Scripts/python.exe -m c.migrate_pkg_rank --pkg c/packages/$pid --by dev-a-packages-r34 --note 'task_card_34 FIX-R32-B1 check_pkg PASS 14/14'   # 12/12 rc=0",
+      "exit_code": 0,
+      "key_output": "升级前 rank 统计：official=1（P20261130-C-0001，上轮已升）/ draft=12；升级后：official=13 / draft=0。12 个 draft 包逐一先过 c.build --check（结论 PASS pass=14 fail=0 skip=0，含 C6 重渲与 Q11 双 sha）才推进，全部判据驱动（M1-M5），无硬升；每包 package.json 落 promotion 记录（from_rank/promoted_at/promoted_by/check_verdict/config_sha256/strategy_sha256 双 sha）。推进后复跑 accept/check.py --groups B：B5 仍 PASS（13 个 C 包），B1/B7 失败与 C 包 rank 无关（B1 是 b 包 gates 键数、B7 是 golden_case_ext 缺失，本轮不改）。注意：c.migrate_pkg_rank --selftest 现为 2/8（CE1-CE3/CE7 依赖 draft 包，现无 draft 可测，属状态性用例，与 R32-B1 主张无关）",
+      "files_changed": [
+        "c/packages/P20261130-C-0002..0013 共 12 个 package.json（rank draft→official + promotion 记录；改前已备份到 c/_bak/r34_agentA/）"
+      ]
+    },
+    {
+      "issue_id": "FIX-R32-B5",
+      "verdict": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/assert_q11_fields.py && .venv/Scripts/python.exe accept/check.py --groups B --json accept/_last_check.json",
+      "exit_code": 0,
+      "key_output": "assert_q11_fields.py：『1) 真实包 gate_extra.Q11 双 sha 齐全：13/13 … ASSERT PASS』EXIT_CODE=0；check.py B5 行：『PASS | B5 | 13 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致』。说明：任务卡口径是『12/12 包被 check.py 判 Q11=MISSING』，实测该现象已消失——check.py 取值入口 q11_record 已改为 gate_extra.Q11 优先、gates.Q11 兜底，13 个包 gate_extra.Q11 双 sha 全部真实存在且一致，无需补字段（补了反而是编数据）。反例命题 2/3（无 Q11 记录→MISSING、gates.Q11 兜底可读）均由断言脚本实测通过",
+      "files_changed": []
+    },
+    {
+      "issue_id": "TU-调优前置体检",
+      "verdict": "closed",
+      "cmd": ".venv/Scripts/python.exe scripts/audit_c_pkg_sha.py; .venv/Scripts/python.exe c/sweep_params_r34b.py",
+      "exit_code": 0,
+      "key_output": "前置：audit_c_pkg_sha.py 实测 packages=13，config_sha256 distinct=12（>1，非『1 份内容复制 12 份』）→ 调参解锁，EXIT_CODE=0。sweep：8/8 组真实 kh 回测全部 exit=0（4 组 ma_cross + 4 组 breakout，窗口 20200101-20231229，970 根日线），落 c/out/sweep_r34b.json（每组含真实 result_dir 指向 khQuant backtest_results，可复核）。选优口径 cagr-|mdd|：最优 = P20261130-C-0001 ma_cross fast10_slow30（cagr=-0.0196, mdd=0.1641, score=-0.1837）；基准 = 出包原参 fast5_slow20（cagr=-0.0634, mdd=0.3632, score=-0.4266）；Δscore=+0.2429（Δcagr=+0.0438，|mdd| 降 0.1991）。breakout 侧最优 hhv40_ma10 score=-0.1466 亦优于其基准 hhv20_ma10（-0.4901）。所有指标来自 run_kh_c.metrics 真实算分，无手填",
+      "files_changed": [
+        "c/sweep_params_r34b.py（新增）",
+        "c/out/sweep_r34b.json（新增，8 组结果+best_vs_baseline）",
+        "c/out/sweep_r34b_runs/（新增，逐组 strategy.py + run.kh）"
+      ]
+    },
+    {
+      "issue_id": "FUNC-02",
+      "verdict": "closed",
+      "cmd": "grep -n '\"ma_cross\"' c/build.py c/kh_plan.py; echo grep_exit=$?; grep -c 'SR\\.' c/build.py c/kh_plan.py; .venv/Scripts/python.exe -m c.strategy_registry; .venv/Scripts/python.exe -m c.test_diversity",
+      "exit_code": 0,
+      "key_output": "① grep '\"ma_cross\"' c/build.py c/kh_plan.py → 0 命中（grep_exit=1）；此前任务卡点名的 build.py:719 / kh_plan.py:161 字面量已改为 SR.default_cfg()/SR.default_key()（注释行 build.py:723 / kh_plan.py:161 留有说明；build.py:729 的 'no_such_type' 是 B2 反例注入，非硬编码策略）。注册表引用：build.py SR.* ×2、kh_plan.py SR.* ×3，真源唯一在 c/strategy_registry.py。② distinct_pkg_sha：audit_c_pkg_sha.py 实测 config_sha256 distinct=12>1（13 包）。③ 行为验证：c.strategy_registry 自检 5/5 PASS exit=0；c.test_diversity exit=0（正例 ma_cross+breakout 各出 1 包 distinct_sha=2；反例同配置复制 2 包被 distinct_shas 识别为假供给 distinct_sha=1）。核验命令可复跑，判 closed",
+      "files_changed": []
+    }
+  ],
+  "notes": [
+    "备份：改动前 13 个 c/packages/*/package.json 已备份到 c/_bak/r34_agentA/<包名>_package.json",
+    "B 组 check 现存失败 B1（b 包 gates 键数=0）与 B7（golden_case_ext 缺失）不在本 Agent 4 条任务范围内，未动",
+    "sweep 的 strategy.py 均按 V16 标 assumed=true（调参扫的是假设参数），entry/exit 数字原话无出处，如需转正须老板追认"
+  ]
+}

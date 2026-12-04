@@ -1,0 +1,147 @@
+{
+  "round": 20,
+  "round_type": "recheck",
+  "ts": "2026-11-26T03:13:44+08:00",
+  "mode": "backbone",
+  "milestone": "M2",
+  "items": [
+    {
+      "id": "R18-01",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: grep -n 'check_intent' e/ingest/paper.py → 25:from d.gate.limits import check_intent, load_limits / 305:docstring / 427:            sup = check_intent(  ← 是调用行，非注释非 import",
+        "cmd: .venv/Scripts/python.exe -c \"import d.gate.limits as L, e.ingest.paper as P; print(P.check_intent is L.check_intent)\" → SAME_OBJ= True（生产与重放共用同一函数对象，未复制判断）",
+        "cmd: .venv/Scripts/python.exe scripts/probe_sim_risk.py → exit=0；overrun_total suppressed_max_total_pos 1.0/1.01001；overrun_industry suppressed_max_industry_pos 0.4/0.414162；cash_short suppressed_max_industry_pos 0.4/0.996016；oversell suppressed_oversell 0.0/800.0；normal_buy 成交1；sell_after_buy 成交2；[OK] 生产路径风控：4 类越界全拦=True 关闸全放=True 无旁路=True 现金门=True",
+        "cmd: .venv/Scripts/python.exe scripts/probe_sim_risk.py --control-off → exit=0；leaked=['overrun_total','overrun_industry','oversell']，fills 各 1 → 关闸后越界单全部成交，探针有区分力，不是恒绿",
+        "反证（自做）：把 e/ingest/paper.py:426 的 `if enforce_risk:` 临时改为 `if False:`（调用行文本保留、不再执行，比注释更严）→ scripts/probe_sim_risk.py exit=1，overrun_total 由拒单变成交（--case overrun_total 亦 exit=1）",
+        "cmd: cp E:/_NAJIA_TMP/recheck20/paper.py.bak e/ingest/paper.py && .venv/Scripts/python.exe scripts/probe_sim_risk.py → exit=0，[OK] 生产路径风控；sha256 e/ingest/paper.py = 9795bc960ae07dd9…（与改动前逐字节一致）"
+      ],
+      "note": "接线是真的：拦单确实由 check_intent 产生（关闸即放行），禁用调用后探针立刻转红、还原后转绿。开发自述未被采信，结论由以上独立重跑得出。"
+    },
+    {
+      "id": "R20-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe scripts/probe_sim_risk.py --case oversell → exit=0；[CASE] oversell: fill_status=suppressed_oversell gate=oversell expected=0.0 actual=800.0（三字段齐全）",
+        "cmd: .venv/Scripts/python.exe scripts/probe_sim_risk.py --case sell_after_buy → exit=0；[CASE] sell_after_buy: 成交 2 笔（应 2），现金=99788.2 持仓={'sh510300': 200.0} → 同批次先买 1000 再卖 800 真成交，不是一律拦卖",
+        "cmd: sed -n '324,331p' e/ingest/paper.py → ordered=sorted(orders, key=(trade_date,symbol,side)) 按 trade_date 升序后撮合；该用例输入把卖单放在买单前（probe_sim_risk.py:106-107），仍得 2 笔成交 → 排序实际生效，非用例凑巧排对",
+        "cmd: grep -n 'positions' e/ingest/paper.py → 458-467 行成交后按 side 增减 positions、扣/加 cash、刷新 last_prices；拒单写 risk_gate/risk_expected/risk_actual"
+      ],
+      "note": "裸卖被拦、合规卖不被误杀、排序方向正确，三条均实测通过。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls -d state/jobs → ls: cannot access 'state/jobs': No such file or directory（目录仍不存在）",
+        "cmd: grep -rn 'api/job' --include=*.py . | grep -v '/.venv/' | wc -l → 2，两条均在 scripts/make_round_confirm.py:53/118 的说明文字里，非路由实现；ui/ 下 0 条"
+      ],
+      "note": "属 M4，非本轮（M2/backbone）范围，本轮不要求修，只判仍 open。"
+    },
+    {
+      "id": "R16-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"import json,glob;fs=sorted(glob.glob('c/packages/*/kh_plan.json'));print('files=',len(fs),'with_sha=',sum('source_sha256' in json.load(open(f,encoding='utf-8')) for f in fs))\" → files= 3 with_sha= 0"
+      ],
+      "note": "属 M1 收尾遗留（HR-39），非本轮范围，本轮不要求修，只判仍 open。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L1 生产/重放是否共用同一判断函数",
+      "method": "对象同一性断言（is），不看函数名",
+      "cmd": "python -c \"import d.gate.limits as L, e.ingest.paper as P; print(P.check_intent is L.check_intent)\"",
+      "result": "SAME_OBJ=True",
+      "kind": "first"
+    },
+    {
+      "item": "L2 四道门在生产撮合上是否真拦",
+      "method": "直接调生产 simulate 的 6 用例探针全量重跑",
+      "cmd": "scripts/probe_sim_risk.py",
+      "result": "exit=0；4 类越界全 suppressed，2 类合规单成交",
+      "kind": "deepen"
+    },
+    {
+      "item": "L2 控制组：关闸后是否放行",
+      "method": "进程内把 paper.check_intent 换恒放行桩",
+      "cmd": "scripts/probe_sim_risk.py --control-off",
+      "result": "exit=0；3/3 越界成交，控制组有效",
+      "kind": "deepen"
+    },
+    {
+      "item": "L2 自做反证：禁用调用后探针是否转红",
+      "method": "临时改 paper.py:426 为 if False: → 跑探针 → 备份还原 → 再跑",
+      "cmd": "probe_sim_risk.py（改动前后各一次）",
+      "result": "改动后 exit=1（越界变成交）；还原后 exit=0 且 sha256 与改动前一致",
+      "kind": "first"
+    },
+    {
+      "item": "L2 卖出持仓校验与不误杀",
+      "method": "单例 oversell / sell_after_buy + 读 simulate 排序实现",
+      "cmd": "probe_sim_risk.py --case oversell ; --case sell_after_buy",
+      "result": "oversell 拒单 0.0/800.0；sell_after_buy 成交 2 笔；排序按 trade_date 升序",
+      "kind": "deepen"
+    },
+    {
+      "item": "旁路守卫（enforce_risk=False 是否被放行）",
+      "method": "给生产调用点注入该参数 → 跑探针 → 备份还原 → 再跑",
+      "cmd": "probe_sim_risk.py（run_daily.py:124 注入前后各一次）",
+      "result": "注入后 exit=1 且点名 e/run_daily.py:124；还原后 exit=0 且 sha256 一致",
+      "kind": "first"
+    },
+    {
+      "item": "e 模块自检在改动后是否仍完整通过",
+      "method": "原样重跑",
+      "cmd": "python e/selftest.py",
+      "result": "11/11 PASS，exit=0",
+      "kind": "routine"
+    },
+    {
+      "item": "R1-15 最简判据",
+      "method": "目录存在性 + 路由 grep",
+      "cmd": "ls -d state/jobs ; grep -rn 'api/job' --include=*.py .",
+      "result": "目录不存在；py 内 2 命中均为说明文字，ui/ 0 命中",
+      "kind": "routine"
+    },
+    {
+      "item": "R16-04 最简判据",
+      "method": "遍历包内 kh_plan.json 查键",
+      "cmd": "python -c \"glob c/packages/*/kh_plan.json …\"",
+      "result": "3 份，0 份带 source_sha256",
+      "kind": "routine"
+    },
+    {
+      "item": "ruling_20 合规抽查（不重判）",
+      "method": "choose 对 options[].key 逐字比对 + evidence_checked 是否空 + 抽 3 条重跑",
+      "cmd": "读 ruling_20.json / decision_request_20.json；重跑 etf category、replay_risk、ls data|grep industry",
+      "result": "A_category_proxy 命中 3 个 key 之一；evidence_checked 3 条非空；3 条重跑与记录相符",
+      "kind": "routine"
+    }
+  ],
+  "ruling_check": {
+    "file": "ruling_20.json",
+    "is_leftover": true,
+    "reruled": false,
+    "choose_valid": true,
+    "choose": "A_category_proxy",
+    "options_keys": [
+      "A_category_proxy",
+      "B_total_only",
+      "C_authoritative_source"
+    ],
+    "evidence_checked_empty": false,
+    "rerun_matched": "3/3",
+    "note": "executed=true 属上一轮遗留（DR20-01），本轮无新裁定、未重新裁定；只查过程合规。"
+  },
+  "new_findings_count": 0,
+  "note": "只读 evidence_20.json，4 条全部自己重跑，未采信开发自述。R18-01/R20-03 无法推翻 closed：函数同一性 True；探针全量 exit=0、--control-off exit=0（3/3 放行，控制组有效）、--case oversell / --case sell_after_buy exit=0；自做两条反证均成功（禁用调用 → exit=1；还原 → exit=0 且 sha256 逐字节一致）。临时改动仅两处（paper.py:426 的 if 条件、run_daily.py:124 的参数），已用 E:/_NAJIA_TMP/recheck20/{paper,run_daily}.py.bak 还原，生产代码净变化 0、无残留。enforce_risk=False 判断：算「给用例显式声明语义」，不算开后门——①默认 True（paper.py:295）；②生产调用点 run_daily.py:124 与 paper.py:490 均不传；③探针 run_case 走默认值，默认若被翻成 False，4 类越界立刻成交 → exit 1；④生产点若被塞该参数，AST 守卫 exit 1（已实测注入 → exit=1 并点名行号）；⑤两处自检只放回「会被风控拦掉的合规成交」，断言一字未改，其验的是列名映射/成交价口径，风控由探针独立覆盖。故不要求补 signoff；但要求下轮补一条加固（T1 性质，不属本轮判定）：probe_sim_risk.py 未接入任何自检链（grep 在 accept/、_selftest_all 中 0 命中，仅 e/selftest.py 注释提及），旁路守卫只靠手动跑，会随时间衰减。观察（未登记 issue、不影响判定）：(a) 门被禁用时探针不是打印 [FAIL] 而是 TypeError 崩溃（probe:204，sk 为 None），exit 仍为 1，判定力不丢但文案不可读；(b) run_daily 按文件逐个调 simulate，排序是文件内排序，跨文件同日买卖理论上仍可能误杀，当前 orders 按日分文件未触发。R1-15、R16-04 本轮不要求修，重跑最简判据仍 open，分别属 M4 与 M1 收尾，非本轮 M2 范围。"
+}

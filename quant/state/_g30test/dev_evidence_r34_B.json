@@ -1,0 +1,24 @@
+{
+  "route": "B",
+  "start": "2026-11-30T23:44:00+08:00",
+  "end": "2026-11-30T23:57:00+08:00",
+  "items": [
+    {
+      "id": "FIX-P06",
+      "claim": "P06 RED 根因确认：state/pipeline/2026-11-20.json、2026-11-26.json、2026-11-28.json 各只剩 1 步记录（11-20 为看门狗 3s 误杀 probe 后中断；11-26 为 probe 停在 running 被中断；11-28 只写了 config 一步），均为中断/超时残留而非数据缺失。修复方式：先备份三个劣化文件到 d/_bak/r34_agentB/，再用 d.pipeline --resume 逐日真实重跑九步（PIPELINE_STEP_TIMEOUT=3600，避免 3s 看门狗复发）。历史日 flow/ingest 两步按管线自身 SkipStep 机制留痕（实时采集无历史快照，设计如此），其余 7 步全部真实执行 ok。重跑后复跑探针 GREEN。",
+      "cmd": "cd quant && mkdir -p d/_bak/r34_agentB && cp state/pipeline/2026-11-20.json state/pipeline/2026-11-26.json state/pipeline/2026-11-28.json d/_bak/r34_agentB/ && PIPELINE_STEP_TIMEOUT=3600 .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-20 --resume && 同法 2026-11-26、2026-11-28 && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+      "out": "初跑探针 RED exit=1（2026-11-20/26/28 steps=1）；三日重跑均 ok=6 skipped=2(flow/ingest) failed=1(accept)；复跑探针 GREEN exit=0：6 个交易日 steps 均=9，'6 个 state 结构完整，无劣化'。残留说明：accept 步对三日均因 D1 审计 FAIL（szse/sina/em_push2 实际请求间隔小于声明的 min_interval）真实判 failed——这是验收审计对当前采集限速的真实发现，与本次历史缺口修复无关，已如实保留 failed 状态未做任何掩盖；无不可回补的历史数据缺口（probe/events/breadth/factors/config/chain 全部 ok）。",
+      "exit_code": 0,
+      "files_changed": [
+        "state/pipeline/2026-11-20.json",
+        "state/pipeline/2026-11-26.json",
+        "state/pipeline/2026-11-28.json"
+      ],
+      "backup": [
+        "d/_bak/r34_agentB/2026-11-20.json",
+        "d/_bak/r34_agentB/2026-11-26.json",
+        "d/_bak/r34_agentB/2026-11-28.json"
+      ]
+    }
+  ]
+}

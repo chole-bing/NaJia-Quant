@@ -33,6 +33,7 @@
 """
 from __future__ import annotations
 
+import json
 import sys
 from pathlib import Path
 
@@ -58,11 +59,26 @@ def main() -> int:
     s = L.summarize(rulings)
     c = s["counts"]
 
-    print(f"applied=true 共 {s['applied_total']} 条（口径：scripts/applied_evidence_lib.py）")
-    for k in ("runtime", "narrative", "weak", "empty"):
-        print(f"  {k:10s} {c[k]:2d}")
+    _json_mode = "--json" in sys.argv
+    if not _json_mode:
+        print(f"applied=true 共 {s['applied_total']} 条（口径：scripts/applied_evidence_lib.py）")
+        for k in ("runtime", "narrative", "weak", "empty"):
+            print(f"  {k:10s} {c[k]:2d}")
 
     bad = [(k, rid) for k in ("narrative", "weak", "empty") for rid in s[k]]
+    # r57c：加 --json。理由不是「方便」，是**两个检查器必须能逐条对账**：
+    # 同一批 applied=true，本脚本判「不合格 N 条」、scripts/ruling_evidence_audit.py
+    # 判「bad_total M 条」，两边若只吐总数，读账的人无从知道是不是同一批 id。
+    # 加了这个 flag 之后 scripts/reconcile_evidence_count.py 能做 id 级对账。
+    if "--json" in sys.argv:
+        print(json.dumps({
+            "applied_total": s["applied_total"],
+            "counts": {k: c[k] for k in ("runtime", "narrative", "weak", "empty")},
+            "bad_total": len(bad),
+            "bad_ids": sorted({rid for _k, rid in bad}),
+            "tiers": {rid: k for k, rid in bad},
+        }, ensure_ascii=False, indent=1))
+        return 0 if not bad else 1
     if bad:
         print(f"\n不合格 {len(bad)} 条（列前 {min(limit, len(bad))}）：")
         for k, rid in bad[:limit]:

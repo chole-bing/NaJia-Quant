@@ -1,0 +1,172 @@
+{
+ "round": 52,
+ "generated_at": "2026-12-03T15:16:20",
+ "generator": "scripts/_r52_collect_evidence.py（现跑现写）",
+ "mining": {
+  "note": "HR-70：工具目录 + 链路，两组控制组（C1-C3 工具 / D1-D3 链路）",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/test_mining_and_methods.py",
+   "exit_code": 0,
+   "note": "14 组控制组，含「移走 f_daily.parquet → factors failed 且点名缺文件」",
+   "stdout_tail": "======================================================================\nR52 控制组 · HR-70 / HR-71（真打 http://127.0.0.1:8877）\n======================================================================\n----------------------------------------------------------------------\nGROUP_A\n[PASS] A1 基线 ≥5  count=5 files=5\n[PASS] A2 加 yaml 后 +1  count 5→6 ids含_test_method=True\n[PASS] A3 删回原数  count=5（应回到 5）\n----------------------------------------------------------------------\nGROUP_C\n[PASS] C1 条数与列表一致  tools_n=104 len=104 files=18\n[PASS] C2 doc_missing 可复算  字段 45 = 逐条统计 45\n[PASS] C3 用途不是「返回…」标题  仍以段落标题当用途：[]\n----------------------------------------------------------------------\nGROUP_D\n[PASS] D1 基线可读  as_of=2026-12-02 verdict=九步全部 ok\n[PASS] D2 移走产物 → factors failed 且点名缺文件  state=failed missing=['d/out/f_daily.parquet']\n[PASS] D3 还原后回 ok  restored=True state=ok\n----------------------------------------------------------------------\nGROUP_B\n[PASS] B2 太短文本 400  HTTP 400 \n[PASS] B0 草稿创建 + unverified  draft_id=FF-20261203-151622-db92 unverified=True missing=[]\n[PASS] B1 未确认就落 config → 409  HTTP 409 CONFIRM_REQUIRED\n[PASS] B3 越界仓位 422  HTTP 422 SLOT_OUT_OF_RANGE\n[PASS] B4 确认→落 config→回读一致  confirm=True materialize=200 config=c/drafts/FF-20261203-151622-db92/config.json slots=6\n======================================================================\n合计 14 组：PASS 14 / RED 0（耗时 1.6s）\n",
+   "stderr_tail": ""
+  },
+  "gen_check": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/gen_mining_tools.py --check",
+   "exit_code": 0,
+   "note": "磁盘 json 与现场重扫一致（104 个工具）",
+   "stdout_tail": "扫描 18 个文件（engine、d/f）→ 104 个工具，其中无说明 45 个\nGREEN：磁盘 json 与现场重扫一致（104 个工具）\n",
+   "stderr_tail": ""
+  },
+  "api_tools": {
+   "cmd": "curl -s -m 30 \"http://127.0.0.1:8877/api/mining/tools\"",
+   "exit_code": 0,
+   "note": "真打接口，看 tools_n/doc_missing",
+   "stdout_tail": "py\",\n        \"functions\": 7,\n        \"lines\": 281\n      },\n      {\n        \"file\": \"d/f/backfill_tdx.py\",\n        \"functions\": 5,\n        \"lines\": 213\n      },\n      {\n        \"file\": \"d/f/compute.py\",\n        \"functions\": 11,\n        \"lines\": 472\n      }\n    ],\n    \"note\": \"本目录由 ast 扫描生成（scripts/gen_mining_tools.py 同一实现）；purpose 为空的条目显式标 doc_missing，不许手补\",\n    \"as_of\": \"2026-12-03 15:16:23\"\n  }\n}",
+   "stderr_tail": ""
+  },
+  "api_pipe": {
+   "cmd": "curl -s -m 30 \"http://127.0.0.1:8877/api/mining/pipeline\"",
+   "exit_code": 0,
+   "note": "真打接口，看九步状态",
+   "stdout_tail": "    \"exists\": true,\n          \"lines\": null,\n          \"bytes\": 147641,\n          \"mtime\": \"2026-12-03 08:29:16\",\n          \"missing_files\": [],\n          \"candidates\": 11\n        },\n        \"missing_files\": [],\n        \"artifact_broken\": false,\n        \"last_ok_date\": \"2026-12-02\",\n        \"last_fail\": null,\n        \"status_source\": \"state/pipeline/2026-12-02.json\"\n      },\n      {\n        \"key\": \"accept\",\n        \"name\": \"验收 D 组\",\n        \"state\": \"ok\",\n        \"record_status\": \"ok\",\n        \"started_at\": \"2026-12-02T18:23:31\",\n        \"elapsed_ms\": 1218,\n        \"rows\": 6,\n        \"error\": null,\n        \"artifact\": null,\n        \"missing_files\": [],\n        \"artifact_broken\": false,\n        \"last_ok_date\": \"2026-12-02\",\n        \"last_fail\": {\n          \"date\": \"2026-11-28\",\n          \"error\": \"RuntimeError: D 组 1 条 FAIL：D1 实际请求间隔小于 min_interval：['szse', 'sina', 'em_push2']。明细 baidu_\"\n        },\n        \"status_source\": \"state/pipeline/2026-12-02.json\"\n      }\n    ],\n    \"summary\": {\n      \"steps\": 9,\n      \"by_state\": {\n        \"ok\": 9\n      },\n      \"bad\": [],\n      \"verdict\": \"九步全部 ok\"\n    },\n    \"note\": \"状态与耗时读 state/pipeline 真实记录；产物只用于加严（记录 ok 但文件不在 → 判 failed 并点名缺哪个）\"\n  }\n}",
+   "stderr_tail": ""
+  }
+ },
+ "methods": {
+  "note": "HR-71：方法论库出口 + 自由文本三步闸门（A1-A3 / B0-B4 由上面同一脚本覆盖）",
+  "api_methods": {
+   "cmd": "curl -s -m 20 \"http://127.0.0.1:8877/api/c/methods\"",
+   "exit_code": 0,
+   "note": "count=5，executable 逐条标出",
+   "stdout_tail": "      \"basis\": \"尚未在 c/strategy_registry.py 注册 —— method 文档先于实现（未裁定·默认值）；\\nt_low 属于老板 HR-69 指定的\\\"20 个高频参数\\\"之一，参数出处待回填 decision_ref；\\n落地前必须补注册表条目与六段式参数文档，不许直接当 production 报出。\\n\",\n        \"executable\": false,\n        \"errors\": [],\n        \"source\": \"volume_price.yaml\"\n      }\n    ],\n    \"files\": [\n      \"breakout.yaml\",\n      \"ma_cross.yaml\",\n      \"pool_rotation.yaml\",\n      \"trend_structure.yaml\",\n      \"volume_price.yaml\"\n    ],\n    \"files_n\": 5,\n    \"invalid\": [],\n    \"dir\": \"c/methods\",\n    \"note\": \"加一种方法论 = 加一个 yaml；invalid 非空表示该 yaml 字段不全（页面会显式标红）\",\n    \"as_of\": \"2026-12-01 09:49:50\"\n  }\n}",
+   "stderr_tail": ""
+  },
+  "freeform": {
+   "cmd": "curl -s -m 20 -X POST -H \"Content-Type: application/json\" -d \"{\\\"text\\\":\\\"510300.SH 突破 60 日新高买，跌破 20 日线卖，半仓，止损 8%\\\"}\" \"http://127.0.0.1:8877/api/c/freeform\"",
+   "exit_code": 0,
+   "note": "草稿落盘 + unverified=true",
+   "stdout_tail": "   \"sizing\": 0.5,\n      \"stop_loss_pct\": 0.08,\n      \"timeframe\": \"1d\"\n    },\n    \"mapped\": [\n      {\n        \"field\": \"pool\",\n        \"rule_id\": \"P-CODE\",\n        \"matched\": \"510300.SH\"\n      },\n      {\n        \"field\": \"entry\",\n        \"rule_id\": \"E-BREAKOUT\",\n        \"matched\": \"突破\"\n      },\n      {\n        \"field\": \"exit\",\n        \"rule_id\": \"X-MA\",\n        \"matched\": \"跌破 20 日线\"\n      },\n      {\n        \"field\": \"sizing\",\n        \"rule_id\": \"S-HALF\",\n        \"matched\": \"半仓\"\n      },\n      {\n        \"field\": \"stop_loss_pct\",\n        \"rule_id\": \"R-STOP\",\n        \"matched\": \"止损 8%\"\n      }\n    ],\n    \"unresolved\": [],\n    \"missing_required\": [],\n    \"gate\": {\n      \"can_backtest\": false,\n      \"blocked_reason\": \"未校验的自由文本产物，必须先人工确认再落 config\",\n      \"next\": [\n        \"confirm\",\n        \"materialize\"\n      ]\n    },\n    \"note\": \"产物标 unverified，不许直接进回测；下一步 POST /api/c/freeform/confirm\"\n  }\n}",
+   "stderr_tail": ""
+  }
+ },
+ "six": {
+  "note": "HR-119：六段说明书（S1-S4 控制组）",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/test_param_six.py",
+   "exit_code": 0,
+   "note": "含「缺段必须标缺」与「不存在参数 400」两组反例",
+   "stdout_tail": "======================================================================\nR52 控制组 · HR-119 六段说明书（http://127.0.0.1:8877）\n======================================================================\n[PASS] S1 索引 ≥60 条  HTTP 200 count=69\n[PASS] S2 六段齐全 + 读取点可追溯  coverage=6/6 段有内容 input=来源：d/config.yaml（locator=chain.max_symbol_pos.default）；类型/区间\n[PASS] S3 缺段必须标缺（不许空字符串糊）  chain.min_order_amount：output.missing=True coverage=4/6 段有内容（全库缺 outputs 的参数 51 条）\n[PASS] S4 不存在参数 → 400 且点名  HTTP 400 {\"ok\": false, \"error\": {\"code\": 400, \"message\": \"参数不合法\", \"detail\": \"参数不存在：nope.x\n======================================================================\n合计 4 组：PASS 4 / RED 0\n",
+   "stderr_tail": ""
+  },
+  "sample": {
+   "cmd": "curl -s -m 20 \"http://127.0.0.1:8877/api/params/six?path=chain.max_symbol_pos\"",
+   "exit_code": 0,
+   "note": "6/6 段有内容",
+   "stdout_tail": ",\n        \"label\": \"⑤ 连锁：和谁配合、互相怎么影响\",\n        \"text\": \"①它与总敞口门、账户剩余三者取 min；②派生公式见 d/gate/exposure.py::derived_symbol_cap；③改 N 会同时改单票上限，n 越小越集中。；常一起读：chain.cash_budget、chain.industry_cap、chain.min_order_amount\",\n        \"missing\": false\n      },\n      {\n        \"key\": \"basis\",\n        \"label\": \"⑥ 决策依据：哪条裁定 / 哪个文件\",\n        \"text\": \"39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.20（20%））\",\n        \"missing\": false\n      }\n    ],\n    \"arrows\": [\n      {\n        \"from\": \"d/config.yaml\",\n        \"to\": \"d/gate/score.py:17\",\n        \"label\": \"读取\"\n      },\n      {\n        \"from\": \"d/gate/score.py:17\",\n        \"to\": \"score_chain 的 min(w, max_symbol_pos) 与快照列 max_symbol_pos_effective（看板显示）\",\n        \"label\": \"产出\"\n      },\n      {\n        \"from\": \"chain.max_symbol_pos\",\n        \"to\": \"chain.cash_budget、chain.industry_cap、chain.min_order_amount\",\n        \"label\": \"共同读取\"\n      }\n    ],\n    \"call_sites\": [\n      \"d/gate/score.py:17\",\n      \"d/gate/score.py:31\",\n      \"d/gate/score.py:80\",\n      \"d/gate/score.py:94\",\n      \"d/gate/score.py:109\",\n      \"d/gate/score.py:118\",\n      \"d/gate/__init__.py:417\",\n      \"d/gate/__init__.py:432\"\n    ],\n    \"coverage\": \"6/6 段有内容\",\n    \"missing_n\": 0\n  }\n}",
+   "stderr_tail": ""
+  },
+  "missing": {
+   "cmd": "curl -s -m 20 \"http://127.0.0.1:8877/api/params/six?path=chain.min_order_amount\"",
+   "exit_code": 0,
+   "note": "④ 输出契约 missing=true（4/6）",
+   "stdout_tail": "在 10 万本金、437 只池子的情况下，每只均摊仅约 228 元，本参数是决定「能不能发得出单」的关键闸门；②suppressed_reason 会区分 below_min_order_amount（真碎单）与 cash_exhausted（账户剩余不足），调它只影响前者。；常一起读：chain.max_symbol_pos、chain.lot、chain.total_asset\",\n        \"missing\": false\n      },\n      {\n        \"key\": \"basis\",\n        \"label\": \"⑥ 决策依据：哪条裁定 / 哪个文件\",\n        \"text\": \"39-参数主表 #min_order_amount（05-提示词/P0-公共宪法.md；现行值 2000 元）；P0-公共宪法 §2 第 10 项；分水岭 F5\",\n        \"missing\": false\n      }\n    ],\n    \"arrows\": [\n      {\n        \"from\": \"d/config.yaml\",\n        \"to\": \"d/gate/__init__.py:419\",\n        \"label\": \"读取\"\n      },\n      {\n        \"from\": \"d/gate/__init__.py:419\",\n        \"to\": \"?\",\n        \"label\": \"产出（缺）\"\n      },\n      {\n        \"from\": \"chain.min_order_amount\",\n        \"to\": \"chain.max_symbol_pos、chain.lot、chain.total_asset\",\n        \"label\": \"共同读取\"\n      }\n    ],\n    \"call_sites\": [\n      \"d/gate/__init__.py:419\",\n      \"d/gate/__init__.py:446\",\n      \"d/gate/__init__.py:847\"\n    ],\n    \"coverage\": \"4/6 段有内容\",\n    \"missing_n\": 2\n  }\n}",
+   "stderr_tail": ""
+  }
+ },
+ "graph": {
+  "note": "NF72 依赖图：T1-T5 控制组 + 全图接口实数",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/test_param_graph.py",
+   "exit_code": 0,
+   "note": "含「整句不许混进 dangling」的反例组",
+   "stdout_tail": "======================================================================\nR52 控制组 · NF72 参数依赖图（http://127.0.0.1:8877）\n======================================================================\n[PASS] T1 节点数 == param_docs 条数  HTTP 200 nodes=69 docs=69\n[PASS] T2 两类边都在  declared=92 co_site=6\n[PASS] T3 子图邻居数可复算  chain.t_low：声明 3 个（其中在册） / 子图邻居 5\n[PASS] T4 不存在参数 → 400  HTTP 400 {\"ok\": false, \"error\": {\"code\": 400, \"message\": \"参数不合法\", \"de\n[PASS] T5 整句不许混进 dangling（走 prose_skipped）  dangling=2 prose_skipped=10 非法悬空=[]\n======================================================================\n合计 5 组：PASS 5 / RED 0\n",
+   "stderr_tail": ""
+  },
+  "api": {
+   "cmd": "curl -s -m 30 \"http://127.0.0.1:8877/api/params/graph\"",
+   "exit_code": 0,
+   "note": "nodes/edges/dangling/prose 四个数",
+   "stdout_tail": "        \"a\": \"data.etf_daily_path\",\n        \"b\": \"f_factors.f_daily_path\",\n        \"kind\": \"co_site\",\n        \"why\": \"d/gate/__init__.py:66\"\n      },\n      {\n        \"a\": \"anomaly.tracking_fast\",\n        \"b\": \"anomaly.tracking_mid\",\n        \"kind\": \"co_site\",\n        \"why\": \"d/f/anomaly.py:264\"\n      }\n    ],\n    \"note\": \"declared=设计上的配合；co_site=同一行代码共读（共现非因果）。悬空边计数不为 0 说明 param_docs 有端点不存在\"\n  }\n}",
+   "stderr_tail": ""
+  }
+ },
+ "p18": {
+  "note": "P18 新探针 + 红绿控制组（造违规 config → RED；删除 → GREEN）",
+  "green": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p18_draft_isolation.py",
+   "exit_code": 0,
+   "note": "现状 GREEN",
+   "stdout_tail": "{\n \"probe\": \"P18\",\n \"verdict\": \"GREEN\",\n \"title\": \"未校验产物与正式预览已隔离\",\n \"fact\": \"c/work 下 27 份 config.json，其中未校验 0 份；预览默认取 mtime 最新一份 = c/work/431b913a71ca/config.json；c/drafts 下自由文本产物 5 份\",\n \"expect\": \"c/work 下无 unverified/自由文本来源的 config.json\",\n \"actual\": \"0 份违规；自由文本产物落在 c/drafts/\",\n \"source\": \"c/work/*/config.json + c/drafts/*/config.json\",\n \"repro\": \"python scripts/probes/p18_draft_isolation.py\",\n \"impact\": \"这条红了 = 未校验内容进了默认视图\",\n \"facts\": {\n  \"configs\": 27,\n  \"violations\": 0,\n  \"draft_configs\": 5\n }\n}\n",
+   "stderr_tail": ""
+  }
+ },
+ "g27": {
+  "note": "HR-87 复验：G27 八个控制组 + r41 历史形态回放",
+  "selftest": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/gate_g27_selftest.py",
+   "exit_code": 0,
+   "note": "8 组全 OK",
+   "stdout_tail": "_whitelist.json 显式登记理由\n[OK ] ⑤ closed_count=20 但只有 3 条不同 id\n      verdict=FAIL（期望 FAIL）\n      ⑤ ['closed_count=20 ≠ len(set(closed))=2']。非交付条目应记 milestone/evidence，不进 closed；确需保留的按 state/loop/gate_whitelist.json 显式登记理由\n[OK ] ⑥ 真交付 FUNC-10 + FUNC-11，evidence 晚于卡\n      verdict=PASS（期望 PASS）\n      closed 2 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 0 条）\n[OK ] ⑦ REG-KEEP48 在白名单里且写了理由\n      verdict=PASS（期望 PASS）\n      closed 1 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 1 条）\n[OK  ] ⑧ r41 历史形态回放（10 条非交付）\n      verdict=FAIL（期望 FAIL）明细含条数提示=True\n      ① 说明类条目被当闭环 ['HR-65..77 applied=false 顺延(本轮入卡8+顺延7)']；② 非交付前缀进 closed ['HR-76', 'HR-77', 'MC-RESTART-8877', 'HR-65..77 applied=false 顺延(本轮入卡8+顺延7)', 'REG-KEEP41', 'REG-BOARD41', 'REG-LOST41', 'REG-ISSGEN41']…（共 9 条，此处只列前\n\n控制组 8 个，失败 0 个\n",
+   "stderr_tail": ""
+  },
+  "r41": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/verify_hr87_r41.py",
+   "exit_code": 0,
+   "note": "r41 回放判 FAIL 且点名",
+   "stdout_tail": "① closed 共 15 条；含非交付字符的 0 条（0 条）\n② closed_count=15；len(set(closed))=15\n③ milestones 共 10 条；命中顺延 id 的 1 条：HR-65..77 applied=false 顺延(本轮入卡8+顺延7)\n④a G27 喂现盘 closed → PASS：closed 15 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 0 条）\n④b G27 喂 r41 历史 10 条非交付形态 → FAIL（点名说明类=True，点名 REG/MC=5 条）\n\nRESULT=PASS：r41 的顺延说明只在 milestones、closed 干净，G27 双向红绿正确\n",
+   "stderr_tail": ""
+  }
+ },
+ "p06": {
+  "note": "HR-56 复验：P06 同时给历史缺口与当前连续两个数",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p06_pipeline_state_integrity.py",
+   "exit_code": 0,
+   "note": "facts.gap_days / facts.consecutive_ok_days",
+   "stdout_tail": "\": \"ok\"\n     },\n     {\n      \"step\": \"配置闸门\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"九步传导链\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"验收 D 组\",\n      \"status\": \"ok\"\n     }\n    ]\n   },\n   {\n    \"date\": \"2026-12-02\",\n    \"ok_steps\": 9,\n    \"steps\": [\n     {\n      \"step\": \"数据源连通性\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"资金流落盘\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"事件候选采集\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"事件层 E_score\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"市场广度\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"F 因子\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"配置闸门\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"九步传导链\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"验收 D 组\",\n      \"status\": \"ok\"\n     }\n    ]\n   }\n  ],\n  \"checked_days\": 8,\n  \"expected_steps\": 9,\n  \"latest_date\": \"2026-12-02\"\n }\n}\n",
+   "stderr_tail": ""
+  }
+ },
+ "pt": {
+  "note": "HR-44 PT 复验：7 个 trace 全部 PASS",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_run_trace.py",
+   "exit_code": 0,
+   "note": "7/7 PASS",
+   "stdout_tail": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-001-override-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-bad-default-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-illegal-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R49-C1-illegal-asset.json verdict=red steps=5 eff=5\nPASS PT-R49-C2-legal-asset.json verdict=green steps=5 eff=5\n\n共 7 个 trace，问题 0 个\n",
+   "stderr_tail": ""
+  }
+ },
+ "tu": {
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/_r52_sha.py",
+  "note": "HR-44 TU 前置体检：distinct_pkg_sha=16 >1，允许建参数网格（不产生调优结论）",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/_r52_sha.py",
+   "exit_code": 0,
+   "note": "distinct_pkg_sha 实测",
+   "stdout_tail": "distinct_pkg_sha= 16\n",
+   "stderr_tail": ""
+  }
+ },
+ "errbody": {
+  "note": "错误体新增 error.error_code，可被程序分支识别",
+  "run": {
+   "cmd": "curl -s -m 20 \"http://127.0.0.1:8877/api/params/six?path=nope.xx\"",
+   "exit_code": 0,
+   "note": "400 + error.detail 里带业务码",
+   "stdout_tail": "{\n  \"ok\": false,\n  \"error\": {\n    \"code\": 400,\n    \"message\": \"参数不合法\",\n    \"detail\": \"参数不存在：nope.xx（共 69 条，见 GET /api/params/six 索引）\"\n  }\n}",
+   "stderr_tail": ""
+  }
+ },
+ "board": {
+  "note": "看板验收（10 页可达 / 27 接口真数据 / 契约缺口 0）+ 截图",
+  "run": {
+   "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/verify_board.py --round 52",
+   "exit_code": 0,
+   "note": "截图 10/10",
+   "stdout_tail": "对账: 错位 0（适配器键 31 / POST 路由 31）\n  插件三页账 : 后端 10 / dsh 浮层 10 / 看板导航 10\n      运行时前置 : 未执行 —— status 探不通（TimeoutError('timed out')）；清单相等不算通过\n  探活自检   : 通过（端口被占时判否）\n  动作作业   : 已建作业系统\n      a/task         success\n      a/run          rejected\n      a/stop         success\n      a/finalize     success\n      b/parse        success\n      b/translate    success\n      b/verify       success\n      b/package      failed\n      c/mode         success\n      c/answer       success\n      c/draft        success\n      c/finalize     success\n      d/liquidate    success\n  动作真接线 : 通过（8/8）\n  空态词频   : 50 处\n  截图       : 10 / 10  -> E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_shots\\round52\n\n未执行 1 项（不计通过、也不改退出码——如实标注，别当绿看）：\n   - 插件三页账：status 探不通（TimeoutError('timed out')） → 静态清单相等不判通过\n\n无硬失败：可进入审核方六维评分（美学/布局/易用/信息清晰度/简单易学/参数说明）\n\n产物： E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_verify\\round52.json\n",
+   "stderr_tail": ""
+  }
+ }
+}

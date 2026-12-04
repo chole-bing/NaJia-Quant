@@ -1,0 +1,49 @@
+{
+  "round": 22,
+  "generated_at": "2026-11-26T05:45:50+08:00",
+  "note": "R21-01 是 L2：两种口径都会改变「历史成交能不能被追责」这一下游结论，开发方不自裁，只拆方案。",
+  "requests": [
+    {
+      "id": "DR22-01",
+      "issue_id": "R21-01",
+      "question": "190 笔无法反查到 place 决策行的历史成交，是回填映射（A）还是冻结并只约束新成交（B）",
+      "options": [
+        {
+          "key": "A",
+          "do": "对 227 笔 kept 成交按 fill_date+symbol+side 生成 place 映射：能唯一匹配 order_trace 的写入 order_id；仍无法唯一匹配的写 backfill_unavailable 标记并出计数报告（e/out/trace_backfill_<日期>.json）；operator 从干预台账/执行通道带入。改 e/store.py 只加回填脚本 scripts/backfill_m3_trace.py 的映射分支，不动 schema。",
+          "cost": "1 个脚本改动 + 1 次历史库写入；需人工抽样复核 20 笔，约半轮工时；后续每笔成交都要维护映射规则。",
+          "risk": "最坏情况：按日期+代码+方向匹配会把「同一天同标的多次买卖」归到错误的决策行，历史归因看起来齐了但其实是错的——审计据此追责会追错人；错误映射一旦写入 e.db 并进入 audit_log，回滚需要按 order_id 精确删改，容易留下脏账。",
+          "reversible": true,
+          "rollback": "先备份 e/e.db 到 E:\\_NAJIA_ARCHIVE\\e_before_R21-01_A.db；回滚时停服后 copy 回 e/e.db，并删除 e/out/trace_backfill_*.json。",
+          "evidence": [
+            {"cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from trades where dedup_status='kept'\\\").fetchone(), c.execute(\\\"select count(*) from trades tr where tr.dedup_status='kept' and exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))\\\").fetchone())\"",
+             "out": "(227,) (37,)"},
+            {"cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from order_trace where decision='place'\\\").fetchone())\"",
+             "out": "(37,)"},
+            {"cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select min(trade_date),max(trade_date) from trades').fetchone())\"",
+             "out": "('2024-01-02', '2026-11-19')"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "把 2026-11-19 及以前的 190 笔无来源成交整体写 backfill_unavailable（在 trades 旁加标记表或 order_trace 补一行 decision='backfill_unavailable' 并注明原因），出计数报告；从 2026-11-26 起 e/run_daily 强制每笔成交带 order_id，缺失即抛 E_ORDER_CONTRACT_VIOLATION。历史不做映射。",
+          "cost": "只加标记与一次计数报告 + 新成交的强制校验（约 0.2 轮工时）；不需要人工抽样复核历史。",
+          "risk": "最坏情况：历史 190 笔永久不可追，如果以后要回答「某天的单是谁下的」只能答『不知道』；但不引入错误归因，也不会把错账写进 audit_log。",
+          "reversible": true,
+          "rollback": "删除本轮新增的 backfill_unavailable 标记（按 created_at 与 source='backfill_2026-11-26' 精确 delete）并恢复 e/run_daily 的 order_id 强制校验为警告；备份同 A。",
+          "evidence": [
+            {"cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from trades where dedup_status='kept'\\\").fetchone(), c.execute(\\\"select count(*) from trades where trade_date>='2026-11-26'\\\").fetchone())\"",
+             "out": "(227,) (0,)"},
+            {"cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select max(trade_date) from trades').fetchone())\"",
+             "out": "('2026-11-19',)"},
+            {"cmd": "cd quant && tail -1 b/_ledger/runs.csv",
+             "out": "DJ-20261125-225138-sim,daily-2026-11-25,2026-11-25T22:51:38+08:00,...,0,e/out/2026-11-25,e.run_daily,\"{...}\",ok（账本最后一条是 11-25，而 trades 最新只到 11-19）"}
+          ]
+        }
+      ],
+      "dev_lean": "B",
+      "dev_lean_why": "不改写历史归因、不引入错误映射，且与 06 §6.3「缺 reason_trace 的指令视为非法」的新成交强制口径一致。",
+      "if_nobody_decides": "按 B 执行：190 笔标 backfill_unavailable 并出计数报告；e/run_daily 自 2026-11-26 起对缺 order_id 的成交抛错。"
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "round": 2,
+  "entries": [
+    {
+      "issue_id": "R1-02",
+      "claim": "C 渲染器自检在出包失败时仍抛 KeyError('package_dir')，一条结果都不打印（自检缩表）",
+      "repro_before": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import c.build as B; B.build=lambda *a,**k:(1,{'stage':'validate','errors':['人为构造']}); B._selftest()\"",
+        "out": "Traceback (most recent call last):\n  File \"<string>\", line 1, in <module>\n  File \"...\\quant\\c\\build.py\", line 740, in _selftest\n    pkg = Path(s1[\"package_dir\"])\nKeyError: 'package_dir'\nexit=1"
+      },
+      "fix": "c/build.py：res 允许 None（SKIP）；新增 skip()；B5 之后先判 rc/package_dir，失败时把 21 条依赖出包的用例逐条记 SKIP，整段依赖块包进 else；打印口用 {True:PASS,False:FAIL,None:SKIP} 映射",
+      "repro_after": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import c.build as B; B.build=lambda *a,**k:(1,{'stage':'validate','errors':['人为构造']}); r=B._selftest(); print('rows=',len(r)); [print('PASS' if ok else ('SKIP' if ok is None else 'FAIL'), n) for n,ok,_ in r]\"",
+        "out": "rows= 26\nPASS B1 ...\nPASS B2 ...\n... (B3/B4 PASS, B5 FAIL)\nSKIP B6 ...\nSKIP B16 ...\nSKIP B16b ...\nSKIP B17 ..."
+      },
+      "regression": {
+        "cmd": ".venv\\Scripts\\python.exe -m c.build --selftest",
+        "out": "26/26 PASS"
+      },
+      "compile": {"cmd": ".venv\\Scripts\\python.exe -m compileall -q c\\build.py", "out": "compile_exit=0"},
+      "log": "quant/logs/loop/R1-02.log",
+      "backup": "E:\\_NAJIA_ARCHIVE\\round2\\c_build.py.before_R1-02",
+      "note": "失败路径下 SKIP 21 条 + PASS 4 条 + FAIL 1 条（B5 自身），共 26 行，与成功路径条数一致，未缩表"
+    },
+    {
+      "issue_id": "R1-16",
+      "claim": "日更停在 11-18，缺 11-19~11-24 六个交易日的产物与日志",
+      "level": "L3 ③",
+      "evidence_rerun": {
+        "cmd": "Get-ChildItem quant\\state\\pipeline -File | Select-Object Name,LastWriteTime",
+        "out": "2026-11-18.acceptD.json  2026/11/19 14:54:43\n2026-11-18.json           2026/11/19 14:54:44\n（仅此两份，无 11-19~11-24）"
+      },
+      "env_fact": {
+        "cmd": "Get-ChildItem quant\\logs -File | Sort-Object LastWriteTime | Select-Object -Last 1",
+        "out": "pipeline_20261118.log  2026/11/19 14:54:44 —— 之后无新增日志"
+      },
+      "why_not_fixed": "两选项都撞硬约束：注册调度需 schtasks（本机 ExecutionPolicy=Restricted，无人值守）；人工补跑 6 个交易日需 kh 全链重跑，超本轮 12 分钟时间盒。判 deferred 而非自行补跑。"
+    }
+  ],
+  "not_run": "R1-11/R1-12/R1-13/R1-14/R2-01 未跑验证（本轮时间盒到点，R2-01 已出决策请求）"
+}

@@ -1,0 +1,122 @@
+{
+  "round": 5,
+  "generated_at": "2026-11-24T22:58:00+08:00",
+  "note": "本轮时间盒到点（22:58 硬线）。先做任务 A（5 条裁定）→ 再做任务 B 的 L1（闭环 2 条）→ 任务 C 未拆（0 条），原因见 l2_not_split。",
+  "ruling4_execution": [
+    {
+      "request_id": "DR4-01",
+      "status": "done",
+      "note": "只验签未改任何东西：signoff_4.json auditor_decision=pending、baseline_updated=false；accept/_check_baseline.sha256 仍 e2d02bf120610cf6，check.py 实为 db3a92d530feeb6c（告警成立）。未写 approve、未更新基线、未用 report.py --baseline-sha。"
+    },
+    {
+      "request_id": "DR4-02",
+      "status": "done",
+      "note": "备份到 E:\\_NAJIA_ARCHIVE\\round4_pkg\\（3 个 package.json + 3 个 kh_plan.json）；全仓 grep package_rank 得到 15 处代码/文档命中，逐个判读后改 b/batch.py 5 处、b/check_pkg.py 5 处，包文件口径 rank 不动；scripts/migrate_pkg_rank.py 连跑两次 changed_files=0（幂等），且规则内「official 不被 draft 覆盖」。改后两个文件 package_rank 残留 0。"
+    },
+    {
+      "request_id": "DR4-03",
+      "status": "partial",
+      "note": "未动。理由：改 kh_plan.end_time 到 ≤20231229 后必须重跑 kh 才有合规产物；本轮剩余时间不足单包 15 分钟重跑，若只改窗口就会让现有 kh_result（end 20241231）与新计划不一致——那正是约束第 3 条禁止的『未核验当完成』。故本轮保持三包 kh_plan=20241231 原状、未移动任何 kh_result，tree 可编译、无半成品目录。"
+    },
+    {
+      "request_id": "DR4-04",
+      "status": "done",
+      "note": "gates.py 的 _g8 / all_passed 未重写；只补约束②：新增 engine/gates_selftest.py 三条断言并挂进 _selftest_all 的 GROUPS。实跑 3/3 PASS：有库 value=0.015936852687557165（非 None 非 0.0、status=ACTIVE）；与自身比对 rho=0.9999999999999998 → passed=False；无库 status=RETIRED value=None passed=None。"
+    },
+    {
+      "request_id": "DR4-05",
+      "status": "done",
+      "note": "纯读核对，未写任何文件。逐份核对 6 份登记：P-Z 38 条（含 A8+B8+C5+D6+E6+F5）、索引「十份」、_last_check.json results=38 三项与登记相符；P0 与 P-C 的「238 加注」用正则『当时.{0,12}238』在 P0 未命中，登记与文件实际文本未对上，已单列为 finding（未开 decision_request：本轮无时间，下轮复核）。"
+    }
+  ],
+  "closed": [
+    {
+      "id": "R1-09",
+      "evidence": "evidence_5.json#R1-09",
+      "summary": "engine/backtest.py 的夏普改为按全样本交易日年化，空仓日按 0 收益计入；复现脚本前后各跑一次，坏输入 AssertionError / 好输入 3 行一致。"
+    },
+    {
+      "id": "R3-01",
+      "evidence": "evidence_5.json#R3-01",
+      "summary": "ruling_4 DR4-04 的执行载体：新增 G8 自检并在 _selftest_all 注册，有库给真实 rho、无库 RETIRED。"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R1-06",
+      "reason": "ruling_4 DR4-03 未执行（见 ruling4_execution）",
+      "progress": "0%"
+    },
+    {
+      "id": "R1-13",
+      "reason": "本轮实跑 _selftest_all 得 360/360（21 组 + 新增 G8 组 = 22 组，日志 logs/loop/R1-13.selftest_all.log），文档现写 356/357 均不符；收口前无时间做 05-提示词双写 + 交付包重建，未改文档数字",
+      "progress": "40%"
+    },
+    {
+      "id": "R1-04",
+      "reason": "L1 候选但时间盒到点，未开工（未改 runner.py，tree 干净）",
+      "progress": "0%"
+    },
+    {
+      "id": "R1-03",
+      "reason": "字段名对齐已按裁定 A 完成（写入方改 rank、迁移幂等），但 ruling 约束③要求的「promote 缺门必抛」零校验仍未补 → 该条缺陷主体未闭环",
+      "progress": "45%"
+    }
+  ],
+  "deferred": [],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R1-09",
+      "level": "L1",
+      "question": "夏普年化分母：按有仓日还是按全样本交易日",
+      "chose": "engine/backtest.py:95-103 改为 net=gross.fillna(0)-cost，按回测样本完整交易日历年化；n_days 保留有仓日数，另加 n_days_span",
+      "why": "契约 P-A §三 P-A.3 的收益口径是「每日重算、持仓 1 日」，不持仓的日子收益就是 0，把它 dropna 掉等于把空仓日从分母里删掉、再按 252 天年化——同一策略持仓比例越低夏普越高，这不是口径选择而是算术错误；实测同一份输入旧口径 -2.554531、含空仓日 -1.725794，差异 0.83，足以改变 G5 结论",
+      "rollback": "把 engine/backtest.py 里 `net_active = ...` 至 `\"n_days_span\": int(len(net)),` 段改回 `net = (gross - cost).dropna()` 与 `\"n_days\": int(len(net)),`，删 scripts/t2_r109_empty_day_sharpe.py",
+      "affects": ["engine/backtest.py", "G5/DSR 用的 sharpe", "scripts/t2_r109_empty_day_sharpe.py"]
+    },
+    {
+      "issue_id": "R1-03",
+      "level": "L1",
+      "question": "包等级字段名 package_rank / rank 两套并存，往哪边统一",
+      "chose": "照 ruling_4 DR4-02=A 执行：b/batch.py 与 b/check_pkg.py 共 10 处改读/写 rank，三个 package.json 不动（本就只有 rank），新增 scripts/migrate_pkg_rank.py 做可重复迁移",
+      "why": "不是本轮自选：裁定已给 choose=A，属照做；且约束要求「已 official 不被 draft 覆盖」已写进迁移脚本，连跑两次 changed_files=0",
+      "rollback": "Copy-Item E:\\_NAJIA_ARCHIVE\\round4_pkg\\*.json 回 c/packages/*/；把 b/batch.py、b/check_pkg.py 里 10 处 rank 改回 package_rank（行号见 evidence_5.json#R1-03）",
+      "affects": ["b/batch.py", "b/check_pkg.py", "scripts/migrate_pkg_rank.py"]
+    }
+  ],
+  "signoff_requests": [
+    {
+      "id": "SO4-01",
+      "status": "pending",
+      "note": "沿用第 4 轮已写的 signoff_4.json（auditor_decision=pending）。本轮只验签，未改 approve、未更新基线。"
+    }
+  ],
+  "regression": {
+    "compileall": "engine/backtest.py / b/batch.py / b/check_pkg.py / engine/gates_selftest.py / _selftest_all.py 全部 exit=0",
+    "selftest_g8": "python -m engine.gates_selftest → 3/3 PASS, exit=0",
+    "selftest_all": "python -m _selftest_all 已实跑，日志 quant/logs/loop/R1-13.selftest_all.log（收口前未取末行总数，故 R1-13 记 partial）",
+    "c_check": "accept/check.py 未改（哈希仍 DB3A92D5…），其判定逻辑与阈值均未触碰"
+  },
+  "l2_not_split": {
+    "count": 0,
+    "pending_ruling": true,
+    "reason": "22:58 硬线先到：5 条裁定 + 2 条 L1 已吃满时间。按 02 §2.1-4，未拆的 L2 一律记 partial + pending_ruling，下轮重提；未写 decision_request_5.json，以免在无实测证据的情况下凑方案（伪造 evidence 属红线）。"
+  },
+  "tree_state": {
+    "compilable": true,
+    "compileall_exit": 0,
+    "changed_files": [
+      "quant/engine/backtest.py",
+      "quant/b/batch.py",
+      "quant/b/check_pkg.py",
+      "quant/_selftest_all.py",
+      "quant/engine/gates_selftest.py (新增)",
+      "quant/scripts/t2_r109_empty_day_sharpe.py (新增)",
+      "quant/scripts/migrate_pkg_rank.py (新增)",
+      "quant/c/packages/*/package.json (迁移脚本重写，内容与迁移前逐字节等价)"
+    ],
+    "unfinished_left_in_tree": "无：DR4-03 未动即无半成品；R1-04 未开工",
+    "backups": ["E:\\_NAJIA_ARCHIVE\\round4_pkg\\"]
+  }
+}

@@ -1,0 +1,84 @@
+{
+  "agent": "D42",
+  "round": 42,
+  "items": [
+    {
+      "id": "FIX-PROBE-P04",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+          "out": "{\"probe\":\"P04\",\"verdict\":\"GREEN\",\"title\":\"四本账闭环数一致且 probe.red 集合一致\",\"fact\":\"第 41 轮：recheck 判 closed 25 条；result.closed_count = 25；result.closed 数组长度 = 25；probe_report.red 集合 = ['P06', 'P11']；result.probe.red 集合 = ['P06', 'P11']\",\"expect\":\"closed_count == 25 且 issues 状态一致 且 probe.red 集合 == ['P06', 'P11']\",\"actual\":\"closed_count=25；probe.red 两侧集合相等\",\"source\":\"quant/state/loop/*_41.json\",\"repro\":\"python scripts/probes/p04_ledger_reconcile.py\",\"impact\":\"无\"}\nEXIT=0",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "本轮探针首跑 P04=GREEN（exit=0）：四本账 closed 数对齐 25，probe.red 两侧集合均为 ['P06','P11']。根因第40轮 closed_count 20 vs 19 的拆步骤/重复登记问题已修复，记 closed 附 already_fixed，本轮未改任何账目文件。"
+    },
+    {
+      "id": "FIX-HR-82-NF82",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_duplicate_closures.py --round 41",
+          "out": "round=41  closed_count=25  distinct_close_count=25  重复组=0\n未发现同义条。\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c 'result_41 equivalent_closed 字段检查'",
+          "out": "equivalent_closed= None\nclosed_count= 25\ndistinct= 25",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "当前 closed_count 口径取证：check_duplicate_closures --round 41 实测 closed_count=25 / distinct_close_count=25 / 重复组=0，说明本轮同义拆条已消除（raw=distinct=25，无被放大）。但 HR-82 裁定本身的 equivalent_closed（等效交付折算）字段在 result_41 仍为 None、无折算脚本，尚未实现。故闭环数口径部分达标记 partial：拆步骤虚增已消除，等效折算判据未落地。本轮 result_42/recheck_42 由编排方最后写，尚未生成，故以最近完整轮次 r41 取证。"
+    },
+    {
+      "id": "FIX-HR-83-NF83",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c '比对 result_40 与 result_41 的 closed 交集'",
+          "out": "result_40 closed= 19  result_41 closed= 25\n交集条数= 2\n交集= ['PT-运行追踪最小闭环', 'TU-调优前置体检']",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "跨轮重复销账取证：最近两轮 result.closed 交集=2 条（PT-运行追踪最小闭环、TU-调优前置体检）。本轮 distinct_close_count==len(set(closed))（同轮去重）已成立，但同轮去重不等于跨轮查重——这两条连续两轮被计入 closed，HR-83 要求的「本轮 closed 与前轮 closed 求交，重复即判红」闸门（accept/_loop_gate.py 无跨轮查重特征）仍未落地，如实记 partial，未改账目。"
+    },
+    {
+      "id": "NF69-74-HR43-AUDIT",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_hr43_audit_42.py",
+          "out": "hr43_audit_42.json 写入 42 条；done=6 partial=21 not_done=15\nEXIT=0",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c '核验 hr43_audit_42.json 完整性与三态'",
+          "out": "total= 42 len= 42\ncounts= {'partial': 21, 'not_done': 15, 'done': 6}\n空判定数= 0 非法判定数= 0\napplied=false= 42 覆盖= 42 漏判= [] 多余= []\n新增三态: [('HR-86', 'not_done'), ('HR-87', 'not_done'), ('HR-88', 'not_done')]",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "scripts/build_hr43_audit_42.py (新建)",
+        "state/loop/hr43_audit_42.json (新建)"
+      ],
+      "note": "HR-43 销账完成：human_rulings.json 全部 applied=false 共42条逐条给出 done/partial/not_done，无空判定。组成较 r41 变化——剔除本轮已 applied 的 HR-64/HR-65/HR-77，新增 HR-86/HR-87/HR-88 三条（脚本内复跑真实命令取证，P10无 evidence 判据、G22/G23、版本号登记表均缺，机械判 not_done）。沿用 39 条基线判定并标注 r42 复核。三态计数 done=6/partial=21/not_done=15，合计42=覆盖数，漏判0、空判定0。未回写 human_rulings.json 主账。"
+    },
+    {
+      "id": "REG-LOST42",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+          "out": "当前轮 round=42 | issues 快照 42 份 | 历史 id 490 个\n  已收口 314 / 仍活跃 165 / **失联 11**\n\n失联条目：B-SMOKE-R37(r38/deferred/4)、HR-50(r38/deferred/4)、HR-54-NF54、HR-56-NF56、HR-57-NF57、HR-58-NF58、HR-59-NF59、OVERVIEW-GATE、PROBE-P08、UI-TOKENS-KEEP（均 r38 deferred 间隔4轮），FIX-PROBE-P04(r41/doing/1)\nEXIT=1",
+          "exit": 1
+        }
+      ],
+      "changed_files": [],
+      "note": "失联基线检查完成：当前 round=42，历史 id 490，失联 11 条（10 条 r38 deferred 老条目 + 本轮新增 FIX-PROBE-P04 r41 doing）。脚本设计：有失联即 exit=1 告警（非脚本失败）。任务书称历史 r41=0，但本轮实测为 11（口径随轮次/supersede_map 变化，如实贴出未粉饰）。仅取证记录，未改 loop_state/issues/human_rulings。"
+    }
+  ]
+}

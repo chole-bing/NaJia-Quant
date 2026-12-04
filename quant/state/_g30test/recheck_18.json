@@ -1,0 +1,563 @@
+{
+ "round": 18,
+ "checked_at": "2026-11-25T22:58:29+08:00",
+ "items": [
+  {
+   "id": "R1-15",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "13 个动作仍全部 NOT_BUILT；仓内 /api/job 端点 0 处；state/jobs 目录不存在；job_system_built=false。关键行为一字未改。",
+   "evidence": [
+    {
+     "cmd": "grep -rn 'api/job' --include=*.py --include=*.js ui dsh-plugin | wc -l",
+     "out": "0"
+    },
+    {
+     "cmd": "ls state/jobs",
+     "out": "ls: cannot access 'state/jobs': No such file or directory"
+    },
+    {
+     "cmd": "python: json.load(state/board_verify/round18.json)['stats']['actions']",
+     "out": "a/task..d/liquidate 共 13 项全部 NOT_BUILT；job_system_built=false；overview 页 empty_hits=19"
+    }
+   ]
+  },
+  {
+   "id": "R15-02",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "e/out 五个交易日切片齐全（11-19/20/23/24/25），账本 daily 行 5 天连续且 status=ok；但 expected 要求 d/out 有 20261125 按日目录与非空产物，实测 d/out 日期目录 0 个、最新业务产物仍是 orders_20261118.csv。按开发方自报 partial 80% 核实成立，差 D 线落目录这一环，不许因有进步判 closed。",
+   "evidence": [
+    {
+     "cmd": "ls -d e/out/*/ ; ls -d d/out/*/ | wc -l",
+     "out": "e/out/2026-11-19/ 2026-11-20/ 2026-11-23/ 2026-11-24/ 2026-11-25/；0"
+    },
+    {
+     "cmd": "python: csv.DictReader(runs.csv) 过滤 daily",
+     "out": "17 行；daily-2026-11-19 ok / 11-20 ok / 11-23 ok / 11-24 ok / 11-25 ok，exit_code 均 0，result_dir=e/out/<日期>"
+    },
+    {
+     "cmd": "ls -t d/out | tail -5",
+     "out": "f_daily.parquet, scores_20261118.parquet, orders_20261118.csv, alerts_20261118.json, config_snapshot.20261125_123843.json"
+    }
+   ]
+  },
+  {
+   "id": "R16-10",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "全量自检实测仍 342/343，失败组仍是 W3 端到端（ERROR 0/0）与 UI 端点接线（FAIL 6/7），两组的失败用例数一字未变。",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -m _selftest_all | tail -6",
+     "out": "W3 端到端 ERROR 0/0 … 合计 342/343\n失败组：['W3 端到端', 'UI 端点接线']"
+    },
+    {
+     "cmd": "读取 tail 中 UI 行",
+     "out": "UI 端点接线 FAIL 6/7 端点走内存状态机编造成功；首屏展示假数；presenter 抹掉适配"
+    }
+   ]
+  },
+  {
+   "id": "R17-02",
+   "queue_item": "T1",
+   "verdict": "closed",
+   "note": "重渲染后报告头确为『🔴 不可采信：1 项检查器完整性告警』，两行 sha256 告警在位；B/C/D/E/F 五组已从 0 条补满（8/8、5/5、6/6、6/6、5/5）。两条子症状（5 组空集、绿判）均消除，按闭环。残留 A 组 11/8 另由 R18-08 跟踪。",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/report.py --no-run",
+     "out": "总判定：🔴 不可采信：1 项检查器完整性告警（P-Z §八：本次结果不可采信）"
+    },
+    {
+     "cmd": "head -18 accept/last_report.md",
+     "out": "## 🔴 检查器完整性告警\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 人工基线 db3a92d530feeb6c\n总判定：🔴 不可采信\n| A 账本 | 11/8 | … | B 8/8 | C 5/5 | D 6/6"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -m compileall -q accept/report.py && echo COMPILE_OK",
+     "out": "COMPILE_OK"
+    }
+   ]
+  },
+  {
+   "id": "R17-01",
+   "queue_item": "T2",
+   "verdict": "still_open",
+   "note": "真源 e/config.py COMMISSION_RATE=0.0003 未变；C 侧 0.00025 字面量实测 20 处（比上轮 15 处又增）；c/kh_plan.py H4 仍以 abs(commission_rate-0.00025)<1e-12 锁死错值。同一笔成交两套成本口径仍在。",
+   "evidence": [
+    {
+     "cmd": "grep -rn '0\\.00025' c/ b/ e/ d/ --include=*.py | wc -l",
+     "out": "20"
+    },
+    {
+     "cmd": "grep -n COMMISSION_RATE e/config.py e/config.yaml",
+     "out": "e/config.py:34:COMMISSION_RATE = 0.0003  # 双边佣金；e/config.yaml:33: COMMISSION_RATE: 0.0003"
+    },
+    {
+     "cmd": "sed -n '125,132p' c/kh_plan.py",
+     "out": "check(\"H4 成本来自 costs 槽位（佣金万 2.5）\", abs(p[\"trade_cost\"][\"commission_rate\"] - 0.00025) < 1e-12, ...)"
+    }
+   ]
+  },
+  {
+   "id": "R17-04",
+   "queue_item": "T1",
+   "verdict": "closed",
+   "note": "账本实测：表头含 status 列、17 条数据行（13→17 只增）、status 计数 ok=15/voided=2；runs_voided.csv 在位且两条作废各带 reason/voided_by/voided_at；append_row 已含写前写后行数断言。自造 8 列表头调 append_row 确实抛 RuntimeError 且文件仍 1 行不写半宽行；9 列表头可正常追加 1→2 行。上一轮删掉的 7 行在 report_17-dev.md/evidence_17 有逐行清单，本轮归档备份 runs.csv.bak_r18_225125 为迁移前 14 行。",
+   "evidence": [
+    {
+     "cmd": "python: 读 runs.csv 表头与行数",
+     "out": "header=[... 'note','status']；data_rows=17；status Counter({'ok':15,'voided':2})；voided_file_exists=True"
+    },
+    {
+     "cmd": "cat b/_ledger/runs_voided.csv",
+     "out": "run_id,item_id,reason,voided_by,voided_at\nDJ-20261125-110622-sim,daily-2026-11-23,result_dir=e/out 非日期切片…,dev,2026-11-25T23:02:00+08:00（另 1 行同）"
+    },
+    {
+     "cmd": "python: 造 8 列表头 → b.daily.append_row(...)",
+     "out": "用例1 OK 拒写旧表头：RuntimeError runs.csv 表头与 RUNS_COLS 不一致（8 列 != 9 列）…；文件数据行仍为 1；用例2 9 列表头追加成功 1→2"
+    }
+   ]
+  },
+  {
+   "id": "R17-05",
+   "queue_item": "T1",
+   "verdict": "closed",
+   "note": "自行重跑探针：_market_frontier() 返回 2026-11-25（非日历生成日 11-19）；11-19/20/23/24/25 全 OK，11-26、11-27 均 BLOCK NotTradingDay。读源码确认 frontier 改读 e.ingest.paper.TdxBook 三只 ETF 最后一根 volume>0 日线取最小，已与 trade_cal.parquet 的生成日解耦（trade_cal 末日仍 11-19，可排除回退路径）。注：dev 选了 TDX（E 定价实际取数源）而非 ask 里的 A/B 选项，行为满足 criterion；assert 抛错文案仍写『data/trade_cal.parquet 末日』属过期措辞，不影响拦停。",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c 'from b.daily import _market_frontier,assert_trading_day;...'",
+     "out": "frontier 2026-11-25\n2026-11-19 OK / 11-20 OK / 11-23 OK / 11-24 OK / 11-25 OK\n2026-11-26 BLOCK NotTradingDay 2026-11-26 不在交易日历内（日历末三天 ['2026-11-23','2026-11-24','2026-11-25']）"
+    },
+    {
+     "cmd": "inspect.getsource(b.daily._market_frontier)",
+     "out": "from e.ingest.paper import TdxBook；对 sh510300/sh510500/sz159915 取 volume>0 最后一根，return min(last)；异常才回退 trade_cal"
+    },
+    {
+     "cmd": "python: pd.read_parquet('data/trade_cal.parquet').date.max()",
+     "out": "2026-11-19（证明 11-25 不是从这里来）"
+    }
+   ]
+  },
+  {
+   "id": "R16-05",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "作业模型（提交/查询/单飞锁/超时）仍零落地：与 R1-15 同一观测点复测，/api/job 0 处、state/jobs 不存在、job_system_built=false。",
+   "evidence": [
+    {
+     "cmd": "grep -rn 'api/job' ui dsh-plugin | wc -l",
+     "out": "0"
+    },
+    {
+     "cmd": "ls state/jobs",
+     "out": "No such file or directory"
+    },
+    {
+     "cmd": "python: board_verify round18 actions",
+     "out": "13/13 NOT_BUILT；job_system_built=false"
+    }
+   ]
+  },
+  {
+   "id": "R15-07",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "核验台仍 1 票：reports/kh_fills_check.csv 36 行全部 code=510300.SH；reviewer/reviewed_at/verdict 三列 36/36 为空；未出现 3 票各 ≥30 笔。",
+   "evidence": [
+    {
+     "cmd": "python: csv.DictReader(reports/kh_fills_check.csv)",
+     "out": "rows=36；cols=[date,code,side,price,qty,reviewer,reviewed_at,verdict,mismatch_count]；codes Counter({'510300.SH':36})；reviewer/reviewed_at/verdict 空值各 36"
+    }
+   ]
+  },
+  {
+   "id": "R16-02",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "blacklist_force_liquidate 在验收代码里仍 0 处引用（唯一命中是 accept/_tmp/inverted_levels.yaml 的说明文本），true/false 成对断言 0 条。说明文字改对不等于验收有断言。",
+   "evidence": [
+    {
+     "cmd": "grep -rn blacklist_force_liquidate accept/",
+     "out": "仅 accept/_tmp/inverted_levels.yaml:230: blacklist_force_liquidate:（说明文本）；accept/check.py 等 0 条"
+    },
+    {
+     "cmd": "grep -rn blacklist_force_liquidate accept/check.py | wc -l",
+     "out": "0"
+    }
+   ]
+  },
+  {
+   "id": "R16-03",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "e/config.yaml 18 键（commission 相关 2）、d/config.yaml 11 键且 commission 命中 0；四项成本仍未进 d 侧参数台与硬锁。参数台 66 与六字段 65 两个分母仍并存（另见 R15-12）。",
+   "evidence": [
+    {
+     "cmd": "python: yaml.safe_load 计数",
+     "out": "e/config.yaml keys 18 commission_hits 2；d/config.yaml keys 11 commission_hits 0"
+    },
+    {
+     "cmd": "python: json.load(state/params_six_fields.json)",
+     "out": "total=65"
+    }
+   ]
+  },
+  {
+   "id": "R16-04",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "三套口径仍未收敛：state/params_six_fields.json 的 sources 仍列 d/config.yaml、d/f/registry.yaml、e/config.py 三个来源，d/config.yaml 的 locked+kind 仍非唯一权威；state/params_lineage.json count=69。仓内已 grep 不到 13,588/13,568（仅存于归档 recheck），说明横幅数字本轮无法复现，但『三源并存』结构未变，故不判闭环；需要下一轮重新实测页面横幅实际数字。",
+   "evidence": [
+    {
+     "cmd": "grep -rn '13588\\|13568' ui state --include=*.py --include=*.json | wc -l",
+     "out": "0（仅 state/loop/archive 下历史 recheck 命中）"
+    },
+    {
+     "cmd": "python: json.load(state/params_six_fields.json)['sources']",
+     "out": "['d/config.yaml', 'd/f/registry.yaml', 'e/config.py']"
+    },
+    {
+     "cmd": "python: json.load(state/params_lineage.json)['count']",
+     "out": "69"
+    }
+   ]
+  },
+  {
+   "id": "R16-07",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "闸门实现里 G18 仍 0 处；grep 到的 2 处 G18 全在 scripts/make_round_confirm.py 的待办文本里，不是跨轮 id 比对逻辑。",
+   "evidence": [
+    {
+     "cmd": "grep -c G18 accept/_loop_gate.py",
+     "out": "0"
+    },
+    {
+     "cmd": "grep -rn G18 scripts/*.py",
+     "out": "scripts/make_round_confirm.py:229 加一条闸门 G18…（文档文本）；:275 R16-07: (A, 加闸门 G18, HR-33)"
+    }
+   ]
+  },
+  {
+   "id": "R15-05",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "accept/_check_baseline.sha256 仍是单行 96 字节的旧值（无换行、无逐文件清单），内容仍为 db3a92d5…；check.py 实测 sha256=6c7e3155…，两者仍不一致。契约逐文件 sha256 清单与 diff 备份仍不存在。",
+   "evidence": [
+    {
+     "cmd": "wc -l accept/_check_baseline.sha256 ; od -c 前 48 字节",
+     "out": "0；db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a…"
+    },
+    {
+     "cmd": "python: hashlib.sha256(open('accept/check.py','rb').read())",
+     "out": "6c7e3155b3be60ccb4ad9c6f9cb0e9d2ccf99133bec54aef207c7fc8f8ead589"
+    }
+   ]
+  },
+  {
+   "id": "R15-09",
+   "queue_item": "T2",
+   "verdict": "still_open",
+   "note": "state/gate_report.json 仍不存在，106×8 覆盖矩阵未生成，G8 覆盖数字仍无可复核来源。",
+   "evidence": [
+    {
+     "cmd": "ls -la state/gate_report.json",
+     "out": "ls: cannot access 'state/gate_report.json': No such file or directory"
+    }
+   ]
+  },
+  {
+   "id": "R15-12",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "六字段分母 json 实测仍 total=65、rows=65；params_lineage count=69；页面自报 66 无法从服务端产物复核（/params 为前端渲染，服务端 HTML 中无 65/66 字样）。至少 65 与 69 两个分母仍并存，未收敛。",
+   "evidence": [
+    {
+     "cmd": "python: json.load(state/params_six_fields.json)",
+     "out": "total=65 rows=65 sources=3"
+    },
+    {
+     "cmd": "python: json.load(state/params_lineage.json)",
+     "out": "count=69 params=69"
+    },
+    {
+     "cmd": "curl http://127.0.0.1:8877/params | grep 65/66",
+     "out": "页面 63185 字节，服务端 HTML 未出现 65/66/六字段字样（数字由前端拉接口渲染）"
+    }
+   ]
+  },
+  {
+   "id": "R16-13",
+   "queue_item": "T3",
+   "verdict": "closed",
+   "note": "实测默认读取分支已改：_load_bars() 默认读 b/_ledger/bars_train.csv（不是 bars.csv），读取后按 cutover_date 硬过滤，实测返回窗口 2022-12-21..2023-12-29、250 根、date>2023-12-29 的行 0 条。Q9 对拍窗口不再落在测试段。bars.csv 本体 693 行仍保留（HR-01 明示作为审计证据），但默认链路不读它；若 bars_train 缺失则 A_STRICT 抛 BarsConfigError 停机、不静默退回。",
+   "evidence": [
+    {
+     "cmd": "python: b.batch._load_bars()",
+     "out": "n 250 first 2022-12-21 last 2023-12-29；after cut 0"
+    },
+    {
+     "cmd": "sed -n '629,646p' b/batch.py",
+     "out": "p = LEDGER / \"bars_train.csv\"；缺失则 raise BarsConfigError(…HR-09 A_STRICT 停机，不静默退回 bars.csv…)；随后 df = df[df.date<=cutover] 硬过滤"
+    },
+    {
+     "cmd": "python: bars_train.csv 行数",
+     "out": "532（全部 <= 2023-12-29）；bars.csv 1225 行、693 行越界（保留作证据）"
+    }
+   ]
+  },
+  {
+   "id": "R17-03",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "/api/overview 实测仍 source=empty、data_state=no_data、as_of=null；round18 接口统计 24 real / 1 empty（唯一 empty 仍是 overview）。端口 8877 LISTEN，8890/8888 均 REFUSED，浮层入口仍不可用。",
+   "evidence": [
+    {
+     "cmd": "curl http://127.0.0.1:8877/api/overview",
+     "out": "200 6302 bytes: {\"source\":\"empty\",\"data\":{\"source\":\"empty\",\"data_state\":\"no_data\",\"as_of\":null…}"
+    },
+    {
+     "cmd": "python socket connect 8877/8890/8888",
+     "out": "8877 LISTEN；8890 REFUSED TimeoutError；8888 REFUSED TimeoutError"
+    },
+    {
+     "cmd": "python: board_verify round18 sources",
+     "out": "Counter({'real':24,'empty':1})；empty=/api/overview"
+    }
+   ]
+  },
+  {
+   "id": "R16-14",
+   "queue_item": "T5",
+   "verdict": "still_open",
+   "note": "六维评分卡的反向控制组仍 0：仓内无『故意改坏页面→审核必须给低分』的可执行脚本（grep 反向控制/reverse_control 命中 0 文件）。本轮六维分仍是人看图判，机器侧无反向用例。",
+   "evidence": [
+    {
+     "cmd": "grep -rl '反向控制\\|reverse_control' scripts accept ui | wc -l",
+     "out": "0"
+    }
+   ]
+  },
+  {
+   "id": "R15-13",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "重渲染后报告自身仍是两个时间戳：标题写 2026-11-25 22:55，正文『结果生成于 2026-11-25T19:23:25』；_last_check.json mtime 19:23:25、check.py 19:16:42。『报告比检查器旧』子症状已消，但同一份报告标题与结果时间仍差 3h32m 未解释。",
+   "evidence": [
+    {
+     "cmd": "head -5 accept/last_report.md",
+     "out": "# 验收报告 2026-11-25 22:55 … > 结果生成于：2026-11-25T19:23:25"
+    },
+    {
+     "cmd": "python: os.path.getmtime",
+     "out": "_last_check.json 19:23:25；check.py 19:16:42"
+    }
+   ]
+  },
+  {
+   "id": "R15-06",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "state/loop/human_rulings.json 实测 39 条 applied 字段、其中 applied=false 25 条（与 issue 数字一致）；HR-13a/13b 拆分仍只在 issue 文本里出现，台账无该拆分。",
+   "evidence": [
+    {
+     "cmd": "python: 统计 state/loop/human_rulings.json",
+     "out": "applied 出现 39 次，\"applied\": false 25 次"
+    },
+    {
+     "cmd": "grep -rn 'HR-13a\\|HR-13b' state/ --include=*.json",
+     "out": "仅命中 issues 归档文本，human_rulings.json 0 处"
+    }
+   ]
+  },
+  {
+   "id": "R1-07",
+   "queue_item": "T3",
+   "verdict": "still_open",
+   "note": "后半仍开：b/_ledger/bars.csv 实测 1225 行、date>2023-12-29 的行 693 行、末条 2026-11-13，文件本体未被隔离。默认读取链路已改读 bars_train.csv 并硬过滤（见 R16-13），但『bars.csv 里 693 行测试段』这一文件级事实未变；HR-01 称保留作审计证据，是否需要额外文件级隔离（改名/加只读/移出账本目录）未定，故不判闭环。前半 sha256 清单本轮未复跑。",
+   "evidence": [
+    {
+     "cmd": "python: pd.read_csv('b/_ledger/bars.csv')",
+     "out": "rows 1225；date>2023-12-29 = 693；<= = 532"
+    },
+    {
+     "cmd": "python: b.batch._load_bars()",
+     "out": "默认 n=250，2022-12-21..2023-12-29，越界 0（读取链已干净）"
+    }
+   ]
+  },
+  {
+   "id": "R18-01",
+   "queue_item": "T2",
+   "verdict": "still_open",
+   "note": "组合限额两道门仍 0 实现：全仓 grep max_total_pos / max_industry_pos 只命中 issues 归档文本本身，代码/yaml/json 0 处；只有 max_symbol_pos 单票门。健康报告 exposure 仍 2.9514（契约上限 100%）。",
+   "evidence": [
+    {
+     "cmd": "grep -rn 'max_total_pos\\|max_industry_pos' --include=*.py --include=*.yaml --include=*.json . (排除 issues 归档)",
+     "out": "0 处代码/配置命中"
+    },
+    {
+     "cmd": "python: json.load(e/out/health_report.json)['account_level']",
+     "out": "{'mdd': -0.004786, 'exposure': 2.9514}"
+    }
+   ]
+  },
+  {
+   "id": "R18-02",
+   "queue_item": "T4",
+   "verdict": "still_open",
+   "note": "输入流水 e.db trades 实测 max(trade_date)=2026-11-19（235 笔），而顶栏 date=2026-11-25 的报告已生成；报告无『数据截止』字段。两份报告现在并非逐位相同（since 由 11-19→11-25，PKG 组 N 由 8→12），但 N 增加的同时流水末日仍是 11-19，等于用 11-19 及以前的流水产出 11-25 口径报告，核心缺陷（日期前移但数据未前移、且不标注截止）未变。",
+   "evidence": [
+    {
+     "cmd": "duckdb: select max(trade_date),count(*) from trades",
+     "out": "[('2026-11-19', 235)]"
+    },
+    {
+     "cmd": "python: 对比 e/out/health_report.json 与 e/out/2026-11-19/health_report.json",
+     "out": "date 2026-11-25 vs 2026-11-19；strategies since 全部 11-25 vs 11-19；PKG-A-001 reasons N=12 vs N=8；无 data_cutoff 字段"
+    }
+   ]
+  },
+  {
+   "id": "R18-03",
+   "queue_item": "T2",
+   "verdict": "still_open",
+   "note": "指令表实测列仍为 15 列，缺 order_id/side/valid_until/audit_id/created_at 五个契约字段；reason_trace 未出现。",
+   "evidence": [
+    {
+     "cmd": "python: csv.reader(d/out/orders_20261118.csv) 表头",
+     "out": "['date','code','name','price','w_target','w_capped','amount_target','qty','amount','emitted','suppressed_reason','block_buy','force_liquidate','cap_reason','note']"
+    }
+   ]
+  },
+  {
+   "id": "R18-04",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "当前报告表格实跑 11+8+5+6+6+5=41 条（A 11/8），但同一份报告正文仍写『统一为 38 条（A8+B8+C5+D6+E6+F5）』——38 与 41 在同一文件内并存，『只在一处出现』未满足。",
+   "evidence": [
+    {
+     "cmd": "sed -n '9,20p' accept/last_report.md",
+     "out": "| A 账本 | 11/8 | 11 | … | B 8/8 | C 5/5 | D 6/6 | E 6/6 | F 5/5"
+    },
+    {
+     "cmd": "grep -n '38 条' accept/last_report.md",
+     "out": "60:- 口径核对：…统一为 **38 条**（A8+B8+C5+D6+E6+F5）…"
+    }
+   ]
+  },
+  {
+   "id": "R18-05",
+   "queue_item": "T2",
+   "verdict": "still_open",
+   "note": "kh 回测本金默认仍 1,000,000：c/kh_plan.py:87、c/w4/run_kh_c.py:220/277、b/translate/emit_kh.py:562 四处默认值均为 1_000_000.0；账户真源 e/config.py INIT_CAPITAL=100_000.0，仍差 10 倍。",
+   "evidence": [
+    {
+     "cmd": "grep -rn init_capital b/ c/ --include=*.py",
+     "out": "c/kh_plan.py:87 float(bt.get(\"init_capital\", 1_000_000.0))；c/w4/run_kh_c.py:220/277 1_000_000.0；b/translate/emit_kh.py:562 1_000_000.0"
+    },
+    {
+     "cmd": "grep -n INIT_CAPITAL e/config.py",
+     "out": "e/config.py:31:INIT_CAPITAL = 100_000.0"
+    }
+   ]
+  },
+  {
+   "id": "R18-06",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "参数主表自称的真源与校验链三个文件实测仍全部不存在。",
+   "evidence": [
+    {
+     "cmd": "ls accept/params.yaml scripts/gen_params_doc.py scripts/audit_consistency.py",
+     "out": "三个路径均 No such file or directory"
+    }
+   ]
+  },
+  {
+   "id": "R18-07",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "工具口径仍输出合计 342/343 且失败组 2 个（W3 端到端 0/0、UI 端点接线 6/7）；342+2=344≠343 的恒等式缺口仍在（0 条 ERROR 组计入失败组却不计入 total）。",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -m _selftest_all | tail -5",
+     "out": "合计 342/343\n失败组：['W3 端到端', 'UI 端点接线']；W3 端到端 ERROR 0/0；UI 端点接线 FAIL 6/7"
+    }
+   ]
+  },
+  {
+   "id": "R18-08",
+   "queue_item": "T1",
+   "verdict": "still_open",
+   "note": "A 组条数仍 11/8（分子 11、分母 8），同格判 🟢，表内 B–F 组分子分母相等，唯 A 组不等且未标原因。",
+   "evidence": [
+    {
+     "cmd": "sed -n '14,20p' accept/last_report.md",
+     "out": "| A 账本 | 11/8 | 11 | 0 | 0 | 0 | 🟢 ← FAIL 即全部结论作废 |"
+    }
+   ]
+  },
+  {
+   "id": "R18-09",
+   "queue_item": "T3",
+   "verdict": "still_open",
+   "note": "logs/loop/test_access.jsonl 实测 11 条记录、authorized=false 9 条（issue 写 11/11，本轮为 9/11），C1 仍判 FAIL『未登记读取 9 条（共 11 条）』；闸门仍无法区分合法探针与越界读取，C 组长期红。",
+   "evidence": [
+    {
+     "cmd": "python: 逐行读 logs/loop/test_access.jsonl",
+     "out": "n=11；authorized is False = 9；无 script 字段 = 0"
+    },
+    {
+     "cmd": "sed -n '23,27p' accept/last_report.md",
+     "out": "| C1 | C 组 | 未登记读取 9 条（共 11 条日志）；首条 ts=2026-11-25T09:23:03 file=etf_daily_test.parquet script=d/test_guard.py"
+    }
+   ]
+  },
+  {
+   "id": "R18-10",
+   "queue_item": "T1",
+   "verdict": "closed",
+   "note": "本条指控的事实前提被实测否定，不成立：b/batch.py 默认分支读的是 b/_ledger/bars_train.csv（不是 _ledger/bars.csv），且有 cutover 硬过滤与 A_STRICT 缺失停机；实测默认窗口 2022-12-21..2023-12-29、越界行 0。bars.csv 仍 693 行越界是 HR-01 明示保留的审计证据、并非默认输入。故 R16-13 上轮判 closed 有行为依据，不算假闭环；『默认路径与越界行数一字未变』中的『默认路径』部分与代码不符。",
+   "evidence": [
+    {
+     "cmd": "sed -n '605,650p' b/batch.py",
+     "out": "src 默认 ledger → p = LEDGER / \"bars_train.csv\"；缺失 raise BarsConfigError(HR-09 A_STRICT)；df 按 cutover_date 硬过滤"
+    },
+    {
+     "cmd": "python: b.batch._load_bars()",
+     "out": "n 250 first 2022-12-21 last 2023-12-29；after cut 0"
+    },
+    {
+     "cmd": "python: bars.csv 行数",
+     "out": "1225 行，693 行 > 2023-12-29（文件仍在，作审计证据）"
+    }
+   ]
+  }
+ ],
+ "summary": {
+  "total": 32,
+  "closed": 5,
+  "still_open": 27,
+  "rejected_by_dev": 0,
+  "unverifiable": 0,
+  "closed_ids": [
+   "R17-02",
+   "R17-04",
+   "R17-05",
+   "R16-13",
+   "R18-10"
+  ],
+  "dr18_01": {
+   "choose_literal": "A 逐字等于 decision_request_18.json options[].key=A；通过",
+   "evidence_checked_nonempty": "2 条，非空；通过",
+   "rerun_match": "两条 cmd 自行重跑，输出与记录一致（e/out 五目录 + d/out 0；账本 9 列 17 行，daily 明细逐行一致）；通过",
+   "verdict": "裁定过程三项均合规，不另立『决断过程违规』issue",
+   "note": "瑕疵（不影响三项合规）：ruling.why 里写『e/out 只有 11-19 与 11-25 两个目录、账本 17 行』，与它自己 evidence_checked 记的五目录自相矛盾；executed_at 22:53:45 与 evidence_18 记的 23:05 不一致。"
+  },
+  "r17_05": "closed：frontier 实测 11-25，11-19~11-25 放行、11-26 拦停；源码改读 TdxBook 三票 volume>0 末日取最小",
+  "r17_04": "closed：status 列/17 行/2 条 voided 带理由/8 列表头拒写并抛错，四项实测均成立",
+  "r18_10": "closed（指控不成立）：默认已读 bars_train.csv，实测越界 0；693 行是 HR-01 保留的审计证据",
+  "note": "R15-02 按 partial 80% 判 still_open（差 d/out 按日目录）；本轮未出题、未写 issues_19。"
+ }
+}

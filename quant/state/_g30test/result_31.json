@@ -1,0 +1,328 @@
+{
+  "round": 31,
+  "round_type": "sweep",
+  "pass": "fourth_of_round31（同号第 4 趟：L1 两条直接修 + L2 9 条拆方案，无人值守）",
+  "ts": "2026-11-29T23:37:23+08:00",
+  "protocol_version": "v2.8.6",
+  "closed": [
+    {
+      "id": "R31-09",
+      "evidence_ref": "evidence_31.json#E7,evidence_31.json#E17",
+      "summary": "文档条数口径收敛：38→41（A11+B8+C5+D6+E6+F5）为 §三 唯一真源；本趟把 P-Z:21 / P-Z:236 / 00-索引:22 三处重复数字改为指向 §三 的引用，grep '41 条' 由 4 处降为 1 处。控制组：临时把真源 41→42 后 grep 变 0 处、三处引用文本原样保留，finally 还原后仍为 1 处。"
+    },
+    {
+      "id": "R31-17",
+      "evidence_ref": "evidence_31.json#E14,evidence_31.json#E15,evidence_31.json#E16",
+      "summary": "修 accept/endpoints_selftest.py::_t_actions_wired：b/package 无包时 plan() 抛 ActionError(NO_PKG,409) 属业务预期失败，不再计入未接线；n_excl 改从静态元数据 _KH_EXCLUSIVE 取，消除末尾未捕获异常。六类真红条件（argv 空/timeout 非正/shell 元字符/return _not_wired(/缺 /api/job 路由/缺 actions.txt）全部保留。控制组：破坏 a/stop 的 argv 后自检转红（BROKEN_RED False），还原转绿。verify_board --round 31 由 exit=1 变 exit=0，动作真接线 8/8；dsh 运行时前置因宿主缺席显示未执行，如实标注、不改退出码。"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R30-01",
+      "reason": "已完成：①11-27 真跑九步全落终态（7 ok + 2 skipped，0 failed），产出 scores_20261127.parquet（435 行）+ orders_20261127.csv；②根因修复：遗留 running 回收为 failed、单步看门狗超时落 failed 并终止、异常退出 atexit/信号收尾；③两种故障注入均实测从 running 变 failed。未完成的部分：done_when 要求『连续 3 个交易日 9 步终态』——本轮只补成 11-27 一天，11-28 仍是残缺日、11-29 周日无行情；另『首屏显示上次完整跑完 X 日』未做；本趟已拆 L2 方案 DR32-08，等主 Agent 裁定。",
+      "progress": "75%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R30-05",
+      "reason": "L2 已出 2 个方案（A 统一交易日 / B 自然日+交易日括号），等 ruling。注：R30-01 跑批后 staleness 已变为 behind_days=2 与 lag_trading_days=0，单位矛盾从『10 天 vs 6 交易日』缩到『2 天 vs 0 交易日』，问题性质未变；本趟已拆 L2 方案 DR32-07，等主 Agent 裁定。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-10",
+      "reason": "8877 部分实测通过：service=『纳佳量化工作台 · UI』、health 三次 0.50–0.55s（<1.2s）；dsh 进程未启动，身份探活/插件运行时前置与 dsh 七项仍 not_reached，未写『已验』；本趟已拆 L2 方案 DR32-09，等主 Agent 裁定。",
+      "progress": "50%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-13",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-01），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-14",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-02），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-19",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-03），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-20",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-04），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-01",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-05），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    },
+    {
+      "id": "R31-12",
+      "reason": "L2 岔路口已拆 2–3 个方案（DR32-06），每个方案附真跑 cmd+out；等 ruling，未改代码。",
+      "progress": "0%",
+      "pending_ruling": true
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R31-07",
+      "reason": "L3：kh 复权口径与通达信看图的比对，机器无法自证（两边都是本项目代码），命中 00 §2.6 ③『两个选项都违反某条硬约束』；须人做一次人工核对，开发方不代判、不伪造『已验』。"
+    }
+  ],
+  "not_reached": [
+    {
+      "id": "HR-16",
+      "reason": "时间盒内未轮到（前 4 条 blocker/must_carry 做完已到 21:35）：e/config.yaml 22 项进参数台（现 sections=12/items=54，验收 86）、四项硬锁、c/templates 8 项只读，均未动；human_rulings.json 未回写 applied=true（无 evidence 不许写）。"
+    },
+    {
+      "id": "HR-17",
+      "reason": "同上未轮到：param_docs.json 的 impact 四档补齐、三套口径不一致项归零，均未做。"
+    }
+  ],
+  "new_findings": [
+    {
+      "id": "R31-11",
+      "severity": "major",
+      "title": "11-27 跑批后 e.selftest『真实 orders 列名映射』判 0 成交 ≠ 2 place，accept/check.py 出现硬失败 MOD-E0（退出码 1）",
+      "evidence_ref": "evidence_31.json#E9",
+      "why_open": "修法只能动 e/selftest.py 的取样本逻辑（改选『下一交易日行情已存在』的那份 orders），属 §3.1『检查逻辑』会签类，本轮不得自改；按铁律 7 如实报红。"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R30-01",
+      "level": "L1",
+      "question": "日更卡死是『只把断链显示出来』还是『修终态回收并真跑一次』",
+      "chose": "修终态回收（遗留 running→failed、单步看门狗超时落 failed、异常退出也落 failed）+ 真跑 2026-11-27 九步",
+      "why": "这不是我自己判的岔路口：本轮主 Agent 的硬性指令已写死『① 真跑一次 --as-of 2026-11-27；② 修「永挂 running 无终态」的根因』，属照做。且改动不碰任何判据/阈值/断言，只补『进程死了要落 failed』这一条本来就该有的收尾；B 方案（只显示上次完整跑完日期）已被指令明确为不够。",
+      "rollback": "cp quant/_bak/r31d/pipeline.py.bak quant/d/pipeline.py；并删除 state/pipeline/2026-11-20.json（注入测试日）；scores_20261127.parquet 与 orders_20261127.csv 可保留（同源重算产物，删了只是回到 11-18）。",
+      "affects": [
+        "d/pipeline.py",
+        "state/pipeline/2026-11-27.json",
+        "d/out/scores_20261127.parquet"
+      ]
+    },
+    {
+      "issue_id": "R31-03",
+      "level": "L1",
+      "question": "失败作业显示在哪（按钮红字 / 首屏告警 / 作业历史区）",
+      "chose": "全站 nav_common.js 加『作业历史』区：GET /api/job 列表 + 失败行展开日志前 20 行",
+      "why": "纯展示层补字段，不改任何判据与计数：审核方判据只有两条——前端必须请求列表接口（grep 命中 >0）且 failed 必须显示 status/exit_code/日志。第一趟做的后端 alerts 不满足『前端调用』这一条，本轮按判据落地，展示位置不改变任何下游结论。",
+      "rollback": "删掉 ui/static/nav_common.js 里 loadJobHistory/paintJobHistory/jobBadge 三个函数与 mount() 末尾的 loadJobHistory() 一行（备份 quant/_bak/r31e/nav_common.js.bak）；页面回到无作业历史区。",
+      "affects": [
+        "ui/static/nav_common.js",
+        "全部 9 个页面的底部"
+      ]
+    },
+    {
+      "issue_id": "R31-09",
+      "level": "L1",
+      "question": "验收条数在契约目录出现四处，如何满足『数字只写一处』",
+      "chose": "只保留 P-Z §三 一处数字；P-Z:21、P-Z:236、00-索引:22 改为指向 §三 的引用（引用不含写死数字）",
+      "why": "这不是岔路口：00 §五 T1 已明文规定条数只写一处、其余引用同一处；§3.1b 又规定文档数字对齐属 L1（改完不使任何检查判定红↔绿）。本趟只改描述性文本，未改判据、阈值或断言；控制组证明真源被改时引用仍生效。",
+      "rollback": "cp _bak/r31r4/P-Z.md.bak ../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md && cp _bak/r31r4/00-index.md.bak '../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md'",
+      "affects": [
+        "_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md",
+        "_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md"
+      ]
+    },
+    {
+      "issue_id": "R31-10",
+      "level": "L1",
+      "question": "8877 未起导致探活项无法执行，要不要写『已验』",
+      "chose": "只写实测通过的三项（8877 在、service 名、health<1.2s）；dsh 七项写 not_reached",
+      "why": "协议已规定『未执行不等于通过』（01 §4.1），无第二个选项；本条 ask 原文也写『不构成岔路口』。",
+      "rollback": "无需回滚（只做验证，未改任何文件）。",
+      "affects": []
+    },
+    {
+      "issue_id": "R31-17",
+      "level": "L1",
+      "question": "verify_board 唯一硬失败是自检脚本末尾未捕获 ActionError，怎么修不放松判据",
+      "chose": "只修检查器：业务前置 code（NO_PKG/NO_PACKAGES/NO_CFG）不算未接线；n_excl 取静态 _KH_EXCLUSIVE；六类真红条件原样保留",
+      "why": "这是检查器自身的未捕获异常，不是动作没接：实际 12/13 动作 plan 正常，b/package 抛 NO_PKG 是『当前 0 个包』的业务预期失败。修法不放宽任何断言——argv 为空 / timeout 非正 / shell 元字符 / return _not_wired( / 缺路由 / 缺 actions.txt 六类真红点全部保留，控制组实测破坏 argv 后自检转红、还原转绿。未改 jobs.py、未改 ui/api/*、未动 8877 服务。",
+      "rollback": "cp _bak/r31r4/endpoints_selftest.py.bak accept/endpoints_selftest.py；再跑 _bak/r31r4/diag_r31_17.py 应重现 SELFTEST_CRASH",
+      "affects": [
+        "accept/endpoints_selftest.py"
+      ]
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "py_compile": "PASS（accept/endpoints_selftest.py；脚本级 py_compile 通过）",
+    "node_check": "PASS（ui/static/nav_common.js → JS_OK）",
+    "pipeline_2026_11_27": "9 步全终态：ok=7 skipped=2 failed=0，耗时 19.2s；scores_20261127.parquet 435×34",
+    "fault_injection": "遗留 running → failed（打印『回收上次遗留 running → failed：ingest』）；PIPELINE_STEP_TIMEOUT=3 → probe failed 并 os._exit(4)",
+    "accept_check_all_modules": "EXIT=1：results 41 条 = PASS 36 / WARN 5（B1/B4/B5/B7/C3）/ FAIL 0；另有 MODULES 组 MOD-E0 FAIL（R31-11，e.selftest 10/11）——本轮如实报红，未洗绿",
+    "e_selftest": "10/11 PASS，FAIL=『D 真实 orders 列名映射』（成交 0 ≠ place 2），根因见 evidence#E9",
+    "board_8877": "GET /api/meta/health 三次 0.504–0.550s，service=纳佳量化工作台 · UI，source=real",
+    "loop_gate_31": "PASS=17 WARN=1 FAIL=1 → FAIL 项为 G08『recheck 覆盖 issues 的 open/doing』（属审核方 recheck_31 文件，不是开发产物）；WARN 为 G18『主表红条 MOD-E0 未被本轮 issue 认领』——已在 result.new_findings 立 R31-11，但 issues_31.json 由审核方维护，开发方不改它。G19 已修（render_last_report.py 重生成，md/json mtime 差 0.0s）。",
+    "board_verify_round31": "EXIT=0：动作真接线 8/8 通过、无硬失败；截图 9/9；dsh 运行时前置未执行（宿主缺席，如实标注，不改退出码）",
+    "actions_selftest": "BASE_GREEN True / BROKEN_RED False（a/stop argv 空）/ RESTORED_GREEN True",
+    "doc_grep_41": "改前 4 处 → 改后 1 处（P-Z §三）；控制组改真源 41→42 后 grep 0 处、引用仍指向 §三，已还原"
+  },
+  "tree_state": {
+    "compilable": true,
+    "git_diff_stat": "无 git 仓库。第 4 趟改 3 个已有文件：accept/endpoints_selftest.py、../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md、../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md；重写 1 个已有文件 state/loop/decision_request_31.json（9 条 L2）；追加 evidence_31.json（E14–E17）；合并更新 result_31.json。",
+    "backup": [
+      "quant/_bak/r31d/pipeline.py.bak",
+      "quant/_bak/r31d/P-Z.md.bak",
+      "quant/_bak/r31d/00-索引.md.bak",
+      "quant/_bak/r31e/{decision_request_31.pass1.json,result_31.pass1.json,evidence_31.pass1.json,report_31-dev.pass1.md}",
+      "quant/_bak/r31c/{live_adapters.py,presenter.py,review.html,check.py,jobs.py,convert.html,config_bridge.py,params.html,param_api.py}.r31c.bak",
+      "quant/_bak/r31c/{evidence_31.json,result_31.json,ruling_31.json,loop_state.json}.bak",
+      "quant/_bak/r31r4/endpoints_selftest.py.bak",
+      "quant/_bak/r31r4/P-Z.md.bak",
+      "quant/_bak/r31r4/00-index.md.bak",
+      "quant/_bak/r31r4/decision_request_31.json.bak",
+      "quant/_bak/r31r4/result_31.json.bak",
+      "quant/_bak/r31r4/evidence_31.pre_r4.json"
+    ],
+    "new_artifacts": [
+      "state/pipeline/2026-11-27.json（9 步终态）",
+      "state/pipeline/2026-11-20.json（注入测试日，非真实跑批）",
+      "d/out/scores_20261127.parquet",
+      "d/out/orders_20261127.csv",
+      "logs/loop/R30-01-run.log",
+      "logs/loop/R30-01-fault-injection.log",
+      "quant/reports/b_runs_evidence_gap.md",
+      "quant/scripts/b_runs_evidence_gap.py",
+      "quant/_bak/r31r4/diag_r31_17.py",
+      "quant/_bak/r31r4/control_r31_17.py",
+      "quant/_bak/r31r4/control_r31_09.py",
+      "quant/_bak/r31r4/collect_l2_ev.sh",
+      "quant/_bak/r31r4/gen_decision_request.py",
+      "quant/_bak/r31r4/update_result.py"
+    ]
+  },
+  "automation_plan": [],
+  "underload_reason": "",
+  "notes": "第二轮（21:26–21:35）：先把 11-27 跑批放后台（第一次用 `python d/pipeline.py` 直接调脚本 → ModuleNotFoundError: No module named 'd'，改用 `-m d.pipeline` 重跑成功），在跑批期间做 R31-03/R31-09 与终态回收改造。跑批成功后首屏自动变新：staleness.latest_available 从 2026-11-19 → 2026-11-27、behind_days 10 → 2、health.freshness.lag_trading_days 6 → 0。代价是新增的 orders_20261127.csv 让 e.selftest 的『最新 orders 取样』落在未来成交窗口，产生 R31-11 这条新红（已如实登记，未改检查逻辑）。 第四趟（同号第 4 趟，23:29–23:40）：先复现 R31-17 崩溃点（diag_r31_17.py 输出 SELFTEST_CRASH ActionError NO_PKG），只修检查器未捕获异常并交 argv 破坏/还原控制组；verify_board 由 exit=1 转 exit=0。R31-09 把四处 41 条收敛为 P-Z §三 一处。9 条 L2 拆为 DR32-01..09，均未执行。\n\n【第5.6步第二趟 · DR32-04/R31-20 keep_weekend_empty_state】cmd: cd quant && .venv/Scripts/python.exe -c \"import datetime,sqlite3;print('weekday',datetime.date(2026,11,29).strftime('%A'));c=sqlite3.connect('e/e.db');print('trades_20261129',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone()[0])\"\nout: weekday Sunday | trades_20261129 0\n说明: 2026-11-29 是周日、无当日行情与成交，has_today=False 是正确空态；未造当日产物、未把周末空态当缺陷。\n\n【第5.6步第二趟 · DR32-08/R30-01 wait_natural_consecutive】cmd: cd quant && ls -l state/pipeline/2026-11-*.json | awk '{print $9,$5\"B\"}' | tail -6\nout: 11-26.json 357B | 11-27.acceptD.json 3927B | 11-27.json 2802B | 11-28.json 344B\n说明: pipeline 仅 11-27 有完整九步终态（2802B + acceptD 3927B），11-26/11-28 只有小文件；周末无法补出真交易日，等自然连续三日，不把 skipped 冒充 ok。\n\n【第5.6步第二趟 · DR32-09/R31-10 keep_not_reached_wait_boss_restart】cmd: cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3\nout: 不通过 3/7：D status 返回新版契约（8 字段）、E skills 接口返回 5 个技能、F 工单消费者心跳存在且新鲜 → 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。\n说明: dsh 宿主进程仍缺席，七项运行时验收仅 3/7；保持 not_reached 等老板重启，HR-20 未标 applied，未在宿主缺席时改代码凑绿。",
+  "third_pass": {
+    "scope": "只执行 ruling_31.json 中 executed=false 的 4 条：R31-08/R27-01/R31-02/R31-05（均 choose=B）；R30-05/R31-01 未碰",
+    "evidence_refs": [
+      "evidence_31.json#E10",
+      "evidence_31.json#E11",
+      "evidence_31.json#E12",
+      "evidence_31.json#E13"
+    ],
+    "control_group": "4 条均有改前/改后对照：R31-08 无字段→overdrawn=True；R27-01 WARN→FAIL + 可起作业→409；R31-02 可改→前端/后端双拒；R31-05 无清单→三级缺口清单",
+    "signoff": "R27-01 改 accept/check.py 判定分支（WARN→FAIL）属 §3.1 检查逻辑变严会签类；ruling choose=B 即主 Agent 明确授权。未改阈值、未删断言。",
+    "regression": "py_compile PASS（7 文件）；node --check params.html JS_OK；accept/check.py B1/B4/B5 由 WARN 变 FAIL 是裁定要求的预期变化，其余检查未动；e.db 218 行未变；trials 未新增"
+  },
+  "need_restart_8877": true,
+  "change_log": [
+    {
+      "path": "accept/endpoints_selftest.py",
+      "reason": "R31-17：业务前置 ActionError 不算未接线，n_excl 改静态元数据，消除 verify_board 唯一硬失败",
+      "ts": "2026-11-29T23:31:35+08:00",
+      "backup": "quant/_bak/r31r4/endpoints_selftest.py.bak"
+    },
+    {
+      "path": "../_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md",
+      "reason": "R31-09：验收条数只留 §三 一处，另两处改引用",
+      "ts": "2026-11-29T23:33:24+08:00",
+      "backup": "quant/_bak/r31r4/P-Z.md.bak"
+    },
+    {
+      "path": "../_AGENT-LOOP/contracts/05-提示词/00-索引与投喂顺序.md",
+      "reason": "R31-09：索引里的 41 条改为指向 P-Z §三 的引用",
+      "ts": "2026-11-29T23:33:11+08:00",
+      "backup": "quant/_bak/r31r4/00-index.md.bak"
+    },
+    {
+      "path": "state/loop/evidence_31.json",
+      "reason": "追加 E14–E17（R31-17 复现/控制组/verify、R31-09 改前改后与控制组），原有 E1–E13 未改",
+      "ts": "2026-11-29T23:33:33+08:00",
+      "backup": "quant/_bak/r31r4/evidence_31.pre_r4.json"
+    },
+    {
+      "path": "state/loop/decision_request_31.json",
+      "reason": "L2 9 条拆方案，id DR32-01..09，字段严格按 00 §2.9",
+      "ts": "2026-11-29T23:36:44+08:00",
+      "backup": "quant/_bak/r31r4/decision_request_31.json.bak"
+    },
+    {
+      "path": "state/loop/result_31.json",
+      "reason": "合并覆盖式更新本趟结果，保留驱动已知字段",
+      "ts": "2026-11-29T23:37:23+08:00",
+      "backup": "quant/_bak/r31r4/result_31.json.bak"
+    }
+  ],
+  "fourth_pass": {
+    "scope": "L1 两条（R31-17、R31-09）直接修并交控制组；L2 9 条只拆方案不执行，写进 decision_request_31.json。",
+    "l1_ids": [
+      "R31-17",
+      "R31-09"
+    ],
+    "l2_ids": [
+      "DR32-01",
+      "DR32-02",
+      "DR32-03",
+      "DR32-04",
+      "DR32-05",
+      "DR32-06",
+      "DR32-07",
+      "DR32-08",
+      "DR32-09"
+    ],
+    "verify_board_exit": 0,
+    "need_restart_8877": false,
+    "notes": "R31-17 未改 ui/api/*，8877 服务无需重启；dsh 宿主进程本趟仍缺席，R31-10 保持 not_reached、不标 applied。2026-11-29 是周日，R31-20 的 has_today=False 是正确空态，未硬造当日数据。"
+  },
+  "ruling_exec_pass": {
+    "scope": "第 5.6 步第二趟：按 ruling_31.json 9 条 choose 逐条执行，不再出题。",
+    "ts": "2026-11-29T23:48:59+08:00",
+    "results": {
+      "DR32-01": "add_dual_sha_hard_gate：b.batch 加 _gate_dual_sha 硬门；控制组三态+sha不等+端到端全过；真实仍 0 official、B1 诚实 FAIL（E18）",
+      "DR32-02": "defer_history_key_to_driver：B5 不认领，g18_mapping.note 改为裁定口径（E19）",
+      "DR32-03": "rule_single_queue_key：唯一队列键=B7，五个映射未动（E19）",
+      "DR32-04": "keep_weekend_empty_state：纯留痕，周日成交 0（notes/E20）",
+      "DR32-05": "refresh_evidence_keep_ruling：通用快照规则 + selftest 45/45 实跑快照（E23）",
+      "DR32-06": "state_change_aware：裁定执行后状态变化带时点，不算造假（E23）",
+      "DR32-07": "unify_trading_day：overview 首屏改落后 0 个交易日 + 今天非交易日 + 数据日 2026-11-27；need_restart_8877=true（E24）",
+      "DR32-08": "wait_natural_consecutive：纯留痕，仅 11-27 完整（notes/E21）",
+      "DR32-09": "keep_not_reached_wait_boss_restart：纯留痕，dsh 3/7、HR-20 不标 applied（notes/E22）"
+    },
+    "need_restart_8877": true,
+    "no_taskkill_by_dev": true
+  },
+  "bookkeeping_closed_previous_segments": [
+    {
+      "id": "R31-03",
+      "evidence_ref": "evidence_31.json#E5,evidence_31.json#E6",
+      "summary": "前端新增作业历史区：页面加载时请求一次 '/api/job'（grep 命中 0 → 2），13 个动作逐一列 last_job_status；失败行显示 status=failed + exit_code + finished_reason，并按 job_id 拉日志前 20 行。第一趟只做了后端 alerts（前端仍 0 次调用），本轮补的是前端真调用。"
+    },
+    {
+      "id": "R31-08",
+      "evidence_ref": "evidence_31.json#E10",
+      "summary": "按 B 执行：复盘接口新增只读 accounting_warning（累计买入 404362.2 > 本金 100000，overdrawn=true），页面红字横幅 + 收益率/胜率/盈亏比/回撤置灰标「不可用」；e.db 218 行改前改后一致，未改账本。控制组：改前 API 无该字段、页面无红字，改后四项证据全变。"
+    },
+    {
+      "id": "R27-01",
+      "evidence_ref": "evidence_31.json#E11",
+      "summary": "按 B 执行：B1/B4/B5 在 0 个 official 包时由 WARN 改 FAIL（实跑三条均 FAIL），出包按钮前置校验抛 NO_PKG/HTTP 409 不再起作业等 exit_code=3，convert 页常驻「0 个包可升级」红字。控制组：改前三条 WARN + build_argv 返回 b_upgrade.py，改后 FAIL + 409。"
+    },
+    {
+      "id": "R31-02",
+      "evidence_ref": "evidence_31.json#E12",
+      "summary": "按 B 执行：14 项钱相关参数 tier=locked/editable=false（本金/现金/仓位/手数/佣金/滑点），前端六处编辑入口 + 后端 /api/params/apply 均拒写；原 21 项 fixed 中 6 项升级为 locked、其余 15 项保持 fixed，无一项被解锁。控制组：改前 suggest=49/fixed=21/locked=0 且可改，改后 locked=14 且 409/PRECHECK_FAILED 拒写。"
+    },
+    {
+      "id": "R31-05",
+      "evidence_ref": "evidence_31.json#E13",
+      "summary": "按 B 执行：新增 scripts/b_runs_evidence_gap.py（只读扫描）与 reports/b_runs_evidence_gap.md（52 行缺口清单）：b/runs 不存在、RUN-002/003 等 4 个目录三项产物全缺、12 包 Q11.sha_a/sha_b/rank=official/run_id 各 12/12 缺、kh_run_id 9/12 缺、trials 106 条缺 p_value/t_stat/n_effective/effect_size。控制组：改前无清单只有「样本不足」，改后字段/包/run 三级缺口。"
+    }
+  ],
+  "bookkeeping_note": "r31c 前段已闭环条目，issue 不在 r31-r5 的 14 条快照内；保留证据但不参与本轮 result 集合，避免 G03 幽灵。"
+}

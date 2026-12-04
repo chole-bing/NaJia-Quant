@@ -1,0 +1,59 @@
+{
+ "round": 29,
+ "executed": true,
+ "executed_at": "2026-11-28T08:38:39+08:00",
+ "ruled_at": "2026-11-28T08:35:59+08:00",
+ "rulings": [
+  {
+   "request_id": "DR29-1",
+   "issue_id": "R27-01",
+   "choose": "B_change_criteria",
+   "why": "我实跑 evidence_checked[0]：X3 的 06_compare 是 n_bars=250、原公式只触发 3 天、neither=247、consistency=0.992、recall=0.333。0.992 这个「一致率」是 247 天两边都不开仓撑出来的——那不是「只差 0.8%」，是「三分之二的信号压根没被抓住」。A 方案扩窗到 800 根也救不回来：3/250=1.2% 触发率，800 根预期约 10 次触发，仍远低于 30 次的统计门槛，花 6 分钟/项只是把同一个 0.992 再算一遍。B 把「触发不足即判不可判」写成判据，既不伪造一致率、也把这条从「0 包=链路坏了」纠正为「样本太稀疏，是数据问题不是代码问题」，且回滚只是一个 verdict 字段。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json'));print(d['n_bars'],d['orig_signal_days'],d['consistency'],d['recall'],d['neither'])\"",
+     "out": "250 3 0.992 0.333333 247",
+     "supports": "B_change_criteria"
+    }
+   ],
+   "rollback": "把 terminal_reason.json 的 reason_code 从 below_min_triggers 改回 threshold_exceeded 即可，不动算法",
+   "fallback_used": false
+  },
+  {
+   "request_id": "DR29-2",
+   "issue_id": "R29-11",
+   "choose": "A_backfill_local",
+   "why": "我实跑 evidence_checked[0]：同一目录下 11-19 是 (52710 行, 7 列)，而本轮 08:29 新落盘的 11-20/11-27 只有 (50 行, 7 列)——只覆盖 50 个标的，占全市场 0.09%。所以 frontier 才敢报「2026-11-27、滞后 0 天」，而首屏仍显示 11-19：**前沿数字与切片覆盖率脱钩了，这是新的假绿**。根因不是源没有数据（download_ledger 记到 20261125），是回补时用了只含 50 个标的的降级清单。故选 A 用本地数据重跑全市场口径，B 换源要花钱且解决不了「本地有数据却只取了 50 只」。附加硬条件（写进 why 不新增方案）：任何日切片 <10000 行一律隔离，不许被 frontier 计入新鲜度。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd;[print(f,pd.read_parquet(f).shape) for f in ['d/data/daily_ext/2026-11-19.parquet','d/data/daily_ext/2026-11-20.parquet','d/data/daily_ext/2026-11-27.parquet']]\"",
+     "out": "d/data/daily_ext/2026-11-19.parquet (52710, 7) / 2026-11-20.parquet (50, 7) / 2026-11-27.parquet (50, 7)",
+     "supports": "A_backfill_local"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.frontier import market_frontier;print(market_frontier())\"",
+     "out": "{'frontier': '2026-11-27', 'calendar_end': '2026-11-27', 'stale_days': 0, 'daily_ext_files': 9}",
+     "supports": "A_backfill_local"
+    }
+   ],
+   "rollback": "把 6 个 50 行切片移到 _bak/r29-thin-slices/ 即回到 11-19 真值",
+   "fallback_used": false
+  },
+  {
+   "request_id": "DR29-3",
+   "issue_id": "R29-09",
+   "choose": "A_locked_readonly",
+   "why": "我实跑 evidence_checked[0]：e/config.yaml 顶层 18 键里 COMMISSION_RATE=0.0003、SLIPPAGE_TICKS=1、MIN_COMMISSION=5.0、INIT_CAPITAL=100000.0 四键都在。老板 HR-16 原话就是这四项「标硬锁（只读）」，理由是佣金和滑点直接改回测收益，放在界面上能改却不锁等于递给人一把能锯自己腿的锯子。B 开放可改与该裁定直接冲突，不选。另附：裁定写 22 项、实跑 18 顶层键，差 4 是因为 WEIGHT_COEFF 展开 5 档（18−1+5=22），两个数都对但统计层次不同，参数台按叶子口径展示。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && grep -n 'COMMISSION_RATE\\|SLIPPAGE_TICKS\\|MIN_COMMISSION\\|INIT_CAPITAL' e/config.yaml && .venv/Scripts/python.exe -c \"import re;print('top_keys',len(re.findall(r'^([a-zA-Z_][\\w]*):',open('e/config.yaml',encoding='utf-8').read(),re.M)))\"",
+     "out": "30:INIT_CAPITAL: 100000.0 / 32:SLIPPAGE_TICKS: 1 / 33:COMMISSION_RATE: 0.0003 / 34:MIN_COMMISSION: 5.0 / top_keys 18",
+     "supports": "A_locked_readonly"
+    }
+   ],
+   "rollback": "参数台注册表加回 editable 分支即回滚（备份在 _bak/）",
+   "fallback_used": false
+  }
+ ],
+ "execution_note": "第二趟已执行：DR29-1 写 verdict=unverifiable；DR29-2 撤回 6 份 50 行切片、frontier 回 11-19，全市场回补记 blocked；DR29-3 四项成本参数 locked=true 且改生成器去重。"
+}

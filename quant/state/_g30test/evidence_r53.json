@@ -1,0 +1,193 @@
+{
+ "round": 53,
+ "collected_at": "2026-12-03T16:45:00+08:00",
+ "tests": {
+  "key": "tests",
+  "note": "五组 23 条控制组（A 因子 / B 区间 / C 敞口 / D 追踪 / E 可点性）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/test_round53.py",
+  "exit_code": 0,
+  "stdout_tail": "===================\n  [PASS] F1 每个工具都有「怎么用」骨架（import + 调用）  | n=104\n  [PASS] F2 每个工具都有「出错怎么办」文字（不许空）  | 空条目 0\n  [PASS] F3 用法里的参数名与签名一致（build_tradable(panel)）  | from engine.backtest import build_tradable | build_tradable(panel)\n  [PASS] F4 无 raise 的工具明确写「不保证失败即报错」  | 无显式 raise：入参不合法时可能返回空结果而不是抛错，调用前必须自己校验参数\n\n======================================================================\nG 日更缺口两视图一致（R50-02）\n======================================================================\n  [PASS] G1 P06 探针给出「历史缺口 N 天 / 当前连续 M 天」两个数  | 缺口=4 连续=3\n  [PASS] G2 看板挂出 daily_gaps 结构化字段  | 缺口=4 连续=3\n  [PASS] G3 两视图缺口天数一致（看板 == 探针）  | 看板=4 / 探针=4\n  [PASS] G4 两视图当前连续天数一致  | 看板=3 / 探针=3\n  [PASS] G5 未登记缺口的日期被单独点名（不许混进「已登记接受」）  | 未登记=[]\n  [PASS] G6 文案明说「已登记接受 ≠ 缺口不存在」  | 历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天九步全 ok；检查 8 个交易日 state。未登记缺口的\n\n======================================================================\n合计 PASS 38 / FAIL 0\n"
+ },
+ "actions13": {
+  "key": "actions13",
+  "note": "HR-72：13 动作逐个 dry-run",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_actions.py",
+  "exit_code": 0,
+  "stdout_tail": "/job/a/stop         —             free    可执行\na/finalize      /api/job/a/finalize     —             free    可执行\nb/parse         /api/job/b/parse        —             free    可执行\nb/translate     /api/job/b/translate    —             free    可执行\nb/verify        /api/job/b/verify       —             free    可执行\nb/package       /api/job/b/package      —             free    前置不满足（ALL_OFFICIAL）：b/packages 下 1 个包全部已是 official，没有可升级对象：['P20261201-B-000\nc/mode          /api/job/c/mode         —             free    可执行\nc/answer        /api/job/c/answer       —             free    可执行\nc/draft         /api/job/c/draft        —             free    可执行\nc/finalize      /api/job/c/finalize     —             free    可执行\nd/liquidate     /api/job/d/liquidate    —             free    可执行\n--------------------------------------------------------------------------------------------\n共 13 个动作：可执行/需参数 13 / 有问题 0\n"
+ },
+ "expand_pool": {
+  "key": "expand_pool",
+  "note": "M-C：17..20 池内轮动（dry-run 校验，真包已出在 c/packages）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" -m c.expand_pool --from 17 --to 20 --dry-run",
+  "exit_code": 0,
+  "stdout_tail": "存量：20 份不同 config_sha256（20 个包）\nP17 dry-run type=pool_rotation slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nP18 dry-run type=pool_rotation slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nP19 dry-run type=pool_rotation slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nP20 dry-run type=pool_rotation slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\n"
+ },
+ "param_docs": {
+  "key": "param_docs",
+  "note": "PARAMS：outputs 自动派生后产物与真源一致",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/gen_params_doc.py --check",
+  "exit_code": 0,
+  "stdout_tail": "[OK] 产物与真源一致：param_docs.json sha256=e9389b887f605aed 条数=69\n     source_sha256=66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e 覆盖=69/69\n"
+ },
+ "equiv_backfill": {
+  "key": "equiv_backfill",
+  "note": "NF89：r42/r43 等效数与重算一致",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/backfill_equiv_42_43.py --check",
+  "exit_code": 0,
+  "stdout_tail": "[OK ] r42: len(closed)=16 − 包线拆件 8 条 ['PKG-SHA11-1', 'PKG-SHA11-2', 'PKG-SHA11-3', 'PKG-SHA11-4', 'PKG-SHA12-1', 'PKG-SHA12-2', 'PKG-SHA12-3', 'PKG-SHA12-4'] + 不同包 2 个 ['PKG-SHA11', 'PKG-SHA12'] − 非交付 0 条 [] − 跨轮重复 0 条 [] = 10（HR-89 基线 10）\n[OK ] r43: len(closed)=15 − 包线拆件 8 条 ['PKG-SHA1-1', 'PKG-SHA1-2', 'PKG-SHA1-3', 'PKG-SHA1-4', 'PKG-SHA2-1', 'PKG-SHA2-2', 'PKG-SHA2-3', 'PKG-SHA2-4'] + 不同包 2 个 ['PKG-SHA1', 'PKG-SHA2'] − 非交付 0 条 [] − 跨轮重复 3 条 ['FUNC-05', 'FUNC-07', 'FUNC-09'] = 6（HR-89 基线 6）\n[OK] 幂等：两轮 equivalent_closed 与重算一致（10 / 6）\n"
+ },
+ "probe_p03": {
+  "key": "probe_p03",
+  "note": "P03：24 包 → 3 套策略",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p03_strategy_diversity.py",
+  "exit_code": 0,
+  "stdout_tail": " \"包 24 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 24}；distinct config_sha256 = 20；rank 分布 {'official': 15, 'draft': 9}；供给口径：24 个包目录 / 20 份不同配置 / 20 个计供给 / 4 个复制件 ['P20261130-C-0013', 'P20261201-C-0001', 'P20261201-C-0002', 'P20261201-C-0003']；strategy_type 硬编码 0 处 []\",\n \"expect\": \"distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾、复制件自认身份\",\n \"actual\": \"distinct config_sha 20 / 计供给 20 / 复制件 4 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}\",\n \"source\": \"quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）\",\n \"repro\": \"python scripts/probes/p03_strategy_diversity.py\",\n \"impact\": \"无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账\"\n}\n"
+ },
+ "probe_p19": {
+  "key": "probe_p19",
+  "note": "P19：区间参数真生效",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p19_interval_params.py",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P19\",\n \"verdict\": \"GREEN\",\n \"title\": \"区间参数真的生效且非法输入被拒绝\",\n \"fact\": \"① 区间生效：nav 长度与全期不同 → ok（full=69 / window(2026-09-08~2026-10-16)=23）；② 区间边界：窗口内日期全在 [from,to] → ok（窗口 23 个点；越界 0 个 []）；③ 非法日期显式拒绝（interval_error 非空） → ok（interval_error=\\\"from='2026-13-99' 不是 YYYY-MM-DD，拒绝静默忽略（区间不会自动退回全期）\\\"）\",\n \"expect\": \"窗口内日期全在区间内、长度与全期不同、非法日期被拒\",\n \"actual\": \"full=69 点 / window=23 点\",\n \"source\": \"GET /api/e/report?from=&to=\",\n \"repro\": \"python scripts/probes/p19_interval_params.py\",\n \"impact\": \"无：区间可用时，绩效复盘才能按段看，而不是被全期平均掩盖\"\n}\n"
+ },
+ "probe_p06": {
+  "key": "probe_p06",
+  "note": "P06：历史缺口/当前连续双数",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p06_pipeline_state_integrity.py",
+  "exit_code": 0,
+  "stdout_tail": "\": \"ok\"\n     },\n     {\n      \"step\": \"配置闸门\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"九步传导链\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"验收 D 组\",\n      \"status\": \"ok\"\n     }\n    ]\n   },\n   {\n    \"date\": \"2026-12-02\",\n    \"ok_steps\": 9,\n    \"steps\": [\n     {\n      \"step\": \"数据源连通性\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"资金流落盘\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"事件候选采集\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"事件层 E_score\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"市场广度\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"F 因子\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"配置闸门\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"九步传导链\",\n      \"status\": \"ok\"\n     },\n     {\n      \"step\": \"验收 D 组\",\n      \"status\": \"ok\"\n     }\n    ]\n   }\n  ],\n  \"checked_days\": 8,\n  \"expected_steps\": 9,\n  \"latest_date\": \"2026-12-02\"\n }\n}\n"
+ },
+ "probe_p20": {
+  "key": "probe_p20",
+  "note": "P20（新）：HR-67 标题品牌名重复——9 个页面 title 仍带品牌后缀",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p20_title_brand_dup.py",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P20\",\n \"verdict\": \"GREEN\",\n \"title\": \"页面标题只写短名，品牌名全页最多 1 次\",\n \"fact\": \"① title 不含品牌名 → ok（违规 0 页：无）；② 页面内品牌名 ≤1 次 → ok（超限 0 页：无）；③ title 是短名（非空、非纯分隔符） → ok（异常 0 页：无）\",\n \"expect\": \"title 不含品牌名；页面源内品牌名 ≤1；title 非空\",\n \"actual\": \"共 10 个页面全部合规\",\n \"source\": \"quant/ui/static/pages/*.html\",\n \"repro\": \"python scripts/probes/p20_title_brand_dup.py\",\n \"impact\": \"无：标签栏与侧栏不再重复，长标题也不再被浏览器截断\"\n}\n"
+ },
+ "probe_p21": {
+  "key": "probe_p21",
+  "note": "P21（新）：敞口档位退化档——reject 声明 5 档实际只 3 档",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p21_exposure_ladder.py",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P21\",\n \"verdict\": \"GREEN\",\n \"title\": \"敞口档位控件如实声明有效档数并显示退化档\",\n \"fact\": \"① 有效档数声明与实测一致 → ok（trim/reject 声明值全部等于重算值）；② 退化档位必须点名 → ok（全部 |Δ|<1pp 的相邻档均已列入 degenerate_pairs）；③ 页面渲染「有效档位」 → ok（risk.html 含 effective_levels=True / 有效档位=True）\",\n \"expect\": \"声明值=实测去重档数；退化档点名；页面可见\",\n \"actual\": \"trim 5/5 档有效；reject 3/5 档有效\",\n \"source\": \"GET /api/exposure/levels\",\n \"repro\": \"python scripts/probes/p21_exposure_ladder.py\",\n \"impact\": \"无：老板能看到「5 档里只有 3 档真不同」，不会误以为有 5 档\"\n}\n"
+ },
+ "probe_p22": {
+  "key": "probe_p22",
+  "note": "P22（新）：落后天数必须按最差块报——整体 1 天 vs 最差 7 天",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p22_overview_staleness.py",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P22\",\n \"verdict\": \"GREEN\",\n \"title\": \"每块落后天数单独可查，整体结论按最差块报\",\n \"fact\": \"① 每块都有 data_date/date_src/behind_days/freshness → ok（7 块四个键齐全）；② date_src 只允许 path/mtime/None → ok（全部合法）；③ worst_behind_days == 各块最大值（现算对撞） → ok（声明=7 / 现算=7）；④ 整体落后数不小于最差块，或已暴露 worst_block → ok（参照日 2026-12-02（api/overview.latest_artifact_date）；整体 staleness.behind_days=1；worst=7）；⑤ 今日有数据的块数单独给出且与逐块一致 → ok（today_data_count=0 / 逐块合计=0 / without_today=7）\",\n \"expect\": \"四键齐全 / date_src 合法 / worst 与现算一致 / 整体数不低于最差块\",\n \"actual\": \"ov-advice 2026-11-27=5，ov-events 2026-12-02=0，ov-event-analysis 2026-11-25=7，ov-strategy-run 2026-12-02=0，ov-strategy-brief 2026-11-27=5，ov-market 2026-12-02=0，ov-market-analysis 2026-12-02=0\",\n \"source\": \"GET /api/overview\",\n \"repro\": \"python scripts/probes/p22_overview_staleness.py\",\n \"impact\": \"无：老板能直接看到哪块落后几天，而不再被一个整体数糊住\"\n}\n"
+ },
+ "theme_contrast": {
+  "key": "theme_contrast",
+  "note": "HR-67：5 套主题对比度 40 项全达标",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_theme_contrast.py --all",
+  "exit_code": 0,
+  "stdout_tail": "  [PASS] 正文         --t1/--card     13.99  需 ≥4.5\n  [PASS] 正文         --t2/--bg        6.21  需 ≥4.5\n  [PASS] 正文         --t2/--card      6.49  需 ≥4.5\n  [PASS] 强调按钮       --acc-fg/--acc       6.93  需 ≥4.5\n  [PASS] 辅助         --t3/--bg        3.45  需 ≥3.0\n  [PASS] 辅助         --t3/--card      3.61  需 ≥3.0\n  分隔线（非文字，只报数）           --line/--bg        1.26\n\n--- ocean ----------------------------------------------\n  [PASS] 正文         --t1/--bg       17.25  需 ≥4.5\n  [PASS] 正文         --t1/--card     15.85  需 ≥4.5\n  [PASS] 正文         --t2/--bg       10.01  需 ≥4.5\n  [PASS] 正文         --t2/--card      9.20  需 ≥4.5\n  [PASS] 强调按钮       --acc-fg/--acc       7.79  需 ≥4.5\n  [PASS] 辅助         --t3/--bg        5.05  需 ≥3.0\n  [PASS] 辅助         --t3/--card      4.64  需 ≥3.0\n  分隔线（非文字，只报数）           --line/--bg        1.38\n\n============================================================\n主题 5 套 / 比对数 40 / 不达标 0\n"
+ },
+ "overview_blocks": {
+  "key": "overview_blocks",
+  "note": "HR-68：总览七块 7/7 有源",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_overview_blocks.py",
+  "exit_code": 0,
+  "stdout_tail": "=== check_overview_blocks · PASS ===\n来源: http://127.0.0.1:8877/api/overview\n七块: 7/7 有源 / 缺 0\nmissing_blocks 字段: []\n  [OK  ] ov-advice: d/out/<date>/health_report.json + /api/meta/health.freshness fields=3\n  [OK  ] ov-events: d/out/events_<date>.parquet（d/events/resolve.py） fields=4\n  [OK  ] ov-event-analysis: d/events/resolve.py → today.events.escore/levels fields=3\n  [OK  ] ov-strategy-run: state/pipeline/<date>.json fields=2\n  [OK  ] ov-strategy-brief: d/out/<date>/health_report.json fields=3\n  [OK  ] ov-market: d/out/breadth_daily.parquet fields=4\n  [OK  ] ov-market-analysis: d/out/f_daily.parquet fields=3\n"
+ },
+ "overview_blocks_ctl": {
+  "key": "overview_blocks_ctl",
+  "note": "HR-68 反例：改数据源名 → 该块 missing 并指名",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_overview_blocks.py --selftest",
+  "exit_code": 0,
+  "stdout_tail": "[SELFTEST] 控制组通过：正例 7/7 绿 / source 缺失反例红且指名 / status 非 ok 反例红\n"
+ },
+ "run_trace": {
+  "key": "run_trace",
+  "note": "PT-运行追踪最小闭环：7 份 trace + 非法值反例",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/check_run_trace.py",
+  "exit_code": 0,
+  "stdout_tail": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-001-override-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-bad-default-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R45-002-illegal-total-asset.json verdict=red steps=5 eff=5\nPASS PT-R49-C1-illegal-asset.json verdict=red steps=5 eff=5\nPASS PT-R49-C2-legal-asset.json verdict=green steps=5 eff=5\n\n共 7 个 trace，问题 0 个\n"
+ },
+ "trace_focus": {
+  "key": "trace_focus",
+  "note": "PT：参数反查「被哪步用走」控制组 3 条",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/selftest_trace_focus.py",
+  "exit_code": 0,
+  "stdout_tail": "[OK  ] C1 运行后被改过的参数\n      run_time_default=5000 yaml_now=100000 changed=True\n[OK  ] C2 未改过的正常 run\n      run_time_default=100000 yaml_now=100000 changed=False\n[OK  ] C3 不存在的参数\n      run_time_default=None yaml_now=None changed=None\n------------------------------------------------------------------\n控制组 3 个，失败 0 个\n"
+ },
+ "backlog_sync": {
+  "key": "backlog_sync",
+  "note": "G30：看板两账一致（认领 2 + 回执 2）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/sync_backlog.py --check",
+  "exit_code": 0,
+  "stdout_tail": "账本同步：应有 5 条 / 已存在 5 条 / 缺 0 条\n[PASS] 两账一致\n"
+ },
+ "dom_baseline": {
+  "key": "dom_baseline",
+  "note": "L4 补洞：10 页 DOM 锚点回归（id/sha 硬判，节点数只报不判）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/dom_baseline.py --round 53",
+  "exit_code": 0,
+  "stdout_tail": "页面              节点      节点变化      锚点  说明\noverview       690        +0      ok  一致\nmining         908        +0      ok  一致\nconvert        353        +0      ok  一致\npitch         1321        +0      ok  一致\nrisk          2752        +0      ok  一致\nreview         467        +0      ok  一致\nparams        4856        +0      ok  一致\nadmin         1665        +0      ok  一致\nhelp           561        +0      ok  一致\ntrace          394        +0      ok  一致\n\n[PASS] 10 页结构与基线一致，无锚点丢失\n"
+ },
+ "sync_repair": {
+  "key": "sync_repair",
+  "note": "R50-08：两账自动修复入口（无缺时可修则 exit=0）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/sync_backlog.py --repair",
+  "exit_code": 0,
+  "stdout_tail": "修复前：应有 5 条 / 缺 0 条\n[PASS] 无需修复，两账已一致\n"
+ },
+ "probe_p24": {
+  "key": "probe_p24",
+  "note": "P24（新）：G28 的账有轮次无关工具维护，通过时刻锚在本轮窗口",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/probes/p24_g28_bookkeeping.py --round 53",
+  "exit_code": 0,
+  "stdout_tail": "{\n \"probe\": \"P24\",\n \"verdict\": \"GREEN\",\n \"title\": \"G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口\",\n \"fact\": \"① 通过时刻落在本轮窗口内 → ok（gate_passed_at=2026-12-03T16:34:25+08:00 vs 本轮起跑 2026-12-03T15:23:48+08:00 → 本轮内）；② 快照被通过时刻锚住 → ok（快照 2026-12-03T16:44:33+08:00 / 锚点 2026-12-03T16:44:33+08:00（gate_passed_at 与 1 条 regate 取最晚）→ 锚点早于快照 0s（容差 120s））；③ 有写入必有更晚的 regate → ok（post_gate_writes 为空 → 无写入可对账）；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）\",\n \"expect\": \"①通过时刻在本轮窗口 ②不早于快照 ③写入必有更晚 regate ④工具轮次无关\",\n \"actual\": \"round=53 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=0 条 ｜ regate=1 条 ｜ verdict=PASS\",\n \"source\": \"state/loop/loop_state.json + gate_53.json\",\n \"repro\": \"python scripts/probes/p24_g28_bookkeeping.py\",\n \"impact\": \"无：闸门后每次写入都有 regate 对账，跨轮混账会被判据 ① 直接点破\"\n}\n"
+ },
+ "gate_g28": {
+  "key": "gate_g28",
+  "note": "G28：复跑闸门并写 regate（工具轮次无关；先红后绿两条都在 gate_53.json）",
+  "cmd": "\"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe\" scripts/close_round_postwrite.py --round 53 --regate",
+  "exit_code": 0,
+  "stdout_tail": "[OK] 复跑闸门 exit=0\n     GATE RESULT: PASS  (PASS=28 WARN=2 FAIL=0)  round=53\n     regate 已追加进 gate_53.json（现 1 条）\n"
+ },
+ "p19_control": {
+  "key": "p19_control",
+  "note": "P19 红色控制组：把适配器换成「忽略参数」→ 必须 exit 1",
+  "exit_code": 1,
+  "stdout_tail": "口内日期全在 [from,to] → FAIL（窗口 69 个点；越界 46 个 ['2024-01-02', '2026-08-07', '2026-08-10', '2026-08-11', '2026-08-12']）；③ 非法日期显式拒绝（interval_error 非空） → FAIL（interval_error=None）\",\n \"expect\": \"带 from/to 的接口必须真过滤；非法日期必须显式报错\",\n \"actual\": \"失败项：① 区间生效：nav 长度与全期不同；② 区间边界：窗口内日期全在 [from,to]；③ 非法日期显式拒绝（interval_error 非空）\",\n \"source\": \"GET /api/e/report?from=&to= → ui/api/live_adapters.adapt_e_report\",\n \"repro\": \"python scripts/probes/p19_interval_params.py\",\n \"impact\": \"用户选了区间却看到全期数字，且没有任何提示；这比报错更危险——它长得像真的\"\n}\n"
+ },
+ "check_round_ledgers": {
+  "note": "更正：CHECK-LEDGERS 的复现命令存在且全过；上轮判「假闭环」是查错文件名（check_ledgers.py vs check_round_ledgers.py）",
+  "cmd": "python scripts/check_round_ledgers.py --round 53",
+  "exit_code": 0,
+  "stdout_tail": "[OK] 写入顺序 evidence 早于 result（89s）\n[OK] must_carry == issues.open（3 条）\n[OK] consecutive_open 覆盖全部 must_carry\n[OK] recheck.closed == result.closed（34 条）\n[PASS] 账本四项一致"
+ },
+ "probe_p25": {
+  "note": "新探针 P25：账本条目丢失检测（journal 快照 vs 当前 id），4 条控制组 + 无基线判 BLOCKED",
+  "cmd": "python scripts/probes/p25_ledger_lost_update.py --selftest",
+  "exit_code": 0,
+  "stdout_tail": "C1 追加不误报 GREEN / C2 覆盖丢 B RED / C3 已登记接管 GREEN / C4 无 journal BLOCKED\nselftest PASS / 4"
+ },
+ "audit_human_rulings_after": {
+  "note": "C1 判据修正后：75 条 → 50 条（C1 假红 25 条清零；剩 C3×22 真欠账 + C4×25 待核销）",
+  "cmd": "python scripts/audit_human_rulings.py --check",
+  "exit_code": 1,
+  "stdout_tail": "[audit] FAIL：50 条违规"
+ },
+ "audit_selftest": {
+  "note": "审计控制组 5 条：缺 applied_by / 无 evidence / status 空 / updated_at 过期 各自判红，负控制保持绿",
+  "cmd": "python scripts/audit_human_rulings.py --selftest",
+  "exit_code": 0,
+  "stdout_tail": "4 条 RED(正确) + 负控制 GREEN；selftest exit=0"
+ },
+ "hr_triage_r54": {
+  "note": "25 条 applied=false 裁定三态核销：done 6 / partial 15 / not_done 4，每条带 cmd + exit",
+  "cmd": "python scripts/audit_human_rulings.py --check（C4 应清零）",
+  "exit_code": 0,
+  "stdout_tail": "见 _scratch/hr_triage_r54.json"
+ },
+ "updated_at": "2026-12-03T17:11:53+08:00",
+ "bookkeeping_alignment": {
+  "note": "第 54 轮维护：补 must_carry 两条、维护闭环进 result、按 evidence→result 顺序重写",
+  "cmd": "python scripts/check_round_ledgers.py --round 53",
+  "at": "2026-12-03T17:12:16+08:00"
+ }
+}

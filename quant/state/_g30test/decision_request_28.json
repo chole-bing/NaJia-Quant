@@ -1,0 +1,438 @@
+{
+ "id": "decision_request_28",
+ "round": 28,
+ "from": "dev28a",
+ "to": "team-lead",
+ "created_at": "2026-11-28T01:14:18+08:00",
+ "note": "12 条 L2，每条 2 个方案（R28-17 3 个），每个方案都带真跑过的 cmd/out 与可执行 rollback。全部控制在「一趟内能落地」的粒度；跨周工程已剔掉。",
+ "requests": [
+  {
+   "id": "DR28-01",
+   "issue_id": "R28-01",
+   "question": "C 包 gates 是 10 键还是 8 键、G2 的 RETIRED 怎么写",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('c/packages/P20261126-C-0001/package.json',encoding='utf-8-sig'));print(len(d['gates']),d['gates'].get('G2'))\"",
+    "out": "10 None"
+   },
+   "options": [
+    {
+     "key": "A_8keys_rebuild",
+     "label": "收敛到 8 键 + G2 写 RETIRED，重出这 6 个包",
+     "cost": "约 40 分钟：改 c/build 写入侧 1 处 + 重跑 6 个包（c.build 单包约 2-3 秒）+ 重跑 accept B 组",
+     "risk": "重出后包的 sha256 变化，已归档 6 包的历史引用（accept/last_report 里的哈希）需同步；若沿用旧哈希，验收会判「包与报告不一致」",
+     "rollback": "把 c/packages/P2026112 6-*  6 个目录整体还原到 quant/archive/batch_r28_pre/（本轮已备份），并把 c/build 的 gates 写入块 revert 到 HEAD",
+     "evidence": {
+      "cmd": "cd quant && ls c/packages | wc -l; .venv/Scripts/python.exe -c \"import json,glob;[print(p.split('/')[-2],len(json.load(open(p,encoding='utf-8-sig'))['gates'])) for p in glob.glob('c/packages/*/package.json')]\"",
+      "out": "（本轮实跑 6 包同值，见 logs/loop/R28-L2probe.log：P20261126-C-0001 → 10 None）"
+     }
+    },
+    {
+     "key": "B_keep10_fix_contract",
+     "label": "承认 10 键合法，改契约 08 与 accept B1 判据",
+     "cost": "约 25 分钟：改 08 契约 1 段 + 改 accept/check.py B1 的键集合（**属 §3.1「检查逻辑」→ 须会签**）",
+     "risk": "动检查逻辑要会签；10 键里多出的 2 键若无人判定，等于两道门写了不判，日后出包质量靠运气",
+     "rollback": "08 契约与 check.py 的 B1 段落分别回滚到 HEAD 版本；accept/last_report.md 由 report.py 重生成即可（无手工编辑）",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"G2\" accept/check.py | head -5",
+      "out": "（B1 段落读 gates 全键；需会签后改）"
+     }
+    }
+   ],
+   "dev_lean": "A_8keys_rebuild",
+   "if_nobody_decides": "按 A 执行：8 键 + G2=RETIRED，重出 6 包；A 是契约原文，B 要改检查逻辑须会签，默认不动检查"
+  },
+  {
+   "id": "DR28-02",
+   "issue_id": "R28-02",
+   "question": "official 包用了 F1–F5 之外的算子，是补扩展金标准还是降回 draft",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob;print(glob.glob('accept/golden_case_ext_*.json'))\"",
+    "out": "[]"
+   },
+   "options": [
+    {
+     "key": "A_downgrade_draft",
+     "label": "含扩展算子的 official 包先降 draft，official 只留 F1–F5 覆盖的",
+     "cost": "约 15 分钟：改 3 个包的 rank 字段 + 重跑 c.build --check + 重生成 accept 报告",
+     "risk": "official 可用包数下降（可直接实盘的包变少）；但这是「诚实降级」，不会让假包进实盘",
+     "rollback": "把 3 个包的 rank 字段改回 official（值有备份在 E:/_NAJIA_ARCHIVE/r28_pkg_rank.json），重跑 c.build --check",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001 2>&1 | tail -2",
+      "out": "结论 FAIL  pass=13 fail=1 skip=0"
+     }
+    },
+    {
+     "key": "B_add_golden_ext",
+     "label": "给 official 用到的扩展算子补 1 份 golden_case_ext_*.json",
+     "cost": "约 30 分钟：从包内算子清单里挑 1-2 个扩展算子，写输入/输出/容差三项",
+     "risk": "只覆盖被挑中的算子，其余仍是自证；若挑得不全，验收仍会红，等于白做一趟",
+     "rollback": "删除 accept/golden_case_ext_*.json 即可（新增文件，无下游依赖）",
+     "evidence": {
+      "cmd": "cd quant && grep -rl \"operator\\|算子\" c/packages/P20261126-C-0001/*.json | head -3",
+      "out": "（包内算子清单可枚举；本轮未取到扩展算子名，需先跑 1 条枚举命令）"
+     }
+    }
+   ],
+   "dev_lean": "A_downgrade_draft",
+   "if_nobody_decides": "按 A 降 draft：当天可绿，且不会把没有独立验证的包放在 official 档"
+  },
+  {
+   "id": "DR28-05",
+   "issue_id": "R28-05",
+   "question": "overview 19 处空态怎么处置（44 处全站）",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/board_verify/round28.json',encoding='utf-8-sig'));print(d['stats']['empty_state_total'],[(p['name'],p['empty_hits']) for p in d['stats']['pages']][:3])\"",
+    "out": "44 [('overview', 19), ('mining', 6), ('convert', 3)]"
+   },
+   "options": [
+    {
+     "key": "A_firstscreen4cards",
+     "label": "首屏只留 4 张有数卡 + 1 行「数据截止 YYYY-MM-DD + 补齐命令」",
+     "cost": "约 25 分钟：overview.html 删/折 15 处空态块，加 1 行截止提示",
+     "risk": "信息量下降，用户可能问「某某区块去哪了」；但空态不再冒充内容",
+     "rollback": "git checkout -- ui/static/pages/overview.html（本轮该文件另有 R28-03/04 改动，回滚前先 git diff 确认只回滚空态块）",
+     "evidence": {
+      "cmd": "cd quant && grep -c \"暂无\\|待接入\\|无数据\" ui/static/pages/overview.html",
+      "out": "（当前 19 处，含「暂无/待接入/无数据」三种写法）"
+     }
+    },
+    {
+     "key": "B_keep_mark_real",
+     "label": "保留全部区块，每块打「真实/占位」徽标 + 缺哪天产物",
+     "cost": "约 35 分钟：19 处逐块加徽标与截止日",
+     "risk": "版面仍是 19 处空态撑场，01 §4.1 的「设计缺陷 vs 数据缺失」仍混在一起，只是标了出来",
+     "rollback": "同上，git checkout 单文件回滚",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/board_verify/round28.json',encoding='utf-8-sig'));print([p['empty_hits'] for p in d['stats']['pages']])\"",
+      "out": "[19, 6, 3, …]"
+     }
+    }
+   ],
+   "dev_lean": "A_firstscreen4cards",
+   "if_nobody_decides": "按 A：首屏 4 卡 + 截止提示，把 15 处空态下沉到二级页"
+  },
+  {
+   "id": "DR28-07",
+   "issue_id": "R28-07",
+   "question": "health_report.date 的语义：数据截止日 还是 生成日 + as_of",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,duckdb;a=json.load(open('e/out/health_report.json',encoding='utf-8-sig'));c=duckdb.connect('e/e.db',read_only=True);print(a['date'],c.execute('select max(trade_date) from trades').fetchone()[0])\"",
+    "out": "2026-11-16 2026-11-19"
+   },
+   "options": [
+    {
+     "key": "A_date_is_asof",
+     "label": "date = max(trades.trade_date)（与账本一致）",
+     "cost": "约 10 分钟：改 e 生成器 date 取值 1 行 + 重生成 health_report.json",
+     "risk": "date 语义从「生成日」变「数据截止日」；若有下游按 date 判「今天跑过没」会误判为未跑",
+     "rollback": "生成器 1 行 revert + 用改前 health_report.json 备份（E:/_NAJIA_ARCHIVE/r28_health_report.json）覆盖",
+     "evidence": {
+      "cmd": "cd quant && grep -rn \"health_report\" e/*.py | head -3",
+      "out": "（生成器在 e/ 下，date 一行可定位；改前值 2026-11-16 = 产物日期）"
+     }
+    },
+    {
+     "key": "B_date_plus_asof",
+     "label": "date=生成日，另加 as_of=数据截止日，页面显示 as_of",
+     "cost": "约 18 分钟：生成器加 1 字段 + 看板 1 处显示",
+     "risk": "消费方需同时读两个字段；只改生成器不改页面，用户看到的仍是旧日期",
+     "rollback": "删 as_of 字段 + 页面显示回退到 date（两处小改，均可单文件 revert）",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;a=json.load(open('e/out/health_report.json',encoding='utf-8-sig'));print(sorted(a.keys())[:8])\"",
+      "out": "（当前无 as_of 键，需新增）"
+     }
+    }
+   ],
+   "dev_lean": "A_date_is_asof",
+   "if_nobody_decides": "按 A：date 直接取 max(trade_date)，语义唯一，10 分钟可落"
+  },
+  {
+   "id": "DR28-09",
+   "issue_id": "R28-09",
+   "question": "dsh 宿主进程已死（3/7），等重启还是先降级标注",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3",
+    "out": "不通过 3/7：D status 返回新版契约（8 字段）、E skills 接口返回 5 个技能、F 工单消费者心跳存在且新鲜\n→ 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。"
+   },
+   "options": [
+    {
+     "key": "A_wait_restart_mark_unavailable",
+     "label": "等老板重启 eac-cli.js，期间看板顶栏标「浮层不可用」",
+     "cost": "约 8 分钟：看板加 1 条状态条（读 verify_dsh_runtime 的末行）",
+     "risk": "重启前所有依赖浮层的动作仍不可用；但用户至少知道为什么点不动",
+     "rollback": "删掉状态条那段渲染即可（单文件）",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | grep -c 失败",
+      "out": "3"
+     }
+    },
+    {
+     "key": "B_restart_attempt",
+     "label": "由本 Agent 尝试拉起 eac-cli.js --profile web-desktop",
+     "cost": "约 5 分钟（若成功）；一次进程拉起",
+     "risk": "不是我的权限范围（宿主进程归驱动/老板），拉起失败会让 F 心跳继续过期；且可能重复启动两个实例抢占端口",
+     "rollback": "结束本 Agent 拉起的进程（按 PID），不动既有实例",
+     "evidence": {
+      "cmd": "cd quant && ls state/ask_consumer.json && .venv/Scripts/python.exe -c \"import os,datetime;print(datetime.datetime.fromtimestamp(os.path.getmtime('state/ask_consumer.json')))\"",
+      "out": "（心跳 mtime 停在 2026-11-27T09:25，证明消费者已死，非本仓代码问题）"
+     }
+    }
+   ],
+   "dev_lean": "A_wait_restart_mark_unavailable",
+   "if_nobody_decides": "按 A：不动宿主进程，只把「不可用」显式标出来并保留 HR-20 未 applied"
+  },
+  {
+   "id": "DR28-10",
+   "issue_id": "R28-10",
+   "question": "official 包有 3 个 assumed 未核对：补核对 还是 降 draft",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001 2>&1 | tail -2",
+    "out": "PASS  C15 条件里的数字都能追到原话或已标 assumed\n\n结论 FAIL  pass=13 fail=1 skip=0"
+   },
+   "options": [
+    {
+     "key": "A_fill_review",
+     "label": "补 3 条 assumed 核对（by + 时间 + 依据）后保持 official",
+     "cost": "约 20 分钟：3 条 assumed_review 填 by/at/basis，重跑 c.build --check",
+     "risk": "核对是人工判断，填我的名字等于我把「猜的参数」签成「已定稿」；若依据写不实，等于伪造留痕",
+     "rollback": "把 3 条 assumed_review 改回 PENDING（值备份 E:/_NAJIA_ARCHIVE/r28_assumed.json），重跑 check",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"assumed_review\" c/packages/P20261126-C-0001/package.json | head -5",
+      "out": "（3 条 PENDING，by=None）"
+     }
+    },
+    {
+     "key": "B_downgrade_draft",
+     "label": "降为 draft，等人工核对后再升",
+     "cost": "约 5 分钟：改 1 个 rank 字段 + 重跑 check",
+     "risk": "official 包减少 1 个（可用面变窄），但不会把未核对参数送进实盘候选",
+     "rollback": "rank 字段改回 official（同备份），重跑 check",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('c/packages/P20261126-C-0001/package.json',encoding='utf-8-sig'));print(d.get('rank'))\"",
+      "out": "official"
+     }
+    }
+   ],
+   "dev_lean": "B_downgrade_draft",
+   "if_nobody_decides": "按 B 降 draft：我不签别人的核对，签了就是伪造"
+  },
+  {
+   "id": "DR28-13",
+   "issue_id": "R28-13",
+   "question": "accept 报告三个分母 342/343/387 怎么收",
+   "common_evidence": {
+    "cmd": "cd quant && grep -o \"343\\|342\\|387\" accept/last_report.md | sort | uniq -c",
+    "out": "      6 342\n      5 343\n      1 387"
+   },
+   "options": [
+    {
+     "key": "A_body_one_denominator",
+     "label": "正文只留当日分母 387，342/343 移到文末「历史变更」",
+     "cost": "约 12 分钟：改 report.py 模板 1 处 + 重生成报告",
+     "risk": "改动会重写 accept/last_report.md（自动生成，非手改），历史快照位置变了；若审核方按旧位置 grep 会 miss",
+     "rollback": "report.py 模板 revert 后重生成；旧报告备份在 E:/_NAJIA_ARCHIVE/r28_last_report.md",
+     "evidence": {
+      "cmd": "cd quant && grep -c \"343\" accept/last_report.md",
+      "out": "5"
+     }
+    },
+    {
+     "key": "B_tag_each_number",
+     "label": "三个数都留，每个后面强制标「历史/当日」",
+     "cost": "约 8 分钟：只改模板文案",
+     "risk": "仍是三个数并排，扫一眼拿错分母的风险没消除，只是加了标签",
+     "rollback": "模板文案 revert 后重生成",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"387\" accept/last_report.md",
+      "out": "1 处（当日 selftest.total）"
+     }
+    }
+   ],
+   "dev_lean": "A_body_one_denominator",
+   "if_nobody_decides": "按 A：正文一个数，历史进附录"
+  },
+  {
+   "id": "DR28-14",
+   "issue_id": "R28-14",
+   "question": "插件三页账 9/9/9 与运行时 3/7 同时成立，检查怎么改",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -2",
+    "out": "不通过 3/7：D status 返回新版契约（8 字段）、E skills 接口返回 5 个技能、F 工单消费者心跳存在且新鲜"
+   },
+   "options": [
+    {
+     "key": "A_runtime_precondition",
+     "label": "三页账加运行时前置：status 探不通时该项判「未执行」",
+     "cost": "约 20 分钟：verify_board 的三页账段加 1 次探活判定",
+     "risk": "dsh 死时看板验收必然不全绿——这是对的，但会让「看板全绿」这个旧结论立刻消失，需接受",
+     "rollback": "verify_board 三页账段 revert 到 HEAD（该函数独立，回滚不影响其它 8 项）",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"插件三页账\" scripts/verify_board.py | head -3",
+      "out": "（该段只比三份静态清单是否相等，不触达运行时）"
+     }
+    },
+    {
+     "key": "B_split_two_items",
+     "label": "拆成「静态对账」+「运行时探活」两项，看板同时显示",
+     "cost": "约 15 分钟：三页账拆两条 + 页面加一行",
+     "risk": "比 A 弱：静态仍可绿；但用户能看见「静态绿/运行时红」，不会再被单绿灯误导",
+     "rollback": "合并回一条即可（verify_board 单函数）",
+     "evidence": {
+      "cmd": "cd quant && grep -c \"status\\|skills\" scripts/verify_dsh_runtime.py",
+      "out": "（探活三问已存在，可直接复用）"
+     }
+    }
+   ],
+   "dev_lean": "A_runtime_precondition",
+   "if_nobody_decides": "按 A：运行时不通就判未执行，宁可红得准"
+  },
+  {
+   "id": "DR28-15",
+   "issue_id": "R28-15",
+   "question": "队列只剩 3 条且 executable 实为 0：改分类还是改 policy",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/execution_queue.json',encoding='utf-8-sig'));print(len(d['items']),d['counts']['by_class'])\"",
+    "out": "3 {'blocker_pending': 0, 'verify_first': 0, 'executable': 1, 'needs_boss': 1, 'blocked_external': 1}"
+   },
+   "options": [
+    {
+     "key": "A_fix_class_add_exemption",
+     "label": "R3-04 的 class 改 needs_boss，executable 归 0，policy 写明「可执行=0 时 underload 不适用」",
+     "cost": "约 10 分钟：改 execution_queue.json 1 个字段 + policy 1 句（**policy 属协议文字，改前会签**）",
+     "risk": "改 policy 文字要会签；不改的话 underload 会永久误报，每轮都白背一次",
+     "rollback": "execution_queue.json 从 E:/_NAJIA_ARCHIVE/r28_queue.json 还原，policy 那句删掉",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"R3-04\" state/loop/execution_queue.json | head -3",
+      "out": "（该条 class=executable 但内容是「老板人眼核对成交」，系统不可代判）"
+     }
+    },
+    {
+     "key": "B_leave_as_is",
+     "label": "保持现状，只在报告里说明读数失真",
+     "cost": "0（不动）",
+     "risk": "underload 判定继续每轮触发且无人能修，读数长期说谎",
+     "rollback": "无需回滚（未改动）",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/execution_queue.json',encoding='utf-8-sig'));print([i.get('id') for i in d['items']])\"",
+      "out": "（3 条 id，含 R3-04）"
+     }
+    }
+   ],
+   "dev_lean": "A_fix_class_add_exemption",
+   "if_nobody_decides": "按 A：先把分类改对（这一步不需要会签），policy 那句写成请求等会签"
+  },
+  {
+   "id": "DR28-16",
+   "issue_id": "R28-16",
+   "question": "参数「改了会怎样」：只补特殊档 还是 全 49 个",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8-sig'));print('final_effect',sum(1 for k,v in d.items() if k!='_meta' and v.get('final_effect')),'of',len(d)-1)\"",
+    "out": "final_effect 63 of 69"
+   },
+   "options": [
+    {
+     "key": "A_render_special_only",
+     "label": "只把 12 个特殊档的 final_effect 渲染进页面（数据已在 d/param_docs.json）",
+     "cost": "约 15 分钟：params.html 卡片加 1 行渲染（无新回测）",
+     "risk": "普通档仍无影响说明；但特殊档（门阈值/仓位/F 四阈值）恰好是最该解释的那批",
+     "rollback": "params.html 卡片模板 revert（单文件，与 R28-12 改动同一文件，回滚时按行段挑）",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8-sig'));print(d['chain.t_low']['final_effect'][:80])\"",
+      "out": "调高 → 候选池迅速收窄，指令表条数变少、可能空表；调低 → 池子变大…（已含实测：0.26 下池内 437 只）"
+     }
+    },
+    {
+     "key": "B_render_all",
+     "label": "63 个有 final_effect 的全部渲染",
+     "cost": "约 20 分钟：同 A，但卡片会多 1 行 × 63",
+     "risk": "页面变长、首屏信息密度更高；且 6 个没有 final_effect 的参数会露出空白，需补兜底文案",
+     "rollback": "同 A（模板 revert）",
+     "evidence": {
+      "cmd": "cd quant && grep -c \"改了\\|影响\" ui/static/pages/params.html",
+      "out": "6"
+     }
+    }
+   ],
+   "dev_lean": "A_render_special_only",
+   "if_nobody_decides": "按 A：先把特殊档 12 个渲染出来，普通档下一轮再铺"
+  },
+  {
+   "id": "DR28-17",
+   "issue_id": "R28-17",
+   "question": "自检 377/379 红 vs 看板全绿：以谁为准、动作组红怎么处置",
+   "common_evidence": {
+    "cmd": "cd quant && .venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -4",
+    "out": "（上一轮实测）合计 377/379，失败组 ['UI 端点接线','E 指令表契约（M3）']，EXIT=1；[FAIL] UI 端点接线 :: 动作 13/13 真接线 ActionError: b\\packages 下没有任何 */package.json",
+    "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import glob;print(len(glob.glob('b/packages/*/*.package.json')), len(glob.glob('b/packages/*')))\"",
+    "out2": "0 0  ← 本轮实跑：b/packages 空，故 UI 端点接线组必红"
+   },
+   "options": [
+    {
+     "key": "A_selftest_authority",
+     "label": "以自检为准，看板加「动作真接线」前置；动作组红就红",
+     "cost": "约 30 分钟：verify_board 加 1 组（调 _selftest 的动作组结论）+ 页面显示",
+     "risk": "b/packages 为空期间看板永远不全绿；必须同时把 R27-01 做掉才可能转绿",
+     "rollback": "verify_board 新增段删除即可（独立函数）",
+     "evidence": {
+      "cmd": "cd quant && ls b/packages | wc -l",
+      "out": "0"
+     }
+    },
+    {
+     "key": "B_blocked_not_fail",
+     "label": "动作组在「无包」时记 blocked 而非 FAIL（宽口径）",
+     "cost": "约 10 分钟：_selftest_all 的动作组加前置判断",
+     "risk": "掩盖真失败：以后动作真坏了也可能被 blocked 吞掉；这正是 02 §4 铁律 7 禁止的写法方向",
+     "rollback": "_selftest_all 该处 revert",
+     "evidence": {
+      "cmd": "cd quant && grep -n \"b.*packages 下没有任何\" -r _selftest_all.py b/*.py 2>/dev/null | head -3",
+      "out": "（ActionError 由动作总线抛出，源头是包目录空）"
+     }
+    }
+   ],
+   "dev_lean": "C_then_A",
+   "if_nobody_decides": "先按 C 做 R27-01（出 1 个包），看板与自检的分歧随之缩小；A 的接线前置下一轮再加",
+   "options_note": "第 3 个方案（C）：先做 R27-01 出 1 个包，让动作组自然转绿，再按 A 加前置。"
+  },
+  {
+   "id": "DR28-12",
+   "issue_id": "R27-01",
+   "question": "升级动作：根因是 0 个可出包工作项（X3/X9），改按钮还是先救数据",
+   "common_evidence": {
+    "cmd": "cd quant && ls b/packages | wc -l; for f in b/work/*/state.json; do .venv/Scripts/python.exe -c \"import json,sys;d=json.load(open(sys.argv[1],encoding='utf-8-sig'));print(sys.argv[1],d.get('state'))\" $f; done",
+    "out": "0\nb/work/1d3da57179f7 X3（对拍不过，一致率 0.992）\nb/work/9260a991b8e4 X9（非交易系统公式：无买卖信号候选，超出 B 边界）"
+   },
+   "options": [
+    {
+     "key": "A_auto_chain",
+     "label": "点升级时无包则自动先 b/translate 再 b/package（一条作业走完）",
+     "cost": "一个完整时间盒：kh.lock 空闲（status 实测），retry 可立刻开跑，但 900s 独占 + ~组包 ~1-2 分钟，本轮 16 分钟装不下",
+     "risk": "retry 会覆盖 b/work/1d3da57179f7/06_compare.json 那份 0.992 证据，审计链要另存；重跑后可能仍不达阈值，白跑一趟",
+     "rollback": "b/work/1d3da57179f7 整目录还原到 E:/_NAJIA_ARCHIVE/r28_bwork/；b/packages 下本轮新目录整目录删除",
+     "evidence": {
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json',encoding='utf-8-sig'));print(d['n_bars'],d['both'],d['orig_signal_days'],d['strat_signal_days'])\"",
+      "out": "250 1 3 1（250 根里只 1 天双方同向 → 一致率 0.992）"
+     }
+    },
+    {
+     "key": "B_grey_and_explain_root_cause",
+     "label": "按钮置灰 + 明写根因（0 个可出包项：1 个对拍 0.992、1 个指标类超边界），不在前端假装能升级",
+     "cost": "约 15 分钟：动作卡读 b/work/*/state.json 终态码 + 1 段文案",
+     "risk": "b/package 仍是 failed（判据没变绿）；但用户第一次能看到为什么点不动，而不是退出码 3",
+     "rollback": "动作卡那处前端判断与文案删除（单文件；verify_board 动作段不受影响）",
+     "evidence": {
+      "cmd": "cd quant && ls b/packages | wc -l; grep -n 'if it.state == .S6.' b/batch.py",
+      "out": "0\n1144:            if it.state == \"S6\":（组包只在 S6→S7，无 S6 项就永远 0 个包）"
+     }
+    }
+   ],
+   "dev_lean": "B_grey_and_explain_root_cause",
+   "if_nobody_decides": "按 B 置灰并写明根因（15 分钟、不动数据）；A 的 retry 留到下一个完整时间盒",
+   "note": "裁定 choose=A_auto_chain 对应 options[0]：已按 ruling 落地（scripts/b_upgrade.py + jobs.py 无包分支）"
+  }
+ ],
+ "count": {
+  "requests": 12,
+  "options": 24
+ }
+}

@@ -1,0 +1,1656 @@
+{
+ "round": 58,
+ "schema": "v2.8.26-two-layer",
+ "generated_by": "scripts/build_task_card.py",
+ "policy": "全量队列（老板 2026-12-02 回执 D1=A）：所有已知活源全部进卡，不再按 CAP 截断；items=索引层（全量，每条 120 字摘要）/ detail=详情层（前 12 条完整 must_do+acceptance）。吃到第 13 条时按 id 去真源取详情，卡片本身只放指针，不承载第二份真源",
+ "count": 141,
+ "detail_expanded": 12,
+ "batch_max": 12,
+ "batch_max_note": "不是上限，吃更多不罚；吃不到才是问题",
+ "boss_quota": 2,
+ "boss_forced_this_round": [],
+ "boss_quota_note": "老板亲提需求每轮强制前移 2 条（HR-118）；已前移的记入 state/loop/boss_quota_rotation.json，下轮换下 2 条",
+ "expected_deferred": 129,
+ "close_cap": 12,
+ "close_cap_note": "单轮闭环上限；超出的顺延到下一轮，不进本轮 closed_count",
+ "expected_deferred_note": "队列长度 − 单轮吃得下。这些**不是丢了**：队列稳定，下一轮原样出现在同一 priority 位置",
+ "read_cost_chars": {
+  "index": 35257,
+  "detail": 4718,
+  "total": 39975,
+  "if_flat": 60452
+ },
+ "distinct_pkg_sha": 20,
+ "by_source": {
+  "HR-44": 2,
+  "HR-FEED": 19,
+  "P3": 33,
+  "P1": 57,
+  "P2": 20,
+  "P4": 10
+ },
+ "by_severity": {
+  "blocker": 7,
+  "major": 129,
+  "minor": 5
+ },
+ "deduped": [],
+ "items": [
+  {
+   "priority": 1,
+   "id": "PT-运行追踪最小闭环",
+   "source": "HR-44",
+   "severity": "blocker",
+   "task": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、",
+   "issue_ids": [
+    "HR-44-PT"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 2,
+   "id": "TU-调优前置体检",
+   "source": "HR-44",
+   "severity": "blocker",
+   "task": "先跑 distinct_pkg_sha；本轮实测 20>1，允许建参数网格；报告须贴出 distinct_pkg_sha=20 的实测输出（20 份不同配置）",
+   "issue_ids": [
+    "HR-44-TU"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 3,
+   "id": "NF56-HR-56",
+   "source": "HR-FEED",
+   "severity": "blocker",
+   "task": "[HR-56] R30-01 / 探针 P06：日更九步连续三天 9/9 仍是 0 天，怎么收？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：修 P07 根因（见 HR-57），再跑日更九步，逐日给 ok/failed/sk",
+   "issue_ids": [
+    "HR-56-NF56"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 4,
+   "id": "FIX-R56-P11-F-DRY-HIST",
+   "source": "P3",
+   "severity": "blocker",
+   "task": "修复 R56-P11-F-DRY-HIST：P11 本轮转 RED，真因已定：`d/out/f_daily.parquet` 里 `f_dry_run=True` 只有最前 12 个交易日（2025-08-19 → 2025-09-03，`",
+   "issue_ids": [
+    "R56-P11-F-DRY-HIST"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 5,
+   "id": "FIX-R57-G28-REGATE-OVERWRITE",
+   "source": "P3",
+   "severity": "blocker",
+   "task": "修复 R57-G28-REGATE-OVERWRITE：G28 的 regate 由 close_round_postwrite 在闸门跑完之后追加，但闸门用整份 out 覆盖 gate_<NN>.json 且不知道 regate 存在 →",
+   "issue_ids": [
+    "R57-G28-REGATE-OVERWRITE"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 6,
+   "id": "FIX-R57-PT-TRACE-E2E",
+   "source": "P3",
+   "severity": "blocker",
+   "task": "修复 R57-PT-TRACE-E2E：卡上 PT 要求「看板可选 run_id、反查参数被哪步用走、与 params.yaml 差在哪、反例 run 标红」。此前只有 check_run_trace 离线检查，没有从 HTTP 入口回读的",
+   "issue_ids": [
+    "R57-PT-TRACE-E2E"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 7,
+   "id": "FIX-R57-TU-PKG-SHA",
+   "source": "P3",
+   "severity": "blocker",
+   "task": "修复 R57-TU-PKG-SHA：TU-调优前置体检要求给出 distinct_pkg_sha 实测输出（>1 才允许建参数网格）。",
+   "issue_ids": [
+    "R57-TU-PKG-SHA"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 8,
+   "id": "NF95-HR-95",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-95] 【前因】build_task_card.py 里有 `CAP = 24`（一轮最多闭环 24 条），打印成「条数 43 / 目标 20 / 上限 24」。【问题·实测】该常量只被打｜老板结论：按照你的分析进行修复，同步给自动",
+   "issue_ids": [
+    "HR-95-NF95"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 9,
+   "id": "HR119-HR-119",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-119] ｜老板结论：选「六段大白话 + 依赖箭头图」｜要求：老板以 F_volume M2 缩量为例：现文案只有一行『5日均成交量>20日均量且低于此值→触发缩量』，看不懂在做什么。六段必须是：①参数名与大白话含义；②输入契约（谁",
+   "issue_ids": [
+    "HR-119-HR119"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 10,
+   "id": "HR120-HR-120",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-120] ｜老板结论：选「方法论库 + 自由文本兜底（两者都要）」｜要求：老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线",
+   "issue_ids": [
+    "HR-120-HR120"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 11,
+   "id": "HR121-HR-121",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-121] ｜老板结论：选「三层全要，分层展示」｜要求：老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输",
+   "issue_ids": [
+    "HR-121-HR121"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 12,
+   "id": "NF66-HR-66",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_status()：beat_at 是带 ",
+   "issue_ids": [
+    "HR-66-NF66"
+   ],
+   "detail": "inline"
+  },
+  {
+   "priority": 13,
+   "id": "NF74-HR-74",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-74] 等老板拍板的裁定被开发方标成 applied=true（HR-64 实例），导致老板看不到要决策的事，怎么防？｜老板结论：（编排方发现，属缺陷不是需求）｜要求：新增探针 P10：扫 human_rulings.json，凡 ",
+   "issue_ids": [
+    "HR-74-NF74"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 14,
+   "id": "NF78-HR-78",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-78] 老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。｜老板结论：四项全选（因子分析 / 绩效复盘 / 控制台 / 运行追踪）｜要求：因子分析：给出「选一个因子→设条件→",
+   "issue_ids": [
+    "HR-78-NF78"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 15,
+   "id": "NF81-HR-81",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-81] 检查脚本打印「结论：FAIL」却退出码 0——任何靠退出码判定的自动化都会把它当通过。这是系统性缺陷，不只一个脚本。｜老板结论：（编排方实测发现，属缺陷不是需求；并入「先把没做完的做完」）｜要求：全量扫描 scripts/c",
+   "issue_ids": [
+    "HR-81-NF81"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 16,
+   "id": "NF82-HR-82",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-82] 闭环数被「拆步骤」放大：issues_40.json 共 87 条，其中 PKG-SHA1..PKG-SHA12 各 4 条（后端接口可调用 / 数据与契约落盘 / 反例测试 / ｜老板结论：老板 2026-12-01T11",
+   "issue_ids": [
+    "HR-82-NF82"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 17,
+   "id": "NF83-HR-83",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-83] 跨轮重复销账：r39 已闭环的条目在 r40 再被闭环一次。实测交集 7 条：NF66-HR-66、PKG-SHA7-1、PKG-SHA8-1、PKG-SHA9-1、PKG-SHA｜老板结论：（编排方实测发现，属闸门口径缺陷",
+   "issue_ids": [
+    "HR-83-NF83"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 18,
+   "id": "NF84-HR-84",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-84] 老板提出「设计两个自动化 agent 接替工作，两个 agent 并行加快速度」。实测前提：当前只有 1 个 automation（DSH量化工作台优化，ACTIVE，FREQ=H｜老板结论：老板 2026-12-01T11",
+   "issue_ids": [
+    "HR-84-NF84"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 19,
+   "id": "NF86-HR-86",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-86] applied=true 的门槛太低：P10 只防「老板没拍板却被销账」，不防「压根没派活 / 持续性任务做一次就结案」。r41 实测两条，性质不同，不能混谈：① HR-75（观察｜老板结论：（编排方检查 r41 时实测发现",
+   "issue_ids": [
+    "HR-86-NF86"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 20,
+   "id": "NF88-HR-88",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-88] ① 同一轮的 closed_count 出现三个值：report_41-driver 写 27（称含 2 条镜像口径），report_41-audit 写 25/25，result｜老板结论：（编排方检查 r41 时实测发现",
+   "issue_ids": [
+    "HR-88-NF88"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 21,
+   "id": "NF61-HR-61",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-61] 三条 major 从 closed_by_dev 倒退回 deferred（R16-04 / R15-09 / R32-MOD-UI3），且 R35-01 三轮 deferred ｜老板结论：（并入「先把没做完的做完」）｜要",
+   "issue_ids": [
+    "HR-61-NF61"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 22,
+   "id": "NF73-HR-73",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-73] 老板质疑：每轮 40 分钟为什么会影响到下一轮？实测调度是「上次结束后再等 60 分 30 秒」，空转占 62%｜老板结论：你试着改一下触发方式试试吧，每轮也要填满。｜要求：取证：从 workbuddy.db 的 autom",
+   "issue_ids": [
+    "HR-73-NF73"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 23,
+   "id": "NF75-HR-75",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-75] F 折减（f_dry_run）已试运行 300 个交易日，远超 3 个月校准期。建好「超期」红灯之后，什么时候真打折？｜老板结论：A（老板 2026-12-01 08:52 勾选 A = 先建红灯 + 观察 10 个交易日再",
+   "issue_ids": [
+    "HR-75-NF75"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 24,
+   "id": "NF79-HR-79",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-79] 老板要求因子挖掘的运行链路「运行进度」也要可视化，不只看上次结果。｜老板结论：实时进度条（老板勾选）｜要求：后端为因子挖掘链路增加每步开始/结束的上报落 state/（步骤号、步名、开始时间、结束时间、状态、产物路径）；前端",
+   "issue_ids": [
+    "HR-79-NF79"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 25,
+   "id": "NF76-HR-76",
+   "source": "HR-FEED",
+   "severity": "major",
+   "task": "[HR-76] 策略研究里程碑 M-E 什么时候启动、由谁动？｜老板结论：A（老板 2026-12-01 08:52 勾选 A = 12-15 交付完成后再启动，现在只做资料准备，每轮匀 1 条）｜要求：每轮 task_card 含且仅含 ",
+   "issue_ids": [
+    "HR-76-NF76"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 26,
+   "id": "FIX-HR69-EVIDENCE-RUNTIME",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 HR69-EVIDENCE-RUNTIME：HR-69 的证据原来只有叙述体（evidence.measured/repro 两段中文），被 P26 判 no_cmd。本轮当场重跑 gen_param_docs --check（exi",
+   "issue_ids": [
+    "HR69-EVIDENCE-RUNTIME"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 27,
+   "id": "FIX-LEDGER-P04-NONDELIV",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 LEDGER-P04-NONDELIV：result_55 把审计镜像条 RULING-EVIDENCE-AUDIT 记进 closed（14 条），而 G27/P04 同一判据下它是非交付条 → 两本账差 1 条，min_per_c",
+   "issue_ids": [
+    "LEDGER-P04-NONDELIV"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 28,
+   "id": "FIX-RULING-EVIDENCE-22",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 RULING-EVIDENCE-22：applied=true 仍拿不出可复跑证据的裁定：本轮从 22 条压到 13 条（补 HR-68/32/37/102/114/115/116 + 前段 HR-71/118，全部实跑 cmd+ex",
+   "issue_ids": [
+    "RULING-EVIDENCE-22"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 29,
+   "id": "FIX-HR43-C3-NOEVID",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 HR43-C3-NOEVID：HR-43 C3 的 22 条证据欠账仍未逐条三选一（done/partial/not_done），当前只有 applied_scope 二分",
+   "issue_ids": [
+    "HR43-C3-NOEVID"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 30,
+   "id": "FIX-HR109-SELL-SIDE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 HR109-SELL-SIDE：HR-109 must_do ② 要求补 sell 侧敞口/行业/持仓校验，实测 d/gate/limits.py sell 分支只查 oversell 就 return None，敞口与行业两道门未覆",
+   "issue_ids": [
+    "HR109-SELL-SIDE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 31,
+   "id": "FIX-MC-P11-OBS",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 MC-P11-OBS：F 0.80 档历史零触发，观察期每轮只能记 partial，需要真触发样本",
+   "issue_ids": [
+    "MC-P11-OBS"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 32,
+   "id": "FIX-R50-06",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R50-06：accept D 组 4 天历史无法通过（限流记录不可改写）",
+   "issue_ids": [
+    "R50-06"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 33,
+   "id": "FIX-R50-07",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R50-07：flow/ingest 实时步无历史快照，补跑会错日期",
+   "issue_ids": [
+    "R50-07"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 34,
+   "id": "FIX-R56-DAILY-HIST-CAP",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-DAILY-HIST-CAP：flow/ingest 两步的 SkipStep 写死「采集步只服务当日」，因此**任何历史日最多 7/9**；P06 的判据是「最近 9 个交易日每步 9/9」，对历史日在结构上不可满足。真正该",
+   "issue_ids": [
+    "R56-DAILY-HIST-CAP"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 35,
+   "id": "FIX-R56-HR68-OVERVIEW-PROOF",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-HR68-OVERVIEW-PROOF：HR-68 的 acceptance 是「check_overview_blocks.py exit=0 且 7/7 有源 + 反例 cmd+out + 1440 截图」，此前 appl",
+   "issue_ids": [
+    "R56-HR68-OVERVIEW-PROOF"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 36,
+   "id": "FIX-R56-HR32-KHPLAN-SHA",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-HR32-KHPLAN-SHA：HR-32 acceptance 第 2 条「c/packages 下每个 kh_plan.json 带 source_sha256 且与真源一致」实测 0/24 —— 24 份 kh_plan",
+   "issue_ids": [
+    "R56-HR32-KHPLAN-SHA"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 37,
+   "id": "FIX-R56-HR37-FRESH-BYPASS",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-HR37-FRESH-BYPASS：HR-37 acceptance 是「md 与 json 的 mtime 差 < 60 秒」，但 accept/render_last_report.py 的实现是「md 不早于 json ",
+   "issue_ids": [
+    "R56-HR37-FRESH-BYPASS"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 38,
+   "id": "FIX-R56-HR107-112-CONTRA",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-HR107-112-CONTRA：HR-107/108/109/110/111/112 六条 applied=true，但证据正文自述「待施」——ruling_evidence_audit 判 contradicted（比 n",
+   "issue_ids": [
+    "R56-HR107-112-CONTRA"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 39,
+   "id": "FIX-R56-CAL-SELFPROOF-REST",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-CAL-SELFPROOF-REST：上一段只把 ensure_fresh 接进了 d/pipeline 第 0 步与 d/ingest/scheduler，其余裸 trade_cal.load() 没动。本轮扫全仓后补两处：",
+   "issue_ids": [
+    "R56-CAL-SELFPROOF-REST"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 40,
+   "id": "FIX-R56-G28-SELFREF",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R56-G28-SELFREF：G28 的判据是「有写入必有更晚的 regate」，但 regate 是由 close_round_postwrite.py 在**跑完闸门之后**追加进 gate_56.json 的。于是出现自指：判",
+   "issue_ids": [
+    "R56-G28-SELFREF"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 41,
+   "id": "FIX-P04-PROBE-DRIFT",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 P04-PROBE-DRIFT：P04：result_57.probe.red 与 probe_report_57 红集合不一致。属收尾时序——result 写在探针终态之前。按「产物齐→终跑→推进→复跑」顺序在闸门段收口",
+   "issue_ids": [
+    "P04-PROBE-DRIFT"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 42,
+   "id": "FIX-LOST-144-OLDER",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 LOST-144-OLDER：175 条失联里 gap>10 轮的 144 条未自动复活：多为别名/包线拆件（HR-78-NF78 与 NF78-HR-78 同一件事、PKG-SHA3-2..4 是一个包线）。已出报告 state/l",
+   "issue_ids": [
+    "LOST-144-OLDER"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 43,
+   "id": "FIX-VOL-LAYER-ENABLE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 VOL-LAYER-ENABLE：vol_layer 已显式 enabled:false。开启需老板定 target_vol＝20% 还是 15%（配置原文：20% 与样本中位实现波动 18.6% 接近，2926/5240 天封顶为 ",
+   "issue_ids": [
+    "VOL-LAYER-ENABLE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 44,
+   "id": "FIX-NF56-HR-56-UNREACHABLE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 NF56-HR-56-UNREACHABLE：HR-56 要「日更九步连续 3 个交易日 9/9」。结构上不可达：flow/ingest 是实时采集步，SkipStep 写死只服务当日，任何补跑的历史日最多 7/9；而当日盘中源侧未发",
+   "issue_ids": [
+    "NF56-HR-56-UNREACHABLE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 45,
+   "id": "FIX-R57-EVIDENCE-DEBT-ZERO",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-EVIDENCE-DEBT-ZERO：【口径订正】严口径（scripts/check_applied_evidence.py，narrative/weak/empty 都算不合格）本轮实数为 **33 条**，不是 0；本轮清",
+   "issue_ids": [
+    "R57-EVIDENCE-DEBT-ZERO"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 46,
+   "id": "FIX-R57-P11-FALSE-RED-ROOT",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-P11-FALSE-RED-ROOT：P11 判「裁定被未经授权修改」时比的是 updated_at（台账脚本批量刷新时会动的字段），于是老板后来的真裁定（HR-111，12-02 22:41）被当成篡改。",
+   "issue_ids": [
+    "R57-P11-FALSE-RED-ROOT"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 47,
+   "id": "FIX-R57-BASELINE-399-FAKE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-BASELINE-399-FAKE：baseline.json 写 selftest 399/399，但产出这 399 的脚本已不存在、无 cmd 无分组明细 —— G07 只验 pass+len(failed)==total",
+   "issue_ids": [
+    "R57-BASELINE-399-FAKE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 48,
+   "id": "FIX-R57-LOST-DETECT-CRASH",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-LOST-DETECT-CRASH：check_lost_issues.py 从 r56 起每轮崩：ids_of() 对 closed=整数（计数而非 id 数组）直接 TypeError。裸 traceback 的退出码也是",
+   "issue_ids": [
+    "R57-LOST-DETECT-CRASH"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 49,
+   "id": "FIX-R57-LOST-RECOVER-31",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-LOST-RECOVER-31：175 条「失联」里大部分是别名/占位，直接回收会造出幽灵 id；不回收则真欠账永远消失。",
+   "issue_ids": [
+    "R57-LOST-RECOVER-31"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 50,
+   "id": "FIX-R57-P36-TRACE-PROBE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-P36-TRACE-PROBE：d/pipeline.py 里的 run_trace 写在 e/ 有 0 处引用 → 「模块存在≠已接线」，看板能画但真实运行不落盘。",
+   "issue_ids": [
+    "R57-P36-TRACE-PROBE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 51,
+   "id": "FIX-R57-P37-SWITCH-DECL",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-P37-SWITCH-DECL：exposure_throttle.json 里 vol_layer 没有 enabled 字段：既不说开也不说关，读的人无法判断这一层是否参与计算（实测 vol_exp=0.9771，开启会改",
+   "issue_ids": [
+    "R57-P37-SWITCH-DECL"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 52,
+   "id": "FIX-R57-TRACE-STEP-PARAMS-EMPTY",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-TRACE-STEP-PARAMS-EMPTY：看板「运行步骤」表的「用到的参数」列，在真实 pipeline run（RUN-20261204-121039）的 9 步里**全是**「本次运行未记录该步参数明细」；而手工样本",
+   "issue_ids": [
+    "R57-TRACE-STEP-PARAMS-EMPTY"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 53,
+   "id": "FIX-R57-G30-FALSIFIABLE",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-G30-FALSIFIABLE：gate_selftest 的 M4 元性质要求「每条闸门至少被一个用例证伪过」，G30 长期挂在 UNCOVERABLE（理由：需 NN≥51 的完整账，selftest 基线 33 造不出）",
+   "issue_ids": [
+    "R57-G30-FALSIFIABLE"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 54,
+   "id": "FIX-R57-EVIDENCE-TWO-STANDARDS",
+   "source": "P3",
+   "severity": "major",
+   "task": "修复 R57-EVIDENCE-TWO-STANDARDS：【r57d 修正】首版对账（12:41）结论「严口径 20 条 / 审计 0 条」是**假数字**——对账脚本自己有三个 bug：①读 audit 的 doc['rows']，但该",
+   "issue_ids": [
+    "R57-EVIDENCE-TWO-STANDARDS"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 55,
+   "id": "UNFREEZE-R16-02",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-02（accept/_tmp/inverted_levels.yaml + accept/check.py）：blacklist_force_liquidate 的说明文字已改对（默认 false=永不清仓，true=人",
+   "issue_ids": [
+    "R16-02"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 56,
+   "id": "UNFREEZE-R16-03",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-03（e/config.yaml + d/config.yaml + ui 参数台）：四项成本参数仍未全部进参数台并硬锁：COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INI",
+   "issue_ids": [
+    "R16-03"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 57,
+   "id": "UNFREEZE-R16-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-04（ui 参数页 + d/config.yaml）：三套口径仍不统一：params.png 顶部橙色横幅自报「三套口径 13,588 处不一致」，d/config.yaml 的 locked+kind 不是唯一权威",
+   "issue_ids": [
+    "R16-04"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 58,
+   "id": "UNFREEZE-R16-07",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-07（accept/_loop_gate.py + accept/check.py）：HR-33 的 G18 跨轮 issue id 比对仍未实现：闸门里 0 处 G18，「同一缺陷每轮换号」仍只靠人沿用",
+   "issue_ids": [
+    "R16-07"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 59,
+   "id": "UNFREEZE-R15-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-05（accept/ + 备份盘）：HR-12 契约留痕双轨仍未建：全仓无契约逐文件 sha256 清单、无 diff 备份盘存档，闸门没有可比对基线；accept/_check_baseline.sha256 仍是 1",
+   "issue_ids": [
+    "R15-05"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 60,
+   "id": "UNFREEZE-R15-09",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-09（state/gate_report.json）：G8 覆盖数字仍无法复核：state/gate_report.json 不存在，106×8 有效矩阵未生成",
+   "issue_ids": [
+    "R15-09"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 61,
+   "id": "UNFREEZE-R15-12",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R15-12（state/params_six_fields.json + ui 参数页）：参数六字段的分母仍是 65，页面自报 66，另有 234 的旧口径：同一批参数三个分母并存",
+   "issue_ids": [
+    "R15-12"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 62,
+   "id": "UNFREEZE-R16-13",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-13（b/batch.py + b/_ledger/bars.csv）：Q9 对拍判定窗口仍落在测试集：b/batch.py 用 bars.csv 的 tail(250)，该账本末条 2026-11-13，693 行越过",
+   "issue_ids": [
+    "R16-13"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 63,
+   "id": "UNFREEZE-R17-03",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R17-03（ui/server.py + /api/overview + d/out）：首屏 /api/overview 仍是 25 个 GET 里唯一 source=empty，四卡全「今日无数据」；8877/8890/88",
+   "issue_ids": [
+    "R17-03"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 64,
+   "id": "UNFREEZE-R16-14",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R16-14（scripts/ + accept/）：HR-19 元验收的反向控制组仍未建：没有「故意改坏页面 → 审核必须给低分」的可执行脚本；本轮六维评分是我按截图人判的，机器侧 0 条反向用例",
+   "issue_ids": [
+    "R16-14"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 65,
+   "id": "UNFREEZE-R1-07",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R1-07（data/_test + b/_ledger/bars.csv）：测试集隔离前半已闭环（逐文件 sha256 清单存在且比对通过），后半仍开：bars.csv 1225 行里 693 行落在切分点 2023-12-2",
+   "issue_ids": [
+    "R1-07"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 66,
+   "id": "UNFREEZE-R3-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R3-04（reports/kh_fills_check.csv + 人工核对）：khQuant 本身算得对不对，审核方仍无法独立验证：仓内无成交明细入仓，也没有「人眼核对 kh 成交 vs 通达信图」的留档；对拍文件 revi",
+   "issue_ids": [
+    "R3-04"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 67,
+   "id": "UNFREEZE-R18-02",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R18-02（e/out/health_report.json + e/out/2026-11-19/health_report.json）：两份健康报告除 date/since 外逐位相同：顶栏 date=2026-11-25",
+   "issue_ids": [
+    "R18-02"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 68,
+   "id": "UNFREEZE-R18-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R18-04（_AGENT-LOOP/contracts/05-提示词/P-Z-公共验收.md + accept/check.py）：验收条数文档写 38（A8+B8+C5+D6+E6+F5，3 处），实跑 41（A11+B8+",
+   "issue_ids": [
+    "R18-04"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 69,
+   "id": "UNFREEZE-R18-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R18-05（c/kh_plan.py + c/w4/run_kh_c.py + b/_ledger/runs.csv）：C 层 kh 回测默认本金 1,000,000，与参数主表「10 万本金」和 e/config.INIT_",
+   "issue_ids": [
+    "R18-05"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 70,
+   "id": "UNFREEZE-R18-09",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R18-09（logs/loop/test_access.jsonl + data/_test 锁登记）：测试集访问闸 C1 判红：11 条访问记录全部 authorized=false，其中 9 条被判「未登记读取」，来源是自",
+   "issue_ids": [
+    "R18-09"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 71,
+   "id": "UNFREEZE-R18-10",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R18-10（quant/state/loop/recheck_18.json + b/batch.py）：复核回执把 R16-13 判 closed，但被复核对象一字未改：b/batch.py 默认仍走 _ledger/bar",
+   "issue_ids": [
+    "R18-10"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 72,
+   "id": "UNFREEZE-R20-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R20-05（e/ingest/paper.py + e/run_daily.py（多文件 ingest））：风控账户状态只在单次 simulate 调用内累计；同一交易日的多个 orders 文件分别 ingest 时各自从账",
+   "issue_ids": [
+    "R20-05"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 73,
+   "id": "UNFREEZE-R21-B01",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R21-B01（_AGENT-LOOP/主干攻坚清单.md M3 段）：M3 的验收命令查 orders 表，但 e/e.db 无 orders 表（真表 order_trace）；且『218 笔成交』与实测不符：order_t",
+   "issue_ids": [
+    "R21-B01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 74,
+   "id": "UNFREEZE-R21-B02",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R21-B02（e/e.db order_trace + trades）：37 条 place 中 15 条 reason=已发单（人工执行）、factor_ids 为空、无 operator 字段，审计链回答不了『被谁』",
+   "issue_ids": [
+    "R21-B02"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 75,
+   "id": "UNFREEZE-R22-B01",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R22-B01（_AGENT-LOOP/主干攻坚清单.md M4 验收命令）：M4 验收命令 grep -rn \"NOT_BUILT\" --include=*.py --include=*.js . | wc -l 要求 =0，",
+   "issue_ids": [
+    "R22-B01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 76,
+   "id": "UNFREEZE-R56-PIPE-VERDICT",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R56-PIPE-VERDICT（scripts（mining pipeline summary）/ state/pipeline/*.partial.json）：/api/mining/pipeline 在当日记录为 part",
+   "issue_ids": [
+    "R56-PIPE-VERDICT"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 77,
+   "id": "UNFREEZE-AUDIT-RULINGS-HISTORICAL",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 AUDIT-RULINGS-HISTORICAL（失联恢复（原见 r51））：audit_human_rulings.py --check 80 条违规（C1 applied_by 空 / C4 status 空 / C3 证据",
+   "issue_ids": [
+    "AUDIT-RULINGS-HISTORICAL"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 78,
+   "id": "UNFREEZE-FIX-HR-89-NF89",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FIX-HR-89-NF89（失联恢复（原见 r45））：修复 HR-89-NF89：[HR-89] 【编排方 2026-12-01 15:03 实测 r42/r43 后反馈】两轮共报闭环 42 件（20+22），按「按交付主体",
+   "issue_ids": [
+    "FIX-HR-89-NF89"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 79,
+   "id": "UNFREEZE-FIX-NF87-HR-87",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FIX-NF87-HR-87（失联恢复（原见 r47））：修复 NF87-HR-87：本轮未做或未做完，见 issues_46 的 defer_note",
+   "issue_ids": [
+    "FIX-NF87-HR-87"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 80,
+   "id": "UNFREEZE-FIX-NF89-HR-89",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FIX-NF89-HR-89（失联恢复（原见 r47））：修复 NF89-HR-89：本轮未做或未做完，见 issues_46 的 defer_note",
+   "issue_ids": [
+    "FIX-NF89-HR-89"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 81,
+   "id": "UNFREEZE-FIX-PROBE-P14",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FIX-PROBE-P14（失联恢复（原见 r47））：修复 PROBE-P14：本轮未做或未做完，见 issues_46 的 defer_note",
+   "issue_ids": [
+    "FIX-PROBE-P14"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 82,
+   "id": "UNFREEZE-FIX-TU-调优前置体检",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FIX-TU-调优前置体检（失联恢复（原见 r47））：修复 TU-调优前置体检：本轮未做或未做完，见 issues_46 的 defer_note",
+   "issue_ids": [
+    "FIX-TU-调优前置体检"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 83,
+   "id": "UNFREEZE-FUNC-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FUNC-04（失联恢复（原见 r40））：b 线建包：修 b/package 作业使 b/packages 下产出 package.json（现为空目录）",
+   "issue_ids": [
+    "FUNC-04"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 84,
+   "id": "UNFREEZE-FUNC-06",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 FUNC-06（失联恢复（原见 r36））：[镜像] recheck_36 条目 FUNC-06（原始卡条/issues 老号见 claim 去重注）",
+   "issue_ids": [
+    "FUNC-06"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 85,
+   "id": "UNFREEZE-HR103-HR-103",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 HR103-HR-103（失联恢复（原见 r48））：【上一轮提前销账，本轮改回】总敞口档位：档位表/比例削减/接线/7×5 对照/untested 标注均已完成并复验通过；但 must_do 第 2 条「两层结构，两层相乘，不",
+   "issue_ids": [
+    "HR103-HR-103"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 86,
+   "id": "UNFREEZE-LEDGER-EVIDENCE-NON-RUNTIME",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 LEDGER-EVIDENCE-NON-RUNTIME（失联恢复（原见 r51））：applied=true 裁定中 48 条证据非 runtime 档（6 空 HR-32/37/64/65/106/109 + 13 narra",
+   "issue_ids": [
+    "LEDGER-EVIDENCE-NON-RUNTIME"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 87,
+   "id": "UNFREEZE-LOST-ISSUES-160",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 LOST-ISSUES-160（失联恢复（原见 r51））：check_lost_issues exit=1：160 个历史 id 既不收口也不在当轮 issues/consecutive_open/human_rulings（",
+   "issue_ids": [
+    "LOST-ISSUES-160"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 88,
+   "id": "UNFREEZE-MC-CONCURRENT-WRITER",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 MC-CONCURRENT-WRITER（失联恢复（原见 r48））：同一 workspace 在 10:15–10:35 有第二个写者并行落盘：d/out/config_snapshot.20261202_1019*~1024",
+   "issue_ids": [
+    "MC-CONCURRENT-WRITER"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 89,
+   "id": "UNFREEZE-MC-PKG-POOL",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 MC-PKG-POOL（失联恢复（原见 r47））：上轮 must_carry 带回：MC-PKG-POOL（说明见 loop_state.must_carry_notes）",
+   "issue_ids": [
+    "MC-PKG-POOL"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 90,
+   "id": "UNFREEZE-MC-UI-STALE-SERVER",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 MC-UI-STALE-SERVER（失联恢复（原见 r48））：看板预览服务是常驻进程（本轮实测一个 quant/.venv python 自 09:13 起一直在跑）。改后端（ui/api/config_bridge.py）",
+   "issue_ids": [
+    "MC-UI-STALE-SERVER"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 91,
+   "id": "UNFREEZE-META-G22-G29-UNFALSIFIED",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 META-G22-G29-UNFALSIFIED（失联恢复（原见 r48））：`scripts/gate_selftest.py` 的元性质 M4 实测报红：G22–G29 八条闸门**从未被证伪过**——没有任何用例能让它们红",
+   "issue_ids": [
+    "META-G22-G29-UNFALSIFIED"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 92,
+   "id": "UNFREEZE-META-M5-GATE-NEWER",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 META-M5-GATE-NEWER（失联恢复（原见 r48））：元性质 M5 实测报红：`accept/_loop_gate.py` 的 mtime 比协议文件新（1796181635 > 1796181105），而 `_AG",
+   "issue_ids": [
+    "META-M5-GATE-NEWER"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 93,
+   "id": "UNFREEZE-NF69-HR-69",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 NF69-HR-69（失联恢复（原见 r40））：[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 scripts/gen_par",
+   "issue_ids": [
+    "NF69-HR-69"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 94,
+   "id": "UNFREEZE-NF75-HR-75",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 NF75-HR-75（失联恢复（原见 r52））：工具介绍需三层（是什么/怎么用/出错怎么办），本轮只交付第一层（用途/输入/输出/失败后果）",
+   "issue_ids": [
+    "NF75-HR-75"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 95,
+   "id": "UNFREEZE-NF78-HR-78",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 NF78-HR-78（失联恢复（原见 r45））：[HR-78] 老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。｜老板结论：四项全选（因子分析 / 绩效复盘 / 控制",
+   "issue_ids": [
+    "NF78-HR-78"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 96,
+   "id": "UNFREEZE-NF81-HR-81",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 NF81-HR-81（失联恢复（原见 r45））：[HR-81] 检查脚本打印「结论：FAIL」却退出码 0——任何靠退出码判定的自动化都会把它当通过。这是系统性缺陷，不只一个脚本。｜老板结论：（编排方实测发现，属缺陷不是需求；",
+   "issue_ids": [
+    "NF81-HR-81"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 97,
+   "id": "UNFREEZE-PARAM-SIX-SEGMENTS-GAP",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 PARAM-SIX-SEGMENTS-GAP（失联恢复（原见 r51））：param_docs.json 69条缺 inputs/runtime/outputs/basis 四段；gen_param_docs --check 只",
+   "issue_ids": [
+    "PARAM-SIX-SEGMENTS-GAP"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 98,
+   "id": "UNFREEZE-PARAMS-PAGE-GAP",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 PARAMS-PAGE-GAP（失联恢复（原见 r48））：参数台 67 项里页面上**能改**的只有 18 项；真缺口 46 项（29 项 kind=structural / 5 项 locked=true / **12 项普",
+   "issue_ids": [
+    "PARAMS-PAGE-GAP"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 99,
+   "id": "UNFREEZE-R49-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R49-05（失联恢复（原见 r49））：HR-77 轮转台账 last_carded_round=40，而同批 HR-66/78/87/89 等均为 49；HR-77 evidence 缺 cmd/produced_files",
+   "issue_ids": [
+    "R49-05"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 100,
+   "id": "UNFREEZE-R49-07",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R49-07（失联恢复（原见 r49））：派单称 kh 数据根/kh.exe 均 False，但实测均 True(SH3280/SZ3706/BJ0)；说明派单侧环境快照过期或来源不一致，影响定版基线",
+   "issue_ids": [
+    "R49-07"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 101,
+   "id": "UNFREEZE-R49-08",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R49-08（失联恢复（原见 r52））：上轮遗留：recheck 覆盖口径与 consecutive_open 同步",
+   "issue_ids": [
+    "R49-08"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 102,
+   "id": "UNFREEZE-R49-10",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R49-10（失联恢复（原见 r52））：上轮遗留：evidence 与 result 的 mtime 顺序",
+   "issue_ids": [
+    "R49-10"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 103,
+   "id": "UNFREEZE-R50-02",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R50-02（失联恢复（原见 r50））：r49 收轮时的 PASS 对应的是旧快照：最后一次 regate 在 09:27:29，而 report_49-driver.md 在 09:27:45 才写",
+   "issue_ids": [
+    "R50-02"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 104,
+   "id": "UNFREEZE-R50-04",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R50-04（失联恢复（原见 r50））：HR-66 的心跳三态 5 条反例全过，但「看板提交 → dsh 收到 → 回 answer.json」的实时链路仍未实测；state/ask 下最新应答是 2026-12-01 11:",
+   "issue_ids": [
+    "R50-04"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 105,
+   "id": "UNFREEZE-R50-05",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 R50-05（失联恢复（原见 r50））：23 条 applied=true 的裁定抽不出任何可执行命令，另有 3 条命令原样跑不通——这批销账目前只有人的描述，没有机器能复算的东西",
+   "issue_ids": [
+    "R50-05"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 106,
+   "id": "UNFREEZE-RUNTIME-MISMATCH-4",
+   "source": "P1",
+   "severity": "major",
+   "task": "解冻并修复 RUNTIME-MISMATCH-4（失联恢复（原见 r51））：verify_applied_runtime 4 条重跑不一致（HR-41 引用已归档草稿 task_card_draft_38 / HR-43、HR-60 是上",
+   "issue_ids": [
+    "RUNTIME-MISMATCH-4"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 107,
+   "id": "PKG-SHA1",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 1 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 108,
+   "id": "PKG-SHA2",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 2 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 109,
+   "id": "PKG-SHA3",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 3 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 110,
+   "id": "PKG-SHA4",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 4 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 111,
+   "id": "PKG-SHA5",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 5 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 112,
+   "id": "PKG-SHA6",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 6 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 113,
+   "id": "PKG-SHA7",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 7 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 114,
+   "id": "PKG-SHA8",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 8 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 115,
+   "id": "PKG-SHA9",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 9 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 116,
+   "id": "PKG-SHA10",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 10 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 117,
+   "id": "PKG-SHA11",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 11 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 118,
+   "id": "PKG-SHA12",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 12 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 119,
+   "id": "PKG-SHA13",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 13 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 120,
+   "id": "PKG-SHA14",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 14 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 121,
+   "id": "PKG-SHA15",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 15 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 122,
+   "id": "PKG-SHA16",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 16 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 123,
+   "id": "PKG-SHA17",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 17 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 124,
+   "id": "PKG-SHA18",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 18 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 125,
+   "id": "PKG-SHA19",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 19 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 126,
+   "id": "PKG-SHA20",
+   "source": "P2",
+   "severity": "major",
+   "task": "包线交付（第 20 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+   "issue_ids": [
+    "PKG"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 127,
+   "id": "FUNC-01",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 交易日历触发：新建 e/auto_ingest.py：交易日 15:00 后触发，按日期幂等，节假日跳过",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 128,
+   "id": "FUNC-02",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 完整性闸门：抓完后校验：标的数=预期、行数>0、日期覆盖当日、close 无空",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 129,
+   "id": "FUNC-03",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 限流退避：对 Push2RateLimitError 做指数退避 + 分批；失败标的记录后重试",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 130,
+   "id": "FUNC-04",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 断点续抓：落 state/ingest/<date>.json 记录已抓标的，重跑跳过已完成",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 131,
+   "id": "FUNC-05",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 串九步：抓完串 daily_ext→frontier→九步→d/out，每步退出码即熔断",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 132,
+   "id": "FUNC-06",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 台账落盘：每次写 state/ingest/<date>.json：起点/终点/标的数/行数/各步退出码",
+   "issue_ids": [
+    "R33-01"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 133,
+   "id": "FUNC-07",
+   "source": "P4",
+   "severity": "major",
+   "task": "auto-ingest 手工兜底拒绝：禁止「手工抓一次就结案」：脚本必须能独立跑通并留台账",
+   "issue_ids": [
+    "HR-42"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 134,
+   "id": "FUNC-08",
+   "source": "P4",
+   "severity": "major",
+   "task": "策略注册表：把 c/build.py:719 与 c/kh_plan.py:161 的 \"strategy_type\": \"ma_cross\" 硬编码改成读 accept/strategies.yaml",
+   "issue_ids": [
+    "M-C"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 135,
+   "id": "FUNC-09",
+   "source": "P4",
+   "severity": "major",
+   "task": "策略注册表参数化：每种策略带自己的参数组，config_sha256 因策略不同而不同",
+   "issue_ids": [
+    "M-C"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 136,
+   "id": "FUNC-10",
+   "source": "P4",
+   "severity": "major",
+   "task": "b 线建包：修 b/package 作业使 b/packages 下产出 package.json（现为空目录）",
+   "issue_ids": [
+    "R32-B4"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 137,
+   "id": "UNFREEZE-R15-13",
+   "source": "P1",
+   "severity": "minor",
+   "task": "解冻并修复 R15-13（accept/last_report.md + accept/_last_check.json）：验收两份产物仍不同步：报告正文写「结果生成于 16:32:45」，文件 mtime 19:20；_last_chec",
+   "issue_ids": [
+    "R15-13"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 138,
+   "id": "UNFREEZE-R15-06",
+   "source": "P1",
+   "severity": "minor",
+   "task": "解冻并修复 R15-06（state/loop/human_rulings.json）：台账与事实仍脱节：39 条裁定 25 条 applied=false；HR-36 要求的 HR-13a/13b 拆分仍 0 处，HR-13 单条挂着 a",
+   "issue_ids": [
+    "R15-06"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 139,
+   "id": "UNFREEZE-R18-07",
+   "source": "P1",
+   "severity": "minor",
+   "task": "解冻并修复 R18-07（_selftest_all.py + baseline.json）：自检分母口径不自洽：合计 342/343，失败组 2 个（W3 端到端 0/0、UI 端点接线 6/7），342+2=344≠343 —— 0 条",
+   "issue_ids": [
+    "R18-07"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 140,
+   "id": "UNFREEZE-R18-08",
+   "source": "P1",
+   "severity": "minor",
+   "task": "解冻并修复 R18-08（accept/last_report.md 组表 + accept/check.py A 组）：验收报告 A 组「条数」11/8 分母倒挂：实跑 11 条却照 8 条的分母显示，同格判 🟢，分母与分子来自两份清单",
+   "issue_ids": [
+    "R18-08"
+   ],
+   "detail": "see detail_ref"
+  },
+  {
+   "priority": 141,
+   "id": "UNFREEZE-R20-06",
+   "source": "P1",
+   "severity": "minor",
+   "task": "解冻并修复 R20-06（scripts/probe_sim_risk.py）：--control-off 打桩函数签名 (p, qty, symbol) 与真实 check_intent 的关键字调用不匹配，禁用态抛 TypeError，",
+   "issue_ids": [
+    "R20-06"
+   ],
+   "detail": "see detail_ref"
+  }
+ ],
+ "detail": {
+  "PT-运行追踪最小闭环": {
+   "task": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、与 accept/params.yaml 差在哪，无数据显式写「本次运行未记录」；一条反例：把 accept/params.yaml 改非法值 → trace 必须记 override 且该 run 标红，禁止静默回默认值",
+   "acceptance": "check_run_trace.py exit=0；看板页面截图；反例 run 确实标红",
+   "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含"
+  },
+  "TU-调优前置体检": {
+   "task": "先跑 distinct_pkg_sha；本轮实测 20>1，允许建参数网格；报告须贴出 distinct_pkg_sha=20 的实测输出（20 份不同配置）",
+   "acceptance": "报告出现 TU_BLOCKED 或 distinct_pkg_sha>1 的实测输出，二者必居其一（本轮实测 20）",
+   "why_first": "老板 2026-11-30 19:57 新提需求，元规则 32 要求本轮必含"
+  },
+  "NF56-HR-56": {
+   "task": "[HR-56] R30-01 / 探针 P06：日更九步连续三天 9/9 仍是 0 天，怎么收？｜老板结论：（并入「先把没做完的做完」，由自动化执行）｜要求：修 P07 根因（见 HR-57），再跑日更九步，逐日给 ok/failed/skipped 明细；P06 输出必须同时给「历史缺口天数」与「当前连续达标天数」两个数，不许只给一个总数；历史已污染的日子（11-20/26/28）若不可回填，登记到 state/pipeline/_integrity.json，每条必须带 reason + evidence + accepted_by，不许静默跳过；改 P06 判据必须在确认牌上单列，老板勾选后同轮升协议版本（元规则 39）；未勾选前 P06 保持现行判据",
+   "acceptance": "日更九步连续 3 个交易日 status==ok 的实测输出（日期 + 每日 9 步明细）；P06 输出含「历史缺口 N / 当前连续 M」两个字段；若改判据则附老板勾选截图与协议新版本号。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "FIX-R56-P11-F-DRY-HIST": {
+   "task": "修复 R56-P11-F-DRY-HIST：P11 本轮转 RED，真因已定：`d/out/f_daily.parquet` 里 `f_dry_run=True` 只有最前 12 个交易日（2025-08-19 → 2025-09-03，`f_total` 全 1.0，即最初的校准期",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表"
+  },
+  "FIX-R57-G28-REGATE-OVERWRITE": {
+   "task": "修复 R57-G28-REGATE-OVERWRITE：G28 的 regate 由 close_round_postwrite 在闸门跑完之后追加，但闸门用整份 out 覆盖 gate_<NN>.json 且不知道 regate 存在 → 任何一次再跑闸门都会把 regate 冲掉。实测 1→",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表"
+  },
+  "FIX-R57-PT-TRACE-E2E": {
+   "task": "修复 R57-PT-TRACE-E2E：卡上 PT 要求「看板可选 run_id、反查参数被哪步用走、与 params.yaml 差在哪、反例 run 标红」。此前只有 check_run_trace 离线检查，没有从 HTTP 入口回读的一致性证明。",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表"
+  },
+  "FIX-R57-TU-PKG-SHA": {
+   "task": "修复 R57-TU-PKG-SHA：TU-调优前置体检要求给出 distinct_pkg_sha 实测输出（>1 才允许建参数网格）。",
+   "acceptance": "给出可重跑命令 + 输出，证明 claim 描述的现象已消失；无法重跑须写 unverifiable 并说明",
+   "why_first": "上一轮遗留阻塞项，不修会继续污染主表"
+  },
+  "NF95-HR-95": {
+   "task": "[HR-95] 【前因】build_task_card.py 里有 `CAP = 24`（一轮最多闭环 24 条），打印成「条数 43 / 目标 20 / 上限 24」。【问题·实测】该常量只被打｜老板结论：按照你的分析进行修复，同步给自动化｜要求：已改：打印文案明确「单轮闭环上限 24（不是卡片最多几条）」，并算出 expected_deferred 写进草稿 json；已改：P00 的 issue_ids 统一为 `PROBE-<pid>`，与 issues 真实 id 一致，消掉「同一探针出两张卡」；已改：HR-FEED 入卡数不再只报计划数，改为「计划 12 / 实发 8 / 按同一件事只出一张卡跳过 4 条」并点名；**待做**：`--write` 必须同时产出正式卡 `task_card_<NN>.json`（或新增 --promote），不许只写 draft；**待做**：driver 启动第一步检查 `task_card_<NN>.json` 存在，缺失 → stop_reason=missing_card 并停轮；禁止读取 task_card_draft_* 当正式卡；**待做**：`round_elapsed_sr",
+   "acceptance": "① 打印首行同时出现「单轮闭环上限」与 expected_deferred；② 草稿 json 含 close_cap / expected_deferred 两字段；③ 删掉 task_card_<NN>.json 后跑一轮，必须以 missing_card 停轮且不产出 result；④ 卡内无重复 id（同一条探针不同时以 PROBE-x 与 FIX-PROBE-x 出现）。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "HR119-HR-119": {
+   "task": "[HR-119] ｜老板结论：选「六段大白话 + 依赖箭头图」｜要求：老板以 F_volume M2 缩量为例：现文案只有一行『5日均成交量>20日均量且低于此值→触发缩量』，看不懂在做什么。六段必须是：①参数名与大白话含义；②输入契约（谁给、从哪个功能哪个参数来、标准/格式/内容）；③运行时做了什么分析、用了什么运算、得到什么结果；④输出契约（输出什么、给谁、标准化结果、有无校验与风控）；⑤连锁（跟谁配合、互相怎么影响）；⑥决策依据（哪个参考文档/哪条需求）+是否",
+   "acceptance": "params.html 与 risk.html 的每条参数都能展开看到六段+箭头图；字段缺失显式标『缺』，不许编；脚本从真源生成，手改判红。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "HR120-HR-120": {
+   "task": "[HR-120] ｜老板结论：选「方法论库 + 自由文本兜底（两者都要）」｜要求：老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线交叉/突破/池内轮动/量价关系/趋势结构）+ methods_loader.py，但 adapt_c.py 只读 c/templates/registry.yaml 的 3 个类型，方法论库建了没接线（元规则 47 反例）。本轮已接线：/ap",
+   "acceptance": "页面能看到 ≥7 种方法论且新增 yaml 不改代码可上墙；每种含适用盘感/必答问题/参数槽位/模板/依据；自由文本提交后产出标未校验的策略骨架。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "HR121-HR-121": {
+   "task": "[HR-121] ｜老板结论：选「三层全要，分层展示」｜要求：老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输出什么、失败后果；②库层 pandas/numpy/回测框架是什么、在本项目负责哪一步；③数据层 kh 接口/parquet/复权因子怎么取、口径差异在哪。每层都要能点进去看细节。另：工具介绍必须从代码扫描得出，不许手编列",
+   "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "NF66-HR-66": {
+   "task": "[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/api/ask.py consumer_status()：beat_at 是带 Z 的 UTC，datetime.fromisoformat 返回 aware，而 datetime.now() 是 naive，相减抛 TypeError，被 except Exception: pass 吞掉 → age=None → alive=False。改为统一用 timezone-aware 比较（datetime.now(timezone.utc)），或解析后按 UTC 归一；那个 except 不许再静默：解析失败必须返回 alive=None + 明确 note（「心跳时间格式无法解析：<原文>」），不许把「算不出来」当成「离线」；反例①：心跳写 now_utc 的 ISO+Z → 必须判在线（这条现在必失败，修好后必过）；反例②：心跳写成 5 分钟前的 UTC+Z → 必须判离线且",
+   "acceptance": "python ui/api/ask.py --selftest（或等价自测入口）三个反例全过；state/ask/ 下出现 2026-12-01 之后的新工单且带 .answer.json；实测提交→应答耗时 <60 秒。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  }
+ },
+ "promoted_from": "task_card_draft_58.json",
+ "promoted_at": "2026-12-04T14:51:07.575874+08:00",
+ "promoted_note": "正式卡=草稿全量队列转正（HR-95）。闸门 G26 与 round_elapsed_src 只认本文件；草稿仅供比对"
+}

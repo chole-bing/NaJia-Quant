@@ -1,0 +1,126 @@
+{
+  "round": 15,
+  "executed": true,
+  "executed_at": "2026-11-25T13:56:13+08:00",
+  "driver_note": "五张请求单均 ≥2 方案、均带真跑证据；驱动对每张各实跑至少一条 cmd（accept.check 38 条实跑、gate_report 98 条、param_docs 65 条、q02 html 0 命中、账本 106 行）。全部按 dev_lean=A 裁定。",
+  "rulings": [
+    {
+      "request_id": "DR15-01",
+      "issue_id": "R15-04",
+      "choose": "A",
+      "why": "evidence_checked#1 实测主表仍是 38 条（PASS 32 / WARN 4 / FAIL 2），两条 FAIL 里 A5 是「退役行没排除」造成的假红、C1 是本轮刚由假绿转真红；带着一条假红去加三条新断言，红绿混在一起谁也说不清哪条新断言真在拦，所以先按 DR15-03 把 A5 的口径改对、让 A 组回到无假红，再一次性把三条红线断言加到 41 条。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\chk15_driver.json",
+          "out": "合计 38 条 -> {'PASS': 32, 'WARN': 4, 'FAIL': 2, 'BLOCKED': 0}；耗时 15.5s；n_items 38",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "三条红线断言（DSR 双口径 / promote 零校验 / PBO 排序）必须全部硬失败——FAIL 即整表不可信、轮次不许前进。老板 2026-11-25 已明确否决「非红线只记录不卡」的分级折中。",
+        "A5 判据的改动必须单独一张 signoff_15（change_type=check_logic），不许和「加三条断言」混在同一张单里，否则老板看不出哪一步是放宽。",
+        "分母 38→41 落盘后必须由脚本写 baseline.json，不许手改；且该数字只允许在一处出现。",
+        "每条断言失败时的报错必须指明：哪条断言、期望、实际、最小复现命令。"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T13:46:26+08:00"
+    },
+    {
+      "request_id": "DR15-02",
+      "issue_id": "R15-07",
+      "choose": "A",
+      "why": "evidence_checked#1 实测全仓 rglob *.html 里没有任何 Q02/核验 命名的文件，而 scripts 下 q02_build_html.py / q02_parse_receipt.py 都在——说明交付物只是「没生成」，不是「没能力生成」。老板 HR-04 原话要求的是可点击 HTML（不是 md 表格），B 方案让他手填 90+ 行正是他明确否掉的形态。",
+      "evidence_checked": [
+        {
+          "cmd": "Get-ChildItem -Recurse -File -Filter *.html -Path quant | Where-Object { $_.Name -match 'Q02|核验' }",
+          "out": "（无输出：0 个匹配文件）；同目录 scripts 下存在 q02_build_html.py / q02_parse_receipt.py / q02_run_extra.py",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "页头必须印数据日期与「前复权」口径（kh 用 front，通达信也要切前复权，否则必然对不上）。",
+        "3 只票各 ≥30 笔；某只票 kh 未产出就在页面上写明，不许拿另一只票的行凑数。",
+        "导出 txt 必须能被 scripts/q02_parse_receipt.py 读成 reviewer / reviewed_at / verdict / mismatch_count 四列，并用假回执实跑一次证明。",
+        "这是给老板点着用的工具，判定权在老板本人——系统方不许预先填 verdict。"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T13:46:26+08:00"
+    },
+    {
+      "request_id": "DR15-03",
+      "issue_id": "R15-08",
+      "choose": "A",
+      "why": "evidence_checked#1 实测账本 106 行里 status 分布是 RETIRED 4 / done 102，而主表 A5 的 SQL 不过滤 status，所以那 2 条已退役、快照无法追溯的行让它恒为 FAIL——这是「拿一条已作废的记录判今天的数据不合格」，红是假的；A 方案把口径写进 SQL 让判据自身正确，B 方案在判定代码里做减法，等于把豁免藏进检查器里，下次换个检查器又会踩。",
+      "evidence_checked": [
+        {
+          "cmd": "python -c \\\"import duckdb; c=duckdb.connect('quant/ledger.duckdb',read_only=True); print(c.execute('select status,count(*) from trials group by 1').fetchall())\\\"",
+          "out": "[('RETIRED', 4), ('done', 102)]（合计 106 行）",
+          "supports": "A"
+        },
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\chk15_driver.json",
+          "out": "两条 FAIL：A5（退役行未排除）/ C1（本轮由假绿转真红）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "必须走 signoff_15（change_type=check_logic），reversible=true，回滚命令写全。",
+        "result/evidence 里必须写明排除条数（实测 2 条）与它们的 trial_id，供人复盘。",
+        "「退役行留痕」只能记在报告的说明段，不许做成「WARN 就不算失败」——老板明确否决分级。"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T13:46:26+08:00"
+    },
+    {
+      "request_id": "DR15-04",
+      "issue_id": "R15-09",
+      "choose": "A",
+      "why": "evidence_checked#1 实测 runs/RUN-001/gate_report.json 的 gate_items=98、n_trials=98（今天 12:42 写入），而账本已是 106 行——两个数本来量的就不是一个范围：前者是「这一次 run 的快照」，后者是「账本至今所有 trial」。B 方案把分母硬改成 106，会把 8 条本来就不属于这次 run 的 trial 记成「未通过」，属于用错误的尺子制造新的假红；A 方案是把口径写到报告里并逐条列出 8 条，符合老板「任何问题都要报出来」的要求，同时不制造假红。",
+      "evidence_checked": [
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r15_probe.py（读 quant/**/gate_report.json）",
+          "out": "runs/RUN-001/gate_report.json: n_gate_items=98, n_trials_field=98, mtime 2026-11-25 12:42:11；账本 trials=106（RETIRED 4 / done 102）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "8 条未纳入的 trial 必须逐条给出 trial_id + 原因（dryrun / 探索 / 后加），不许只写「8 条」。",
+        "若其中任一条本应属于 RUN-001 的正式批次，则该条记 FAIL，不许按「快照口径」豁免。",
+        "报告里「G8 通过率」这个数必须同时给出分子分母和口径，不许只给一个百分比。"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T13:46:26+08:00"
+    },
+    {
+      "request_id": "DR15-05",
+      "issue_id": "R15-12",
+      "choose": "A",
+      "why": "evidence_checked#1 实测 d/param_docs.json 存在（35416 字节）、去掉 _meta 后 65 条说明，也就是 issue 里「文件不存在 / 48 个参数全部 missing」这句是过期结论——真实缺口是「说明在、但页面读不到」，不是「没写说明」。B 方案重写 48 条要 4–8 小时，解决的是一个不存在的问题；A 方案把「读不到」修成「读得到」再加一条覆盖自检，防止以后加参数忘写说明。",
+      "evidence_checked": [
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r15_probe.py（扫 quant/**/param_docs.json）",
+          "out": "d/param_docs.json 35416 字节；去掉 _meta 后 65 条；另：d/config/params.json 不存在（参数清单不在该路径）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "覆盖自检必须是「48 个 config 参数逐个比对 docs」，任一缺失即 FAIL，不许只统计总数。",
+        "R15-12 的原 issue 描述已过期，必须在 recheck 里单独立一条勘误说明「描述过期 vs 事实」，不许直接把 R15-12 判 closed 了事。",
+        "页面悬停必须走 explain 分支并实点一次，证明不是 missing。"
+      ],
+      "kick_back_reason": null,
+      "defer_reason": null,
+      "fallback_used": false,
+      "decided_at": "2026-11-25T13:46:26+08:00"
+    }
+  ],
+  "executed_note": "本轮只执行 DR15-02 / DR15-03 / DR15-05 三条（DR15-01、DR15-04 未施工，按要求留待下一趟）；DR15-03 的 check_logic 改动已写 signoff_15（pending），未见 approve 前不算闭环。"
+}

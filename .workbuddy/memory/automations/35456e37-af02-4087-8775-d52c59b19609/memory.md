@@ -105,3 +105,36 @@
 - 终值：`closed=17` / `equivalent_closed=17`（HR-68、HR-32、HR-37 三条按 G11 退 open 待复核）/ `half_step` 单列 /
   工时 `70.1` 分钟（`underload=False`）/ `must_carry` 19 条 / `round_advance=false`（保持 56）。
 - 下一轮第一优先：`NF56-HR-56`（blocker）→ `R56-P11-F-DRY-HIST`（先定 `f_dry_run` 列语义）→ `R56-G28-SELFREF` → `R56-HR107-112-CONTRA`（6 条自述「待施」，要么做要么撤 applied）。
+
+---
+
+## 第 57 轮（2026-12-04 10:15–10:33）· 主题化只做了一半
+
+**根因**：`ui_common.css:23 --head:#0E1210` 全局硬编码，`tokens.css` 五套主题块里 `--head` 出现 **0 次**。
+浅色主题（tool/paper）继承深色值 → 全站 10 页 109 处 `.card__head` 黑底黑字，实测 1.06:1 / 1.35:1。
+同源还波及 `--link`(1.20) / `--p1`(1.62) / `--ok`(1.72) / `--bad`(2.97)，共 14 项不达标。
+
+**为什么一天没发现**：`docs/theme_shots/*.png` = 12-02 14:31，`overview.html` = 12-03 17:42
+（新增质量闸门卡，第一个用 `.card__head` 的块）。截图验收早于结构改动 27 小时。
+
+**检查器为什么报绿**：`check_theme_contrast.py` 只读 tokens.css 主题块，不读 ui_common.css 的
+全局 `:root`，因此「继承到深色」这件事永远不被检查；判据里也没有 --head/--link/--p1/--ok/--bad。
+
+**修复**：tool/paper 各补 5 个令牌（值经验算，最低 5.80:1）；检查器加全局默认层 + 按 --bg 亮度
+判明暗（浅色强制显式定义，深色允许继承）+ 控制组 4→9；新增 ?theme= 参数; 重截 5 张截图;
+皮肤按钮改彩色预览 + 24px + aria-label。
+
+**新增探针**：P32 看板启动器（HR-125，编号顺延，p29-p31 已被占）、P33 主题对比度接线、
+P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED）。
+
+**HR-124 落地**：`align_loop_round.py` + 闸门 G31，loop_state.round 54→56 对齐。
+
+**闸门 FAIL(PASS=25/FAIL=3)**：G23 等效 7<12、G24 工时 16<70（underload）、G28 regate 自指。
+**G25 WARN 成立**：上轮 10:13:53 收工，本轮 10:15:31 起跑，间隔 1.6 分钟 —— 老板明确要求立即开轮，
+前段全是只读诊断，但 WARN 照记不辩解。
+
+**教训**：
+1. 假红比漏判更浪费人 —— 第一版「五令牌必须显式定义」把 ink/neon/ocean 也判红了（实测 15.96:1
+   完全可读），加控制组⑦专防过严。
+2. 「我跑通了」≠「体系认它」：P32 单独跑 GREEN，接进 run_probes 判 BROKEN（纯文本 vs JSON）。
+3. 我看错时间两次（10:19 估成 10:39），导致一度以为过了 G25 窗口。**查时间要用 date，不是脑算。**

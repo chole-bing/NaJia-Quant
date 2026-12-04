@@ -1,0 +1,313 @@
+{
+  "route": "A",
+  "round": 39,
+  "finished_at": "2026-12-01T09:51:56.783852+08:00",
+  "agent": "dev-A",
+  "file_domain": "quant/c/** only (plus the explicitly requested evidence file)",
+  "api_visible_note": "A 路无前端域：可查性由 CLI + 落盘 JSON 提供（c/verify/strategy_naming_report.json、c/verify/r37_pkg_7..12/dual_sha_signature.json、c/methods_loader.py --list）。看板/API 页面由 B 路负责，本证据不冒领。",
+  "summary": {
+    "closed_items": 28,
+    "by_claim": {
+      "NF71-HR-71": 1,
+      "NF77-HR-77-A": 1,
+      "PKG-SHA7..12 四步": 24,
+      "PKG 签名反例": 1,
+      "FUNC-03 A路确认": 1
+    },
+    "counterexamples_all_as_expected": true,
+    "files_modified_existing_code": 0,
+    "note": "PKG-SHA1..6 由 r35/r36/r37 前几轮闭环，本轮未动、未冒领；本轮新闭环 SHA7..12。"
+  },
+  "items": [
+    {
+      "id": "NF71-HR-71",
+      "claim": "新建 c/methods/ 目录，5 种方法论 yaml（均线交叉/突破/池内轮动/量价关系/趋势结构），每种含 id/名称/适用盘感/必答问题/参数槽位/生成模板/依据；提供只读 loader，自动发现 yaml 并逐字段校验",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP=E:\\_NAJIA_TMP TMP=E:\\_NAJIA_TMP TMPDIR=E:\\_NAJIA_TMP PYTHONPATH=. .venv/Scripts/python.exe -m c.methods_loader",
+      "out": "方法论目录：...\\quant\\c\\methods\n发现 5 种方法论\nPASS breakout.yaml\nPASS ma_cross.yaml\nPASS pool_rotation.yaml\nPASS trend_structure.yaml\nPASS volume_price.yaml\n\n5/5 校验通过",
+      "exit": 0,
+      "files_changed": [
+        "quant/c/methods/ma_cross.yaml",
+        "quant/c/methods/breakout.yaml",
+        "quant/c/methods/pool_rotation.yaml",
+        "quant/c/methods/volume_price.yaml",
+        "quant/c/methods/trend_structure.yaml",
+        "quant/c/methods_loader.py"
+      ],
+      "反例": "A) 往 c/methods 加 test_method.yaml（7 字段齐全）→ `python -m c.methods_loader --list` 输出『发现 6 种方法论』且列出 test_method，exit=0；删掉后回到 5 种。B) `--dir E:/_NAJIA_TMP/naja_r39_methods_bad`，该目录 bad_method.yaml 缺『依据』且模板引用未登记槽位 ghost → 输出 `FAIL bad_method.yaml | 缺字段 依据; 生成模板引用了未登记的槽位：['ghost']`，0/1 校验通过，exit=1。"
+    },
+    {
+      "id": "NF77-HR-77-A",
+      "claim": "确认 strategy_type 已走注册表（build.py:0 / kh_plan.py:0 硬编码），写 c/verify/verify_strategy_naming.py 扫全部 c/packages/*/package.json：logic_class 仅三种取值、与注册表真源一致、无『包数当策略数』字段、三数同框落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP=E:\\_NAJIA_TMP TMP=E:\\_NAJIA_TMP TMPDIR=E:\\_NAJIA_TMP PYTHONPATH=. .venv/Scripts/python.exe -m c.verify.verify_strategy_naming",
+      "out": "PASS N1 至少 1 个包 | 包数=16\nPASS N2 logic_class 三种合法取值 | 非法=[]\nPASS N3 logic_class 与注册表真源一致 | 不一致=[]\nPASS N4 无「包数当策略数」字段 | 可疑字段=[]\nPASS N5 strategy_type 走注册表（非单一硬编码） | 硬编码=[]；引用=['build.py:SR=yes', 'kh_plan.py:SR=yes']\n\n三分口径：已开发 2 套（{'ma_cross': 10, 'breakout': 6}）；用途分级 {'test_scaffold': 16}；可交付生产 0 套；包数 16\n\n5/5 PASS\n报告落盘：...\\quant\\c\\verify\\strategy_naming_report.json",
+      "exit": 0,
+      "files_changed": [
+        "quant/c/verify/verify_strategy_naming.py",
+        "quant/c/verify/strategy_naming_report.json"
+      ],
+      "反例": "A) `--packages-dir E:/_NAJIA_TMP/naja_r39_naming_prod`（假包 strategy_type=ma_cross + logic_class=production）→ `FAIL N3 logic_class 与注册表真源一致 | 不一致=['P-FAKE-0001: st=ma_cross logic_class=production 真源=test_scaffold']`，exit=1。B) `--packages-dir E:/_NAJIA_TMP/naja_r39_naming_count`（假包 strategy_count=16）→ `FAIL N4 无「包数当策略数」字段 | 可疑字段=['P-FAKE-0002:strategy_count=16（包数=1）']`，exit=1。两条反例跑完已重跑正例，落盘报告恢复为 PASS。"
+    },
+    {
+      "id": "PKG-SHA7-1",
+      "claim": "包线（第 7 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7",
+      "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 7 号包 strategy_type=ma_cross slots=[8 个槽位]\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=5f92b619962d template_id=single_timing sha256=077c8db4090d7359… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_7/"],
+      "反例": "同包 STEP3 三条坏 cfg 均被 validate_cfg 拦下（见 PKG-SHA7-3）。"
+    },
+    {
+      "id": "PKG-SHA7-2",
+      "claim": "包线（第 7 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7",
+      "out": "--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json','kh_plan.json','strategy.py','package.json'] 齐；RenderResult 字段齐；渲染产物落盘 c/verify/r37_pkg_7（strategy.py sha=077c8db4090d7359…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_7/strategy.py", "quant/c/verify/r37_pkg_7/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦，不会走到落盘（见 PKG-SHA7-3）。"
+    },
+    {
+      "id": "PKG-SHA7-3",
+      "claim": "包线（第 7 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7",
+      "out": "--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: ... 含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: ... 是描述性语言，不能直接计算\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三种坏 cfg 全部被拒，验证器未放行。"
+    },
+    {
+      "id": "PKG-SHA7-4",
+      "claim": "包线（第 7 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 7",
+      "out": "--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=0c36f60b415b49af… logic_sha=077c8db4090d7359…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 c/verify/r37_pkg_7/dual_sha_signature.json\n\n注册表 7 号包：4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_7/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE：篡改 config_sha256 后 config_sha256==package.json=False。"
+    },
+    {
+      "id": "PKG-SHA8-1",
+      "claim": "包线（第 8 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8",
+      "out": "STEP1 注册表 8 号包 strategy_type=breakout；STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=340720c54b23 sha256=5c13390bb51883d3… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_8/"],
+      "反例": "同包 STEP3 三反例均被拦下（见 PKG-SHA8-3）。"
+    },
+    {
+      "id": "PKG-SHA8-2",
+      "claim": "包线（第 8 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8",
+      "out": "STEP2 PASS 契约文件齐；RenderResult 字段齐；落盘 c/verify/r37_pkg_8（strategy.py sha=5c13390bb51883d3…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_8/strategy.py", "quant/c/verify/r37_pkg_8/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦。"
+    },
+    {
+      "id": "PKG-SHA8-3",
+      "claim": "包线（第 8 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8",
+      "out": "STEP3 反例A entry=FAKE(CLOSE,5) → 拦下；反例B exit=『我觉得要涨就卖』→ 拦下；反例C entry=None → 拦下",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三坏 cfg 全部被拒。"
+    },
+    {
+      "id": "PKG-SHA8-4",
+      "claim": "包线（第 8 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 8",
+      "out": "STEP4 双 sha 签名：config_sha256=356b195b7fc44b86… logic_sha=5c13390bb51883d3…；两次渲染一致=True；渲染==盘上=True；config_sha256==package.json=True；Q11.sha_a/b=True/True；落盘 c/verify/r37_pkg_8/dual_sha_signature.json；注册表 8 号包 4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_8/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE。"
+    },
+    {
+      "id": "PKG-SHA9-1",
+      "claim": "包线（第 9 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9",
+      "out": "STEP1 注册表 9 号包 strategy_type=ma_cross；STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=d782e2411355 sha256=b9f6050973b332ee… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_9/"],
+      "反例": "同包 STEP3 三反例均被拦下（见 PKG-SHA9-3）。"
+    },
+    {
+      "id": "PKG-SHA9-2",
+      "claim": "包线（第 9 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9",
+      "out": "STEP2 PASS 契约文件齐；RenderResult 字段齐；落盘 c/verify/r37_pkg_9（strategy.py sha=b9f6050973b332ee…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_9/strategy.py", "quant/c/verify/r37_pkg_9/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦。"
+    },
+    {
+      "id": "PKG-SHA9-3",
+      "claim": "包线（第 9 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9",
+      "out": "STEP3 反例A entry=FAKE(CLOSE,5) → 拦下；反例B exit=『我觉得要涨就卖』→ 拦下；反例C entry=None → 拦下",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三坏 cfg 全部被拒。"
+    },
+    {
+      "id": "PKG-SHA9-4",
+      "claim": "包线（第 9 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 9",
+      "out": "STEP4 双 sha 签名：config_sha256=0488e1bc897b1b49… logic_sha=b9f6050973b332ee…；两次渲染一致=True；渲染==盘上=True；config_sha256==package.json=True；Q11.sha_a/b=True/True；落盘 c/verify/r37_pkg_9/dual_sha_signature.json；注册表 9 号包 4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_9/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE。"
+    },
+    {
+      "id": "PKG-SHA10-1",
+      "claim": "包线（第 10 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10",
+      "out": "STEP1 注册表 10 号包 strategy_type=breakout；STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=75023b33be1d sha256=e934cb1c9df9d490… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_10/"],
+      "反例": "同包 STEP3 三反例均被拦下（见 PKG-SHA10-3）。"
+    },
+    {
+      "id": "PKG-SHA10-2",
+      "claim": "包线（第 10 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10",
+      "out": "STEP2 PASS 契约文件齐；RenderResult 字段齐；落盘 c/verify/r37_pkg_10（strategy.py sha=e934cb1c9df9d490…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_10/strategy.py", "quant/c/verify/r37_pkg_10/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦。"
+    },
+    {
+      "id": "PKG-SHA10-3",
+      "claim": "包线（第 10 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10",
+      "out": "STEP3 反例A entry=FAKE(CLOSE,5) → 拦下；反例B exit=『我觉得要涨就卖』→ 拦下；反例C entry=None → 拦下",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三坏 cfg 全部被拒。"
+    },
+    {
+      "id": "PKG-SHA10-4",
+      "claim": "包线（第 10 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 10",
+      "out": "STEP4 双 sha 签名：config_sha256=2bf1d84078344e82… logic_sha=e934cb1c9df9d490…；两次渲染一致=True；渲染==盘上=True；config_sha256==package.json=True；Q11.sha_a/b=True/True；落盘 c/verify/r37_pkg_10/dual_sha_signature.json；注册表 10 号包 4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_10/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE。"
+    },
+    {
+      "id": "PKG-SHA11-1",
+      "claim": "包线（第 11 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11",
+      "out": "STEP1 注册表 11 号包 strategy_type=ma_cross；STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=214e56c9fb14 sha256=2acb5222ec771315… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_11/"],
+      "反例": "同包 STEP3 三反例均被拦下（见 PKG-SHA11-3）。"
+    },
+    {
+      "id": "PKG-SHA11-2",
+      "claim": "包线（第 11 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11",
+      "out": "STEP2 PASS 契约文件齐；RenderResult 字段齐；落盘 c/verify/r37_pkg_11（strategy.py sha=2acb5222ec771315…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_11/strategy.py", "quant/c/verify/r37_pkg_11/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦。"
+    },
+    {
+      "id": "PKG-SHA11-3",
+      "claim": "包线（第 11 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11",
+      "out": "STEP3 反例A entry=FAKE(CLOSE,5) → 拦下；反例B exit=『我觉得要涨就卖』→ 拦下；反例C entry=None → 拦下",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三坏 cfg 全部被拒。"
+    },
+    {
+      "id": "PKG-SHA11-4",
+      "claim": "包线（第 11 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 11",
+      "out": "STEP4 双 sha 签名：config_sha256=0fe2b336b6258953… logic_sha=2acb5222ec771315…；两次渲染一致=True；渲染==盘上=True；config_sha256==package.json=True；Q11.sha_a/b=True/True；落盘 c/verify/r37_pkg_11/dual_sha_signature.json；注册表 11 号包 4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_11/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE。"
+    },
+    {
+      "id": "PKG-SHA12-1",
+      "claim": "包线（第 12 个不同配置）：后端接口可调用",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12",
+      "out": "STEP1 注册表 12 号包 strategy_type=breakout；STEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=b4b67f346b12 sha256=4c9d77b927f7e70b… n_lines=308",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_12/"],
+      "反例": "同包 STEP3 三反例均被拦下（见 PKG-SHA12-3）。"
+    },
+    {
+      "id": "PKG-SHA12-2",
+      "claim": "包线（第 12 个不同配置）：数据与契约落盘",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12",
+      "out": "STEP2 PASS 契约文件齐；RenderResult 字段齐；落盘 c/verify/r37_pkg_12（strategy.py sha=4c9d77b927f7e70b…，trace 行数=7）；kh_plan 回测窗 20200101~20231229",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_12/strategy.py", "quant/c/verify/r37_pkg_12/render_trace.json"],
+      "反例": "坏 cfg 在 STEP1/STEP3 被拦。"
+    },
+    {
+      "id": "PKG-SHA12-3",
+      "claim": "包线（第 12 个不同配置）：反例测试",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12",
+      "out": "STEP3 反例A entry=FAKE(CLOSE,5) → 拦下；反例B exit=『我觉得要涨就卖』→ 拦下；反例C entry=None → 拦下",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "本条即反例：三坏 cfg 全部被拒。"
+    },
+    {
+      "id": "PKG-SHA12-4",
+      "claim": "包线（第 12 个不同配置）：出包与双 sha 签名",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 12",
+      "out": "STEP4 双 sha 签名：config_sha256=6898d864ed7ac602… logic_sha=4c9d77b927f7e70b…；两次渲染一致=True；渲染==盘上=True；config_sha256==package.json=True；Q11.sha_a/b=True/True；落盘 c/verify/r37_pkg_12/dual_sha_signature.json；注册表 12 号包 4/4 步 PASS",
+      "exit": 0,
+      "files_changed": ["quant/c/verify/r37_pkg_12/dual_sha_signature.json"],
+      "反例": "见 PKG-SHA-FAKE。"
+    },
+    {
+      "id": "PKG-SHA-FAKE",
+      "claim": "PKG 四步闭环的反例守卫：双 sha 签名不一致必须报红",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -c \"import json,shutil; from pathlib import Path; from c import verify_pkg_iface_r37 as V; src=Path('c/packages/P20261130-C-0007'); dst=Path('E:/_NAJIA_TMP/naja_r39_pkg_fake'); shutil.rmtree(dst,ignore_errors=True); dst.mkdir(parents=True); [shutil.copy(src/f,dst/f) for f in ('config.json','strategy.py')]; pj=json.loads((src/'package.json').read_text(encoding='utf-8-sig')); pj['config_sha256']='0'*64; (dst/'package.json').write_text(json.dumps(pj),encoding='utf-8'); ok=V.step4(7,dst,dst/'out'); print('STEP4反例返回=',ok); raise SystemExit(0 if not ok else 1)\"",
+      "out": "STEP4 双 sha 签名：config_sha256=0c36f60b415b49af… logic_sha=077c8db4090d7359…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=False；Q11.sha_a/b==盘上=True/True\nSTEP4反例返回= False",
+      "exit": 0,
+      "files_changed": ["E:/_NAJIA_TMP/naja_r39_pkg_fake/out/dual_sha_signature.json（临时目录，非仓库）"],
+      "反例": "本条即反例：篡改 package.json.config_sha256 后 step4 返回 False（报红）；包装命令 exit=0 表示『反例按预期被拒绝』，不是放行。"
+    },
+    {
+      "id": "FUNC-03-A-确认",
+      "claim": "FUNC-03 的 A 路确认部分：strategy_type 已走 c/strategy_registry.py 真源，build.py / kh_plan.py 无硬编码",
+      "status": "closed",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 PYTHONPATH=. .venv/Scripts/python.exe -m c.strategy_registry && .venv/Scripts/python.exe -m c.kh_plan",
+      "out": "PASS R1..R5 → 5/5 PASS（注册表 ≥2 策略、12 包分配、两套策略 slots 实质不同）\nPASS H1..H9 → 9/9 PASS（kh_plan 三个 .kh 槽位齐、缺槽位抛错、ETF 印花税口径正确）",
+      "exit": 0,
+      "files_changed": [],
+      "反例": "N5 校验里硬编码命中为 0（见 NF77-HR-77-A 的 out）；R5 自检证明同策略同参数复制会产出相同 config（假供给原型）可被识别。"
+    }
+  ]
+}

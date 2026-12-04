@@ -1,0 +1,81 @@
+{
+  "round": 4,
+  "generated_at": "2026-11-24T20:46:05+08:00",
+  "note": "审核方只读本文件。每条 closed 的 cmd 均可原样重跑；out 为真跑输出片段（≤10 行）。",
+  "evidence": [
+    {
+      "idx": 1,
+      "issue_id": "R1-16",
+      "what": "缺跑判定 + ALERT 落地（d.schedule check），7 条自检全绿",
+      "cmd": "cd quant; python -m d.schedule --selftest",
+      "out": "PASS | 计划可读 | at=15:05 err=None\nPASS | status 有判定 | verdict=UNKNOWN ...\nPASS | 非交易日判 NOT_DUE | 探针 2012-01-07 -> NOT_DUE\nPASS | 注册命令含 WorkingDirectory | 16 行\nPASS | emit_dsh 含 rrule | 配置片段可粘贴\nPASS | 交易日缺产物 → ALERT | 探针 2012-01-04 -> verdict=MISSED\n7/7 PASS\nexit=0",
+      "log": "logs/loop/R1-16.log",
+      "note": "新增第 7 条自检在旧实现上会红（旧实现无 alert()，AttributeError → FAIL），是本轮真断言"
+    },
+    {
+      "idx": 2,
+      "issue_id": "R1-16",
+      "what": "今日实际判定：日历只覆盖到 2026-11-19，2026-11-24 判 UNKNOWN（不写 ALERT、不误报缺跑）",
+      "cmd": "python -m d.schedule check; python -c \"import os;print(sorted(os.listdir('state/pipeline')))\"",
+      "out": "{\n  \"alert\": false,\n  \"verdict\": \"UNKNOWN\",\n  \"message\": \"无法判定今天是否交易日（日历只覆盖到 2026-11-19，2026-11-24 无法判定）\",\n  \"path\": null\n}\nexit=0\n['2026-11-18.acceptD.json', '2026-11-18.json']",
+      "log": "logs/loop/R1-16.log",
+      "note": "这是自动化首跑前必须知道的边界：trade_cal 只到 11-19，11-20 之后一律 UNKNOWN → 日更任务在这段区间只会打印「无法判定」，不会自动补跑。已在 report 的 blocker 段写清"
+    },
+    {
+      "idx": 3,
+      "issue_id": "R1-13",
+      "what": "P0:331 历史数字加并列注（不改数字），与 332 的 356 注成对；实跑条数 38 未变",
+      "cmd": "python E:\\_NAJIA_TMP\\mk_r113_log.py（打印 P0 第 330-334 行 + _last_check.results 长度）",
+      "out": "331: **理由（实测，2026-11-17）**：238 项自检全绿（当时基线，当前总数见下注），而真实通达信公式**一份都进不了库**……四个缺陷全部穿过 238 项。\n332: > 注（2026-11-24）：238 是**当时**的基线，现为 **356 项 / 21 组**（`python -m _selftest_all` 实跑）。\ncheck.py 实跑条数: 38",
+      "log": "logs/loop/R1-13.log"
+    },
+    {
+      "idx": 4,
+      "issue_id": "R1-17",
+      "what": "反驳：_defaults() 不是硬编码，它确实读 d.gate.values()（函数，不是缺失的子模块）",
+      "cmd": "python -c \"import d.gate as g; from d.gate.score import _defaults; print('orig', _defaults()); g.values=lambda cfg=None: {'chain.t_low':0.31,'chain.max_symbol_pos':0.22}; print('patched', _defaults())\"",
+      "out": "orig (0.26, 0.2)\npatched (0.31, 0.22)",
+      "note": "替换 gate.values 后 _defaults 跟着变 → 它取的是运行时配置值，不是被 except 吃掉的常量。审核方结论「values.py 不存在 → 每次走 except」不成立；`from . import values` 命中的是 d/gate/__init__.py 里的函数 values()。已把试改的 d/gate/values.py 删除、score.py 恢复原样（py_compile 通过）"
+    },
+    {
+      "idx": 5,
+      "issue_id": "R4-01",
+      "what": "检查器哈希不一致、无 signoff；仓库内无基线版本副本（B 方案物理前提不成立）",
+      "cmd": "(Get-FileHash accept\\check.py -Algorithm SHA256).Hash.Substring(0,16); (Get-Content accept\\_check_baseline.sha256).Substring(0,16); (Get-ChildItem state\\loop\\signoff_*.json).Count; (Get-FileHash accept\\check.py.bak-accept -Algorithm SHA256).Hash",
+      "out": "DB3A92D530FEEB6C\ne2d02bf120610cf6\n0\nCA0D0A4EFA58B632EA362EACE2A580BB8D62E2194FFFC57D6AFC6BB2F2F9F2E4",
+      "note": "diff 54 行、4 个改动块（@@ -37,0 +38,5 / @@ -579,0 +585,14 / @@ -582,2 +601 / @@ -1751,2 +1769,24）；备份 CA0D… 不是 e2d02bf1"
+    },
+    {
+      "idx": 6,
+      "issue_id": "R1-03",
+      "what": "B 写 package_rank / C 读 rank，三包 rank=draft 且无 package_rank 键",
+      "cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('rank'), json.load(open(p,encoding='utf-8')).get('package_rank')) for p in glob.glob('c/packages/*/package.json')]\"",
+      "out": "c/packages\\P20261117-C-0001\\package.json draft None\nc/packages\\P20261117-C-0002\\package.json draft None\nc/packages\\P20261117-C-0003\\package.json draft None",
+      "note": "b/batch.py:1265 写 package_rank、1367 改写 package_rank；c/build.py:401/575/627 读 rank；_promote_official(1332) 不读 gate_report"
+    },
+    {
+      "idx": 7,
+      "issue_id": "R1-06",
+      "what": "三包 kh_plan.backtest.end_time 全为 20241231（> 切分点 2023-12-29）",
+      "cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in glob.glob('c/packages/*/kh_plan.json')]\"",
+      "out": "C-0001 20241231\nC-0002 20241231\nC-0003 20241231",
+      "note": "emit_kh.emit_config(start, end) 本身是参数化的（b/translate/emit_kh.py:560），所以 B 方案（出包侧硬上限）有落点"
+    },
+    {
+      "idx": 8,
+      "issue_id": "R3-01",
+      "what": "G8 98/98 True、value 全 0.0、reason 全为「无已有因子可比对（首个因子）」",
+      "cmd": "python -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];g=[i['gates']['G8'] for i in it];print(collections.Counter(x['passed'] for x in g), collections.Counter(x['value'] for x in g))\"",
+      "out": "Counter({True: 98}) Counter({0.0: 98})",
+      "note": "首条明细：{'gate_id':'G8','status':'ACTIVE','passed':True,'value':0.0,'threshold':'|rho| < 0.75','reason':'无已有因子可比对（首个因子）'}；runner.py:63 existing_factors={}，194 仅在 passed_all 后写入，而 98 条全 False"
+    },
+    {
+      "idx": 9,
+      "issue_id": "R3-03",
+      "what": "5 份轮外改动已登记（人工改动登记.md:367 起），且逐份对应到 R1-12/R1-13 的数字对齐",
+      "cmd": "Select-String _AGENT-LOOP\\人工改动登记.md -Pattern '18:50|18:51'",
+      "out": "367: ## 2026-11-24 · 18:50-18:53 · 轮外（round2 结束 17:57 与 round3 开始 19:45 之间）\n373: | P0-公共宪法.md（18:50:39） | 238 语境加注… |\n375: | P-Z-公共验收.md（18:51:14） | 检查条数 36→38 |\n376: | 00-索引与投喂顺序.md（18:51:18） | 「九份」→「十份」 |",
+      "note": "本轮 P0:331 的并列注属同一事项收尾，已写进 result_4.decision"
+    }
+  ]
+}

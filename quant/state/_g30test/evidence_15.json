@@ -1,0 +1,159 @@
+{
+  "round": 15,
+  "generated_at": "2026-11-25T13:56:13+08:00",
+  "items": [
+    {
+      "seq": 1,
+      "id": "R1-15",
+      "title": "首屏九字段接当日产物闸门 + 未接线动作界面可见 + params/apply 来源修正",
+      "repro_before": {
+        "cmd": "Get-ChildItem quant\\d\\out -Filter 'scores_*' | Select Name,LastWriteTime",
+        "out": "scores_20231229.parquet 2026/11/17\nscores_20261116.parquet  2026/11/18\nscores_20261118.parquet  2026/11/19\n（无 scores_20261125.parquet；改前首屏无闸门，会把 11-18 的数当今天）"
+      },
+      "verify": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"import sys;sys.path.insert(0,'ui');from api import overview_today as T;g=T.today_artifacts();print(g['has_today'],g['latest_scores'],g['reason'])\"",
+          "out": "False 20261118 今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"...from api import adapt_overview as A;d=A.adapt_overview({})...\"",
+          "out": "九字段齐全= True ['as_of','snapshot_id','headline','mode','cards','market','pipeline','alerts','alert_count']\n_source= empty source= empty data_state= no_data\ncard disp= ['今日无数据','今日无数据','今日无数据','今日无数据']"
+        },
+        {
+          "cmd": "Invoke-WebRequest http://127.0.0.1:8891/api/overview（服务已停）",
+          "out": "HTTP=200\nenvelope.source=empty\ndata.source=empty data.data_state=no_data\nheadline=今日无数据：d/out 下没有 scores_20261125.parquet，e/e.db 也没有今天的成交；最近一次产物为 20261118"
+        },
+        {
+          "cmd": "Invoke-WebRequest http://127.0.0.1:8891/api/meta/not_wired",
+          "out": "not_wired count=14 source=real\nfirst=/api/a/task :: python -m d.pipeline --as-of <日期>（九步跑完即产生 run）\nlast=/api/e/import（csv_export/ocr/manual 通道）"
+        },
+        {
+          "cmd": "Select-String ui\\server.py -Pattern '\"admin/params/apply\"'",
+          "out": "291:    \"admin/params/apply\": admin_api.apply_preset,\n426:    \"/api/admin/params/apply\": {\"POST\": (\"admin/params/apply\", admin_api.apply_preset)},"
+        }
+      ],
+      "limits": "① 未做端到端浏览器点击（本机无 UI 自动化），只以 HTTP 只读 + 直接调适配器验证；② 13 个按钮的「点后置灰」依赖真实点击触发，本轮只验证了清单接口与脚本已挂载（nav_common.js mount 调 loadNotWired）；③ 页面顶部提示条是否遮住导航未在浏览器里目视确认。",
+      "log": "quant/logs/loop/R1-15.log"
+    },
+    {
+      "seq": 2,
+      "id": "R15-10",
+      "title": "C1 假绿：两处日志分流 → 单源 + authorized=false 才判 FAIL",
+      "repro_before": {
+        "cmd": "Select-String quant\\d\\testset_guard.py,d\\test_guard.py -Pattern '_access_log|test_access'",
+        "out": "testset_guard.py: VIOLATION_LOG = TEST_DIR / \"_access_log.jsonl\"\ntest_guard.py: LOG_PATH = REPO/logs/loop/test_access.jsonl\nC1 只读前者（不存在）→ PASS「无访问日志文件」"
+      },
+      "verify": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe scripts\\audit\\check_c_group.py --quant .",
+          "out": "FAIL | C1 | 未登记读取 5 条（共 5 条日志）；首条 ts=2026-11-25T09:23:03+08:00 file=etf_daily_test.parquet script=d/test_guard.py 源=...\\logs\\loop\\test_access.jsonl"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\chk15.json",
+          "out": "合计 38 条 → {'PASS': 32, 'WARN': 4, 'FAIL': 2, 'BLOCKED': 0}\n耗时 14.2s\nFAIL 明细：A5（原有）/ C1（本轮由假绿转真红）"
+        }
+      ],
+      "limits": "C1 现在真红：5 条 authorized=false 是历史真实读取（09:23/09:34/12:24 等），不是本轮伪造；要转绿必须由人用 unlock_id 登记复核，不许清日志。",
+      "log": "quant/logs/loop/R15-10.log"
+    },
+    {
+      "seq": 3,
+      "id": "R15-11",
+      "title": "测试集硬拦 fail-open → 记账后抛错",
+      "repro_before": {
+        "cmd": "$env:NAJIA_TESTSET_ALLOW=1; python -c \"from d.testset_guard import read_test_parquet;print(len(read_test_parquet('data/_test/etf_daily_test.parquet')))\"",
+        "out": "改前：打印出行数（数据被读出来），只在 logs/loop/test_access.jsonl 记一行 authorized=false"
+      },
+      "verify": [
+        {
+          "cmd": "同上（purpose='R15-11 负向自检'）",
+          "out": "file_exists True\n[testset_guard] 未登记读取测试集：data\\_test\\etf_daily_test.parquet（已记入 test_access.jsonl，C1 将判 FAIL）\nBLOCKED_OK: 未登记读取测试集：etf_daily_test.parquet... NAJIA_TESTSET_ALLOW=1 只解除第一道守卫，仍需锁内 unlock_id 与传入的 unlock_id 一致\nEXIT=3"
+        }
+      ],
+      "limits": "负向自检会向 logs/loop/test_access.jsonl 追加一行 authorized=false（拦截留痕本身），会让 C1 的未登记计数 +1；未读、未改 data/_test/ 内任何数据文件。",
+      "log": "quant/logs/loop/R15-11.log"
+    },
+    {
+      "seq": 4,
+      "id": "tree",
+      "title": "编译状态",
+      "verify": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m compileall -q ui\\api\\overview_today.py ui\\api\\adapt_overview.py ui\\api\\adapt_actions.py ui\\server.py d\\testset_guard.py scripts\\audit\\check_c_group.py",
+          "out": "COMPILE_OK"
+        }
+      ]
+    },
+    {
+      "seq": 5,
+      "id": "R15-07",
+      "title": "Q02 核验台 HTML 落到 quant/reports，逐笔三键 + 差异说明 + 一键导出 txt",
+      "ruling_ref": "ruling_15 DR15-02 choose=A",
+      "repro_before": {
+        "cmd": "Get-ChildItem -Recurse -File -Filter *.html -Path quant | Where-Object { $_.Name -match 'Q02|核验' }",
+        "out": "（无输出，0 个匹配）；scripts/q02_build_html.py 存在但 OUT 写的是仓外绝对路径 E:\\workbuddy—project\\2026-11-15-07-57-29\\Q02-核验台-3票.html → 交付物从未落进仓"
+      },
+      "verify": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe scripts\\q02_build_html.py",
+          "out": "写出 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\reports\\Q02-核验台-3票.html  (42.0 KB, 98 笔)"
+        },
+        {
+          "cmd": "Get-ChildItem reports\\Q02*.html",
+          "out": "FullName = E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\reports\\Q02-核验台-3票.html；Length 47853；LastWriteTime 2026/11/25 13:50:14"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r15b_html_check.py（读产物自检）",
+          "out": "数据日期 → 1；前复权 → 13；2020-05-06 → 3；2023-08-15 → 5；不足 30 → 3；占位符 __N__/__DATASPAN__/__SHORTNOTE__ 均 → 0（已全部替换）；另解出内嵌 DATA：fill 字段 = ['date','diff_pct','kh_price','local_front','local_high','local_low','local_open','local_raw','qty','side']，无 verdict 字段（不预填判定权）；三票笔数 36 / 34 / 28，159915 的 count_note =「159915.SZ 只有 28 笔，不足…」"
+        },
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r15b_make_fake_receipt.py && .venv\\Scripts\\python.exe scripts\\q02_parse_receipt.py E:\\_NAJIA_TMP\\q02_fake_receipt.txt --out reports\\q02_receipt_selfcheck.csv",
+          "out": "总笔数 98｜一致 34｜不一致 32｜存疑 32｜未判 0；EXIT=0；表头 date,code,side,price,qty,local_front,diff_pct,verdict,note,reviewer,reviewed_at,mismatch_count；样本行 ...ok,,假回执-开发自检(非老板),2026-11-25 13:51:30,0 与 ...bad,自检造数,...,1"
+        }
+      ],
+      "limits": "① 只跑了生成器与解析器，没在浏览器里真点（本机无 UI 自动化），三个按钮的点击→localStorage→导出路径由页面脚本实现，未做端到端点击验证；② 假回执是造数（reviewer 明确写「假回执-开发自检(非老板)」），只用于证明四列能写回，不代表任何核验结论；③ 摘要表里 159915 只有 28 笔，已按要求写明原因，没有补行；④ 该自检顺带生成了 reports\\kh_fills_check_3t.md（同内容说明），已删除以免被误当真实回执。"
+    },
+    {
+      "seq": 6,
+      "id": "R15-08",
+      "title": "A5 排除 status='RETIRED' 的退役行（走 signoff_15，pending）",
+      "ruling_ref": "ruling_15 DR15-03 choose=A",
+      "repro_before": {
+        "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r15b_a5_probe.py",
+        "out": "status 分布: [('RETIRED', 4), ('done', 102)]；缺 snapshot 的行: [('T-a584ba37a787','RETIRED',None,'R10G8-20261125T045904'), ('T-b1d321947066','RETIRED',None,'R10G8-20261125T045904')]；未排除 status 时判红 2 条；排除 RETIRED 后应为 0 条"
+      },
+      "verify": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\chk15b.json",
+          "out": "A: 8 条 → PASS 8 / WARN 0 / FAIL 0 / BLOCKED 0；B: 8 条 → PASS 5 / WARN 3 / FAIL 0；C: 5 条 → PASS 3 / WARN 1 / FAIL 1；D 6 / E 6 / F 5 全 PASS；合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}；耗时 14.3s；EXIT=1（唯一 FAIL = C1）"
+        },
+        {
+          "cmd": "python（读 chk15b.json 的 A5 项）",
+          "out": "{\"id\":\"A5\",\"group\":\"A\",\"status\":\"PASS\",\"evidence\":\"在役 102 条全部有 snapshot_id；distinct=['pool_snapshot:v2-2019', '...#repro-20261119T163550', '...#repro-20261119T164320']；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入）\"}"
+        }
+      ],
+      "limits": "① 排除条数实测 4 条 RETIRED，其中缺 snapshot 的是 2 条，trial_id = T-a584ba37a787 / T-b1d321947066（run R10G8-20261125T045904）；② 本改动属 check_logic，已写 signoff_15.json（auditor_decision=pending），未自行 approve；③ 退役行仍在 PASS 说明段留痕，未降级为 WARN，未改阈值、未删断言；④ 只改了 A5 的 SQL 与说明文案。"
+    },
+    {
+      "seq": 7,
+      "id": "R15-12",
+      "title": "参数说明覆盖自检（config 48 个逐个比对 param_docs）+ 悬停走 explain",
+      "ruling_ref": "ruling_15 DR15-05 choose=A",
+      "repro_before": {
+        "cmd": "Get-ChildItem quant\\d -Filter param_docs.json",
+        "out": "d\\param_docs.json 35416 字节（存在，65 条说明）；issue R15-12 里「文件不存在 / 48 个参数全部 missing」是过期结论。真实缺口是「只有总数、没有逐个比对的自检」"
+      },
+      "verify": [
+        {
+          "cmd": "cd quant && .venv\\Scripts\\python.exe scripts\\check_param_docs_coverage.py --json E:\\_NAJIA_TMP\\param_cov_15b.json",
+          "out": "config 可调参数 48 个；param_docs.json 收录 65 条\n覆盖 48/48；缺失 0；meaning 为空 0\n结论：PASS（逐个比对，无一缺失）\nEXIT=0"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe ui\\server.py --port 8893（后台）→ Invoke-WebRequest http://127.0.0.1:8893/api/d/config",
+          "out": "HTTP=200 len=82091；下发参数带 explain 63 项，其中 missing=0；样本 chain.t_low → missing=False，meaning='准入门槛：第 6 步用 S_final 与它比，低于这个分数直接判不建仓（w_target=0）…'；_docs={doc_path: d\\param_docs.json, doc_entries: 65}"
+        }
+      ],
+      "limits": "① 悬停是在 HTTP 层验证（/api/d/config 下发 explain.missing=False），未在浏览器里真的把鼠标移上去；② 48 的口径 = d/config.yaml 里含 default 键的参数节点；param_docs 收录 65 条是含历史/非 config 参数，多出不判失败（判据是「config 的每一个都要有」，不是「两边数量相等」）；③ 自检脚本是新增，未挂进 accept/check.py 的 38 条主表（DR15-01 约束：38→41 的分母变更须整批落盘，不许单条先塞）。"
+    }
+  ]
+}

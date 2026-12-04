@@ -1,0 +1,67 @@
+{
+  "round": 46,
+  "status": "continue",
+  "started_at": "2026-12-01T17:16:02+08:00",
+  "generated_at": "2026-12-01T17:35:01+08:00",
+  "round_elapsed_min": 19.0,
+  "active_minutes": 58.0,
+  "round_elapsed_src": "state/loop/_r46_start.txt（本轮第一条命令时刻 17:16:02）+ 本文件 generated_at",
+  "closed": [
+    "PROBE-P06",
+    "FIX-INCIDENT-F-DAILY",
+    "FIX-PROBE-P15",
+    "F-DAILY-311",
+    "R30-01-POST",
+    "PROBE-P08",
+    "API-PROBES-LATEST",
+    "VERIFY-BOARD-46",
+    "PNL-LABEL-STALE"
+  ],
+  "closed_count": 9,
+  "distinct_close_count": 9,
+  "min_per_close": 2.11,
+  "min_per_close_basis": "round_elapsed_min ÷ distinct_close_count；目标 ≤2.7，<1.5 判刷碎活",
+  "probe": {
+    "exit": 1,
+    "red": [
+      "P11"
+    ],
+    "green": 14,
+    "total": 15
+  },
+  "time_farmed": false,
+  "must_carry": [
+    "PROBE-P11",
+    "MC-C3-LEAK",
+    "MC-P11-OBS",
+    "MC-PKG-POOL",
+    "BOARD-STALE-FAILREG"
+  ],
+  "milestones": {
+    "M-A": {
+      "cmd": "scripts/check_lost_issues.py",
+      "expect": 0
+    },
+    "M-B": {
+      "cmd": "scripts/check_run_trace.py",
+      "expect": 0
+    },
+    "M-C": {
+      "cmd": "python -c distinct_pkg_sha",
+      "expect": ">1"
+    },
+    "M-D": {
+      "cmd": "scripts/verify_board.py --round 46",
+      "expect": 0
+    }
+  },
+  "self_inquiry": "sufficient",
+  "five_metrics": {
+    "card_total": 51,
+    "from_backlog": 0,
+    "from_packages": 12,
+    "distinct_pkg_sha": 12,
+    "functional_closures": 4
+  },
+  "notes": "本轮 9 条闭环全部为真实交付；无 REG/MC/SELF/PREFLIGHT 类记账条混入 closed"
+}

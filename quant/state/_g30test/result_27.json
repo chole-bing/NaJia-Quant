@@ -1,0 +1,204 @@
+{
+  "round": 27,
+  "pass": 1,
+  "mode": "dev",
+  "status": "done",
+  "generated_at": "2026-11-27T23:56:13+08:00",
+  "milestone": {
+    "T5": "首屏 /api/overview 由 source=empty 转 real（25/25），四卡逐条标「最新可用 2026-11-19（落后 8 天）」",
+    "T3": "bars 只读 bars_research.csv（532 行 / 切分点后 0 行），越界即抛错；C1 与隔离脚本共用一套访问日志口径（未登记 0）",
+    "T1": "M3/M4 验收命令可执行、可满足；health_report.date == max(trades.trade_date)"
+  },
+  "closed": [
+    {
+      "id": "R17-03",
+      "evidence": "#R17-03",
+      "note": "verify_board 接口真数据 25/25（改前 24/25）；overview 回落最新可用切片，data_state=latest_available + 每卡「最新可用 X（落后 N 天）」，不再有无解释的「今日无数据」"
+    },
+    {
+      "id": "R15-12",
+      "evidence": "#R15-12",
+      "note": "grep -c 血缘 = 7、带绑定的 addEventListener 1 处；data-lineage-id 4 处 + #lin-panel 侧栏，内容为 决策记录/上游字段/档位划分依据/当前值/变更历史"
+    },
+    {
+      "id": "R1-07",
+      "evidence": "#R1-07",
+      "note": "bars_research.csv 532 行、切分点后 0 行；_load_bars 只读 research，越界即抛 BarsConfigError（控制组实测抛错）；全量 bars.csv 原样保留"
+    },
+    {
+      "id": "R18-09",
+      "evidence": "#R18-09",
+      "note": "C1 复用 check_test_isolation.classify_access_log；两条命令对同一日志均报「未登记 0」，C1 转 PASS；注入非白名单访问后两条同时报 1 并 FAIL"
+    },
+    {
+      "id": "R21-B01",
+      "evidence": "#R21-B01",
+      "note": "M3 段 orders 命中 0；两条命令 exit=0（describe order_trace 23 列 / reason_trace 空值 0）；「218 笔」改为 trades 235 / place 37 实测口径"
+    },
+    {
+      "id": "R21-B02",
+      "evidence": "#R21-B02",
+      "note": "operator 不再按 reason 文本猜：normalize_operator 只认显式入参，缺省 unknown_legacy 并在 reason_trace 写 operator_source=unspecified；37 条 place 行（15 manual + 22 strategy，全是回填推断产物）改回 unknown_legacy，真实来源 0 条；控制组：写入口插一条不带 operator 的 place → 落库 unknown_legacy；e.db 备份 E:/_NAJIA_ARCHIVE/…"
+    },
+    {
+      "id": "R22-B01",
+      "evidence": "#R22-B01",
+      "note": "M4 判据改扫业务目录，命中 0；旧命令仍 3（scripts 文案）；控制组注入 ui/ 后变 1、还原回 0"
+    },
+    {
+      "id": "R27-02",
+      "evidence": "#R27-02",
+      "note": "health_report.date == max(trades.trade_date) == 2026-11-19；sync_mirror 按数据截止日重生成，meta 写 data_cutoff/slice_date/stale_days/note"
+    },
+    {
+      "id": "R20-06",
+      "evidence": "#R20-06",
+      "note": "重跑 repro：--control-off 3/3 越界成交、exit=0（未重做修复）"
+    },
+    {
+      "id": "R18-02",
+      "evidence": "#R18-02",
+      "note": "重跑 repro 后两份文件 byte-identical（diff=0）：R27-02 使镜像=最新切片，同输入同代码必然逐位相同，原判据「除 date 外再≥1 处不同」已被取代；替代判据见 discovered.D27-02。请审核方按新判据复核"
+    }
+  ],
+  "partial": [
+    {
+      "id": "R27-01",
+      "progress": "75%",
+      "reason": "接线已修：b/package 先枚举 b/packages/*/package.json、把**选中包目录**传给 --pkg（控制组实测 argv 指向 _probe_r27 包目录），无包时抛可执行的 NO_PKG，失败时把日志尾 8 行回填 job.error_summary。但 b/packages 目录根本不存在（B 侧从未出过包），promote-official 无法真跑出 exit 0 —— 这是数据前置缺失，不是接线 bug。下一步需先跑 b/translate（S3→S7）出 draft 包。"
+    }
+  ],
+  "deferred": [
+    {
+      "id": "R3-04",
+      "reason": "escalate=L3（00 §2.6 ②：核对对象是真实成交与券商口径，必须账户持有人本人确认）。task 卡第 10 槽，按本轮指令跳过不做，仅保留问题单。"
+    }
+  ],
+  "blocked": [
+    {
+      "id": "R15-07",
+      "reason": "needs_boss：与 R3-04 同一件事，等老板本人核对成交明细；本轮未花时间"
+    },
+    {
+      "id": "R15-02",
+      "reason": "blocked_external：行情源停在 2026-11-19，11-20~11-27 无数据；本轮对它的替代动作 = R27-02 让产物日期如实等于数据截止日，页面不再假装落后是生成失败"
+    }
+  ],
+  "decision": [
+    {
+      "issue_id": "R17-03",
+      "level": "L1",
+      "question": "overview 日期语义 A 严格当日 / B 回落最新可用",
+      "chose": "B + 显式标注（data_state=latest_available，每卡写「最新可用 2026-11-19（落后 8 天）」）",
+      "why": "老板 13:19 的 A 口径要防的是「把旧数当今天的数」，不是「不许看旧数」。本轮把「来源」（source=real：不是桩）与「新鲜度」（data_state/staleness/as_of 落后天数）拆成两个字段，页面不再出现无解释的「今日无数据」，也不再把 11-19 冒称 11-27；accept 判据要求 source=real 且空态须写缺哪天，只有这一种写法同时满足。",
+      "rollback": "改回 ui/api/adapt_overview.py 的 `if not gate['has_today']: return _no_data_payload(gate)` 并删 overview_today.today_artifacts 里 latest_available/behind_days 两个返回键，跑 verify_board --round 27 应回到 24/25",
+      "affects": [
+        "ui/api/adapt_overview.py",
+        "ui/api/overview_today.py"
+      ]
+    },
+    {
+      "issue_id": "R18-02-判据",
+      "level": "L1",
+      "question": "R18-02 的「两份报告必须不同」在 R27-02 之后不可满足，怎么办",
+      "chose": "接受「同日同输入必然相同」，改判据为「镜像必须 byte-identical 于其 data_cutoff 切片，且 date==max(trade_date)」",
+      "why": "实测用 --out 临时目录重算 11-19 的报告，与存量切片 diff=0（确定性计算），所以任何「必须不同」的判据在镜像=最新切片后都恒假；这不是放过缺陷，原始缺陷（11-16 的 body 挂 11-19 的日期）已由 sync_mirror 结构上消除。",
+      "rollback": "若审核方坚持原判据：把 sync_mirror 的镜像源改回「最近一次实际运行的 out_dir」，并在 meta 里保留 slice_date 说明；随后 R27-02 的 date==max(trade_date) 会重新变红，两条只能留一条",
+      "affects": [
+        "e/run_daily.py",
+        "e/out/health_report.json"
+      ]
+    }
+  ],
+  "regression": [],
+  "signoff_requests": [],
+  "tree_state": {
+    "compileall": "rc=0（本轮改动的 8 个 py 文件逐个 py_compile 通过）",
+    "git": "非 git 仓库，以 py_compile + 实跑为准"
+  },
+  "backup": [
+    "E:/_NAJIA_ARCHIVE/e.db.bak_r27_20261127_234135",
+    "E:/_NAJIA_ARCHIVE/主干攻坚清单.md.bak_r27_20261127_233918",
+    "E:/_NAJIA_TMP/access.bak_r27.jsonl"
+  ],
+  "queue_before": {
+    "items": 12,
+    "by_class": {
+      "blocker_pending": 0,
+      "verify_first": 0,
+      "executable": 10,
+      "needs_boss": 1,
+      "blocked_external": 1
+    }
+  },
+  "queue_after": {
+    "items": 11,
+    "note": "R3-04 为 L3 仍在队（不许自行出队）；R17-03/R15-12/R1-07/R18-09/R21-B01/R21-B02/R22-B01/R18-02/R20-06 可从队列移除；needs_boss/blocked_external 两条保留。按实际闭环 9 条（队列内）计，12 → 3 可留下 + 2 阻塞 = 5；未跑 build_execution_queue.py --write，故文件内 items 仍是 12（留给驱动重生成）"
+  },
+  "underload_reason": null,
+  "changed_files": [
+    "ui/api/overview_today.py（latest_available / behind_days / _latest_db_trade_date）",
+    "ui/api/adapt_overview.py（当日无产物回落最新切片 + 逐卡标注 + data_state/staleness）",
+    "ui/static/pages/params.html（血缘按钮 data-lineage-id + 侧栏 + 点击委托 + CSS）",
+    "b/batch.py（只读 bars_research.csv；越界即抛 BarsConfigError）",
+    "b/_ledger/bars_research.csv（新增 532 行）",
+    "scripts/check_test_isolation.py（classify_access_log 唯一口径 + [E] 行）",
+    "scripts/audit/check_c_group.py（C1 改为复用上述函数）",
+    "e/run_daily.py（data_cutoff / sync_mirror / operator 落库）",
+    "e/order_contract.py（OPERATORS + normalize_operator）",
+    "e/e.db（order_trace 37 行 operator 回填 + 15 行 reason 备注）",
+    "_AGENT-LOOP/主干攻坚清单.md（M3 orders→order_trace；M4 NOT_BUILT 判据改扫业务目录；实测笔数）",
+    "state/loop/execution_queue.json（counts 三数 → 12）",
+    "state/loop/human_rulings.json（HR-13 → HR-13a/13b）",
+    "e/out/health_report.json / health_report_sim.json / health_report.meta.json（按数据截止日重生成）"
+  ],
+  "discovered": {
+    "D27-01": "R27-01 的真正阻断不是接线：quant/b/packages 目录不存在，B 侧从未出过任何 draft 包（find b -name package.json 命中 0）。任何 promote-official 都不可能 exit 0，除非先跑 b/translate（S3→S7）真实出包；这一点让「13 个动作全成功」这条验收当前结构性不可达。",
+    "D27-02": "R18-02 的判据「顶层与切片除 date 外必须再有 ≥1 处不同」在 R27-02 落地后恒假：镜像按定义等于最新切片，而同一日期同一输入的确定性重算 diff=0（已实测）。建议把 R18-02 的判据改写为「顶层必须 byte-identical 于 data_cutoff 对应切片，且 date==max(trade_date)」，否则下一轮会重复报一条永远修不掉的红。",
+    "D27-03": "scripts/check_test_isolation.py 每次运行都会往 logs/loop/test_access.jsonl 追加 2 行（D1 被拒 + D2 放行），所以「同一天日志条数」会随检查次数增长（本轮 24→28）。任何按固定行数断言的检查都会漂，判据只能看分类后的未登记条数。",
+    "D27-04": "accept/check.py 的 C1 以前自己统计 authorized=false（15 条），而守卫对「元数据探测段」也照写一行 authorized=false（与放行段同 ts 同 script），这是两把尺子打架的根因：不是有人在偷读，而是同一次访问留了两行。"
+  },
+  "second_trip": {
+    "at": "2026-11-28T00:08:00+08:00",
+    "scope": "复核判 still_open 的 5 条中，本轮补 4 条：R21-B02（重做）/ HR-26 / HR-33 / HR-37（新建）",
+    "newly_closed": [
+      "HR-26",
+      "HR-33",
+      "HR-37"
+    ],
+    "still_partial": [
+      "R27-01"
+    ],
+    "regression": [],
+    "note": "回归：probe_m3_trace 5/5 PASS、e/m3_selftest 退出码 0；闸门 G18 在真实台账仍 WARN（4 条红条本轮无人认领，真缺口）"
+  },
+  "rulings_and_bookkeeping": [
+    {
+      "id": "HR-36",
+      "evidence": "#HR-36",
+      "note": "HR-13 拆成 HR-13a（协议侧 applied=true，evidence 指 00 首行 v2.8.4 与 _loop_gate.py:425/436/440/449）与 HR-13b（看板侧 applied=false）"
+    },
+    {
+      "id": "R27-QUEUE-COUNTS",
+      "evidence": "#R27-QUEUE-COUNTS",
+      "note": "execution_queue.counts 三个数手工对齐为 12；未跑 --write"
+    },
+    {
+      "id": "HR-26",
+      "evidence": "#HR-26",
+      "note": "报告头第 11–17 行同写 343 与 342，并说明原因（0 条组不再算通过，342 = 343 − 1 条空集组），且点明 343/342 与正文 41 条不是同一个分母"
+    },
+    {
+      "id": "HR-33",
+      "evidence": "#HR-33",
+      "note": "G18 控制组红绿各一次：伪造 ZZ-CTRL-27 无人认领 → G18 WARN（GATE FAIL，退出码 1）；还原后同 state-dir → G18 PASS；真源 sha256 复原一致"
+    },
+    {
+      "id": "HR-37",
+      "evidence": "#HR-37",
+      "note": "accept/render_last_report.py（json→md，摘要走 summary_note）；_loop_gate 新增 G19「md mtime 早于 json 超 60s 即 FAIL」；删 md 后重建字节数一致 11165/11165，控制组红→绿"
+    }
+  ],
+  "bookkeeping_note": "本键装「老板裁定回写」与「台账修正」，不是 issue，故不进 closed（G03 只认 issues 里的 id）。",
+  "timestamp_correction": "子 Agent 原写 2026-11-28T00:08:00+08:00（超前于真实时刻）；按文件 mtime 校正为 2026-11-27T23:56:13+08:00。仅改这一个字段，其余内容未动。"
+}

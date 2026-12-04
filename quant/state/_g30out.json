@@ -1,0 +1,199 @@
+{
+  "round": 57,
+  "state_dir": "state\\_g30test",
+  "generated_at": "2026-12-04T12:20:50.661593+08:00",
+  "verdict": "FAIL",
+  "checks": [
+    {
+      "id": "G01",
+      "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
+      "verdict": "PASS",
+      "detail": "42 个 id 全部单条"
+    },
+    {
+      "id": "G02",
+      "name": "issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）",
+      "verdict": "PASS",
+      "detail": "42 条全覆盖（result 8 / terminal 18 / deferred 0 / recheck 42）"
+    },
+    {
+      "id": "G11",
+      "name": "terminal 状态须有前轮闭环史证（禁本轮自封闭环）",
+      "verdict": "PASS",
+      "detail": "18 条 terminal 全部可追溯（史证 18 条）"
+    },
+    {
+      "id": "G12",
+      "name": "recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）",
+      "verdict": "FAIL",
+      "detail": "复核判仍开但没进熔断计数：['LOST-144-OLDER', 'NF56-HR-56-UNREACHABLE', 'P04-PROBE-DRIFT', 'PROBE-P24-G28-SELFREF', 'VOL-LAYER-ENABLE']"
+    },
+    {
+      "id": "G13",
+      "name": "时间戳不得超前当前时刻（超前的 heartbeat / paused_since 会让锁窗口与 24h 降级永久失效）",
+      "verdict": "PASS",
+      "detail": "时间戳均不晚于当前时刻"
+    },
+    {
+      "id": "G14",
+      "name": "熔断豁免只给「已达阈值的 L2」且必须指向问题单编号",
+      "verdict": "PASS",
+      "detail": "无豁免条目"
+    },
+    {
+      "id": "G15",
+      "name": "issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3",
+      "verdict": "PASS",
+      "detail": "枚举与 deferred 归宿均合规"
+    },
+    {
+      "id": "G03",
+      "name": "result 里的 id 必须都存在于 issues",
+      "verdict": "PASS",
+      "detail": "无幽灵 id"
+    },
+    {
+      "id": "G04",
+      "name": "deferred 只装 L3，L2 不许挂起",
+      "verdict": "PASS",
+      "detail": "deferred 0 条，均非 L2"
+    },
+    {
+      "id": "G05",
+      "name": "ruling.choose 必须逐字属于 options[].key",
+      "verdict": "PASS",
+      "detail": "0 条裁定全部合法"
+    },
+    {
+      "id": "G06",
+      "name": "ask 里不许写「由开发方定」",
+      "verdict": "PASS",
+      "detail": "无"
+    },
+    {
+      "id": "G07",
+      "name": "baseline 分母可复现（pass+len(failed)==total 且带 cmd/时间/分组自洽）",
+      "verdict": "PASS",
+      "detail": "288+0=288；cmd=python -m _selftest_all；13 组求和一致；生成于 2026-12-04T12:13:04"
+    },
+    {
+      "id": "G08",
+      "name": "recheck 覆盖 issues 的 open/doing",
+      "verdict": "PASS",
+      "detail": "42 条全覆盖"
+    },
+    {
+      "id": "G09",
+      "name": "裁定已出 → executed 必须为 true",
+      "verdict": "PASS",
+      "detail": "无需执行或已回写 executed=true"
+    },
+    {
+      "id": "G10",
+      "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
+      "verdict": "PASS",
+      "detail": "42 条齐全"
+    },
+    {
+      "id": "G16",
+      "name": "审核报告覆盖矩阵须触达 L1–L7 七层（v2.8.0 起）",
+      "verdict": "FAIL",
+      "detail": "report_57-audit.md 不存在 → 无法证明七层被触达"
+    },
+    {
+      "id": "G17",
+      "name": "loop_state.must_carry 的条目必须出现在本轮 issues（或被本轮闭环）",
+      "verdict": "PASS",
+      "detail": "19 条全部带回或本轮已闭环"
+    },
+    {
+      "id": "G18",
+      "name": "主表 FAIL 必须映射到 issue id（同一缺陷不许换号）",
+      "verdict": "PASS",
+      "detail": "主表红条 0 条：[]；已认领 0 条；跨轮无换号"
+    },
+    {
+      "id": "G19",
+      "name": "last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）",
+      "verdict": "PASS",
+      "detail": "md - json = 0.0s（容差 60s 内）；真源 _last_check.json"
+    },
+    {
+      "id": "G20",
+      "name": "探针发现的问题必须立账（RED/BLOCKED 不许无人认领）",
+      "verdict": "PASS",
+      "detail": "probe_report_57.json：3 条待处理（RED 3：['P04', 'P24', 'P30']）已全部立账。⚠ 立账≠修好，收敛看里程碑"
+    },
+    {
+      "id": "G21",
+      "name": "同一轮 closed 不许有同义条（拆条虚增闭环数）",
+      "verdict": "PASS",
+      "detail": "闭环 18 条，无同一条命令被 ≥2 条闭环共用"
+    },
+    {
+      "id": "G22",
+      "name": "单位工时 min_per_close 必须 ≤2.7（<1.5 判刷碎活）",
+      "verdict": "PASS",
+      "detail": "min_per_close=2.00（elapsed=16.0′ / distinct=None 条，即平均 120 秒一条）"
+    },
+    {
+      "id": "G23",
+      "name": "等效交付数须 ≥12 件（v2.8.26 · 真交付口径，只认 equivalent_closed）",
+      "verdict": "FAIL",
+      "detail": "equivalent_closed=7 < 12。门槛随时间盒同步上调（60→105 分钟，9→12）。若认为队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数并由人工裁定豁免——闸门只认数，不认理由。"
+    },
+    {
+      "id": "G24",
+      "name": "单轮实质工作须撑到 70 分钟以上（时间盒 105 分钟）",
+      "verdict": "FAIL",
+      "detail": "underload_proof.backlog_unfrozen=27 与闸门实测 57 不一致；underload_proof.hr_unapplied=46 与闸门实测 47 不一致；round_elapsed_min=16.0 < 硬底线 70 分钟（时间盒 105，利用率仅 15%）→ 判 underload；闸门实测三数：backlog 未解冻=57 / HR 未 applied=47 / 探针 RED+BLOCKED=3（三数全 0 才算队列真空，声明不算，必须由闸门自己从真源数）。提前收口的唯一合法理由＝队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数。严禁 sleep 凑时长（§H.3b：≥30 秒等待且该段 0 落盘 → time_farmed=true）。"
+    },
+    {
+      "id": "G25",
+      "name": "轮间间隔须 ≥30 分钟（碎片化连跑会把固定开销摊多遍）",
+      "verdict": "WARN",
+      "detail": "距上一轮收工仅 2.0 分钟 → 碎片化连跑：每轮都要重跑 preflight、重读协议、重生成卡片、重跑闸门、重写报告。这些固定开销被摊了多遍，而时间盒内的实质工作只有 16.0 分钟。正确做法是把这几轮合并成一整轮跑满 105 分钟。"
+    },
+    {
+      "id": "G26",
+      "name": "卡上的 blocker 必须在本轮吃完（时间够了就不许剩）",
+      "verdict": "WARN",
+      "detail": "卡上还有 9 条 blocker 未闭环 ['PROBE-P04', 'PROBE-P24', 'PROBE-P30', 'PT-运行追踪最小闭环', 'TU-调优前置体检', 'NF87-HR-87', 'NF89-HR-89', 'NF56-HR-56']，但本轮只用 16.0 分钟（<70）→ 根因是时间不够，已由 G24 判红，此处不重复罚"
+    },
+    {
+      "id": "G27",
+      "name": "非交付条目不许进 closed（说明类/REG/MC/审计镜像/事后补卡 五类）",
+      "verdict": "PASS",
+      "detail": "closed 8 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 2 条）"
+    },
+    {
+      "id": "G28",
+      "name": "闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）",
+      "verdict": "FAIL",
+      "detail": "闸门通过于 2026-12-03T16:34:25+08:00，之后又改了 ['state/loop/report_53-driver.md', 'scripts/close_round_postwrite.py', 'scripts/probes/p24_g28_bookkeeping.py', 'scripts/dom_baseline.py', 'scripts/_r53_collect_evidence.py', 'scripts/_r53_build_ledgers.py']…（共 82 条写入），且 gate_57.json 无任何 regate 记录 → PASS 验的是已不存在的快照"
+    },
+    {
+      "id": "G29",
+      "name": "风控传导完整性：比例削减 + 档位实数（元规则 45）",
+      "verdict": "PASS",
+      "detail": "本轮 closed 无 EXPOSURE-*/THROTTLE-* 条目 → 未声称完成风控传导，判据不适用"
+    },
+    {
+      "id": "G30",
+      "name": "每轮必须认领看板待办 + 回执写回 + --check 通过（老板 11:42 回执）",
+      "verdict": "FAIL",
+      "detail": "backlog_sync.check_exit != 0（实际 1）"
+    },
+    {
+      "id": "G31",
+      "name": "轮次两账必须一致（loop_state.round vs max result 编号）· HR-124",
+      "verdict": "WARN",
+      "detail": "loop_state.round=56 < max(result)=57，差 1 → 本轮产物已写盘、轮次尚未推进（正常时序）。若本轮闸门 PASS，收口时跑 scripts/align_loop_round.py --write 对齐。"
+    }
+  ],
+  "summary": {
+    "PASS": 22,
+    "WARN": 3,
+    "FAIL": 6
+  }
+}

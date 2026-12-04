@@ -1,0 +1,88 @@
+{
+ "route": "A",
+ "round": 38,
+ "protocol": "v2.8.19",
+ "finished_at": "2026-12-01T08:09:35+08:00",
+ "items": [
+  {
+   "id": "HR-61-R35-01",
+   "status": "closed",
+   "cmd": "①grep -rn backfill b/ c/ accept/ scripts/；②NJQUANT_BARS_SOURCE=kh .venv/Scripts/python.exe -m b.batch run --from S3 --to S7 && .venv/Scripts/python.exe -m b.batch promote-official --pkg b/packages/P20261201-B-0002 --run-id ui-2026-12-01；③[反例]注释 b/batch.py:1445-1453 门块写入→重出包→.venv/Scripts/python.exe accept/check.py --groups B；还原后复跑；④.venv/Scripts/python.exe scripts/probes/p09_emit_kh_gates.py",
+   "exit": 0,
+   "out": "①回填仅存于独立脚本 c/backfill_b_gates.py，无任何管线代码调用（grep 仅命中注释/脚本自身）。②禁回填重跑出包：新包 P20261201-B-0002 由 emit_kh 源头写 8 键 gates（G1,G3-G8=ACTIVE+passed=null，G2=RETIRED+null），无 gates_backfill 标记，check_pkg PASS，promote exit=0 升 official（Q11 双 sha 一致 5fda441a7c95）。③反例：门块注释后重出包 gates 键数=0 → check --groups B exit=1，原文关键行『FAIL | B1 | b/packages/P20261201-B-0002/package.json gates 键数=0（应 8）; …G2 status=None passed=None（应 RETIRED + null）』；还原 b/batch.py 后 sha256=2d82d3035dd255cdf08036f278844701ec8afa4826eb9550d0955db549aa935e（与改动前逐字节一致），复跑 exit=0『16 个 official 包 gates 均 8 键且 G2=RETIRED/null』。④新探针 p09 exit=0 GREEN。",
+   "note": "本轮为 r36 源头修复的回归保持+补真验证（r36 只验了源码+回填幂等，未重跑出包）。坑与处置：ledger 档（默认 tail(250)）重跑对拍 FAIL『原公式仅触发 16 天（<30）』，按 _load_bars 文档注释切 NJQUANT_BARS_SOURCE=kh 全历史档后 PASS（n_bars=970/orig_days=64/agreement=1.0，与 11-30 同水平）；该窗口口径问题=R16-13/compare-gap 已知域，本轮未改任何判定代码。产品位变化：official 位已换成源头写入包 P20261201-B-0002（sha 865eb25735aa801f…），旧回填 official 包 P20261130-B-0001 与过渡草稿 P20261201-B-0001 移入 state/loop/_bak_r38_A/b_packages/；work 项 state.json 终态 S7 指向新包。备份：state/loop/_bak_r38_A/（batch.py+work+旧包）。反例中间产物：_r38_counterex.txt（红）/_r38_check_final.txt（绿）/_r38_p09.json。"
+  },
+  {
+   "id": "PKG-SHA6-1",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6",
+   "exit": 0,
+   "out": "STEP1 后端接口可调用 PASS：注册表 6 号包 strategy_type=breakout slots=8 项，validate_cfg=0 错误，render 成功 cfg_id=beb9448964b2 template_id=single_timing sha256=4a03948f2b3f6a35… n_lines=308",
+   "note": "第 6 个不同配置 = c/strategy_registry.py PACKAGE_PLAN[5]（breakout_cfg，n=10/exit_ma=5/universe=510500.SH），盘上包 P20261130-C-0006，config_sha256=fdf095a03b1a9ab3…，与已验 1~5 号（d8464ddf/b14e0d1e/eeeadb65/ab16e3fe/d7a1796f）均不同；c/packages 全 17 包 distinct config_sha256=12 与 task card 供给口径一致"
+  },
+  {
+   "id": "PKG-SHA6-2",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6",
+   "exit": 0,
+   "out": "STEP2 数据与契约落盘 PASS：契约文件 config.json/kh_plan.json/strategy.py/package.json 齐；RenderResult 字段齐（assumed_fields/cfg_id/n_lines/sha256/template_id/trace）；渲染产物落 c/verify/r37_pkg_6/（strategy.py sha=4a03948f2b3f6a35…，trace 7 行），kh_plan 回测窗 20200101~20231229",
+   "note": "同一命令四步连跑，本条对应 STEP2"
+  },
+  {
+   "id": "PKG-SHA6-3",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6",
+   "exit": 0,
+   "out": "STEP3 反例测试 PASS（三反例全被拦）：FAKE(CLOSE,5)→白名单外函数；『我觉得要涨就卖』→描述性语言；entry=None→类型错。errors 均非空=反例能失败",
+   "note": "同一命令四步连跑，本条对应 STEP3"
+  },
+  {
+   "id": "PKG-SHA6-4",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37 6",
+   "exit": 0,
+   "out": "STEP4 出包与双 sha 签名 PASS：config_sha256=fdf095a03b1a9ab3… 与 package.json 一致；logic_sha=4a03948f2b3f6a35… 两次渲染一致且等于盘上 strategy.py；Q11.sha_a/b==盘上 True/True；签名落 c/verify/r37_pkg_6/dual_sha_signature.json",
+   "note": "同一命令四步连跑，本条对应 STEP4；输出全文 _r38_pkg6.txt"
+  },
+  {
+   "id": "REG-q8-trace",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe c/verify/q8_trace.py --check-all",
+   "exit": 0,
+   "out": "16 个包逐字节一致全部 PASS，『共 16 个包，失败 无』",
+   "note": "r37 成果无回退；裸跑（不带 PYTHONPATH）会 ModuleNotFoundError，属调用方式而非回归，正确入口见 repro"
+  },
+  {
+   "id": "REG-q12",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe c/verify/q12.py",
+   "exit": 0,
+   "out": "5/5 PASS（X2 去互斥守卫→双触发真下单；X3 假实现骗不过对照组；X4 不读 FILTERS 被判失败；X5 带非空 FILTERS 不被干扰）",
+   "note": ""
+  },
+  {
+   "id": "REG-verify_pkg_iface_r37a",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37a",
+   "exit": 0,
+   "out": "注册表 2 号包：4/4 步 PASS",
+   "note": "r37 管线回归保持"
+  },
+  {
+   "id": "REG-verify_pkg_iface_r37b",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37b",
+   "exit": 0,
+   "out": "注册表 4 号包：4/4 步 PASS",
+   "note": ""
+  },
+  {
+   "id": "REG-verify_pkg_iface_r37c",
+   "status": "closed",
+   "cmd": "PYTHONPATH=. .venv/Scripts/python.exe -m c.verify_pkg_iface_r37c",
+   "exit": 0,
+   "out": "注册表 5 号包：4/4 步 PASS",
+   "note": ""
+  }
+ ]
+}

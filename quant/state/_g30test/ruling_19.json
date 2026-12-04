@@ -1,0 +1,38 @@
+{
+ "round": 19,
+ "executed": true,
+ "executed_at": "2026-11-25T23:40:51+08:00",
+ "rulings": [
+  {
+   "request_id": "DR19-01",
+   "issue_id": "R19-01",
+   "options_count": 3,
+   "choose": "A_extend_audit_scan_c",
+   "why": "evidence_checked 三条实测：① c/ 真代码 .py(排除 _backup) 里 0.00025 = 0 处；② 1_000_000 = 0 处；③ c.param_ref 实跑读到 0.0003 / 100000.0。说明真代码已收敛，A 只是把这现状变成机器可判的第 5 判据（约 30 行 + 排除清单），最小改动即可防复发。B 要改 build/kh_plan/render 出包链并给 12 份历史包加豁免，改动面远超当前 M1 范围；C 只写一段台账说明，靠人守纪律——而「审计全绿 + 105 处 0.00025 并存」正是纪律失效的实证。按 A。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && grep -rn '0.00025' c/ --include=*.py | grep -v _backup | wc -l",
+     "out": "0"
+    },
+    {
+     "cmd": "cd quant && grep -rn '1000000\\|1_000_000' c/ --include=*.py | grep -v _backup | wc -l",
+     "out": "0"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"from c.param_ref import COMMISSION_RATE, INIT_CAPITAL; print(COMMISSION_RATE, INIT_CAPITAL)\"",
+     "out": "0.0003 100000.0"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_consistency.py",
+     "out": "[OK] 四条判据全部通过 / exit=0"
+    }
+   ],
+   "constraints": [],
+   "rollback": "删掉 audit_consistency.py 第 5 判据代码块与排除清单常量，恢复 4 判据；不动数据、不动历史包、不动 param_docs.json。",
+   "fallback_used": false,
+   "decided_at": "2026-11-25T23:46:01+08:00",
+   "decision_request_file": "decision_request_19.json"
+  }
+ ],
+ "structure_note": "按 00 §2.9 改为顶层 rulings + 顶层 executed；原误用 requests/逐条 executed，已更正使 G05/G09 真正生效。"
+}

@@ -1,0 +1,211 @@
+{
+  "round": 23,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R23-01",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "sed -n '835,842p' d/gate/__init__.py",
+        "838-840: `# DR23-01=B（2026-11-26）：max_industry_pos 是**总敞口门**，所有桶合计，故这里传 total_used（全部已用权重），不再传同桶的 ind_used。` / `w_gated, gate = cap_weight(w_final, industry=ind, total_used=total_used, industry_used=total_used, limits=limits)`",
+        "重跑整改单原验收命令（08:00:33）→ `sh510050 放行 None` / `sh510040 拦截max_industry_pos 0.780091`；正例 30% 放行",
+        "scripts/replay_risk.py --account sim → `cash=61688.0 exposure=0.387048 exposure_by_principal=0.389528 negative_positions={}` / `[OK] cash>=0=True exposure<=1.0=True`"
+      ],
+      "note": "closed。原判为并发窗口假红：我 07:5x 实测时 d/gate/__init__.py:839 仍是 industry_used=ind_used.get(ind,0.0)，08:00 复测已改成 total_used，撮合与分配两条路径口径已一致。我此前用 cap_weight 手工传本桶权重得到的 0.78 是我自构造的入参，不是产品路径，据以判 blocker 不成立。"
+    },
+    {
+      "id": "R23-02",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "python -c \"import sqlite3;c=sqlite3.connect('e/e.db');cols=[r[1] for r in c.execute('pragma table_info(trades)')];print(len(cols),[x for x in cols if 'order_id' in x])\" → `20 []`；rows=235",
+        "ls e/out/guard_new_trades.json → No such file or directory（只有 e/out/<date>/ 下按日写）",
+        "e/order_contract.py:247-263 guard_new_trades 返回 rep['missing_soft'] 项只有 {'channel','record'} 两个键，未把 order_id_source 写回 record"
+      ],
+      "note": "partial，判 still_open。dry-run 与控制组（15/15 全放行 ok=true）已达标，分级策略（paper 硬 / csv+ocr 软，截止 2026-12-31）已落地；但『逐笔标记 order_id_source』没有落库路径——trades 无该列，标记也未写回记录，账本事后查不出哪笔缺 order_id。"
+    },
+    {
+      "id": "R23-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv/Scripts/python.exe -m b._e2e_w3",
+        "Traceback → `b.batch.BarsConfigError: 基准 K 线训练集缺失，已按 HR-09 A_STRICT 停机（不静默退回 bars.csv）。缺失文件：E:\\_NAJIA_TMP\\w3_e2e_6orgx1k1\\_ledger\\bars_train.csv（exists=False）`",
+        "_selftest_all → `W3 端到端 ERROR 0/0`，`合计 351/352`，失败组 2 个但分母只加 1"
+      ],
+      "note": "编号撞车提示：开发方 result_23.closed 用 R23-03 装『整改 3（HR-40 boss_words）』，与本 issues 的 R23-03（W3 端到端死组）不是同一件事。本条按 issues_23 的 claim 判。"
+    },
+    {
+      "id": "R23-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv/Scripts/python.exe scripts/write_baseline.py --check",
+        "`json.decoder.JSONDecodeError: Expecting value: line 1 column 2 (char 1)`（scripts/write_baseline.py:63 `failed = json.loads(groups[-1])`）"
+      ],
+      "note": "编号撞车提示：开发方 result_23.closed 用 R23-04 装『整改 4（updated_at 刷新）』，与本 issues 的 R23-04（baseline 写入器崩溃）不是同一件事。"
+    },
+    {
+      "id": "R23-05",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "head -1 d/out/orders_20261126_liquidate.csv → `symbol,name,side,price,qty,amount,emitted,reason,source`（9 列，无 trade_date）",
+        ".venv/Scripts/python.exe -m e.selftest → `10/11 PASS，FAIL: ['D 真实 orders 列名映射（不写死路径）']`，报 `orders CSV 缺必要列 trade_date`"
+      ],
+      "note": "编号撞车提示：开发方 result_23.closed 用 R23-05 装『整改 5（skip_log started 行）』，与本 issues 的 R23-05（D→E 缺 trade_date）不是同一件事。"
+    },
+    {
+      "id": "R23-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "sed -n '1584,1586p' accept/check.py",
+        "`has_col = \"suppressed_reason\" in odf.columns` / `n_emit = int((odf[\"suppressed_reason\"].fillna(\"\") == \"\").sum()) if has_col else 0`（未改）",
+        "产物实际 emitted 列 14/14 为 1，但 MOD-D6 仍报『已发单 0 行』"
+      ],
+      "note": "编号撞车提示：开发方 result_23.closed 用 R23-06 装『整改 6（同一决策点不重复提问）』，与本 issues 的 R23-06（MOD-D6 假红）不是同一件事。"
+    },
+    {
+      "id": "R23-07",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "grep -c \"api/\" ui/static/pages/lab.html → 0",
+        "grep -n \"#[0-9a-fA-F]\\{6\\}\" ui/static/pages/lab.html → `152:.badge--warn{background:rgba(186,117,23,.12);color:#BA7517;...}`"
+      ],
+      "note": "lab.html 仍是零接口的静态壳且仍挂在导航里；overview 的 input/button 计数未复测（时间盒），但两处硬编码色值仍在。"
+    },
+    {
+      "id": "R23-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "ls state/loop/decision_request_23.json state/loop/ruling_23.json → 两个文件均存在（ruling_23.executed_at=2026-11-26T07:58:11+08:00）",
+        "ls -l --time-style=full-iso d/gate/limits.py → mtime 2026-11-26 07:48:46；e/out/health_report.meta.json generated_at=2026-11-26T00:02:24+00:00（=08:02:24+08:00，又跑了一次 fixtures demo）"
+      ],
+      "note": "still_open，但性质更正：并非常说的『外部第三方入侵』，而是**驱动在 07:45–07:52 并行唤起了开发子 Agent 改源码/账本**，驱动违反了自己的串行假设，责任在驱动侧。留痕目的：下一轮若要复现审核结论，必须保证『审核窗口内只有审核方在读』。DR23-01 的 artifact 事后已补（07:58），本条剩下的只有『并发写未留痕』本身。"
+    },
+    {
+      "id": "R23-09",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "python -c \"import json,glob,os; f=max(glob.glob('state/jobs/b-package-*.json'),key=os.path.getmtime); d=json.load(open(f)); print(f,d['status'],d['exit_code'],d['started_at'])\"",
+        "`b-package-20261126-055042-56ce.json failed 3 2026-11-26T05:50:42`（无新的成功记录）；日志仍为 `b\\packages 缺 package.json，不是包目录`"
+      ],
+      "note": "argv 未改，按钮点下去仍是 exit=3。"
+    },
+    {
+      "id": "R23-10",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "python -c 读 e/out/health_report.meta.json → `2026-11-16 fixtures True 2026-11-26T00:02:24+00:00`",
+        "head -3 e/out/daily_review.md → 首行 `# 每日复盘 2026-11-16 · 账户 sim`，无『演示/构造』字样"
+      ],
+      "note": "still_open，且**在复核窗口内又复发一次**（08:02:24 又一次 fixtures demo 覆盖顶层镜像），说明 mirror 无 demo 闸门这件事是持续性的，不是一次误操作。"
+    },
+    {
+      "id": "R23-11",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "python -c 读 state/params_lineage.json → `69 69`",
+        "截图 round23/params.png 页头仍为『普通参数 51 个 / 特殊参数 12 个』（=63），a/form 自检仍报『参数 50 项』"
+      ],
+      "note": "页头未改，三口径并存；时间盒内未再逐项复算页面 DOM，只核了血缘表与截图。"
+    },
+    {
+      "id": "R23-12",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "still_open",
+      "evidence": [
+        "/e/_NAJIA_TMP/chk_lineage.py → `n 69 rel_quant 0 rel_root 69` / `missing_both 0`",
+        "样本 source_file=`quant/d/config.yaml`，未加 path_base 声明"
+      ],
+      "note": "路径基准仍隐式为项目根。"
+    },
+    {
+      "id": "R23-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "grep -c G18 accept/_loop_gate.py → 0",
+        "state/loop/decision_request_22.json 唯一请求 issue_id=R21-01（与 ruling_21 同一决策点）"
+      ],
+      "note": "G18 仍未实现，无机器拦截；整改 6 的流程约束只能靠人记。"
+    },
+    {
+      "id": "R23-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "grep -c \"1433 行全为 NaN\" _AGENT-LOOP/04-回馈与整改单-20261126.md → 1（原文未改）",
+        "实测 data/etf_list.parquet → `其他 969 index_name非空 0 index_code非空 0` / `全表非空 451 / 1433`"
+      ],
+      "note": "整改单那句仍是错的（1433 全 NaN）；结论（其他桶不可细分）成立。"
+    },
+    {
+      "id": "R23-15",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "unverifiable",
+      "evidence": [
+        "ls -l b/_ledger/bars_train.csv → 24,222B，2026-11-25 09:22（训练集在位）",
+        "无第三方复权源可对拍；kh 成交明细未与通达信看图逐笔对齐过"
+      ],
+      "note": "unverifiable：不是『没查』，是结构上超出本循环权限——须老板或指定人手工抽验一次。复核轮不重复深挖。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "ls state/jobs/*.json | sed 's/.*\\///;s/-2026.*//' | sort -u | wc -l → 13",
+        "13 个动作各有真实作业记录与 exit_code（最近一次 2026-11-26T05:50；仅 b/package 失败=exit 3）"
+      ],
+      "note": "closed。第 22 轮判闭环成立，可出队；b/package 的失败是动作实现问题（R23-09），不影响『13 个动作已接线』这一条。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "复核 ruling_23.json 合规性（choose 是否逐字属于 options key / evidence_checked 是否为空 / out 与重跑是否相符）",
+      "method": "读 decision_request_23.json 与 ruling_23.json，取 options keys 比对；重跑 evidence_checked 第 1、3 条",
+      "cmd": "python -c 比对 choose 与 keys + 重跑 etf_list 查询 + scripts/replay_risk.py --account sim",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "B 方案副作用：max_total_pos=1.0 是否事实上失效（有效上限变成 0.40）",
+      "method": "读 limits 实测值 0.4/1.0；用 replay 的 exposure 对比门沿",
+      "cmd": "python -c \"from d.gate.limits import load_limits;print(load_limits())\" ; replay_risk.py --account sim",
+      "result": "REJECT",
+      "kind": "first"
+    },
+    {
+      "item": "issues_23 全部 open 条目逐条重跑",
+      "method": "按每条 evidence 的 cmd 重跑，比对当前输出",
+      "cmd": "见各 item 的 evidence[0]",
+      "result": "PASS",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 1
+}

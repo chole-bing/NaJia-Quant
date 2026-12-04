@@ -1,7 +1,7 @@
-# 验收报告 2026-12-04 10:09
+# 验收报告 2026-12-04 16:08
 
 > 检查器：`accept/check.py`　sha256 `5afbe999e4bcf75a388a81f54d38a30a092d082e50297d4fe63ff3b4f066b9b1`
-> 结果生成于：2026-12-04T10:09:31　工作根：`E:\Deepseek Harness Project\纳佳量化工作台\quant`
+> 结果生成于：2026-12-04T15:19:52　工作根：`E:\Deepseek Harness Project\纳佳量化工作台\quant`
 > **口径：WARN 计入分母、不计入通过；严格通过率 = PASS/total（分母 = 该组实跑条数）。**（例：`8 条 / 严格通过 5/8` 表示 8 条里 5 条 PASS、其余 3 条 WARN 或 FAIL，**不是 8 条全过**）
 
 ## 本轮摘要（人写 · summary_note）

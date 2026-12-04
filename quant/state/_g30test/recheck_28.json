@@ -1,0 +1,279 @@
+{
+  "round": 28,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R28-01",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && python -c \"import json,glob,os; 遍历 c/packages/*/package.json 数 gates 键与 G2 状态\"",
+        "实测 12 个 package.json：gates_n 全为 8，键=G1..G8，G2 全为 'RETIRED'。契约 09 第173行「每条 trial 必须恰好 8 个键」、契约 21 第29行「原 G2 样本充分门已于 2026-11-16 裁撤」→ 8 键 + G2=RETIRED 与契约一致",
+        "旁证：ls c/packages 得 14 个条目（12 个包目录 + REVIEW-ROUND2-2026-11-20.md + _bak_g10），故裁定书 evidence 记的「13」与实测 12 包/14 条目都不符"
+      ],
+      "note": "全部 12 包 gates 8 键且 G2=RETIRED；余留 _bak_g10 备份目录在 c/packages 内，包数由 13 变 12"
+    },
+    {
+      "id": "R28-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && python -c \"import json,glob,os; 打每个包的 rank\"",
+        "12/12 包 rank=draft，official 集合为空 → 「含未覆盖算子的 official 包」这一集合已不存在",
+        "cd quant && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001 → 结论 PASS pass=14 fail=0 skip=0"
+      ],
+      "note": "副作用：official 档归零，属裁定「保守取全量」的有意后果，非新缺陷"
+    },
+    {
+      "id": "R28-03",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -n \"#[0-9A-Fa-f]\\{6\\}\" ui/static/pages/overview.html ui/static/pages/params.html",
+        "exit=1，两文件 0 行命中（evidence 记改前 1/1，控制组成立）"
+      ],
+      "note": "硬编码色值清零"
+    },
+    {
+      "id": "R28-04",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -c -E \"<(input|button|select|textarea)\" ui/static/pages/overview.html",
+        "输出 0（evidence 记改前 1，控制组成立）"
+      ],
+      "note": "overview 控件数 1→0"
+    },
+    {
+      "id": "R28-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 28（读 state/board_verify/round28.json stats）",
+        "empty_state_total=44；pages[0]={'name':'overview','empty_hits':19} —— 与 issue 的 44/19 完全一致，指标未动",
+        "grep -c \"真实|占位\" ui/static/pages/overview.html → 5；nav_common.js 中 b--ph/_kind 命中 3 → 只加了「真实/占位」徽标，首屏黄金位置仍被空态占满"
+      ],
+      "note": "开发方自评 partial，实测 44/19 未降；徽标已加但空态面积未减"
+    },
+    {
+      "id": "R28-06",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/check_skip_log.py --rounds 25,26,27,28",
+        "round 28: started=1 ok=1 err=0 gap=0 → PASS；round 27: started=0 gap=1 → GAP_REGISTERED；汇总「不通过 0 轮 / 共 4 轮」EXIT=0"
+      ],
+      "note": "第 28 轮钩子已生效；第 27 轮历史缺口按 GAP_REGISTERED 登记未回填（属正确行为）"
+    },
+    {
+      "id": "R28-07",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && python -c \"读 e/out/health_report.json 的 date + duckdb max(trade_date) from trades\"",
+        "report_date 2026-11-19 / max_trade_date 2026-11-19 —— 相等（改前 11-16 vs 11-19）"
+      ],
+      "note": "顶栏日期与账本末日同源"
+    },
+    {
+      "id": "R28-08",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/check_bars_cutoff.py",
+        "Q2 bars_research 晚于切分点 0 行、bars_train 0 行（最晚 2023-12-29）；Q3 控制组（含 693 行越界副本）抛 BarsConfigError → PASS；结论 PASS 不满足项 0，EXIT=0"
+      ],
+      "note": "原 bars.csv 693 行按 HR-01 原样留作审计证据，研究链路改读 bars_research/bars_train；隔离门有控制组证明拦得住"
+    },
+    {
+      "id": "R28-09",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+        "不通过 3/7：D status / E skills / F 工单心跳；同刻 verify_board 标「运行时前置 未执行（URLError ConnectionRefusedError(10061…)）」",
+        "grep -rn \"浮层不可用\" ui/static/pages/*.html ui/static/*.js → 0 命中（开发方自述「顶栏独立横幅未加」属实）"
+      ],
+      "note": "运行时仍 3/7 失败，且 A 方案要求的顶栏横幅未落地"
+    },
+    {
+      "id": "R28-10",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001",
+        "PASS C13「rank=draft，3 个 assumed 不需要 official 级核对」；结论 PASS pass=14 fail=0 skip=0",
+        "python 读 package.json → rank=draft（改前 official）"
+      ],
+      "note": "降 draft 后 C13 不再为假 official 放行"
+    },
+    {
+      "id": "R28-11",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "grep -n \"218\" ../_AGENT-LOOP/主干攻坚清单.md → 0 命中；grep -n \"235|成交量\" 同上",
+        "第101/181行已改为「成交量 37 笔（口径：order_trace where decision='place'，当前 37；trades 235 仅参考）」",
+        "python + duckdb：place=37 / trades=235，与文档一致"
+      ],
+      "note": "口径写死 place=37，235 标参考"
+    },
+    {
+      "id": "R28-12",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -n \"lin__a\\|决策记录\" ui/static/pages/params.html",
+        "lin__a 命中 5 处（CSS 114/115 + 渲染处），408/696 行写明侧栏三块固定内容；决策出处可点开侧栏"
+      ],
+      "note": "仅到变更页签，但「决策出处可点」本条已成立"
+    },
+    {
+      "id": "R28-13",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -o \"343\\|342\\|387\" accept/last_report.md | sort | uniq -c ; grep -n \"342\\|343\\|387\" accept/last_report.md",
+        "342 3 次 / 343 3 次 / 387 1 次；342·343 只出现在第122-125行，其上方第120行为「## 历史变更（附录 · 仅供追溯，不是当日分母）」；第13行正文口径「当前 387」"
+      ],
+      "note": "正文单一分母 387，历史数入附录，与裁定 A 一致"
+    },
+    {
+      "id": "R28-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 28",
+        "「插件三页账 : 后端 9 / dsh 浮层 9 / 看板导航 9」下一行「运行时前置 : 未执行 —— status 探不通（URLError(ConnectionRefusedError(10061,…))）；清单相等不算通过」；汇总「未执行 1 项（不计通过、也不改退出码）」EXIT=0"
+      ],
+      "note": "反例即当前真实状态：status 探不通时该项判「未执行」而非绿灯；三页账 9/9/9 不再单独当通过"
+    },
+    {
+      "id": "R28-15",
+      "queue_item": "T1",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && python -c \"读 state/loop/execution_queue.json 的 items / counts / policy\"",
+        "n=3；by_class={'executable':0,'needs_boss':2,'blocked_external':1}；policy.underload_exemption 明写「当 by_class.executable == 0 …」"
+      ],
+      "note": "R3-04 已改 needs_boss，可执行项归 0 且带明文豁免"
+    },
+    {
+      "id": "R28-16",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && python -c \"读 d/param_docs.json 数 tier 与 final_effect\"",
+        "68 项（去 _meta）：hard 18（14 项有 final_effect）/ free 51；全库 63 项有 final_effect",
+        "grep -c final_effect ui/static/pages/params.html → 7（684 行「影响」行、1211 行报告行，取自 p.explain.final_effect）"
+      ],
+      "note": "「改了会怎样」已渲染，但仅在说明抽屉内；特殊档实测 18（裁定书写 12），14/18 有 final_effect"
+    },
+    {
+      "id": "R28-17",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -m _selftest_all",
+        "合计 387/387；自洽校验 387+0=387 → OK；全部通过，EXIT=0",
+        "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 28 → EXIT=0，动作真接线 通过（8/8）→ 两把尺子本轮结论一致"
+      ],
+      "note": "注意：UI 端点接线组由 13/13 红变 8/8 绿，是条目数 13→8；需下轮确认是「移出包依赖项」还是「删断言」"
+    },
+    {
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cd quant && ls b/packages | wc -l",
+        "输出 0（一个包都没有）",
+        "cd quant && python -c \"from ui.api import jobs as J; print(J.build_argv('b/package',{'date':'2026-11-28','merged':{}}))\" → ['…python.exe','scripts/b_upgrade.py','--date','2026-11-28','--run-id','ui-2026-11-28'] —— 一键链已接上，但跑完仍 0 包"
+      ],
+      "note": "开发方自评 partial：链路接通、目标（≥1 个正式包）未达"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "C 包 gates 键数与 G2 状态（R28-01）",
+      "method": "遍历 12 个 package.json 数 keys",
+      "cmd": "python -c glob c/packages/*/package.json",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "C 包 rank 与 c.build --check（R28-02/R28-10）",
+      "method": "重跑 c.build --check",
+      "cmd": ".venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "看板验收（R28-14/R28-17 硬事实）",
+      "method": "重跑 verify_board",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 28",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "dsh 运行时探活（R28-09）",
+      "method": "重跑 verify_dsh_runtime",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "全量自检（R28-17）",
+      "method": "重跑 _selftest_all",
+      "cmd": ".venv/Scripts/python.exe -m _selftest_all",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "bars 切分点隔离含控制组（R28-08）",
+      "method": "重跑 check_bars_cutoff 看 Q2/Q3",
+      "cmd": ".venv/Scripts/python.exe scripts/check_bars_cutoff.py",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "验收报告分母唯一性（R28-13）",
+      "method": "grep 三数并看所在章节",
+      "cmd": "grep -o '343\\|342\\|387' accept/last_report.md | sort | uniq -c",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "裁定书 12 条过程合规（01 §10.1）",
+      "method": "比对 options.key + 重跑 evidence_checked.cmd",
+      "cmd": "读 ruling_28.json / decision_request_28.json",
+      "result": "REJECT",
+      "kind": "first"
+    },
+    {
+      "item": "G19 产物新鲜度",
+      "method": "比 mtime",
+      "cmd": "ls -la --time-style=full-iso accept/last_report.md accept/_last_check.json",
+      "result": "PASS",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 4
+}

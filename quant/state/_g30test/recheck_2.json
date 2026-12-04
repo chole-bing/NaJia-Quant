@@ -1,0 +1,263 @@
+{
+  "round": 2,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-01",
+      "queue_item": "T0",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT);print(KH_EXE);print(KH_DATA_ROOT.exists(),KH_EXE.exists())\"",
+        "E:\\Quant\\khQuant\\data\nE:\\Quant\\khQuant\\kh.exe\nTrue True\nexit=0",
+        "Get-ChildItem -Recurse -File -Filter *.py | Where-Object { $_.FullName -notmatch '\\\\_bak\\\\|\\\\_backup\\\\|\\\\.venv\\\\' } | Select-String -Pattern 'E:\\\\量化' | Measure-Object",
+        "残留计数 = 0（在用代码无旧根）",
+        ".venv\\Scripts\\python.exe -m _selftest_all | Select-Object -Last 4",
+        "合计 356/356 全部通过 / exit=0（第 1 轮报红的两组 W4 已并入 356 全绿）"
+      ],
+      "note": "本轮重跑复核：单一来源成立、在用代码 0 命中、全量自检 356/356，三项判据仍为真。旧根 4 处仅存于 b/_bak 与 c/w4/_backup 冻结快照（未改，符合只减不增）。"
+    },
+    {
+      "id": "R1-02",
+      "queue_item": "T1",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py（B.build=lambda *a,**k:(1,{'stage':'validate','errors':['人为构造']}); r=B._selftest()）",
+        "rows= 26 / counts={'PASS': 4, 'FAIL': 1, 'SKIP': 21} / 无异常抛出（上一轮同一探针抛 KeyError('package_dir')，一条都不打印）",
+        "同上探针 importlib.reload 后走成功路径：rows= 26 / all_pass= True / fail_names= []",
+        ".venv\\Scripts\\python.exe -m c.build --selftest",
+        "26/26 PASS / exit=0"
+      ],
+      "note": "失败路径不再崩：B5 FAIL + 21 条依赖出包用例 SKIP + 4 条 PASS，共 26 行，与成功路径条数一致，未缩表。issue 描述的失效模式已消失。"
+    },
+    {
+      "id": "R1-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py 中正则抽取 b\\batch.py 的 def _promote_official 函数体（45 行）后计数",
+        "check_pkg=0 / review_status=0 / assumed=0 / gates=0 / package_rank=4 / \"rank\"=0 / 'rank'=0",
+        "同一探针读 c\\build.py：pj.get(\"rank\") 出现 3 处（575/627 一线）",
+        "promote 只写 package_rank，C 侧只读 rank → 升级后 C10/C13 仍读到 draft"
+      ],
+      "note": "零门校验与字段名不通两条子缺陷本轮均无改动。"
+    },
+    {
+      "id": "R1-04",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：统计 engine\\runner.py 中 trial_sharpes 出现次数并打印 GateContext( 实参块",
+        "runner trial_sharpes count= 0",
+        "GateContext( executed=True, n_days=n_days, cost_adj_ret=..., t_stat=..., daily_returns=..., n_trials=max(self.ledger.dsr_denominator(self.run_id),1), ic=..., factor_values=..., existing_factors=... ) —— 无 trial_sharpes 实参"
+      ],
+      "note": "在线跑批仍不给 G5 传候选夏普数组 → var_sr=0，试验离散度不进公式，双口径原样存在。"
+    },
+    {
+      "id": "R1-05",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：逐行打印 engine\\gates.py 的 156/167/168/169 行",
+        "156 : block_ret = np.array([np.nanmean(m[b], axis=0) for b in blocks])  # (S, K)",
+        "167 : tr_mean = block_ret[list(tr)].mean(axis=0) / 168 : te_mean = block_ret[te].mean(axis=0) / 169 : best = int(np.argmax(tr_mean))"
+      ],
+      "note": "块内统计量仍是平均收益，不是夏普；均值与夏普排序可相反的问题未修。"
+    },
+    {
+      "id": "R1-06",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：读 c/packages/*/kh_plan.json 的 backtest.start_time / end_time",
+        "P20261117-C-0001 20200101 20241231\nP20261117-C-0002 20200101 20241231\nP20261117-C-0003 20200101 20241231",
+        ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r2.json",
+        "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0} / exit=1"
+      ],
+      "note": "三包 end_time 仍为 20241231（切分点 2023-12-29），验收仍有 1 条 FAIL，kh 默认窗口吃测试段未改。"
+    },
+    {
+      "id": "R1-07",
+      "queue_item": "T3",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"import csv;r=list(csv.reader(open('b/_ledger/bars.csv',encoding='utf-8-sig')));print(len(r),r[0],r[1][0],r[-1][0])\"",
+        "bars rows= 1226；head= ['date','open','high','low','close','volume']；first= 2021-10-27；last= 2026-11-13",
+        ".venv\\Scripts\\python.exe -c \"import json;print(list(json.load(open('data/_test/_LOCK.json',encoding='utf-8')).keys()))\"",
+        "lock keys= ['locked','max_unlock','unlock_count','history'] —— 仍无目录/路径清单字段"
+      ],
+      "note": "bars.csv 仍覆盖到切分点之后近 3 年（末行 2026-11-13），锁文件连目录清单都没有，无法作隔离依据。"
+    },
+    {
+      "id": "R1-08",
+      "queue_item": "T4",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -c \"p=pd.read_parquet('runs/RUN-001/pool_snapshot.parquet');c=sorted(p[p['in_pool']==True]['code'].unique());e=pd.read_parquet('data/etf_list_qdii_v2_20261118.parquet');print(len(c));print(e[e['code'].isin(c)&(e['is_qdii']==True)]['code'].tolist())\"（独立复算，未 import engine.pool）",
+        "pool uniq= 143；qdii in pool= ['sh513050', 'sz159747']",
+        "E:\\_NAJIA_TMP\\probe_recheck2.py 之外的静态读：engine\\pool.py 过滤条件仍只读 is_cross_border（上一轮实测 is_cross_border 对池内 143 只计数 0）"
+      ],
+      "note": "池内仍有 2 只 QDII（1.4%）未剔除，过滤条件未加 is_qdii。"
+    },
+    {
+      "id": "R1-09",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Select-String -Path engine\\backtest.py -Pattern 'continue|252|reindex'",
+        "77: if len(row) < min_n: / 78: continue / 83: continue / 101: sharpe = (float(net.mean() / net.std(ddof=1) * np.sqrt(252))",
+        "E:\\_NAJIA_TMP\\probe_recheck2.py 打印 95 行",
+        "95 : net = (gross - cost).dropna() —— 断点日仍直接丢弃，未 reindex 回全交易日"
+      ],
+      "note": "空仓日剔除 + 硬编码 sqrt(252) 年化，口径未改。"
+    },
+    {
+      "id": "R1-10",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py 打印 engine\\backtest.py:87",
+        "87 : u = 1.0 if not prev else 1.0 - len(prev & cur) / max(len(prev | cur), 1)   ← 仍为 Jaccard 距离",
+        ".venv\\Scripts\\python.exe -c \"N=5;[print(k,(N-k)/N,1-k/(2*N-k)) for k in range(N)]\"",
+        "N=5：k=1 单边真值 0.2 vs 该式 0.3333；k=2 0.6 vs 0.75；k=3 0.8 vs 0.8889"
+      ],
+      "note": "换手率仍单边口径，成本随之高估约四成。"
+    },
+    {
+      "id": "R1-11",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-Content accept\\last_report.md -TotalCount 3",
+        "# 验收报告 2026-11-17 15:06 … sha256 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1",
+        ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(d.get('generated_at'),(d.get('checker_sha256') or '')[:16])\"",
+        "2026-11-20T16:16:31 / db3a92d530feeb6c；现行 accept\\check.py sha16 = db3a92d530feeb6c"
+      ],
+      "note": "报告仍停 11-17、结果文件 11-20、报告绑定的是旧检查器指纹，三处不一致未动。"
+    },
+    {
+      "id": "R1-12",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r2.json",
+        "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}",
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：遍历 _AGENT-LOOP/contracts/05-提示词/*.md 计 '36 条' / '九份'",
+        "00-索引与投喂顺序.md: '36 条'×1、'九份'×1；P-Z-公共验收.md: '36 条'×3；目录实际 11 个 md（10 份提示词 + 索引）"
+      ],
+      "note": "文档 36 / 实测 38、索引「九份」/ 实际十份，两处数字均未改。"
+    },
+    {
+      "id": "R1-13",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        ".venv\\Scripts\\python.exe -m _selftest_all | Select-Object -Last 4",
+        "合计 356/356 全部通过 / exit=0（本轮实测）",
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：计各提示词里 '238 项' / '238/238'",
+        "P-C-盘感转策略.md '238 项'×2；P0-公共宪法.md '238 项'×2、'238/238'×1；P-B-通达信转换.md '238/238'×1"
+      ],
+      "note": "文档 238 vs 实测 356，差 118 项，文档一字未改。"
+    },
+    {
+      "id": "R1-14",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：统计 accept\\check.py 里 promote/pbo/PBO/dsr/DSR 出现次数",
+        "promote= 0 / pbo= 2 / PBO= 0 / dsr= 12 / DSR= 2",
+        ".venv\\Scripts\\python.exe accept\\check.py --all（38 条结果）",
+        "38 条中无任何一条做「G5 在线 vs 离线逐值比对」「promote 缺门必抛」「PBO 排名与夏普一致」"
+      ],
+      "note": "promote 在验收里仍 0 命中，DSR 只比分母不核方差项，B-1/B-2/B-5 仍无检查项可抓。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：读 ui\\api\\overview_today.py 含 \"source\" 的行 + 计 adapt_actions.py 的 _not_wired",
+        "overview source lines= ['\"source\": \"shell\"', '\"source\": \"demo\"', '\"source\": row.get(\"source\") or \"\"', 'base[\"source\"] = \"parquet\"']",
+        "_not_wired count= 15"
+      ],
+      "note": "首屏九字段仍来自 stub（source=shell/demo），未接线动作仅从 16 降到 15，仍大面积未接。"
+    },
+    {
+      "id": "R1-16",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-ChildItem state\\pipeline -File | Select-Object -ExpandProperty Name",
+        "2026-11-18.acceptD.json / 2026-11-18.json（仅此两份，无 11-19~11-24）",
+        "Get-ChildItem logs\\pipeline_*.log | Sort-Object LastWriteTime | Select-Object -Last 1",
+        "pipeline_20261118.log（写于 2026-11-19 14:54，今日 2026-11-24，之后无新增）"
+      ],
+      "note": "仍停在 11-18，缺 11-19~11-24 六个交易日；开发方自陈因 schtasks 受限未修，本轮重跑确认无新产物。"
+    },
+    {
+      "id": "R1-17",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：打印 d\\gate\\score.py 含 'except Exception' 的行及其后 3 行",
+        "36 : except Exception:   # config 损坏时由调用方 load_config 报错，这里只兜底 / return T_LOW, MAX_SYMBOL_POS"
+      ],
+      "note": "静默兜底仍在，无日志、无 source=fallback 标记，配置读坏仍会悄悄回到 0.26/0.20。"
+    },
+    {
+      "id": "R1-18",
+      "queue_item": "T3",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：读 c/packages/*/package.json 的 kh_result_dir / kh_plan_file",
+        "C-0001 kh_result_dir= None / C-0002 None / C-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65_20200101_20241231_20261117_120338"
+      ],
+      "note": "C-0003 仍指向本机用户目录绝对路径，另两包仍为 None（未写 not_run）。"
+    },
+    {
+      "id": "R2-01",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "Get-Content quant\\state\\loop\\baseline.json -Raw",
+        "selftest={total:356,pass:356,failed:[]}；selftest_source=「round1(2026-11-24T16:39, recheck_1.json) — 本轮为快轮，未跑全量自检…非本轮实测」",
+        ".venv\\Scripts\\python.exe -m _selftest_all | Select-Object -Last 4",
+        "合计 356/356 全部通过 / exit=0 —— 与 baseline 记载的 356 一致，但 baseline 仍自标「非本轮实测」",
+        "E:\\_NAJIA_TMP\\probe_recheck2.py：确认 26 项新增来自 W4 两组由 0/0 转 43/43、26/26；c.build 失败路径与成功路径均 26 行"
+      ],
+      "note": "裁定合规（见 coverage 的 ruling 检查），但 ruling_2.executed=false，constraints 三条一条未落地：baseline 未点名 26 项来源、未补干净全量跑覆盖「非本轮实测」标注。本轮我实测 356/356 恰与 baseline 相符，可作约束②的实测支撑，但仍需开发方在 baseline 里留痕。"
+    }
+  ],
+  "coverage": [
+    {"item": "R1-02 失败路径重跑（加深：B5 必失败）", "method": "monkeypatch c.build.build 返回 validate 失败后调 _selftest()，统计行数与判定分布", "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\probe_recheck2.py", "result": "PASS（rows=26，PASS4/FAIL1/SKIP21，无异常）", "kind": "deepen"},
+    {"item": "R1-02 成功路径未缩表", "method": "importlib.reload 后 WORK/PKGS 重定向到临时目录再跑", "cmd": "同上探针 R1-02b 段", "result": "PASS（rows=26，all_pass=True）", "kind": "routine"},
+    {"item": "C 渲染器正式自检（ruling 证据②重跑）", "method": "-m c.build --selftest 取末行与退出码", "cmd": ".venv\\Scripts\\python.exe -m c.build --selftest", "result": "PASS（26/26 PASS，exit=0）", "kind": "routine"},
+    {"item": "全量自检分母（R1-13 真值）", "method": "-m _selftest_all 取合计行", "cmd": ".venv\\Scripts\\python.exe -m _selftest_all", "result": "PASS（合计 356/356，exit=0）", "kind": "routine"},
+    {"item": "验收全量条数与分布（R1-06/R1-12/R1-14 真值）", "method": "accept/check.py --all 写临时 json 后取汇总", "cmd": ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\chk_r2.json", "result": "REJECT（38 条：33 PASS / 4 WARN / 1 FAIL，exit=1）", "kind": "routine"},
+    {"item": "ruling_2 合规性 ①②：choose 是否等于 options[].key、evidence_checked 是否为空", "method": "读 ruling_2.json 与 decision_request_2.json 逐字比对", "cmd": "Read quant\\state\\loop\\ruling_2.json; Read quant\\state\\loop\\decision_request_2.json", "result": "PASS（choose=\"A\" 与 options[0].key=\"A\" 逐字相同；evidence_checked 2 条非空）", "kind": "first"},
+    {"item": "ruling_2 合规性 ③：重跑 evidence_checked[].cmd 比对 out", "method": "重跑两条命令并与裁定所记 out 逐字段比对", "cmd": "Get-Content quant\\state\\loop\\archive\\baseline_20261124T173555.json; .venv\\Scripts\\python.exe -m c.build --selftest", "result": "PASS（归档基线 ts/env_fingerprint/330/329/两组 failed/checklist_hash 全字段一致；c.build 26/26 PASS 与所记一致）", "kind": "first"},
+    {"item": "R1-07 测试集边界：bars 区间 + 锁文件覆盖字段", "method": "读 csv 首末行、读 _LOCK.json 键集", "cmd": ".venv\\Scripts\\python.exe -c \"import csv,json;...\"", "result": "REJECT（1226 行，2021-10-27~2026-11-13；锁仅 4 键无目录清单）", "kind": "routine"},
+    {"item": "R1-08 池内 QDII（独立复算，不 import engine.pool）", "method": "pool_snapshot 取 in_pool 代码集，与新名单 is_qdii 交叉", "cmd": ".venv\\Scripts\\python.exe -c \"p=pd.read_parquet(...)\"", "result": "REJECT（143 只中 2 只为 QDII）", "kind": "routine"},
+    {"item": "R1-01 单一来源与在用代码旧根命中", "method": "import d.kh_paths 打印路径与存在性；grep 在用 py 的旧根", "cmd": ".venv\\Scripts\\python.exe -c \"from d.kh_paths import ...\"; Get-ChildItem -Recurse -Filter *.py | Select-String 'E:\\\\量化'", "result": "PASS（True True；在用 py 0 命中）", "kind": "routine"},
+    {"item": "R1-16 日更产物与最后流水线日志", "method": "列 state/pipeline 与 logs/pipeline_*.log", "cmd": "Get-ChildItem state\\pipeline -File; Get-ChildItem logs\\pipeline_*.log", "result": "REJECT（仅 11-18 两份产物；最新日志 11-18）", "kind": "routine"}
+  ],
+  "new_findings_count": 0
+}

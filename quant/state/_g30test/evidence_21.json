@@ -1,0 +1,152 @@
+{
+  "round": 21,
+  "mode": "backbone",
+  "milestone": "M3",
+  "generated_at": "2026-11-26T04:28:02+08:00",
+  "backup_dir": "quant/_bak/m3_round21_20261126_042457/",
+  "db_backup": "quant/_bak/m3_round21_20261126_042457/e/_db/e.db",
+  "items": [
+    {
+      "id": "R18-03",
+      "status": "closed_by_dev",
+      "queue_item": "T2",
+      "title": "order_trace 六契约字段 + reason_trace + 缺字段必抛",
+      "changed": [
+        "e/order_contract.py（新增：order_id/valid_until/audit_id/reason_trace 单点生成、迁移、校验、回填）",
+        "e/store.py:115 DDL 增 5 列 + connect() 调 ensure_schema（幂等 ALTER，不重建表）",
+        "e/run_daily.py:158 _write_traces 落库前生成六字段并整批校验，缺一抛 TraceContractError",
+        "e/m3_selftest.py（新增 9 条用例）+ _selftest_all.py GROUPS 增 e 组",
+        "scripts/probe_m3_trace.py（新增控制组探针）",
+        "scripts/backfill_m3_trace.py（新增回填脚本）"
+      ],
+      "checks": [
+        {
+          "n": "① 六字段存在",
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print([r[1] for r in c.execute('pragma table_info(order_trace)')])\"",
+          "out": "['account','trade_date','strategy_id','symbol','symbol_name','side','decision','reason','s0','s_final','top_layer','events','f_factors','qty','fill_date','fill_price','fill_status','created_at','order_id','valid_until','audit_id','reason_trace','operator']"
+        },
+        {
+          "n": "①b 契约六字段缺失集",
+          "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');cols={r[1] for r in c.execute('pragma table_info(order_trace)')};need={'order_id','side','valid_until','audit_id','created_at','reason_trace'};print(sorted(need-cols))\"",
+          "out": "[]"
+        },
+        {
+          "n": "② reason_trace 空值",
+          "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select count(*) from order_trace where reason_trace is null').fetchone())\"",
+          "out": "(0,)"
+        },
+        {
+          "n": "②b 五字段空值 / order_id 与 audit_id 唯一缺口",
+          "cmd": "select count(*) where order_id/valid_until/audit_id/side/created_at/reason_trace 空；count(*)-count(distinct order_id)；count(*)-count(distinct audit_id)",
+          "out": "(0,) (0,) (0,)"
+        },
+        {
+          "n": "③ 控制组（正常行能落 / 缺字段必抛 / 库级触发器拒 NULL）",
+          "cmd": "for c in ok missing_reason missing_audit trigger; do .venv/Scripts/python.exe scripts/probe_m3_trace.py --case $c; done",
+          "out": "PASS ok :: 写入 1 行 order_id=O20261125-0001 valid_until=2026-11-26T09:30:00+08:00 audit_id=A20261125-0001 trace_keys=['decided_at','factor_id','factor_value','params_hash','rule_id']\nPASS missing_reason_trace :: 抛 TraceContractError；落库行数=0\nPASS missing_audit_id :: 抛 TraceContractError；落库行数=0\nPASS trigger :: 直插 NULL 被拒（E_ORDER_CONTRACT_VIOLATION: insert 缺字段）；行数=0",
+          "exit_codes": "0,0,0,0"
+        },
+        {
+          "n": "④ 迁移幂等（连跑两次）",
+          "cmd": "两次 store.connect('e/e.db') + order_contract.backfill(conn)",
+          "out": "before (1342, 1409) / run1 (1342, 1409) 28 1314 0 / run2 (1342, 1409) 28 1314 0 / after (1342, 1409)"
+        },
+        {
+          "n": "reason_trace 结构（新写入）",
+          "cmd": ".venv/Scripts/python.exe scripts/probe_m3_trace.py --case ok",
+          "out": "trace_keys=['decided_at','factor_id','factor_value','rule_id','params_hash']"
+        },
+        {
+          "n": "params_hash 可对上 accept/params.yaml",
+          "cmd": ".venv/Scripts/python.exe -c \"import hashlib;print(hashlib.sha256(open('accept/params.yaml','rb').read()).hexdigest())\"",
+          "out": "e1123ce9f804cda9220b198d0c7d835a6fe93ede46a50e27d25d625435a63081（库里 reason_trace.params_hash 同值）"
+        }
+      ],
+      "logs": [
+        "logs/loop/R18-03.log"
+      ],
+      "selftest": "E 指令表契约（M3）9/9 PASS；_selftest_all 合计 351/352（失败组 W3 端到端 / UI 端点接线 为本轮基线既有，见 baseline.json）"
+    },
+    {
+      "id": "R21-01",
+      "status": "closed_by_dev",
+      "queue_item": "T2",
+      "progress": "100%",
+      "pending_ruling": false,
+      "ruling": "DR21-01 choose=A（只标记不补建，如实报 16.3%），executed_at 见 ruling_21.json",
+      "title": "历史回填：order_trace 1342 行六字段回填完成；227 笔成交的 190 笔无来源按裁定 A 如实标注为不可归因",
+      "done": [
+        "order_trace 1342 行全量回填 order_id / valid_until / audit_id / reason_trace / operator",
+        "五数落盘 state/order_trace_backfill.json：total=1342 / filled=28 / backfill_unavailable=1314 / audit_null=0 / manual_orders=15",
+        "audit_log 新增 1342 条 kind='order_trace' 关联行（幂等，不重复写）"
+      ],
+      "why_partial": "已按 ruling_21.json DR21-01 choose=A 执行：不改库、不补建合成行，成交级计数与不可归因口径落盘并写入日报。",
+      "checks": [
+        {
+          "n": "order_trace 级回填五数",
+          "cmd": ".venv/Scripts/python.exe scripts/backfill_m3_trace.py",
+          "out": "{\"total_rows\": 1342, \"backfillable_structured\": 28, \"unavailable\": 1314, \"newly_derivable_fields\": 1342, \"still_empty\": 0}\ntotal=1342 filled=28 unavailable=1314 audit_null=0 manual_orders=15 unique_gap=0"
+        },
+        {
+          "n": "成交级可反查率（裁定执行后复跑）",
+          "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'\\\").fetchone())\"",
+          "out": "(227, 37) → linked=37 (16.3%) / no_source=190 (83.7%)"
+        },
+        {
+          "n": "合成行必须为 0（DR21-01 约束 3）",
+          "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from order_trace where json_extract(reason_trace,'\\$.why')='synthetic_from_trade'\\\").fetchone())\"",
+          "out": "(0,) → 无需删除，未执行任何 delete"
+        },
+        {
+          "n": "计数落盘 state/order_trace_backfill.json",
+          "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/order_trace_backfill.json',encoding='utf-8'))['trades_level'];print(d['kept'],d['linked'],d['no_source'],d['linked_rate_pct'],d['as_of'])\"",
+          "out": "227 37 190 16.3 2026-11-26T04:29:06+08:00"
+        },
+        {
+          "n": "人工执行单 operator",
+          "cmd": "select count(*) from order_trace where operator='manual'",
+          "out": "(15,)"
+        }
+      ],
+      "logs": [
+        "logs/loop/R21-01.log"
+      ]
+    },
+    {
+      "id": "R1-15",
+      "status": "still_open",
+      "queue_item": "T5",
+      "progress": "0%",
+      "reason": "属 M4，本轮 backbone 只做 M3，按 task_card not_in_card 只记录不修"
+    }
+  ],
+  "five_numbers": {
+    "order_trace_level": {
+      "total": 1342,
+      "backfillable": 28,
+      "unavailable": 1314,
+      "newly_derivable": 1342,
+      "still_empty": 0
+    },
+    "trades_level": {
+      "kept": 227,
+      "linked": 37,
+      "no_source": 190,
+      "linked_rate_pct": 16.3,
+      "as_of": "2026-11-26T04:29:06+08:00"
+    }
+  },
+  "rulings_executed": [
+    {
+      "request_id": "DR21-01",
+      "choose": "A",
+      "executed": true,
+      "did": [
+        "state/order_trace_backfill.json 增 trades_level={kept:227,linked:37,no_source:190,linked_rate_pct:16.3,as_of}",
+        "复核 order_trace 合成行数=0，未执行任何 delete",
+        "report_21-dev.md 追加「不可归因成交」小节，写明 190 笔/83.7% 无决策来源、本轮不补建、等原始委托流水"
+      ],
+      "not_done": "未补建任何 decision='place' 合成行（裁定 A 明令禁止）"
+    }
+  ]
+}

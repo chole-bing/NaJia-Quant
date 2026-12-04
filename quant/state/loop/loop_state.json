@@ -1,7 +1,7 @@
 {
- "round": 56,
- "status": "gate_pending",
- "last_round_verdict": "partial",
+ "round": 58,
+ "status": "gate_done",
+ "last_round_verdict": "fail",
  "stop_reason": null,
  "paused_since": null,
  "last_full_check_round": 48,
@@ -26,7 +26,38 @@
   "R56-HR37-FRESH-BYPASS": 2,
   "R56-HR68-OVERVIEW-PROOF": 2,
   "R56-P11-F-DRY-HIST": 2,
-  "RULING-EVIDENCE-22": 3
+  "RULING-EVIDENCE-22": 3,
+  "P04-PROBE-DRIFT": 1,
+  "PROBE-P24-G28-SELFREF": 1,
+  "LOST-144-OLDER": 1,
+  "VOL-LAYER-ENABLE": 1,
+  "NF56-HR-56-UNREACHABLE": 1,
+  "R57-G28-REGATE-OVERWRITE": 1,
+  "R57-PT-TRACE-E2E": 1,
+  "R57-SHOT-BROKEN": 1,
+  "R57-TU-PKG-SHA": 1,
+  "R57-EVIDENCE-DEBT-ZERO": 1,
+  "R57-P11-FALSE-RED-ROOT": 1,
+  "R57-BASELINE-399-FAKE": 1,
+  "R57-LOST-DETECT-CRASH": 1,
+  "R57-LOST-RECOVER-31": 1,
+  "R57-P36-TRACE-PROBE": 1,
+  "R57-P37-SWITCH-DECL": 1,
+  "R57-D1-WAIVER-GUARD1": 1,
+  "NF87-HR-87": 1,
+  "NF89-HR-89": 1,
+  "NF91-HR-91": 1,
+  "NF92-HR-92": 1,
+  "FIX-R56-P11-F-DRY-HIST": 1,
+  "R57-HR103-SETTLE": 1,
+  "R57-G30-FALSIFIABLE": 1,
+  "R57-EVIDENCE-TWO-STANDARDS": 2,
+  "R57-TRACE-STEP-PARAMS-EMPTY": 1,
+  "R58-NF56-CONSECUTIVE-0": 1,
+  "R58-EVIDENCE-MISMATCH-5": 1,
+  "HR-78": 1,
+  "HR-119": 1,
+  "PROBE-P08": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -1346,25 +1377,15 @@
   ]
  },
  "must_carry": [
-  "HR109-SELL-SIDE",
-  "HR43-C3-NOEVID",
-  "HR69-EVIDENCE-RUNTIME",
-  "LEDGER-C2-INVERSION",
-  "LEDGER-P04-NONDELIV",
-  "MC-P11-OBS",
   "NF56-HR-56",
-  "R50-06",
-  "R50-07",
-  "R56-CAL-SELFPROOF-REST",
-  "R56-DAILY-HIST-CAP",
-  "R56-G28-SELFREF",
+  "R58-NF56-CONSECUTIVE-0",
   "R56-HR107-112-CONTRA",
-  "R56-HR32-KHPLAN-SHA",
-  "R56-HR37-FRESH-BYPASS",
-  "R56-HR68-OVERVIEW-PROOF",
-  "R56-NEW-SCRIPTS-UNWIRED",
-  "R56-P11-F-DRY-HIST",
-  "RULING-EVIDENCE-22"
+  "R57-EVIDENCE-TWO-STANDARDS",
+  "R50-03",
+  "R50-07",
+  "HR-78",
+  "HR-119",
+  "PROBE-P08"
  ],
  "protocol_version": "v2.8.29",
  "protocol_v280": {
@@ -3274,8 +3295,8 @@
   "elapsed": 10.0,
   "time_farmed": false
  },
- "updated_at": "2026-12-04T10:26:26+08:00",
- "must_carry_notes": "第 56 轮 must_carry 全量 19 条；最重的是 blocker NF56-HR-56（连续 3 个交易日 9/9，需真实交易日推进，不能一轮造）。",
+ "updated_at": "2026-12-04T16:16:02+0800",
+ "must_carry_notes": "NF56-HR-56 需 ≥3 个未来交易日 9/9；HR-78/HR-119 为 r58 partial 待复核；R58-EVIDENCE-MISMATCH-5 逐条诊断清单在 issues_58",
  "must_carry_fix": {
   "at": "2026-12-01T16:30:34+0800",
   "by": "主Agent-修复(HR-93)",
@@ -4031,11 +4052,11 @@
   ],
   "note": "三条真红：碎活(1.36 分/条)、等效闭环 7<12、工时 19<70 判 underload。round 不推进。"
  },
- "gate_last_round": 57,
+ "gate_last_round": 58,
  "gate_last_verdict": "FAIL",
  "gate_last_exit": null,
- "gate_last_at": "2026-12-04T10:33:22.695149+08:00",
- "gate_last_no_pass_note": "第 57 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
+ "gate_last_at": "2026-12-04T16:15:25.158995+08:00",
+ "gate_last_no_pass_note": "第 58 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
  "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。",
  "round56_final": {
   "at": "2026-12-04T10:13:30+08:00",
@@ -4059,13 +4080,17 @@
   ]
  },
  "round_align": {
-  "at": "2026-12-04T10:26:26+08:00",
+  "at": "2026-12-04T16:08:10+08:00",
   "by": "scripts/align_loop_round.py --write（HR-124 选项 A）",
-  "from": 54,
-  "to": 56,
+  "from": 56,
+  "to": 58,
   "why": "以 result_*.json 为准：产物是事实，loop_state 是缓存",
   "missing_note": "result_54.json 从未产出（该轮无产物），属历史账缺失，不补造；对齐只认已有产物的最大编号",
   "policy": "以后每轮收尾由本脚本对齐，并由闸门 G31 守护，不许手填"
  },
- "next_run_at_note": "该字段自 2026-11-30 起不再维护（值停在 2026-11-30T20:05:04）。判自动化是否活着只认 heartbeat_at 与产物 mtime；调度真实状态以自动化平台为准。（HR-124 ③）"
+ "next_run_at_note": "该字段自 2026-11-30 起不再维护（值停在 2026-11-30T20:05:04）。判自动化是否活着只认 heartbeat_at 与产物 mtime；调度真实状态以自动化平台为准。（HR-124 ③）",
+ "gate_58_open_red": [
+  "G26: 卡上 blocker NF56-HR-56 未闭环（时间已用≥70 分钟）——结构性，需连续 3 个交易日九步全 ok，原样带回",
+  "G28: gate_passed_at=2026-12-03T16:34:25（第 53 轮）后 82 条写入无 regate——PASS 后 close_round_postwrite --regate 收敛，不许为变绿重跑抹账"
+ ]
 }

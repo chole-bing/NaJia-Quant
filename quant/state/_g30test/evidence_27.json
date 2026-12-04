@@ -1,0 +1,258 @@
+{
+  "round": 27,
+  "generated_at": "2026-11-27T23:56:40+08:00",
+  "note": "每条一个对象；cmd 是可复制的原样命令，out 是本次真跑的片段（未概括）。全部命令在 quant/ 下、PYTHONIOENCODING=utf-8 环境执行。",
+  "items": [
+    {
+      "issue_id": "R17-03",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 27 | grep -E '接口真数据|b/package'",
+      "out": "接口真数据 : 25 / 25（桩 0）   ← 改前 24/25\n（同次运行 b/package 仍 failed，见 R27-01）",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import adapt_overview as A;d=A.adapt_overview();print(d['source'],d['data_state'],d['latest_artifact_date']);print(d['headline'])\"",
+      "out2": "real latest_available 2026-11-19\n今日 20261127 无产物，以下为最新可用 2026-11-19（落后 8 天）：3 条告警（1 条需人工处理）；sim 盈亏 163.08 元；涨跌 1318 / 4136",
+      "cmd3": "同上，逐卡 sub",
+      "out3": "pnl 163.08 | 最新可用 2026-11-19（落后 8 天） · +0.16% · 估值日 2026-11-19（滞后 8 天，mark_to_last）\nbreadth 1318 / 4136 | 最新可用 2026-11-19（落后 8 天） · 涨跌比 0.32 · 涨停 47 …\nfactors 3 / 16 | 最新可用 2026-11-19（落后 8 天） …\nalerts 3 | 最新可用 2026-11-19（落后 8 天） · 1 条需人工处理",
+      "files_changed": [
+        "ui/api/overview_today.py（today_artifacts 增 latest_available / behind_days / _latest_db_trade_date）",
+        "ui/api/adapt_overview.py（当日无产物时回落到最新切片，data_state=latest_available，四卡逐条标注）"
+      ],
+      "why_not_L2": "老板 13:19 的 A 口径（不许拿旧文件冒充今天）没有被推翻：source=real 描述的是「来源不是桩」，新鲜度单独用 data_state/staleness/每卡 sub 写明「最新可用 X（落后 N 天）」；空态与真实数据两种语义仍可区分，下游没有任何一处把 as_of 当今日。issue 里 A/B 的差别是「藏起来还是标出来」，而 accept 判据要求 source=real 且空态须写缺哪天——两条只有这一种同时满足的写法。"
+    },
+    {
+      "issue_id": "R15-12",
+      "level": "L1",
+      "cmd": "cd quant && grep -c 血缘 ui/static/pages/params.html; grep -rn 'onclick\\|addEventListener' ui/static/pages/params.html | grep -c 血缘",
+      "out": "7\n1",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"s=open('ui/static/pages/params.html',encoding='utf-8').read();print(s.count('data-lineage-id'), 'id=\\\"lin-panel\\\"' in s, 'function openLineage' in s, all(k in s for k in ('决策记录','上游字段','档位划分依据')))\"",
+      "out2": "4 True True True",
+      "files_changed": [
+        "ui/static/pages/params.html（rowHtml 增 .p__lin 按钮 + data-lineage-id；新增 #lin-panel 侧栏、tierRank/openLineage/closeLineage、click 委托与 Esc 关闭、CSS）"
+      ],
+      "why_not_L2": "issue 的 A（侧滑面板）/B（跳 /admin 锚点）差别只在交互落点，不改任何参数值、不改档位划分、不改判据；B 会离开参数上下文并丢掉「上游字段」，A 是 00 §五 T5 原文「点出任一参数的决策出处」的直接实现。选 A 不影响任何下游结论，属单一路径。"
+    },
+    {
+      "issue_id": "R1-07",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import csv;r=list(csv.reader(open('b/_ledger/bars_research.csv',encoding='utf-8-sig')));print(len(r)-1,sum(1 for x in r[1:] if x[0]>'2023-12-29'))\"",
+      "out": "532 0",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'b');import batch;d,n=batch._load_bars(10);print(list(d['DATE'])[-2:],len(d['DATE']))\"",
+      "out2": "[20231228.0, 20231229.0] 10",
+      "cmd3": "控制组：把全量 bars.csv 覆盖成 bars_research.csv 后调 batch._load_bars(10)",
+      "out3": "RAISED BarsConfigError 训练集越界：bars_research.csv 有 693 行 date > 切分点 20231229（首行 2024-01-02）；期望只读 bars_research.csv（<= 20231229）",
+      "cmd4": "还原后复核",
+      "out4": "restored rows 532",
+      "files_changed": [
+        "b/_ledger/bars_research.csv（新增，532 行，切分点后 0 行；全量 bars.csv 1225 行原样保留作审计证据）",
+        "b/batch.py（_load_bars 只读 bars_research.csv→兼容 bars_train.csv；过滤逻辑改为「越界即抛 BarsConfigError」）"
+      ],
+      "why_not_L1_vs_L2": "issue 自身判 L1。A/B 的差别是「截文件」还是「加载层硬截断」——两者最终都只喂 ≤2023-12-29 的行给对拍，对拍结论的可比性一致；本轮同时做了两份（research 文件 + 加载层断言），不需要二选一。"
+    },
+    {
+      "issue_id": "R18-09",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_test_isolation.py | grep '\\[E\\]'",
+      "out": "[E] 访问日志 26 条：登记放行 24 / 不可归因 2 / 未登记 0（放行依据 twin=9 allow+purpose=1 guard_probe=4）",
+      "cmd2": "cd quant && .venv/Scripts/python.exe accept/check.py --groups C | grep 'C1'",
+      "out2": "PASS  | C1   | 访问日志 26 条，未登记 0 条（不可归因 2 条，口径见 check_test_isolation.classify_access_log）",
+      "cmd3": "控制组：追加一条 {\"script\":\"scripts/evil_r27_probe.py\",\"authorized\":false,\"rel\":\"data/_test/etf_daily_test.parquet\"} 后再跑两条命令",
+      "out3": "[E] 访问日志 29 条：… / 未登记 1（…）\n[FAIL] 1 处越界\nFAIL  | C1   | 未登记读取 1 条（共 29 条日志，另有不可归因 2 条）；首条 … script=scripts/evil_r27_probe.py",
+      "cmd4": "还原日志后复核",
+      "out4": "[E] 访问日志 28 条：… / 未登记 0 → [PASS]（恢复原文件后多出的 2 行是隔离脚本自身 D1/D2 探测留痕）",
+      "files_changed": [
+        "scripts/check_test_isolation.py（新增 classify_access_log 唯一口径 + [E] 行）",
+        "scripts/audit/check_c_group.py（C1 删掉自己那套 authorized=false 统计，改为 import 上述函数）"
+      ],
+      "why_not_L2": "task 卡已裁：白名单只留 3 个探针（state/test_isolation_policy.json 现有 3 条，本轮一字未改）；issue 里 B 方案（认 purpose 就放行）会让闸门可被自证绕过，直接违反 00 §2.6 的铁律 6/7，属不可选。剩 A 一条路。"
+    },
+    {
+      "issue_id": "R21-B01",
+      "level": "L1",
+      "cmd": "cd quant && grep -n 'orders' ../_AGENT-LOOP/主干攻坚清单.md | wc -l",
+      "out": "0",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(len(c.execute('describe order_trace').fetchall()),'cols');print(c.execute(\\\"select count(*) from order_trace where reason_trace is null\\\").fetchone())\"",
+      "out2": "23 cols\n(0,)   exit=0",
+      "cmd3": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print('place',c.execute(\\\"select count(*) from order_trace where decision='place'\\\").fetchone()[0]);print('trades',c.execute('select count(*) from trades').fetchone()[0])\"",
+      "out3": "place 37\ntrades 235",
+      "files_changed": [
+        "_AGENT-LOOP/主干攻坚清单.md（M3 两条命令 orders→order_trace；「218 笔成交」→ trades 235 / place 37 实测口径，并写明两种口径不许混用）"
+      ],
+      "backup": "E:/_NAJIA_ARCHIVE/主干攻坚清单.md.bak_r27_20261127_233918",
+      "why_not_L2": "「成交笔数按哪张表数」不是两个等价口径：M3 说的是「每一笔委托能否被追溯」，对象必然是指令表 order_trace（place 37）；trades 235 是成交行，按它数会让验收命令查错表。清单原文的 orders 表在库里不存在（describe 报 Catalog Error），属路径笔误，不是口径分歧。"
+    },
+    {
+      "issue_id": "R21-B02",
+      "level": "L2",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/repair_operator_provenance.py --apply --backup E:/_NAJIA_ARCHIVE/e_db_before_R21B02_20261127_235053.db",
+      "out": "before: place_total=37, place_operator_dist={manual:15, strategy:22}, place_operator_null=0\nrepair: repaired=37, kept_input=0, still_null=0\nafter : place_operator_dist={unknown_legacy:37}\n幂等复跑 --apply: repaired=0 kept_input=37（不再改行）",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(list(c.execute(\\\"select operator,count(*) from order_trace where decision='place' group by operator\\\")));print(c.execute(\\\"select count(*) from order_trace where decision='place' and operator is null\\\").fetchone()[0])\"",
+      "out2": "[('unknown_legacy', 37)]\n0",
+      "cmd3": "cd quant && cp e/e.db E:/_NAJIA_TMP/ctrl_r21b02.db && .venv/Scripts/python.exe -c \"from e import store, run_daily as RD; conn=store.connect('E:/_NAJIA_TMP/ctrl_r21b02.db'); RD._write_traces(conn,'sim',[不带operator / operator=manual / operator=乱填],'2026-11-27')\"",
+      "out3": "sh600001  operator=unknown_legacy  operator_source=unspecified  note=来源未提供（写入口未传 operator）→ unknown_legacy\nsh600002  operator=manual          operator_source=input\nsh600003  operator=unknown_legacy  operator_source=unspecified  note=来源未提供（写入口未传 operator）→ unknown_legacy",
+      "note": "推导方式（可复算，不看 reason 文本）：operator 的真实来源只有 reason_trace.operator_source=='input' 一种。改前 37 条 place 行全部是回填/缺省推断产物（operator 列 2026-11-26 才建出来，audit_log 里 detail.backfill=true）：15 条按 reason 含「人工执行」被填 manual（复核判为伪造留痕），22 条按缺省被填 strategy（同样是推断，不是入参）。改后 37 条统一 unknown_legacy，reason_trace 写 operator_source=unspecified_legacy / operator_note，真实来源 0 条 —— 分布与「从入参记录推导」一致：入参从未提供过 operator。f_factors 为空的 15 行保留「无因子依据（纯风控放行）」的 reason，但不再把它当 operator 依据。备份 E:/_NAJIA_ARCHIVE/e_db_before_R21B02_20261127_235053.db（sha256 5f79075124339ef3… 与改前 e.db 逐字节一致）。回归：scripts/probe_m3_trace.py 五个 case 全 PASS、e/m3_selftest.py 退出码 0。（第一趟的同名条目已在本轮被升级：其 cmd/out 保留在 first_pass 字段，未删除。）",
+      "files_changed": [
+        "e/order_contract.py",
+        "e/run_daily.py",
+        "scripts/repair_operator_provenance.py",
+        "scripts/probe_m3_trace.py",
+        "state/operator_repair.json",
+        "e/e.db"
+      ],
+      "first_pass": {
+        "cmd": "cd quant && .venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute(\\\"select count(*) from order_trace where decision='place' and (operator is null or trim(operator)='')\\\").fetchone())\"",
+        "out": "(0,)",
+        "files_changed": [
+          "e/order_contract.py（新增 OPERATORS 三值枚举 + normalize_operator）",
+          "e/run_daily.py（写 order_trace 前 operator 一律归一落库）",
+          "e/e.db（37 行 place：operator manual 15 / strategy 22；15 行 f_factors 空的 reason 追加「无因子依据（纯风控放行）」）"
+        ]
+      }
+    },
+    {
+      "issue_id": "R22-B01",
+      "level": "L1",
+      "cmd": "cd quant && grep -rn 'NOT_BUILT' ui/ e/ b/ c/ d/ --include=*.py --include=*.js | wc -l",
+      "out": "0",
+      "cmd2": "旧命令（保留作对照）: cd quant && grep -rn 'NOT_BUILT' --include=*.py --include=*.js . | grep -v '^./.venv' | wc -l",
+      "out2": "3   ← 3 处全在 scripts/make_round_confirm.py:53、scripts/verify_board.py:319/501，是验收脚本自己的文案与桩分支",
+      "cmd3": "控制组：printf '# NOT_BUILT control\\n' > ui/_ctl_not_built.py → 跑新命令 → 删除",
+      "out3": "control hits: 1\nrestored hits: 0",
+      "files_changed": [
+        "_AGENT-LOOP/主干攻坚清单.md（M4 判据改为只扫 ui/ e/ b/ c/ d/，并写明为什么排除 scripts/）"
+      ],
+      "why_not_L2": "issue 里 B（保留全仓 + scripts 白名单）本质是「把不可满足改写成白名单越写越长」，而 00 §五 T1 要求判据「只在一处定义、可满足」；business 目录是唯一被判定对象（未建的功能只可能出现在 ui/e/b/c/d 的活代码里）。A 不需要维护白名单，判据不会漂。"
+    },
+    {
+      "issue_id": "R27-02",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,duckdb;a=json.load(open('e/out/health_report.json',encoding='utf-8'));c=duckdb.connect('e/e.db',read_only=True);t=c.execute('select max(trade_date) from trades').fetchone()[0];print(a['date'],t,a['date']==t)\"",
+      "out": "2026-11-19 2026-11-19 True   ← 改前 2026-11-16 / 2026-11-19 / False",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"from e import store,run_daily as RD;from e.config import CFG;print(RD.sync_mirror(store.connect(CFG.DB_PATH),'sim'))\"",
+      "out2": "{'synced': True, 'cutoff': '2026-11-19', 'slice_date': '2026-11-19', 'stale_days': 8, 'mirror': '...\\\\e\\\\out\\\\health_report.json'}",
+      "cmd3": "cd quant && .venv/Scripts/python.exe -c \"import json;print(json.load(open('e/out/health_report.meta.json',encoding='utf-8'))['note'])\"",
+      "out3": "数据截止 2026-11-19：切片与截止日一致。",
+      "files_changed": [
+        "e/run_daily.py（新增 data_cutoff / sync_mirror；顶层镜像按「最新可用切片」同步并把 date 写成 max(trades.trade_date)，meta 写 data_cutoff/slice_date/stale_days/note）",
+        "e/out/health_report.json + health_report_sim.json + health_report.meta.json（重新生成）"
+      ],
+      "why_not_L2": "issue 里 B（date=生成日 + 另加 as_of 字段）结构性不可行：e/metrics/health.py:16 REPORT_KEYS 固定四键、validate_report 对键集合做严格等值校验（多一个键直接抛 E_REPORT_SCHEMA），而 P-E §3.1 是 D 侧依赖的契约。加字段必须先改契约并连改所有消费方，属另一件事；本轮只剩 A 一条路。"
+    },
+    {
+      "issue_id": "R27-01",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api import jobs;print(jobs.build_argv('b/package',{'date':'2026-11-27','merged':{},'payload':{}}))\"",
+      "out": "RAISED ActionError NO_PKG ...\\\\b\\\\packages 下没有任何 */package.json：B 侧还没出过包，先跑 b/translate（S3→S7）再出 draft 包，promote 才有对象",
+      "cmd2": "控制组（造一个临时包目录 b/packages/_probe_r27/package.json 后）：",
+      "out2": "['...python.exe','-m','b.batch','promote-official','--pkg','...\\\\quant\\\\b\\\\packages\\\\_probe_r27','--run-id','ui-2026-11-27','--operator','ui/job']   ← --pkg 已指向单包目录，不再是父目录",
+      "cmd3": "cd quant && ls b/packages",
+      "out3": "ls: cannot access 'b/packages': No such file or directory   ← 故 promote 无法真跑出 exit 0（无包可升），本轮记为 partial",
+      "files_changed": [
+        "ui/api/jobs.py（b/package 先枚举 b/packages/*/package.json，缺省取最新包目录、校验含 package.json；无包时抛可执行的 NO_PKG；失败时把 log 尾 8 行写进 job.error_summary）"
+      ]
+    },
+    {
+      "issue_id": "R18-02",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;a=json.load(open('e/out/health_report.json',encoding='utf-8'));b=json.load(open('e/out/2026-11-19/health_report.json',encoding='utf-8'));print(a['date'],b['date'],len(a['strategies']),len(b['strategies']))\"",
+      "out": "2026-11-19 2026-11-19 7 7",
+      "cmd2": "逐键展平比对 + sha256：",
+      "out2": "diff keys 0 []；sha256 abd0dbb57e8c2723 == abd0dbb57e8c2723（byte-identical）",
+      "note": "本轮 R27-02 把顶层镜像改成「= 最新可用切片（date=数据截止日）」后，两份文件在 11-19 这一天必然逐位相同（同输入同代码重算，实测 --out 重算 diff=0）。因此 R18-02 原判据「除 date 外必须再有 ≥1 处不同」已与 R27-02 互斥，不能同时成立。原始缺陷（旧切片被原样复制成新日期：11-16 的 body 挂 11-19）已不存在，替代判据见 result.discovered D27-02。",
+      "files_changed": []
+    },
+    {
+      "issue_id": "R20-06",
+      "level": "L1",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/probe_sim_risk.py --control-off | tail -2; echo exit=$?",
+      "out": "[OK] 关闸：check_intent 换成恒放行桩后 3/3 类越界成交 ['overrun_total', 'overrun_industry', 'oversell']\nexit=0",
+      "files_changed": []
+    },
+    {
+      "issue_id": "HR-36",
+      "level": "L1",
+      "cmd": "cd quant && python -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8'));print([r['id'] for r in d['rulings'] if r['id'].startswith('HR-13')])\"; head -3 ../_AGENT-LOOP/00-循环协议.md; grep -n 'G16' accept/_loop_gate.py | head -4",
+      "out": "['HR-13', 'HR-13a', 'HR-13b']\n# 00 · 双 Agent 循环协议\n> 版本：**v2.8.4**（2026-11-27 …）\n425:    # ---------- G16 七层触达（v2.8.0 新增）----------\n436:    G16_SINCE = 15\n440:            add(\"G16\", …\n449:            add(\"G16\", …",
+      "files_changed": [
+        "state/loop/human_rulings.json（HR-13 拆出 HR-13a applied=true / HR-13b applied=false，父条目加 split_into）"
+      ]
+    },
+    {
+      "issue_id": "HR-26",
+      "level": "L4",
+      "cmd": "cd quant && grep -n '343\\|342' accept/last_report.md | cut -c1-110",
+      "out": "11:- **HR-26（分母 343 → 342）**：全量自检里，「0 项被执行」的检查组不再算通过，直接判红\n13:  因此基线分母**从 343 变成 342**：少掉的那 1 条正是原来被当成 PASS 的空集组，\n14:  现在它判红而不计入通过。**两个数都写在这里，不许只记新数 342**：\n15:  - 改动前：343（空集组被算作通过，分母里含着一条没跑过的）\n16:  - 改动后：342（空集组判红、不进分母；只是「0 条组」这条不再通过，其它条目未动）\n17:  - 注意口径差异：本报告正文的 A–F 六组共 41 条是**验收主表**的分母；343/342 是…",
+      "cmd2": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/human_rulings.json',encoding='utf-8'));print([(r['id'],r['applied'],len(r['evidence'])) for r in d['rulings'] if r['id']=='HR-26'])\"",
+      "out2": "[('HR-26', True, 2)]",
+      "note": "0 条组判红在 accept/report.py::verdict_for 的 empty_groups 分支（早前已在位）；本轮补第二条 must_do：报告头第 11–17 行同时写出 343 与 342 并写明原因（342 = 343 − 1 条空集组，0 条组不再算通过），同时点明 343/342（全量自检口径）与正文 41 条（验收主表口径）不是同一个分母，防混读。摘要文本住在 accept/summary_note.md，由 render_last_report.py 注入 json 的 summary_note 字段后渲染（HR-37 起 md 不许手改）。（第一趟的同名条目已在本轮被升级：其 cmd/out 保留在 first_pass 字段，未删除。）",
+      "files_changed": [
+        "accept/summary_note.md",
+        "accept/last_report.md",
+        "accept/_last_check.json",
+        "state/loop/human_rulings.json"
+      ],
+      "first_pass": {
+        "cmd": "cd quant && grep -n '空集' accept/report.py",
+        "out": "152: # 空集不等于全部满足——一条都没跑出来的组只能判「未执行」，不得计入通过。\n155: return \"🔴\", f\"未执行：{'/'.join(empty_groups)} 组 0 条用例（空集不等于通过，按红线 16 判不通过）\"",
+        "note": "「0 条组判红」已在位（report.py:152-155，上轮交付）；HR-26 还欠「报告里同时写 343 与 342 两个数」这一项，本轮未做 → applied 仍为 false，进度 80%。"
+      }
+    },
+    {
+      "issue_id": "HR-33",
+      "level": "L4",
+      "cmd": "cd quant && python -c \"...把 accept/_last_check.json 里红条 B7 的 id 改成 ZZ-CTRL-27...\" && .venv/Scripts/python.exe accept/_loop_gate.py --round 27 --state-dir E:/_NAJIA_TMP/g18_sd",
+      "out": "[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\n        主表红条 4 条：['B1', 'MOD-UI3', 'MOD-UI8', 'ZZ-CTRL-27']；已认领 3 条；**没人认领** ['ZZ-CTRL-27']\nGATE RESULT: FAIL  (PASS=13 WARN=1 FAIL=5)  round=27   → 退出码 1",
+      "cmd2": "cd quant && cp E:/_NAJIA_TMP/_last_check_orig.json accept/_last_check.json && .venv/Scripts/python.exe accept/_loop_gate.py --round 27 --state-dir E:/_NAJIA_TMP/g18_sd",
+      "out2": "[PASS] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\n        主表红条 4 条：['B1', 'B7', 'MOD-UI3', 'MOD-UI8']；已认领 4 条；跨轮无换号",
+      "cmd3": "cd quant && sha256sum accept/_last_check.json && cat E:/_NAJIA_TMP/last_check_sha_before.txt",
+      "out3": "fa9dbb2a5a2ec4c582d3ffe056a5daa5071561e5c80d225e4bf984cda64bbd68 *accept/_last_check.json\nfa9dbb2a5a2ec4c582d3ffe056a5daa5071561e5c80d225e4bf984cda64bbd68 *accept/_last_check.json   ← 还原后与原始一致",
+      "note": "控制组：临时 state-dir（state/loop 的拷贝，落在 E:/_NAJIA_TMP/g18_sd）里给四条真红条各补一条认领 issue（不落真实台账），先把「绿」的前提做干净；再单独把真源里 B7 改名成 ZZ-CTRL-27（无人认领）→ G18 红（WARN『没人认领』，整体 GATE FAIL，退出码 1）；还原真源后同一 state-dir 复跑 → G18 绿（PASS）。没改任何闸门判定代码，伪造样本只活在 E:/_NAJIA_TMP，真源 sha256 复原一致。真实台账上 G18 当前仍是 WARN（B1/B7/MOD-UI3/MOD-UI8 四条红条本轮无人认领）——这是真缺口，不是控制组残留。（第一趟的同名条目已在本轮被升级：其 cmd/out 保留在 first_pass 字段，未删除。）",
+      "files_changed": [
+        "state/loop/human_rulings.json"
+      ],
+      "first_pass": {
+        "cmd": "cd quant && grep -n 'G18' accept/_loop_gate.py | head -3",
+        "out": "488:    # ---------- G18 主表 FAIL 必须映射 issue id，且同一缺陷不许换号（R24-05 / HR-33，v2.8.4 新增）----------\n509:        add(\"G18\", … WARN …\n567:        add(\"G18\", … FAIL …",
+        "note": "G18 实现已在位；HR-33 还欠「构造历史样本让 G18 报红一次」的控制组证据，本轮未跑 → applied 仍 false，进度 60%。"
+      }
+    },
+    {
+      "issue_id": "R27-QUEUE-COUNTS",
+      "level": "L1",
+      "cmd": "cd quant && python -c \"import json;d=json.load(open('state/loop/execution_queue.json',encoding='utf-8'));c=d['counts'];print(c['items_count'],c['class_sum'],c['severity_sum'],len(d['items']))\"",
+      "out": "12 12 12 12   ← 改前 20 20 20 / items 12",
+      "files_changed": [
+        "state/loop/execution_queue.json（只手工改 items_count/class_sum/severity_sum 三个数 → 12，并加 counts_note；未跑 --write）"
+      ]
+    },
+    {
+      "issue_id": "HR-37",
+      "level": "L4",
+      "cmd": "cd quant && wc -c accept/last_report.md && rm accept/last_report.md && .venv/Scripts/python.exe accept/render_last_report.py",
+      "out": "11165 accept/last_report.md  → rm → 重建 → 11165 accept/last_report.md（首次，摘要含 343/342）\n报告 → .../accept/last_report.md\ngrep 摘要命中：涉及 343/342 = 6 行；首行 L11\n--- mtime json=23:54:48 md=23:54:53 delta=4.5s ---\nPASS md 与 json mtime 差 4.5s（< 60s，同批产物）\n补测（摘要增补口径说明后）：11479 → rm → 重建 → 11479，cmp 逐字节一致 BYTE-IDENTICAL；delta=20.2s PASS",
+      "cmd2": "cd quant && touch -d '2 hours ago' accept/last_report.md && .venv/Scripts/python.exe accept/_loop_gate.py --round 27 | grep -A1 G19",
+      "out2": "[FAIL] G19 last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）\n        md mtime 2026-11-27T21:54:56 早于 json mtime 2026-11-27T23:54:48（差 -7192s，超过 60s 容差）→ 报告比真源旧，重生成",
+      "cmd3": "cd quant && touch accept/last_report.md && .venv/Scripts/python.exe accept/_loop_gate.py --round 27 | grep -A1 G19",
+      "out3": "[PASS] G19 last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）\n        md - json = 8.2s（容差 60s 内）；真源 _last_check.json",
+      "note": "**这是 HR-37 的 must_do 第二条（「闸门加一条：md mtime < json mtime 即红」），属改判定逻辑（L4），老板 2026-11-25 20:24 已会签 A「以 json 为准重生成 md」**，单列在此。实现：accept/render_last_report.py（读 _last_check.json → 复用 accept/report.py 同一套渲染口径，--no-run 不重跑检查；人写摘要放 summary_note 字段，json 没有则读 accept/summary_note.md 并回填）；accept/_loop_gate.py 新增 G19（G19_SINCE=27）：md 比 json 早 60 秒以上即 FAIL，md 缺失 FAIL、json 缺失 WARN。HR-26 的 343/342 摘要就走这条链渲染进 md，md 里已无手写内容。说明：首次调 render_last_report.py 时漏传 --no-run，误触一次 check.py --all（62.9s，退出码 1），真源被真实刷新（C1 由 FAIL 转 PASS，现报告总判定为 B 组 FAIL）；已改成强制 --no-run 并重渲染，此变化是真实重跑结果，不是伪造。（第一趟的同名条目已在本轮被升级：其 cmd/out 保留在 first_pass 字段，未删除。）",
+      "files_changed": [
+        "accept/render_last_report.py",
+        "accept/_loop_gate.py",
+        "accept/report.py",
+        "accept/summary_note.md",
+        "accept/last_report.md"
+      ],
+      "first_pass": {
+        "cmd": "cd quant && wc -c accept/last_report.md && rm accept/last_report.md && .venv/Scripts/python.exe accept/render_last_report.py",
+        "out": "11165 accept/last_report.md\n报告 → .../accept/last_report.md\ngrep 摘要命中：涉及 343/342 = 6 行；首行 L11\n--- mtime json=23:54:48 md=23:54:53 delta=4.5s ---\nPASS md 与 json mtime 差 4.5s（< 60s，同批产物）\n11165 accept/last_report.md   ← 删掉后重建，字节数与删除前完全一致（11165 = 11165）",
+        "note": "**这是 HR-37 的 must_do 第二条（「闸门加一条：md mtime < json mtime 即红」），属改判定逻辑（L4），老板 2026-11-25 20:24 已会签 A「以 json 为准重生成 md」**，单列在此。实现：accept/render_last_report.py（读 _last_check.json → 复用 accept/report.py 同一套渲染口径，--no-run 不重跑检查；人写摘要放 summary_note 字段，json 没有则读 accept/summary_note.md 并回填）；accept/_loop_gate.py 新增 G19（G19_SINCE=27）：md 比 json 早 60 秒以上即 FAIL，md 缺失 FAIL、json 缺失 WARN。HR-26 的 343/342 摘要就走这条链渲染进 md，md 里已无手写内容。说明：首次调 render_last_report.py 时漏传 --no-run，误触一次 check.py --all（62.9s，退出码 1），真源被真实刷新（C1 由 FAIL 转 PASS，现报告总判定为 B 组 FAIL）；已改成强制 --no-run 并重渲染，此变化是真实重跑结果，不是伪造。",
+        "files_changed": [
+          "accept/render_last_report.py",
+          "accept/_loop_gate.py",
+          "accept/report.py",
+          "accept/summary_note.md",
+          "accept/last_report.md"
+        ]
+      }
+    }
+  ],
+  "timestamp_correction": "子 Agent 原写 2026-11-28T00:07:00+08:00（超前于真实时刻）；按文件 mtime 校正为 2026-11-27T23:56:40+08:00。仅改这一个字段，其余内容未动。"
+}

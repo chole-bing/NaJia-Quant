@@ -1,0 +1,236 @@
+{
+ "round": 53,
+ "checked_at": "2026-12-03T17:11:53+08:00",
+ "items": [
+  {
+   "id": "NF78-FACTOR-IC",
+   "verdict": "closed",
+   "note": "个股级因子（amt_rank_60 等）无历史行情库，接口显式 computable=false，不编 IC"
+  },
+  {
+   "id": "NF78-FACTOR-SERIES",
+   "verdict": "closed",
+   "note": "缺因子值或缺次日收益的日期 counted=false，不补 0"
+  },
+  {
+   "id": "NF78-REVIEW-INTERVAL",
+   "verdict": "closed",
+   "note": "区间内零成交时返回 nav=[] 并说明「没有可算的成交」，不是「收益 0」"
+  },
+  {
+   "id": "NF78-TRACE-DIFF",
+   "verdict": "closed",
+   "note": "未记录的 run 仍返回 recorded=false，不编步骤（D3 锁死）"
+  },
+  {
+   "id": "HR72-TASKLIST",
+   "verdict": "closed",
+   "note": "修了一处真语义坑：锁文件存的是 job_id 文本，不是 JSON；首版当 JSON 解析抛 TypeError"
+  },
+  {
+   "id": "HR72-ACTIONS13",
+   "verdict": "closed",
+   "note": "原来只有脚本输出，非执行者看不到；现在同一张表上墙"
+  },
+  {
+   "id": "PKG-POOLROT-CFG",
+   "verdict": "closed",
+   "note": "4 包用途标 test_scaffold（新模板、无真数据绩效），不冒充 production"
+  },
+  {
+   "id": "PKG-POOLROT-VALID",
+   "verdict": "closed",
+   "note": "allow_multi 只对 pool_selection 生效，择时策略仍只收单标的（防静默截断）"
+  },
+  {
+   "id": "P03-REGISTRY",
+   "verdict": "closed",
+   "note": "同时把 pool_rotation 补进 LOGIC_CLASS=test_scaffold，避免 unspecified 藏判断"
+  },
+  {
+   "id": "P19-INTERVAL",
+   "verdict": "closed",
+   "note": "这类缺陷不抛异常、200 照回，只有对撞「参数变了结果该变」才能抓到"
+  },
+  {
+   "id": "PARAMS-OUTPUTS",
+   "verdict": "closed",
+   "note": "派生文本显式标注「自动派生（读代码得出，非人工撰写）」，不冒充人写的说明"
+  },
+  {
+   "id": "HR103-EXPOSURE",
+   "verdict": "closed",
+   "note": "结论直说：reject 语义（全收或全拒）在低档位不可用，低敞口只能走 trim"
+  },
+  {
+   "id": "NF75-TOOLS3",
+   "verdict": "closed",
+   "note": "用法骨架不编示例值——编一个 510300.SH 当参数演示就是假文档"
+  },
+  {
+   "id": "CHECK-LEDGERS",
+   "verdict": "closed",
+   "note": "P04 只查 closed 集合；顺序与 consecutive_open 这两类此前无人查"
+  },
+  {
+   "id": "HR87-G27",
+   "verdict": "closed",
+   "note": "本轮为复验，按跨轮重复不计等效"
+  },
+  {
+   "id": "R50-03",
+   "verdict": "closed",
+   "note": "本轮为复验，不计等效"
+  },
+  {
+   "id": "NF89-EQUIV",
+   "verdict": "closed",
+   "note": "本轮为复验（前轮已回填），按跨轮重复不计等效"
+  },
+  {
+   "id": "NF56-P06",
+   "verdict": "closed",
+   "note": "本轮为复验（前轮已交付），不计等效"
+  },
+  {
+   "id": "R53-EXPANDPOOL-MAP",
+   "verdict": "closed",
+   "note": "并入 M-C 链条，不单独计等效"
+  },
+  {
+   "id": "BOSS-HR67-TITLE",
+   "verdict": "closed",
+   "note": "纯外观约定，任何功能测试都发现不了；因此必须固化成探针，否则加新页面就会复发"
+  },
+  {
+   "id": "BOSS-HR68-BLOCKS",
+   "verdict": "closed",
+   "note": "跨轮核销：七块在前轮已交付，本轮重跑正文+反例两组并销账，不重复计等效"
+  },
+  {
+   "id": "RISK-LADDER-DEGEN",
+   "verdict": "closed",
+   "note": "初版只把「reject 低档断崖」写成一句 note，机器不读它、页面也可以不渲染——所以本轮改成结构化字段 + 页面可见 + 探针守卫"
+  },
+  {
+   "id": "RISK-CHAIN-LADDER",
+   "verdict": "closed",
+   "note": "最狠的一步：reject 在 target 26% 时敞口 0%、成交 0 笔——欠量由扫描给出，不写死常数"
+  },
+  {
+   "id": "BOARD-BACKLOG-LOOP",
+   "verdict": "closed",
+   "note": "认领了没做完不许标完成——这是防假闭环；本轮两条都是真做完才写回执"
+  },
+  {
+   "id": "TRACE-MINLOOP-VERIFY",
+   "verdict": "closed",
+   "note": "跨轮核销：三件前轮已在位，一直没销账是因为没人跑机检；本轮补机检并销账"
+  },
+  {
+   "id": "TUNE-PREFLIGHT-SHA",
+   "verdict": "closed",
+   "note": "体检不计等效；但「卡上 16 / 实际 20」本身是一条要立的账"
+  },
+  {
+   "id": "LEDGER-CLOSED-PURITY",
+   "verdict": "closed",
+   "note": "跨轮核销：判据在前轮建立，本轮复跑确认未回退"
+  },
+  {
+   "id": "SCR-STALENESS-PERBLOCK",
+   "verdict": "closed",
+   "note": "这是「三个最贵问题」第 ② 问当场查出来的：接口说落后 1 天，真源说有三块落后 5–7 天。查出来就修，不留到下一轮"
+  },
+  {
+   "id": "LEDGER-BACKLOG-REPAIR",
+   "verdict": "closed",
+   "note": "控制组双向：少 2 条 → 发 2 条建卡命令后 exit=0；CLI 返回 0 但看板没变 → 复查仍缺 → exit=1（不许把失败报成成功）"
+  },
+  {
+   "id": "SCR-DAILYGAP-CONSISTENT",
+   "verdict": "closed",
+   "note": "第一版用 stem[:2]=='20' 粗筛，算出「缺口 12 天 / 连续 0 天」——与 P06 的 4/3 直接打架；改成逐字对齐 P06 正则后一致。两个数打架比没有这个数更糟"
+  },
+  {
+   "id": "BOARD-DOM-BASELINE",
+   "verdict": "closed",
+   "note": "建基线时它立刻抓出我自己写错的锚点（页面上是「数据总览」不是「数据总数」）——这就是它该干的事：把「我以为页面有」和「页面真有」分开"
+  },
+  {
+   "id": "DOM-BASELINE-DYNID",
+   "verdict": "closed",
+   "note": "这轮的教训重复出现：判据最容易错的地方是「把会变的东西当不变」。节点数栽过一次，哈希 id 栽第二次，两次都是自己先红才发现的"
+  },
+  {
+   "id": "GATE-G28-BOOKKEEPING",
+   "verdict": "closed",
+   "note": "这不是「漏跑一次 regate」，是判据的账本没人能记——断三周而账面上一直是 PASS"
+  },
+  {
+   "id": "PROBE-P24",
+   "verdict": "closed",
+   "note": "判据被注释/自身口径打红是第二次发生了（r53 段一 DOM 基线也栽在写错锚点上）——判据越靠近「读自己写的字」，越要先证明它能变红"
+  },
+  {
+   "id": "MC-P11-OBS",
+   "verdict": "still_open",
+   "note": "证据仍缺，见 issues_53"
+  },
+  {
+   "id": "R50-06",
+   "verdict": "still_open",
+   "note": "证据仍缺，见 issues_53"
+  },
+  {
+   "id": "R50-07",
+   "verdict": "still_open",
+   "note": "证据仍缺，见 issues_53"
+  },
+  {
+   "id": "FRONTIER-CACHE-PERF",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "PKG-DUP-DECLARE",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "CHECK-LEDGERS-NOEV",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "HR43-STATUS-GAP",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "LEDGER-LOST-UPDATE",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "HR43-C1-FALSE-RED",
+   "verdict": "closed",
+   "note": "第 54 轮维护恢复/核销（16:46 被并发覆盖抹掉后重建）"
+  },
+  {
+   "id": "HR43-C3-NOEVID",
+   "verdict": "still_open",
+   "note": "本轮立条，未修完"
+  },
+  {
+   "id": "LEDGER-C2-INVERSION",
+   "verdict": "still_open",
+   "note": "本轮立条，未修完"
+  }
+ ],
+ "summary": {
+  "closed": 34,
+  "still_open": 3,
+  "unverifiable": 0
+ }
+}

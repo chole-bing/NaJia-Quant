@@ -1,0 +1,499 @@
+{
+ "round": 55,
+ "total": 27,
+ "red": 0,
+ "blocked": 0,
+ "green": 27,
+ "results": [
+  {
+   "probe": "P01",
+   "verdict": "GREEN",
+   "title": "模拟账户真值自洽",
+   "fact": "本金 100,000.00；真成交 69 笔（status=filled）；台账中被风控拦掉 145 笔（status=suppressed，不参与回放）；独立复算现金 61,698.00；负持仓 无；对外声明 cash=61698.0 negative_positions={}",
+   "expect": "现金 >= 0、无负持仓、声明与事实一致",
+   "actual": "现金 61,698.00，负持仓无，声明 cash=61698.0",
+   "source": "quant/e/e.db",
+   "repro": "python scripts/probes/p01_account_truth.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P02",
+   "verdict": "GREEN",
+   "title": "参数台账与真源一致（可比对部分）",
+   "fact": "台账 69 条；可比对 68 条；不一致 0 条；不解析 1 条",
+   "expect": "不一致 0 条",
+   "actual": "不一致 0 条 / 可比对 68 条",
+   "source": "quant/accept/params.yaml",
+   "repro": "python scripts/probes/p02_params_vs_source.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P03",
+   "verdict": "GREEN",
+   "title": "24 个包目录 = 20 份计供给配置（另 4 个复制件已标身份），已开发 3 套策略（用途 test_scaffold 测试脚手架），可交付生产 0 套",
+   "fact": "包 24 个 → 已开发 **3 套策略**（strategy_type 3 种：{'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}）；用途分级：test_scaffold 3 套（测试脚手架）/ production 0 套（可交付）/ 未登记 0 套；包级 logic_class 分布 {'test_scaffold': 24}；distinct config_sha256 = 20；rank 分布 {'official': 15, 'draft': 9}；供给口径：24 个包目录 / 20 份不同配置 / 20 个计供给 / 4 个复制件 ['P20261130-C-0013', 'P20261201-C-0001', 'P20261201-C-0002', 'P20261201-C-0003']；strategy_type 硬编码 0 处 []",
+   "expect": "distinct sha > 1、strategy_type 不单一硬编码、逻辑哈希与类型一致、用途分级不自相矛盾、复制件自认身份",
+   "actual": "distinct config_sha 20 / 计供给 20 / 复制件 4 / 已开发 logic_sha 3 / production 0 / test_scaffold 3 / strategy_type 3 种 {'ma_cross': 14, 'breakout': 6, 'pool_rotation': 4}",
+   "source": "quant/c/packages（config_sha + 剥参 logic_sha + strategy_type + logic_class 四方对照）",
+   "repro": "python scripts/probes/p03_strategy_diversity.py",
+   "impact": "无硬缺陷；但对外只能称「已开发 3 套测试用策略模板」，不得称「3 个策略」当卖点，也不得称「没有策略」——两句话都是错账",
+   "exit_code": 0
+  },
+  {
+   "probe": "P04",
+   "verdict": "GREEN",
+   "title": "四本账闭环数一致且 probe.red 集合一致",
+   "fact": "第 53 轮：recheck 判 closed 40 条；无非交付条目需剔除，可交付闭环 40 条；result.closed_count = 40；result.closed 数组长度 = 40；probe_report.red 集合 = []；result.probe.red 集合 = []（比对时两侧剔除自指 P04）",
+   "expect": "closed_count == 40 且 issues 状态一致 且 probe.red 集合（不含自指）== []",
+   "actual": "closed_count=40；probe.red 两侧集合相等（剔除自指后）",
+   "source": "quant/state/loop/*_53.json",
+   "repro": "python scripts/probes/p04_ledger_reconcile.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P05",
+   "verdict": "GREEN",
+   "title": "交易日历覆盖最新行情日",
+   "fact": "行情最新日 2023-12-29；日历覆盖到 2026-12-01；日历交易日 3620 天",
+   "expect": "2023-12-29 在日历中",
+   "actual": "已覆盖",
+   "source": "quant/data/trade_cal.parquet",
+   "repro": "python scripts/probes/p05_calendar_freshness.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P06",
+   "verdict": "GREEN",
+   "title": "日更九步 state 历史完整性",
+   "fact": "检查 8 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；2026-12-01: ok=9/9；2026-12-02: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）｜历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天九步全 ok（基准日 2026-12-02）｜连续窗口明细：2026-11-30(9/9) / 2026-12-01(9/9) / 2026-12-02(9/9)｜基准日逐步：数据源连通性 ok / 资金流落盘 ok / 事件候选采集 ok / 事件层 E_score ok / 市场广度 ok / F 因子 ok / 配置闸门 ok / 九步传导链 ok / 验收 D 组 ok（窗口内其余 2 天同为 9/9；逐步明细全量见 facts.consecutive_window）",
+   "expect": "每个 <date>.json 有 9 步 status==ok",
+   "actual": "8 个 state 九步全 ok（4 天为已登记缺口）；历史缺口 4 / 当前连续 3",
+   "source": "state/pipeline/<date>.json",
+   "repro": "python scripts/probes/p06_pipeline_state_integrity.py",
+   "impact": "无",
+   "facts": {
+    "gap_days": 4,
+    "accepted_days": 4,
+    "consecutive_ok_days": 3,
+    "consecutive_window": [
+     {
+      "date": "2026-11-30",
+      "ok_steps": 9,
+      "steps": [
+       {
+        "step": "数据源连通性",
+        "status": "ok"
+       },
+       {
+        "step": "资金流落盘",
+        "status": "ok"
+       },
+       {
+        "step": "事件候选采集",
+        "status": "ok"
+       },
+       {
+        "step": "事件层 E_score",
+        "status": "ok"
+       },
+       {
+        "step": "市场广度",
+        "status": "ok"
+       },
+       {
+        "step": "F 因子",
+        "status": "ok"
+       },
+       {
+        "step": "配置闸门",
+        "status": "ok"
+       },
+       {
+        "step": "九步传导链",
+        "status": "ok"
+       },
+       {
+        "step": "验收 D 组",
+        "status": "ok"
+       }
+      ]
+     },
+     {
+      "date": "2026-12-01",
+      "ok_steps": 9,
+      "steps": [
+       {
+        "step": "数据源连通性",
+        "status": "ok"
+       },
+       {
+        "step": "资金流落盘",
+        "status": "ok"
+       },
+       {
+        "step": "事件候选采集",
+        "status": "ok"
+       },
+       {
+        "step": "事件层 E_score",
+        "status": "ok"
+       },
+       {
+        "step": "市场广度",
+        "status": "ok"
+       },
+       {
+        "step": "F 因子",
+        "status": "ok"
+       },
+       {
+        "step": "配置闸门",
+        "status": "ok"
+       },
+       {
+        "step": "九步传导链",
+        "status": "ok"
+       },
+       {
+        "step": "验收 D 组",
+        "status": "ok"
+       }
+      ]
+     },
+     {
+      "date": "2026-12-02",
+      "ok_steps": 9,
+      "steps": [
+       {
+        "step": "数据源连通性",
+        "status": "ok"
+       },
+       {
+        "step": "资金流落盘",
+        "status": "ok"
+       },
+       {
+        "step": "事件候选采集",
+        "status": "ok"
+       },
+       {
+        "step": "事件层 E_score",
+        "status": "ok"
+       },
+       {
+        "step": "市场广度",
+        "status": "ok"
+       },
+       {
+        "step": "F 因子",
+        "status": "ok"
+       },
+       {
+        "step": "配置闸门",
+        "status": "ok"
+       },
+       {
+        "step": "九步传导链",
+        "status": "ok"
+       },
+       {
+        "step": "验收 D 组",
+        "status": "ok"
+       }
+      ]
+     }
+    ],
+    "checked_days": 8,
+    "expected_steps": 9,
+    "latest_date": "2026-12-02"
+   },
+   "exit_code": 0
+  },
+  {
+   "probe": "P07",
+   "verdict": "GREEN",
+   "title": "采集端限速审计（实际间隔 ≥ min_interval）",
+   "fact": "解析 10 个登记文件 2034 条记录（坏行跳过 0），31 个真源、1355 条可比间隔：baidu_gst: 可比0/最低间隔None/声明1.0, bse: 可比13/最低间隔1.0/声明1.0, cctv: 可比0/最低间隔None/声明1.0, cffex: 可比2/最低间隔1.0/声明1.0, chinabond: 可比0/最低间隔None/声明1.0, chinamoney: 可比13/最低间隔1.0/声明1.0, cls: 可比7/最低间隔17.781/声明1.0, cnindex: 可比26/最低间隔1.0/声明1.0, cninfo: 可比1/最低间隔10.875/声明1.0, csindex: 可比0/最低间隔None/声明1.0, czce: 可比2/最低间隔1.0/声明1.0, em_datacenter: 可比7/最低间隔15.531/声明1.5, em_push2: 可比16/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5), em_reportapi: 可比0/最低间隔None/声明1.5, gfex: 可比2/最低间隔1.0/声明1.0, ine: 可比1/最低间隔1.0/声明1.0, pbc: 可比0/最低间隔None/声明1.0, sge: 可比0/最低间隔None/声明1.0, shfe: 可比1/最低间隔1.0/声明1.0, sina: 可比16/最低间隔0.297/声明0.3/违规3(2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3), sse: 可比0/最低间隔None/声明1.0, sseinfo: 可比26/最低间隔1.0/声明1.0, stats: 可比0/最低间隔None/声明1.0, sw: 可比0/最低间隔None/声明1.0, szse: 可比954/最低间隔0.985/声明1.0/违规1(2026-11-30.jsonl:gap=0.985<mi=1.0), tdx: 可比27/最低间隔0.047/声明0.0, tencent: 可比234/最低间隔0.25/声明0.25, ths_basic: 可比0/最低间隔None/声明1.0, ths_hot: 可比0/最低间隔None/声明1.0, ths_hsgt: 可比7/最低间隔5.594/声明1.0, wallstreetcn: 可比0/最低间隔None/声明1.0；其中 6 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×2（2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5）；sina×3（2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3）；szse×1（2026-11-30.jsonl:gap=0.985<mi=1.0）",
+   "expect": "所有源实际请求间隔 gap_actual+0.001 ≥ 声明 min_interval（未豁免违规 0）",
+   "actual": "31 个源 1355 条可比间隔，未豁免违规 0（历史违规 6 条已登记豁免）",
+   "source": "logs/ratelimit/<date>.jsonl",
+   "repro": "python scripts/probes/p07_ingest_rate_audit.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P08",
+   "verdict": "GREEN",
+   "title": "f_daily 覆盖最新已收盘交易日",
+   "fact": "最新已收盘交易日 T=2026-12-01（阈值：now > T 15:30，now=2026-12-03 17:44）；f_daily 最新行 2026-12-02（共 312 行）；日历交易日 3620 天",
+   "expect": "含 T=2026-12-01 当日行",
+   "actual": "已含，最新行 2026-12-02",
+   "source": "quant/d/out/f_daily.parquet",
+   "repro": "python scripts/probes/p08_f_daily_freshness.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P09",
+   "verdict": "GREEN",
+   "title": "emit_kh 出包 8 键 G 门块",
+   "fact": "1 个包：b\\packages\\P20261201-B-0002\\package.json: 8键/G2=RETIRED；b/batch.py 源头写入标记存在=True",
+   "expect": "每个包 gates 恰 8 键、G2=RETIRED+passed=null、official 包无回填标记、b/batch.py 含源头写入",
+   "actual": "全部满足",
+   "source": "b/packages/*/package.json + b/batch.py",
+   "repro": "python scripts/probes/p09_emit_kh_gates.py",
+   "impact": "R35-01 源头修复保持，无回填依赖",
+   "exit_code": 0
+  },
+  {
+   "probe": "P10",
+   "verdict": "GREEN",
+   "title": "裁定诚实性（待老板却 applied=true）",
+   "fact": "扫描 122 条裁定（阈值 ≥75）；boss_answer 含「待老板」且 applied=true 的违规 0 条",
+   "expect": "扫描 ≥75 条且 boss_answer 含「待老板」的条目一律 applied=false（待老板拍板不许销账）",
+   "actual": "无违规",
+   "source": "state/loop/human_rulings.json（NAJIA_RULINGS=<未设>）",
+   "repro": "python scripts/probes/p10_ruling_honesty.py",
+   "impact": "无假销账；注：HR-64 已由编排方回滚为 applied=false、boss_answer 改为已拍板 A",
+   "exit_code": 0
+  },
+  {
+   "probe": "P11",
+   "verdict": "GREEN",
+   "title": "dry 已按新裁定解除（HR-111）+ 替代敞口控制在位",
+   "fact": "f_daily 312 行；dry 持续 12 日；校准期 60；超期 -48 日；已压低未生效 4 日；书面裁定=HR-102；替代控制：5 档 / 最大相邻差 20% / 未标 untested 0 个；新裁定=HR-111（解除 dry，不向券商发单）",
+   "expect": "f_dry_run 取真实值且替代控制 ≥4 档 / 相邻差 ≤10pp / untested 带理由",
+   "actual": "f_dry_run=False 天数=300，档位 5 档，最大相邻差 20%",
+   "source": "d/out/f_daily.parquet（NAJIA_FDAILY=<未设>） + human_rulings.json（NAJIA_RULINGS=<未设>） + d/gate/exposure_throttle.json",
+   "repro": "python scripts/probes/p11_f_dry_expiry.py",
+   "impact": "老板新裁定已落实且替代控制在位；订单仍是人工执行意图，不碰真钱",
+   "facts": {
+    "branch": "released_ok",
+    "release": "HR-111",
+    "levels": 5,
+    "max_gap": 0.2
+   },
+   "exit_code": 0
+  },
+  {
+   "probe": "P12",
+   "verdict": "GREEN",
+   "title": "must_carry 接线完整性（str 形态不被静默忽略）",
+   "fact": "loop_state.must_carry 5 条（str 形态 5 条）：['MC-P11-OBS', 'R50-06', 'R50-07', 'HR43-C3-NOEVID', 'LEDGER-C2-INVERSION']；上轮 result must_carry_next 0 条：[]；check_lost_issues：str 形态分支在（兼容修复已落）；G17 loop_gate：str 形态分支在（兼容修复已落）；端到端：5 条 must_carry 全部在账（issues_53.json 或上轮 closed）",
+   "expect": "must_carry 每条（dict/str 两形态）都被两个消费者识别并端到端兑现",
+   "actual": "5 条全兑现；消费者兼容=2/2",
+   "source": "quant/state/loop/{loop_state,issues_*,result_*}.json + scripts/check_lost_issues.py + accept/_loop_gate.py",
+   "repro": "python scripts/probes/p12_must_carry_wiring.py",
+   "impact": "若 RED：调度链带回的必做项静默蒸发，账面假绿（D43 发现的原始 bug）",
+   "exit_code": 0
+  },
+  {
+   "probe": "P13",
+   "verdict": "GREEN",
+   "title": "参数 decision_ref 可回搜（登记簿 BOM 假红修复 + 反例必败）",
+   "fact": "登记簿含 human_rulings 全部 122 条 id（含锚点 HR-03/HR-15）；主验 exit=0：PASS：76/76 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到；反例必败：decision_ref 改 HR-999999 → exit=1 且点名 anomaly.sources_registry",
+   "expect": "登记簿含全部裁定 id；真源 73/73 PASS exit=0；假 ref 反例被拦",
+   "actual": "登记簿 90 id 齐 / 真源 exit=0 / 反例 exit=1 点名",
+   "source": "quant/state/params_lineage.json + quant/state/loop/human_rulings.json",
+   "repro": "python scripts/probes/p13_decision_ref_resolves.py",
+   "impact": "若 RED：参数血缘的裁定依据对不上真源（假红遮真账或假绿放行编造）",
+   "exit_code": 0
+  },
+  {
+   "probe": "P14",
+   "verdict": "GREEN",
+   "title": "看板今日盈亏与真账一致",
+   "fact": "真账（status=filled，69 笔，末日 2026-11-16）：2026-11-12 → 2026-11-16 权益 107700.8，盈亏 -28.00 元；看板（ui/api/adapt_overview cards[0]）：-28.00 元",
+   "expect": "|看板 − 真账| ≤ 0.01 元",
+   "actual": "差 0.00 元",
+   "source": "e/e.db::trades(status=filled)",
+   "repro": "python scripts/probes/p14_board_pnl_vs_filled.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P15",
+   "verdict": "GREEN",
+   "title": "F 步已产出当日因子",
+   "fact": "breadth 末行=2026-12-02（当日可得=True）；f_daily 末行=2026-12-02；baostock 可用=True（login ok，当日指数行数=1）",
+   "expect": "f_daily 末行 = 当日",
+   "actual": "f_daily 末行 2026-12-02",
+   "source": "d/out/f_daily.parquet",
+   "repro": "python scripts/probes/p15_f_failure_attribution.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P16",
+   "verdict": "GREEN",
+   "title": "研发输入的切分点隔离",
+   "fact": "切分点 2023-12-29（来源 yaml）；研发出目录 2 个行情 csv 全在切分点之内；审计 tape 1225 行 / 693 行越界（原样保留）；越界数据喂 loader 抛 BarsConfigError；三处切分点同为 2023-12-29",
+   "expect": "研发出目录无越界行情 csv + 审计 tape 原样 + loader 硬拦 + 切分点单真源",
+   "actual": "全部满足",
+   "source": "b/_ledger/、b/_ledger/_audit/bars.csv、b/batch.py:631、engine/panel.py:43",
+   "repro": ".venv/Scripts/python.exe scripts/probes/p16_dev_input_isolation.py",
+   "impact": "—",
+   "facts": {
+    "cutover": "2023-12-29",
+    "cutover_source": "yaml",
+    "quote_csv_scanned": 2,
+    "stray_files": 0,
+    "audit_tape_rows": 1225,
+    "audit_tape_over": 693,
+    "audit_tape_last": "2026-11-13",
+    "loader_raises_on_over": true,
+    "cutover_trio": {
+     "data_root": "2023-12-29",
+     "engine.panel.TRAIN_END": "2023-12-29",
+     "engine.pool.OUT_END": "2023-12-29"
+    }
+   },
+   "exit_code": 0
+  },
+  {
+   "probe": "P17",
+   "verdict": "GREEN",
+   "title": "交易通道与限制/计划/分析快照",
+   "fact": "通道 本机 CSV（人工下单）（channel=local_csv, live=False, execution=manual）；快照 limits_20261202.json：硬顶 40%、档位 L4、单票上限 0.25、分析 8 条、档位有效=False",
+   "expect": "C1–C6 全过：通道声明一致、快照完整、派生上限可复算、无隐式下单",
+   "actual": "全过",
+   "source": "broker_config.json + limits_20261202.json",
+   "repro": "python scripts/probes/p17_trade_channel.py",
+   "impact": "无",
+   "exit_code": 0
+  },
+  {
+   "probe": "P18",
+   "verdict": "GREEN",
+   "title": "未校验产物与正式预览已隔离",
+   "fact": "c/work 下 31 份 config.json，其中未校验 0 份；预览默认取 mtime 最新一份 = c/work/d3ac29c4ea8c/config.json；c/drafts 下自由文本产物 5 份",
+   "expect": "c/work 下无 unverified/自由文本来源的 config.json",
+   "actual": "0 份违规；自由文本产物落在 c/drafts/",
+   "source": "c/work/*/config.json + c/drafts/*/config.json",
+   "repro": "python scripts/probes/p18_draft_isolation.py",
+   "impact": "这条红了 = 未校验内容进了默认视图",
+   "facts": {
+    "configs": 31,
+    "violations": 0,
+    "draft_configs": 5
+   },
+   "exit_code": 0
+  },
+  {
+   "probe": "P19",
+   "verdict": "GREEN",
+   "title": "区间参数真的生效且非法输入被拒绝",
+   "fact": "① 区间生效：nav 长度与全期不同 → ok（full=69 / window(2026-09-08~2026-10-16)=23）；② 区间边界：窗口内日期全在 [from,to] → ok（窗口 23 个点；越界 0 个 []）；③ 非法日期显式拒绝（interval_error 非空） → ok（interval_error=\"from='2026-13-99' 不是 YYYY-MM-DD，拒绝静默忽略（区间不会自动退回全期）\"）",
+   "expect": "窗口内日期全在区间内、长度与全期不同、非法日期被拒",
+   "actual": "full=69 点 / window=23 点",
+   "source": "GET /api/e/report?from=&to=",
+   "repro": "python scripts/probes/p19_interval_params.py",
+   "impact": "无：区间可用时，绩效复盘才能按段看，而不是被全期平均掩盖",
+   "exit_code": 0
+  },
+  {
+   "probe": "P20",
+   "verdict": "GREEN",
+   "title": "页面标题只写短名，品牌名全页最多 1 次",
+   "fact": "① title 不含品牌名 → ok（违规 0 页：无）；② 页面内品牌名 ≤1 次 → ok（超限 0 页：无）；③ title 是短名（非空、非纯分隔符） → ok（异常 0 页：无）",
+   "expect": "title 不含品牌名；页面源内品牌名 ≤1；title 非空",
+   "actual": "共 10 个页面全部合规",
+   "source": "quant/ui/static/pages/*.html",
+   "repro": "python scripts/probes/p20_title_brand_dup.py",
+   "impact": "无：标签栏与侧栏不再重复，长标题也不再被浏览器截断",
+   "exit_code": 0
+  },
+  {
+   "probe": "P21",
+   "verdict": "GREEN",
+   "title": "敞口档位控件如实声明有效档数并显示退化档",
+   "fact": "① 有效档数声明与实测一致 → ok（trim/reject 声明值全部等于重算值）；② 退化档位必须点名 → ok（全部 |Δ|<1pp 的相邻档均已列入 degenerate_pairs）；③ 页面渲染「有效档位」 → ok（risk.html 含 effective_levels=True / 有效档位=True）",
+   "expect": "声明值=实测去重档数；退化档点名；页面可见",
+   "actual": "trim 5/5 档有效；reject 3/5 档有效",
+   "source": "GET /api/exposure/levels",
+   "repro": "python scripts/probes/p21_exposure_ladder.py",
+   "impact": "无：老板能看到「5 档里只有 3 档真不同」，不会误以为有 5 档",
+   "exit_code": 0
+  },
+  {
+   "probe": "P22",
+   "verdict": "GREEN",
+   "title": "每块落后天数单独可查，整体结论按最差块报",
+   "fact": "① 每块都有 data_date/date_src/behind_days/freshness → ok（7 块四个键齐全）；② date_src 只允许 path/mtime/None → ok（全部合法）；③ worst_behind_days == 各块最大值（现算对撞） → ok（声明=7 / 现算=7）；④ 整体落后数不小于最差块，或已暴露 worst_block → ok（参照日 2026-12-02（api/overview.latest_artifact_date）；整体 staleness.behind_days=1；worst=7）；⑤ 今日有数据的块数单独给出且与逐块一致 → ok（today_data_count=0 / 逐块合计=0 / without_today=7）",
+   "expect": "四键齐全 / date_src 合法 / worst 与现算一致 / 整体数不低于最差块",
+   "actual": "ov-advice 2026-11-27=5，ov-events 2026-12-02=0，ov-event-analysis 2026-11-25=7，ov-strategy-run 2026-12-02=0，ov-strategy-brief 2026-11-27=5，ov-market 2026-12-02=0，ov-market-analysis 2026-12-02=0",
+   "source": "GET /api/overview",
+   "repro": "python scripts/probes/p22_overview_staleness.py",
+   "impact": "无：老板能直接看到哪块落后几天，而不再被一个整体数糊住",
+   "exit_code": 0
+  },
+  {
+   "probe": "P23",
+   "verdict": "GREEN",
+   "title": "总览首屏走指纹缓存，且缓存值等于现场重算值",
+   "fact": "① 首屏 p50 ≤ 阈值 → ok（p50=107.5 ms（阈值 300）；5 次=115/108/105/108/99）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-02/2026-12-01/stale=0 vs fresh=2026-12-02/2026-12-01/stale=0）",
+   "expect": "p50 ≤ 300 ms；hits 真增长；缓存值=重算值",
+   "actual": "p50=107.5 ms / hits+3 / cached==fresh=True",
+   "source": "d/frontier.py:market_frontier（指纹缓存 + 列裁剪 + C 层 max）",
+   "repro": "python scripts/probes/p23_overview_latency.py",
+   "impact": "无：首屏 0.55 s → 约 0.1 s，且数据一换缓存立刻失效",
+   "exit_code": 0
+  },
+  {
+   "probe": "P24",
+   "verdict": "GREEN",
+   "title": "G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口",
+   "fact": "① 通过时刻落在本轮窗口内 → ok（gate_passed_at=2026-12-03T16:34:25+08:00 vs 本轮起跑 2026-12-03T15:23:48+08:00 → 本轮内）；② 快照被通过时刻锚住 → ok（快照 2026-12-03T16:50:13+08:00 / 锚点 2026-12-03T16:50:13+08:00（gate_passed_at 与 11 条 regate 取最晚）→ 锚点早于快照 0s（容差 120s））；③ 有写入必有更晚的 regate → ok（最后写入 2026-12-03T16:50:10+08:00 / 最后 regate 2026-12-03T16:50:13+08:00（写入 23 条 / regate 11 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
+   "expect": "①通过时刻在本轮窗口 ②不早于快照 ③写入必有更晚 regate ④工具轮次无关",
+   "actual": "round=53 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=23 条 ｜ regate=11 条 ｜ verdict=PASS",
+   "source": "state/loop/loop_state.json + gate_53.json",
+   "repro": "python scripts/probes/p24_g28_bookkeeping.py",
+   "impact": "无：闸门后每次写入都有 regate 对账，跨轮混账会被判据 ① 直接点破",
+   "exit_code": 0
+  },
+  {
+   "probe": "P25",
+   "verdict": "GREEN",
+   "title": "账本不许被并发写入抹掉条目",
+   "fact": "journal 22 次写入，跟踪 {'human_rulings.json': 0, 'issues_53.json': 46, 'recheck_53.json': 46, 'result_53.json': 41, 'evidence_r53.json': 0, 'loop_state.json': 0}，无 id 消失",
+   "expect": "journal 里出现过的 id 必须在当前账本里仍存在，或被 supersede_map 登记接管",
+   "actual": "0 处丢失",
+   "source": "state/loop/_ledger_journal.jsonl ↔ issues/result/recheck",
+   "repro": "python scripts/probes/p25_ledger_lost_update.py --selftest",
+   "impact": "无：条目可追溯，不会出现「上轮立的条这轮凭空没了」",
+   "facts": {
+    "records": 22,
+    "lost": 0
+   },
+   "exit_code": 0
+  },
+  {
+   "probe": "P26",
+   "verdict": "GREEN",
+   "title": "「已执行」与证据一致，欠账条目全部机读在册",
+   "fact": "applied=76（runtime 26 / 其余已声明 decision_only 50），欠账 22 条全在 state\\loop\\ruling_evidence_55.json",
+   "expect": "overclaim=0 且 undeclared=0 且欠账全在册",
+   "actual": "overclaim=0 undeclared=0 未入清单=0",
+   "source": "state/loop/human_rulings.json",
+   "repro": "python scripts/probes/p26_ruling_scope_truth.py",
+   "impact": "本探针绿=「声明与证据一致、欠账在册」；它不代表那 24 条已实现",
+   "exit_code": 0
+  },
+  {
+   "probe": "P27",
+   "verdict": "GREEN",
+   "title": "供给三数全部由接口注入，页面上没有裸数字",
+   "fact": "卡片三个数字位 id 齐全、无裸数字、JS 均有赋值；接口 tu={\"verdict\": \"TU_READY\", \"pkg_dirs\": 24, \"distinct_config_sha\": 20, \"distinct_strategy_type\": 3, \"strategy_counts\": {\"ma_cross\": 14, \"breakout\": 6, \"pool_rotation\": 4}, \"blocked_reasons\": [], \"src\": \"s",
+   "expect": "无写死数字、无未接线 id、接口可取",
+   "actual": "problems=0",
+   "source": "ui/static/pages/overview.html",
+   "repro": "python scripts/probes/p27_page_numbers_live.py",
+   "impact": "本探针绿=三数同框跟着真源走",
+   "exit_code": 0
+  }
+ ]
+}

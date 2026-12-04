@@ -1,80 +1,82 @@
 {
- "enabled": true,
- "mode": "trim",
- "_note": "HR-103/106/107/110：满仓基准 1.0 × λ ÷ N 派生单票上限；档位系数与 exposure.py::LEVEL_TABLE 逐值一致（由 selftest 断言对齐）。老板 2026-12-02 裁定 A1=100%/A2=相对/A3=中等/A4=完整主动调仓。",
- "levels": [
-  {
-   "level": "L4",
-   "f_raw_at": 1.0,
-   "lambda": 1.0,
-   "label": "正常",
-   "f_raw_hits": 214,
-   "tested": true
+  "enabled": true,
+  "mode": "trim",
+  "_note": "HR-103/106/107/110：满仓基准 1.0 × λ ÷ N 派生单票上限；档位系数与 exposure.py::LEVEL_TABLE 逐值一致（由 selftest 断言对齐）。老板 2026-12-02 裁定 A1=100%/A2=相对/A3=中等/A4=完整主动调仓。",
+  "levels": [
+    {
+      "level": "L4",
+      "f_raw_at": 1.0,
+      "lambda": 1.0,
+      "label": "正常",
+      "f_raw_hits": 214,
+      "tested": true
+    },
+    {
+      "level": "L3",
+      "f_raw_at": 0.9,
+      "lambda": 0.85,
+      "label": "偏冷",
+      "f_raw_hits": 91,
+      "tested": true
+    },
+    {
+      "level": "L2",
+      "f_raw_at": 0.85,
+      "lambda": 0.65,
+      "label": "冷",
+      "f_raw_hits": 6,
+      "tested": true
+    },
+    {
+      "level": "L1",
+      "f_raw_at": 0.8,
+      "lambda": 0.5,
+      "label": "很冷",
+      "f_raw_hits": 0,
+      "tested": false,
+      "untested_reason": "f_raw 在 311 个交易日从未取到 0.80，该档是设计值未经历史检验（元规则46）"
+    },
+    {
+      "level": "L0",
+      "lambda": 0.0,
+      "exposure": 0.0,
+      "label": "极端（回撤闸）",
+      "trigger": "drawdown >= 0.10",
+      "f_raw_hits": 0,
+      "tested": false,
+      "untested_reason": "回撤闸在 311 日样本里从未触发（无净值序列可回放）"
+    }
+  ],
+  "tested_source": "d/out/f_daily.parquet 全量 f_raw 分布（311 个交易日）",
+  "ladder_gap": [
+    0.15,
+    0.2,
+    0.15
+  ],
+  "vol_layer": {
+    "enabled": false,
+    "target_vol": 0.2,
+    "floor": 0.25,
+    "cap": 1.0,
+    "window": 20,
+    "floor_tested": false,
+    "floor_note": "25% 下限在 sh000300 2005-05~2026-12 的 5240 个交易日里从未触发（实现波动最大 73.3% 时目标敞口仍为 27.3%）——它是设计护栏，不是被历史检验过的档位（元规则 46）",
+    "target_vol_note": "20% 目标波动与样本中位实现波动 18.6% 接近，导致 2926/5240 天封顶为 1.0（即上层多数时间不介入）。这是**校准选择**而非验证结论：选 15% 会让上层更常介入，需老板定，本轮不自改",
+    "source": "d/data/index_ext/sh000300.parquet + d/out/f_daily.parquet",
+    "bench": "docs/vol_target_bench.json",
+    "disabled_reason": "r57 显式声明：本层代码已接线（d/gate/__init__.py L881 vol_exp_at → effective_limits），但 target_vol=0.20 的校准选择需老板定（配置原文：选 15% 会让上层更常介入，需老板定，本轮不自改）。此前该字段缺失 → .get(\"enabled\") 返回 None → 静默走不生效分支，导致「代码接了/配置写了/单测过了」但 HR-103 的「两层相乘」实际只有一层在跑（P37 抓到）。本改动只把隐式 None 变显式 false，行为零变化；开启需老板裁定 target_vol。实测若开启：最新一日 vol_exp=0.9771（目标 20% / 实现 20.47%），敞口约 -2.3%。"
   },
-  {
-   "level": "L3",
-   "f_raw_at": 0.9,
-   "lambda": 0.85,
-   "label": "偏冷",
-   "f_raw_hits": 91,
-   "tested": true
+  "full_exposure_base": 1.0,
+  "holdings_n": 4,
+  "derived_rule": "symbol_cap = full_exposure_base × level.lambda ÷ holdings_n",
+  "upside_window": {
+    "enabled": false,
+    "trigger": null,
+    "coefficient": null,
+    "tested": false,
+    "untested_reason": "老板 2026-12-02 要求预留『大盘见底信号→提高仓位』窗口、之后再做；本轮无信号定义与系数，不生效",
+    "boss_ruling": "HR-108"
   },
-  {
-   "level": "L2",
-   "f_raw_at": 0.85,
-   "lambda": 0.65,
-   "label": "冷",
-   "f_raw_hits": 6,
-   "tested": true
-  },
-  {
-   "level": "L1",
-   "f_raw_at": 0.8,
-   "lambda": 0.5,
-   "label": "很冷",
-   "f_raw_hits": 0,
-   "tested": false,
-   "untested_reason": "f_raw 在 311 个交易日从未取到 0.80，该档是设计值未经历史检验（元规则46）"
-  },
-  {
-   "level": "L0",
-   "lambda": 0.0,
-   "exposure": 0.0,
-   "label": "极端（回撤闸）",
-   "trigger": "drawdown >= 0.10",
-   "f_raw_hits": 0,
-   "tested": false,
-   "untested_reason": "回撤闸在 311 日样本里从未触发（无净值序列可回放）"
-  }
- ],
- "tested_source": "d/out/f_daily.parquet 全量 f_raw 分布（311 个交易日）",
- "ladder_gap": [
-  0.15,
-  0.2,
-  0.15
- ],
- "vol_layer": {
-  "target_vol": 0.2,
-  "floor": 0.25,
-  "cap": 1.0,
-  "window": 20,
-  "floor_tested": false,
-  "floor_note": "25% 下限在 sh000300 2005-05~2026-12 的 5240 个交易日里从未触发（实现波动最大 73.3% 时目标敞口仍为 27.3%）——它是设计护栏，不是被历史检验过的档位（元规则 46）",
-  "target_vol_note": "20% 目标波动与样本中位实现波动 18.6% 接近，导致 2926/5240 天封顶为 1.0（即上层多数时间不介入）。这是**校准选择**而非验证结论：选 15% 会让上层更常介入，需老板定，本轮不自改",
-  "source": "d/data/index_ext/sh000300.parquet + d/out/f_daily.parquet",
-  "bench": "docs/vol_target_bench.json"
- },
- "full_exposure_base": 1.0,
- "holdings_n": 4,
- "derived_rule": "symbol_cap = full_exposure_base × level.lambda ÷ holdings_n",
- "upside_window": {
-  "enabled": false,
-  "trigger": null,
-  "coefficient": null,
-  "tested": false,
-  "untested_reason": "老板 2026-12-02 要求预留『大盘见底信号→提高仓位』窗口、之后再做；本轮无信号定义与系数，不生效",
-  "boss_ruling": "HR-108"
- },
- "ladder_gap_unit": "lambda（系数差，不是百分点敞口）",
- "ladder_gap_note": "λ 系数相邻差；最大 0.20。老板 A3 选中等档（1.00/0.85/0.65/0.50），与 HR-103 原「绝对敞口相邻≤10pp」标准冲突——该标准是针对旧的 40/30/20/10 绝对表定的。老板裁定优先，偏差已登记 HR-114。"
+  "ladder_gap_unit": "lambda（系数差，不是百分点敞口）",
+  "ladder_gap_note": "λ 系数相邻差；最大 0.20。老板 A3 选中等档（1.00/0.85/0.65/0.50），与 HR-103 原「绝对敞口相邻≤10pp」标准冲突——该标准是针对旧的 40/30/20/10 绝对表定的。老板裁定优先，偏差已登记 HR-114。"
 }

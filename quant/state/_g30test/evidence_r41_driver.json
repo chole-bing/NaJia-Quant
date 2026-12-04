@@ -1,0 +1,151 @@
+{
+ "agent": "driver-r41",
+ "items": [
+  {
+   "id": "FIX-PT-运行追踪最小闭环",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_run_trace.py; echo EXIT=$?",
+     "out": "共 2 个 trace，问题 0 个\nEXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 41 --reuse-port",
+     "out": "运行追踪页 trace PASS（PT-R34-002 等 2 个）；无硬失败 exit=0",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "note": "编排方回归：PT 血缘 trace 0 问题，运行追踪页 verify_board 通过"
+  },
+  {
+   "id": "FIX-FIX-PROBE-P06",
+   "verdict": "blocked",
+   "evidence": [
+    {
+     "cmd": "date +%H:%M && ls d/out/2026-12-01/",
+     "out": "12:4x 盘后包（15:30 后）未产生，九步补跑无法进行",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "note": "同 PROBE-P06 blocked 口径，如实 blocked"
+  },
+  {
+   "id": "MC-RESTART-8877",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/theme/list | head -c 120; netstat -ano | grep 8877 | head -3",
+     "out": "theme/list 返回 {\"ok\":true,...,\"source\":\"real\"}；8877 LISTENING pid 40240",
+     "exit": 0
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 41 --reuse-port",
+     "out": "无硬失败 exit=0（必读G四项过）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "note": "重启发生在本轮开始前（server.py mtime 09:59-10:01 外部窗口），本轮未重启；五端点 12:53 实测生效"
+  },
+  {
+   "id": "MC-HR64-PENDING",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/preflight.py",
+     "out": "C3 [OK] 协议版本不许过旧 v2.8.21 >= v2.8.21；结论：全绿（1 WARN）exit_code=0（13:07 实测）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [
+    "_AGENT-LOOP/protocol_changelog.md",
+    "quant/scripts/preflight.py",
+    "_AGENT-LOOP/03-自动化任务提示词.md"
+   ],
+   "note": "HR-64 升版程序由编排方补齐（harness 白名单），合并 B 路 4/4 反例后 closed"
+  },
+  {
+   "id": "NF64-HR-64",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --groups D",
+     "out": "== P-Z 验收检查 ==\\n--- D 组 · 数据与口径 ---\\nPASS | D1 | 12 个源可证间隔合规（含豁免登记 1025 条 / 8 个文件）；exit=0",
+     "exit": 0
+    }
+   ],
+   "changed_files": [
+    "quant/d/tests_r41/nf64_waiver_counterexamples.py"
+   ],
+   "note": "B 路反例 4/4 + 编排方 changelog v2.8.21/C3 升版合并核销；applied 回写由编排方执行"
+  },
+  {
+   "id": "MC-HR65-77",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/ | grep -oE '已开发|test_scaffold|可交付生产' | sort | uniq -c",
+     "out": "已开发 1 / test_scaffold 1 / 可交付生产 1（三数并排）；/d 页红灯「超期 240」grep=1",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "note": "HR-65 红灯上墙（p11 exit=1+页面）+ HR-77 三数同框（//c 页）均实测生效"
+  },
+  {
+   "id": "MC-P11-F",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py | head -5",
+     "out": "RED 超期 240 个交易日（HR-75 观察期设计如此，f_dry_run 保持 true）",
+     "exit": 1
+    }
+   ],
+   "changed_files": [],
+   "note": "红灯按 HR-65/75 设计保持红色，转正待老板审批；如实 still_open"
+  },
+  {
+   "id": "MC-R30-01",
+   "verdict": "blocked",
+   "evidence": [
+    {
+     "cmd": "date +%H:%M && ls d/out/2026-12-01/ 2>&1",
+     "out": "12:4x 盘后包未产生",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "note": "待 15:30 盘后数据，盘后窗重跑九步"
+  },
+  {
+   "id": "PROBE-P11",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/probes/p11_f_dry_expiry.py | python -c \"import json,sys; d=json.load(sys.stdin); print(d['verdict'], d['fact'][:60])\"",
+     "out": "RED f_daily 共 300 行；dry 持续 300 个交易日…超期 240",
+     "exit": 1
+    }
+   ],
+   "changed_files": [],
+   "note": "RED 立账（G20）；红灯为 HR-65 交付物本身，观察期不洗绿"
+  },
+  {
+   "id": "PROBE-P06",
+   "verdict": "still_open",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/run_probes.py --round 41 | grep P06",
+     "out": "RED 日更九步 state 历史完整性（11-18 后多日 skipped/failed）",
+     "exit": 1
+    }
+   ],
+   "changed_files": [],
+   "note": "RED 立账（G20）；堵点=盘后数据+历史缺失日不可回填，如实保留"
+  }
+ ]
+}

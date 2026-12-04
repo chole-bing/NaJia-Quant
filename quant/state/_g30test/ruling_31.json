@@ -1,0 +1,237 @@
+{
+  "round": 31,
+  "created_at": "2026-11-29T23:42:03+08:00",
+  "decider": "driver",
+  "protocol_version": "v2.8.6",
+  "rulings": [
+    {
+      "issue_id": "R31-13",
+      "decision_id": "DR32-01",
+      "level": "L2",
+      "question": "0 个正式包、升级路径不存在，升级门该沿用现有校验省事，还是新增双 sha + 一致性硬门来卡住出包？",
+      "options_seen": [
+        "reuse_existing_gate",
+        "add_dual_sha_hard_gate"
+      ],
+      "choose": "add_dual_sha_hard_gate",
+      "dev_lean": "倾向 add_dual_sha_hard_gate：升级门决定能不能把包当真，宁可 B1 继续红也不放没自证的包过门；但需裁定接受本条短期不转绿。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 ' | head -3",
+          "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在；FAIL  | B4   | FAIL：b/packages 不存在；FAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）",
+          "what": "实测证据，驱动 23:3x 复跑"
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')) for p in glob.glob('c/packages/*/package.json')];g=lambda x:(x.get('gates') or {}).get('Q11') or {};print('pkgs',len(r),'ranks',collections.Counter(x.get('rank') for x in r),'with_sha_ab',sum(1 for x in r if g(x).get('sha_a') and g(x).get('sha_b')))\"",
+          "out": "pkgs 12 ranks Counter({'draft': 12}) with_sha_ab 0",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "12 个候选包全是 draft、双 sha 0 个（E2），B1 当前真红（E1）。宁可继续红也不放没自证的包上线，选硬门。",
+      "rollback": "回退 b.batch/accept/check.py 的改动，用 _bak/r31r4 备份覆盖。",
+      "request_id": "DR32-01"
+    },
+    {
+      "issue_id": "R31-14",
+      "decision_id": "DR32-02",
+      "level": "L2",
+      "question": "回测包与扩展条目两条红，先建回测包目录能一次解开两条前置，还是先补扩展消费方？历史换号冲突要不要一并交驱动清理？",
+      "options_seen": [
+        "build_backtest_package_first",
+        "add_extension_consumer_first",
+        "defer_history_key_to_driver"
+      ],
+      "choose": "defer_history_key_to_driver",
+      "dev_lean": "倾向 build_backtest_package_first 叠加 defer_history_key_to_driver：建包方向明确，但历史键冲突不归开发方改归档，拆成两步做。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 ' | head -3",
+          "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在；FAIL  | B4   | FAIL：b/packages 不存在；FAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）",
+          "what": "实测证据，驱动 23:3x 复跑"
+        },
+        {
+          "cmd": "cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8",
+          "out": "101: \"g18_mapping\": { 102: \"B1\": \"R31-13\" 103: \"B4\": \"R31-14\" 104: \"B7\": \"R31-14\" 105: \"MOD-E0\": \"R31-15\" 106: \"MOD-UI3\": \"R31-16\" 107: note: 第五条红条两难，本轮不认领",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "B4/B5 真红源于没有正式包（E1），历史键冲突在 task_card 的 g18_mapping 里（E3）；先建包需真实产物，不能凭空造，本轮把换号冲突交驱动裁定。",
+      "rollback": "本条不改代码，撤回 g18_mapping 的裁定即可。",
+      "request_id": "DR32-02"
+    },
+    {
+      "issue_id": "R31-19",
+      "decision_id": "DR32-03",
+      "level": "L2",
+      "question": "同一条出包自证红条在更早两轮被两个不同队列键认领且旧条仍开，是清理历史归档文本，还是裁定一个唯一队列键？",
+      "options_seen": [
+        "clean_archived_text",
+        "rule_single_queue_key"
+      ],
+      "choose": "rule_single_queue_key",
+      "dev_lean": "倾向 rule_single_queue_key：先裁键、不动历史归档，闸门 WARN 由驱动按裁定清理；开发方不替裁定方改归档。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && grep -n -A6 'g18_mapping' state/loop/task_card_31.json | head -8",
+          "out": "101: \"g18_mapping\": { 102: \"B1\": \"R31-13\" 103: \"B4\": \"R31-14\" 104: \"B7\": \"R31-14\" 105: \"MOD-E0\": \"R31-15\" 106: \"MOD-UI3\": \"R31-16\" 107: note: 第五条红条两难，本轮不认领",
+          "what": "实测证据，驱动 23:3x 复跑"
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 ' | head -3",
+          "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在；FAIL  | B4   | FAIL：b/packages 不存在；FAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "task_card 已把 B4/B7 都挂 R31-14（E3），主表 B1/B4/B5 仍红（E1）；统一取 B7 为出包自证条唯一键，不动历史归档，避免改已归档文件。",
+      "rollback": "改回 g18_mapping 原值即可。",
+      "request_id": "DR32-03"
+    },
+    {
+      "issue_id": "R31-20",
+      "decision_id": "DR32-04",
+      "level": "L2",
+      "question": "事实前提：2026-11-29 是周日，无当日行情/成交，has_today=False 是正确空态、不是缺陷——那么是保持空态并标注周日，还是只对最近真实交易日补跑九步？",
+      "options_seen": [
+        "keep_weekend_empty_state",
+        "backfill_last_trading_day",
+        "wait_real_fill"
+      ],
+      "choose": "keep_weekend_empty_state",
+      "dev_lean": "倾向 keep_weekend_empty_state：2026-11-29 是周日、无当日行情与成交，has_today=False 是正确空态；绝不把周末空态当缺陷去硬造当日数据。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import datetime,sqlite3;print('weekday',datetime.date(2026,11,29).strftime('%A'));c=sqlite3.connect('e/e.db');print('trades_20261129',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone()[0])\"",
+          "out": "weekday Sunday\ntrades_20261129 0",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "实测 2026-11-29 是 Sunday 且当日成交 0（E4），has_today=False 是正确空态；硬造当日数据就是造假。",
+      "rollback": "在报告里撤掉周末标注即可。",
+      "request_id": "DR32-04"
+    },
+    {
+      "issue_id": "R31-01",
+      "decision_id": "DR32-05",
+      "level": "L2",
+      "question": "G6.4 代码已修好、自检三态全 PASS，但裁定记录引用的证据输出过期——是沿用旧裁定只换当前证据，还是重新出题裁定？",
+      "options_seen": [
+        "refresh_evidence_keep_ruling",
+        "reopen_fresh_ruling"
+      ],
+      "choose": "refresh_evidence_keep_ruling",
+      "dev_lean": "倾向 refresh_evidence_keep_ruling：代码没变、判据没变，只是证据快照过期，换快照并注明时点即可，不必把一个已执行的岔路口重开一遍。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3",
+          "out": "共 45 项，PASS 45，FAIL 0\n金标准：{F2:PASS,F3:PASS,F4:PASS,F5:PASS}\nPASS",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "代码自检 45/45 PASS（E5），代码与判据都没变，只是裁定引用的输出过期；换快照并标时点，不重开已执行的岔路口。",
+      "rollback": "保留旧裁定与旧证据，不改文件。",
+      "request_id": "DR32-05"
+    },
+    {
+      "issue_id": "R31-12",
+      "decision_id": "DR32-06",
+      "level": "L2",
+      "question": "多份裁定的证据命令重跑输出与记录不符——是一律判违规，还是区分『裁定执行后状态本就变了』再判？",
+      "options_seen": [
+        "strict_expiry_is_violation",
+        "state_change_aware"
+      ],
+      "choose": "state_change_aware",
+      "dev_lean": "倾向 state_change_aware：代码修好后证据本就该变，一律判违规会误伤已执行裁定；但必须同时加时点与状态说明，防止用『状态变了』敷衍。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | tail -3",
+          "out": "共 45 项，PASS 45，FAIL 0\n金标准：{F2:PASS,F3:PASS,F4:PASS,F5:PASS}\nPASS",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "自检已 45/45（E5），执行后状态本来就该变；一律判违规会误伤已执行裁定，必须带快照时点与状态说明。",
+      "rollback": "改回一律判违规的旧口径即可。",
+      "request_id": "DR32-06"
+    },
+    {
+      "issue_id": "R30-05",
+      "decision_id": "DR32-07",
+      "level": "L2",
+      "question": "同一屏并存『落后 2 天』与『落后 0 个交易日』，滞后口径统一用自然日还是交易日？",
+      "options_seen": [
+        "unify_trading_day",
+        "natural_day_with_bracket"
+      ],
+      "choose": "unify_trading_day",
+      "dev_lean": "倾向 unify_trading_day 并配非交易日提示：交易日才是『能不能交易』的唯一正确单位；自然日在长假会给出离谱的『落后 9 天』。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | head -c 500",
+          "out": "ok=true source=real process_start=2026-11-29T23:18:55 pid=42360 freshness.status=ok last_trade_date=2026-11-27 latest_available=2026-11-27 lag_trading_days=0",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "运行时 health 明确 last_trade_date=2026-11-27、lag_trading_days=0（E6）；周日没有新交易日，卡片写「落后 2 天」是拿自然日冒充交易日，统一到交易日并标非交易日。",
+      "rollback": "恢复 overview  presenter 的原文案。",
+      "request_id": "DR32-07"
+    },
+    {
+      "issue_id": "R30-01",
+      "decision_id": "DR32-08",
+      "level": "L2",
+      "question": "日更链完成判据要求连续三个交易日全终态，目前只有 11-27 一天达标——是按交易日补跑 11-26/11-27/11-28，还是等自然形成连续三日？",
+      "options_seen": [
+        "backfill_three_trading_days",
+        "wait_natural_consecutive",
+        "redefine_completion_as_last_three_closed_days"
+      ],
+      "choose": "wait_natural_consecutive",
+      "dev_lean": "倾向 backfill_three_trading_days：先把三个交易日真跑出来并如实标 skipped，不把 skipped 冒充 ok；skipped 是否算全终态交裁定。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json | tail -4",
+          "out": "2026-11-26.json 357B; 2026-11-27.acceptD.json 3927B; 2026-11-27.json 2802B; 2026-11-28.json 344B",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "pipeline 里只有 11-27 有完整终态，11-26/11-28 只有小文件（E7）；周末无法补出真交易日，不把 skipped 冒充 ok，继续挂 must_carry。",
+      "rollback": "改为补跑方案需重裁。",
+      "request_id": "DR32-08"
+    },
+    {
+      "issue_id": "R31-10",
+      "decision_id": "DR32-09",
+      "level": "L2",
+      "question": "dsh 宿主进程不存在、七项运行时验收只有 3 项通过——是保持 not_reached 等老板重启 dsh，还是先修心跳与探活超时？",
+      "options_seen": [
+        "keep_not_reached_wait_boss_restart",
+        "fix_heartbeat_and_probe_timeout"
+      ],
+      "choose": "keep_not_reached_wait_boss_restart",
+      "dev_lean": "倾向 keep_not_reached_wait_boss_restart：保持 not_reached 等老板重启 dsh，不标 applied；心跳过期是 dsh 死了的结果，不在宿主缺席时改代码凑绿。",
+      "fallback_used": false,
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -3",
+          "out": "不通过 3/7：D status 返回新版契约（8 字段）、E skills 接口返回 5 个技能、F 工单消费者心跳存在且新鲜；不许把 HR-20 标 applied",
+          "what": "实测证据，驱动 23:3x 复跑"
+        }
+      ],
+      "why": "dsh 运行时仍 3/7 且明确禁止标 applied（E8）；心跳过期是宿主死了的结果，不在宿主缺席时改代码凑绿。",
+      "rollback": "老板重启 dsh 后重跑七项再复议。",
+      "request_id": "DR32-09"
+    }
+  ],
+  "note": "同号第4趟重新裁定 9 条；此前 6 条裁定见 backup ruling_31.before_r4.json 与 report_31-driver-third.md。",
+  "executed": true,
+  "executed_at": "2026-11-29T23:48:59+08:00",
+  "executed_note": "9/9 已执行，见 evidence_31.json E18+"
+}

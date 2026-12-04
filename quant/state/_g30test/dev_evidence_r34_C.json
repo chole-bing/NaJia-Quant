@@ -1,0 +1,38 @@
+{
+  "route": "C",
+  "round": 34,
+  "start": "2026-11-30T23:35:00+08:00",
+  "end": "2026-11-30T23:59:00+08:00",
+  "items": [
+    {
+      "id": "UI-param-explain",
+      "claim": "参数说明功能闭环：新增 GET /api/params/explain?path=<真源路径>（含义/当前取值/来源文件:字段/依据四要素，全部读真源不生成文案；path 缺失或参数不存在时 400+明确错误），并在参数台 params.html 依据行上接入点击展开说明面板（实时 fetch 该接口渲染四要素，再点收起，失败如实报错）。8877 已重启生效，verify_board --round 34 复跑 exit=0（无硬失败，动作真接线恢复 8/8）。",
+      "cmd": "curl -s \"http://127.0.0.1:8877/api/params/explain?path=e.config.COMMISSION_RATE\"",
+      "out": "正例 HTTP=200 source=real：meaning=双边佣金费率。当前 0.0003（万 3）。/ value=0.0003 / source={file:e/config.py, field:e.config.COMMISSION_RATE} / basis={status:contract, label:契约锁定, rationale:值由契约钉死…, sources:[state/params_lineage.json, accept/params.yaml]}。反例1缺path→HTTP=400 detail=缺少 path 参数。用法：GET /api/params/explain?path=<真源路径>…；反例2参数不存在→HTTP=400 detail=参数不存在：no_such.param（按 no_such.param 在真源三源 d/config.yaml、d/f/registry.yaml、e/config.py 共 69 项中均未找到…）",
+      "exit_code": 0,
+      "files_changed": [
+        "ui/api/param_api.py",
+        "ui/server.py",
+        "ui/static/pages/params.html"
+      ]
+    },
+    {
+      "id": "UI-param-explain-verify-board",
+      "claim": "改动未引入硬失败：verify_board --round 34 终态 exit=0（页面 9/9、接口真数据 25/25 桩 0、契约缺口 0 后端注册 53/前端调用 52、POST 错位 0、动作真接线 8/8、截图 9/9）。中间一次硬失败（动作真接线 7/8：/api/params/explain 未进 ADAPTERS 触发「API 端点零 stub」判据）已当场修复：explain 同时注册进 ADAPTERS，异常路径仍回退到 fn 抛 ValueError→400，行为不变。",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 34",
+      "out": "无硬失败：可进入审核方六维评分（美学/布局/易用/信息清晰度/简单易学/参数说明）；产物 state/board_verify/round34.json",
+      "exit_code": 0,
+      "files_changed": []
+    },
+    {
+      "id": "UI-param-explain-js-smoke",
+      "claim": "前端 JS 语法冒烟：提取 params.html 内嵌 <script> 用 node --check 校验通过；verify_board 截图 round34/params.png 人工目检页面渲染正常、各参数卡「依据：」行可见，未因新增展开面板逻辑引入渲染回归。含义空串的条目（如 cost.COMMISSION_RATE 在 d/param_docs.json 收录但 meaning 为空）接口层如实标注「meaning 字段为空——如实透传，不代填文案」，不静默空白。",
+      "cmd": "node --check <(params.html 内嵌 script 提取) && curl -s http://127.0.0.1:8877/api/params/explain?path=cost.COMMISSION_RATE",
+      "out": "JS_SYNTAX_OK；meaning=说明表 d/param_docs.json 收录了此条目，但 meaning 字段为空——如实透传，不代填文案（meaning_missing=true）、value=0.0003、tier=locked",
+      "exit_code": 0,
+      "files_changed": []
+    }
+  ],
+  "note": "备份：改动前原文件已存 quant/ui/_bak/r34_agentC/（api/param_api.py、api/param_basis.py、api/param_docs.py、server.py、static/pages/params.html，保持相对路径）。数据源全部只读真源（d/param_docs.json、state/params_lineage.json、state/params_six_fields.json、accept/params.yaml、config_bridge 三源），未编造参数说明文案。8877 服务已重启（现 pid 见 netstat），重启后三组 curl 自验通过。",
+  "rollback": "cp ui/_bak/r34_agentC/api/param_api.py ui/api/param_api.py && cp ui/_bak/r34_agentC/server.py ui/server.py && cp ui/_bak/r34_agentC/static/pages/params.html ui/static/pages/params.html && 重启 8877"
+}

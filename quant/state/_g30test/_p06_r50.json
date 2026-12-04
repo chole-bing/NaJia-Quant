@@ -1,0 +1,147 @@
+{
+ "probe": "P06",
+ "verdict": "GREEN",
+ "title": "日更九步 state 历史完整性",
+ "fact": "检查 8 个交易日 state：2026-11-18: ok=9/9；2026-11-20: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-26: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-27: ok=7/9 skipped=['flow', 'ingest']；2026-11-28: ok=6/9 failed=['accept'] skipped=['flow', 'ingest']；2026-11-30: ok=9/9；已登记接受 4 天：2026-11-20（flow/ingest 两步为实时采集步（资金流/财联社快讯），管线 SkipStep 机制按设计拒绝补历史日（强行跑会把今日数据记到别的日期名下），无历史快照可回填；accept 步经 2026-12-01 真实补跑（d.pipeline --resume）仍 failed：D1 审计读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前违规记录（ok=False）是真实事实不可改写，故 accept 无法通过。limiter 缺陷已于 2026-12-01 修复（P07 已转 GREEN），但 D1 无豁免机制且 accept/check.py 不在修改白名单内。）、2026-11-26（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）、2026-11-27（flow/ingest 两步为实时采集步（SkipStep 按设计，无历史快照）；accept 步本身 ok（7 ok，无 failed）。缺的 2 步与 2026-11-20/26/28 同类：实时数据源（资金流/财联社快讯）不留历史，不可回填。）、2026-11-28（同 2026-11-20：flow/ingest 实时步无历史快照（SkipStep 按设计）；accept 因 D1 读取全部历史限流登记（含 2026-11-30 修复前 6 条真实违规）无法通过，2026-12-01 真实补跑复现同样 FAIL。）｜历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天九步全 ok（基准日 2026-12-02）｜连续窗口明细：2026-11-30(9/9) / 2026-12-01(9/9) / 2026-12-02(9/9)",
+ "expect": "每个 <date>.json 有 9 步 status==ok",
+ "actual": "8 个 state 九步全 ok（4 天为已登记缺口）；历史缺口 4 / 当前连续 3",
+ "source": "state/pipeline/<date>.json",
+ "repro": "python scripts/probes/p06_pipeline_state_integrity.py",
+ "impact": "无",
+ "facts": {
+  "gap_days": 4,
+  "accepted_days": 4,
+  "consecutive_ok_days": 3,
+  "consecutive_window": [
+   {
+    "date": "2026-11-30",
+    "ok_steps": 9,
+    "steps": [
+     {
+      "step": "数据源连通性",
+      "status": "ok"
+     },
+     {
+      "step": "资金流落盘",
+      "status": "ok"
+     },
+     {
+      "step": "事件候选采集",
+      "status": "ok"
+     },
+     {
+      "step": "事件层 E_score",
+      "status": "ok"
+     },
+     {
+      "step": "市场广度",
+      "status": "ok"
+     },
+     {
+      "step": "F 因子",
+      "status": "ok"
+     },
+     {
+      "step": "配置闸门",
+      "status": "ok"
+     },
+     {
+      "step": "九步传导链",
+      "status": "ok"
+     },
+     {
+      "step": "验收 D 组",
+      "status": "ok"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-01",
+    "ok_steps": 9,
+    "steps": [
+     {
+      "step": "数据源连通性",
+      "status": "ok"
+     },
+     {
+      "step": "资金流落盘",
+      "status": "ok"
+     },
+     {
+      "step": "事件候选采集",
+      "status": "ok"
+     },
+     {
+      "step": "事件层 E_score",
+      "status": "ok"
+     },
+     {
+      "step": "市场广度",
+      "status": "ok"
+     },
+     {
+      "step": "F 因子",
+      "status": "ok"
+     },
+     {
+      "step": "配置闸门",
+      "status": "ok"
+     },
+     {
+      "step": "九步传导链",
+      "status": "ok"
+     },
+     {
+      "step": "验收 D 组",
+      "status": "ok"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-02",
+    "ok_steps": 9,
+    "steps": [
+     {
+      "step": "数据源连通性",
+      "status": "ok"
+     },
+     {
+      "step": "资金流落盘",
+      "status": "ok"
+     },
+     {
+      "step": "事件候选采集",
+      "status": "ok"
+     },
+     {
+      "step": "事件层 E_score",
+      "status": "ok"
+     },
+     {
+      "step": "市场广度",
+      "status": "ok"
+     },
+     {
+      "step": "F 因子",
+      "status": "ok"
+     },
+     {
+      "step": "配置闸门",
+      "status": "ok"
+     },
+     {
+      "step": "九步传导链",
+      "status": "ok"
+     },
+     {
+      "step": "验收 D 组",
+      "status": "ok"
+     }
+    ]
+   }
+  ],
+  "checked_days": 8,
+  "expected_steps": 9,
+  "latest_date": "2026-12-02"
+ }
+}

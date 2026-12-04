@@ -72,14 +72,14 @@
     "basis": "39-参数主表 #t_low（05-提示词/P0-公共宪法.md；现行值 0.26（存储 0–1）/ 26（界面显示））；定夺 W-1",
     "inputs": {
       "call_sites": [
+        "d/pipeline.py:413",
         "d/gate/score.py:17",
         "d/gate/score.py:31",
         "d/gate/score.py:41",
         "d/gate/score.py:90",
         "d/gate/score.py:92",
         "d/gate/score.py:108",
-        "d/gate/score.py:114",
-        "d/gate/score.py:116"
+        "d/gate/score.py:114"
       ],
       "unit": "次",
       "range": [
@@ -454,11 +454,12 @@
     "chain": "①改 false 会让 scores 的 s_final 与 s_final_if_live 收敛为同一个值；②验收 D3 会检查 dry 期间 f_total 是否全为 1.0，改它有明确断言拦着；③实测 dry 已持续 300 个交易日（2025-08-19~2026-11-16），远超原定 3 个月校准期。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run（d/f/compute.py:303）返回 out[keep]；_check_f_dry_consistency（d/gate/__init__.py:290）无 return（副作用型）",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run（d/f/compute.py:303）返回 out[keep]；run（d/f/_bak_compute_090526.py:303）返回 out[keep]",
     "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）",
     "inputs": {
       "call_sites": [
         "d/f/compute.py:303",
+        "d/f/_bak_compute_090526.py:303",
         "d/gate/__init__.py:290",
         "d/gate/__init__.py:299",
         "d/gate/__init__.py:300",
@@ -902,18 +903,18 @@
     "chain": "①切换后 proxy 相关的 momentum_window / min_history 立即失效；②当前全链路所有分数都建立在「动量占位」之上，这是一个必须知道的前提。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；status（d/schedule.py:180）返回 {'ok': True, 'as_of': now.strftime('%Y-%m-%d %H:%M:%S'), 'today': today.isoformat(), 's...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；_effective_params（d/pipeline.py:449）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/data_root.py:109",
+        "d/pipeline.py:449",
+        "d/pipeline.py:463",
         "d/schedule.py:180",
         "d/trade_cal.py:76",
         "d/f/anomaly.py:23",
         "d/f/anomaly.py:39",
-        "d/f/anomaly.py:40",
-        "d/f/anomaly.py:49",
-        "d/f/anomaly.py:54"
+        "d/f/anomaly.py:40"
       ],
       "unit": "分位（0–1）",
       "range": [
@@ -1056,18 +1057,18 @@
     "chain": "①⚠ 当前仅支持 none，填其它值会抛 NotImplementedError（一期无观察名单产物）；②名单功能接通前，watchlist.watch_coeff 改了也没用。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；status（d/schedule.py:180）返回 {'ok': True, 'as_of': now.strftime('%Y-%m-%d %H:%M:%S'), 'today': today.isoformat(), 's...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；_effective_params（d/pipeline.py:449）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/data_root.py:109",
+        "d/pipeline.py:449",
+        "d/pipeline.py:463",
         "d/schedule.py:180",
         "d/trade_cal.py:76",
         "d/f/anomaly.py:23",
         "d/f/anomaly.py:39",
-        "d/f/anomaly.py:40",
-        "d/f/anomaly.py:49",
-        "d/f/anomaly.py:54"
+        "d/f/anomaly.py:40"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -1359,7 +1360,10 @@
       "call_sites": [
         "d/f/compute.py:351",
         "d/f/compute.py:355",
-        "d/f/compute.py:394"
+        "d/f/compute.py:444",
+        "d/f/_bak_compute_090526.py:351",
+        "d/f/_bak_compute_090526.py:355",
+        "d/f/_bak_compute_090526.py:394"
       ],
       "unit": "交易日",
       "range": [
@@ -1854,7 +1858,7 @@
         "d/gate/broker.py:136",
         "d/gate/broker.py:249",
         "d/gate/broker.py:253",
-        "d/ingest/scheduler.py:427"
+        "d/ingest/scheduler.py:444"
       ],
       "unit": "条",
       "range": [

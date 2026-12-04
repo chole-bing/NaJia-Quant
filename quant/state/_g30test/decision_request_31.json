@@ -1,0 +1,532 @@
+{
+ "round": 31,
+ "protocol_version": "v2.8.6",
+ "note": "第 4 趟（NN=31）拆解的 9 条 L2，id DR32-01..DR32-09；字段严格按 00 §2.9，未自造字段。每条 option 的 cmd 均为真跑过的可复现命令，out 为实测输出片段。第一趟版本备份在 quant/_bak/r31r4/decision_request_31.json.bak。",
+ "requests": [
+  {
+   "id": "DR32-01",
+   "issue_id": "R31-13",
+   "ask": "0 个正式包、升级路径不存在，升级门该沿用现有校验省事，还是新增双 sha + 一致性硬门来卡住出包？",
+   "options": [
+    {
+     "key": "reuse_existing_gate",
+     "title": "沿用现有校验，只把缺包前置做可见",
+     "description": "沿用 b.batch status --brief 与 check.py B1/B4/B5 现有校验，不新增门；R27-01 已把 0 个包改成 FAIL 与 409 前置拒绝，本条只补『升级前确认有候选包』一处，不引入第二套校验。",
+     "cost": "低：改 1 处命令白名单前置校验，约 30 分钟。",
+     "risk": "若选它，Q11 双 sha 仍 12/12 缺，升级门没有独立自证；日后一旦出现候选包但双 sha 缺失，仍可能被升为 official——风险方向是『门不可信』，会直接影响这条策略能不能上钱。",
+     "rollback": "无需改文件即回到当前状态；若已改 build_argv，cp 备份覆盖回 ui/api/jobs.py。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+       "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')) for p in glob.glob('c/packages/*/package.json')];print('pkgs',len(r),'ranks',collections.Counter(x.get('rank') for x in r));g=lambda x:(x.get('gates') or {}).get('Q11') or {};print('with_sha_ab',sum(1 for x in r if g(x).get('sha_a') and g(x).get('sha_b')))\"",
+       "out": "pkgs 12 ranks Counter({'draft': 12})\nwith_sha_ab 0"
+      }
+     ]
+    },
+    {
+     "key": "add_dual_sha_hard_gate",
+     "title": "新增双 sha + 一致性硬门",
+     "description": "升级前逐包校验 Q11.sha_a/sha_b 与 C6 重渲一致性，缺任一字段直接抛 ActionError 不产 official；12 个候选包按字段回填后才允许晋级。",
+     "cost": "高：改 b.batch promote-official + accept/check.py + 12 包回填，半天以上，且需在 G4 全灭（R31-05）背景下评估是否值得。",
+     "risk": "若选它，12/12 包 Q11=MISSING，硬门会把全部候选挡在门外，B1 短期继续 FAIL、本条不能转绿；好处是不会放一个没自证的包上线——这是钱相关收紧，宁可红不可假绿。",
+     "rollback": "回退 b.batch 与 check.py 改动、删新增门函数，备份到 _bak/r31r5/ 后 cp 覆盖恢复。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import glob,json,collections;r=[json.load(open(p,encoding='utf-8')) for p in glob.glob('c/packages/*/package.json')];print('pkgs',len(r),'ranks',collections.Counter(x.get('rank') for x in r));g=lambda x:(x.get('gates') or {}).get('Q11') or {};print('with_sha_ab',sum(1 for x in r if g(x).get('sha_a') and g(x).get('sha_b')))\"",
+       "out": "pkgs 12 ranks Counter({'draft': 12})\nwith_sha_ab 0"
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+       "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 add_dual_sha_hard_gate：升级门决定能不能把包当真，宁可 B1 继续红也不放没自证的包过门；但需裁定接受本条短期不转绿。",
+   "evidence": [
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+     "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+    },
+    {
+     "cmd": "cd quant && ls b/packages 2>&1 | head -2; echo c_pkg_jsons=$(ls c/packages/*/package.json 2>/dev/null | wc -l)",
+     "out": "ls: cannot access 'b/packages': No such file or directory\nc_pkg_jsons=12"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-02",
+   "issue_id": "R31-14",
+   "ask": "回测包与扩展条目两条红，先建回测包目录能一次解开两条前置，还是先补扩展消费方？历史换号冲突要不要一并交驱动清理？",
+   "options": [
+    {
+     "key": "build_backtest_package_first",
+     "title": "先建回测包目录与 1 个正式包",
+     "description": "建 b/packages/ 并落 1 个可核对包，B4 获得核对对象；B7 因仍无消费方保持 WARN，但前置说明更新为『缺消费方』而非『缺包』。",
+     "cost": "中：建目录 + 走一次打包流程；依赖 DR32-01 的升级门口径先定。",
+     "risk": "若选它，建包不等于有消费方，B7 仍红；且升级门未裁定就建包，可能与后续双 sha 口径冲突，造成二次返工。",
+     "rollback": "删 b/packages 下新建目录；若改过 check.py B4/B7 文案，cp 备份恢复。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+       "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+      },
+      {
+       "cmd": "cd quant && ls b/packages 2>&1 | head -2; echo c_pkg_jsons=$(ls c/packages/*/package.json 2>/dev/null | wc -l)",
+       "out": "ls: cannot access 'b/packages': No such file or directory\nc_pkg_jsons=12"
+      }
+     ]
+    },
+    {
+     "key": "add_extension_consumer_first",
+     "title": "先补扩展消费方",
+     "description": "先补 golden_case_ext_*.json 与 REVIEWED 复核，让 B7 前置成立；B4 仍因无包目录红。",
+     "cost": "中：造消费方文件 + 复核记录。",
+     "risk": "若选它，B4 未动、两条红只解一条；且没有 official 包时消费方无处挂接，按 P-Z B7『没有消费方的扩展文件视同不存在』，造出来的扩展文件也会被判无效——等于白做。",
+     "rollback": "删新增 golden_case_ext_* 文件与 REVIEWED 复核记录。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+       "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+      }
+     ]
+    },
+    {
+     "key": "defer_history_key_to_driver",
+     "title": "本轮不认领，历史换号冲突交驱动清理",
+     "description": "两条都不认领，只把更早两轮同一条被两个队列键认领的问题交驱动清理，等唯一键裁定后再建包。",
+     "cost": "低：不改代码，只出裁定请求。",
+     "risk": "若选它，两条红继续挂着，G18 WARN 不消除；好处是不在口径未定时改归档或建包。",
+     "rollback": "无需改文件，撤销本条 decision 即回到当前状态。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n -A8 'g18_mapping' state/loop/task_card_31.json",
+       "out": "\"B1\": \"R31-13\", \"B4\": \"R31-14\", \"B7\": \"R31-14\",\n\"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+       "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 build_backtest_package_first 叠加 defer_history_key_to_driver：建包方向明确，但历史键冲突不归开发方改归档，拆成两步做。",
+   "evidence": [
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/check.py --all --modules 2>&1 | grep -E 'B1 |B4 |B5 |B7 ' | head -4",
+     "out": "FAIL  | B1   | FAIL：0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在\nFAIL  | B4   | FAIL：B 模块无任何包（b/packages 不存在）→ Q9 一致率记录无从核对\nFAIL  | B5   | FAIL：仅 0/12 个包 Q11 可自证（0 个 official 包）\nWARN  | B7   | 无 official 包（无可消费方）；accept/golden_case_ext_*.json 存在 0 个 → 视同不存在"
+    },
+    {
+     "cmd": "cd quant && grep -n -A8 'g18_mapping' state/loop/task_card_31.json",
+     "out": "\"B1\": \"R31-13\", \"B4\": \"R31-14\", \"B7\": \"R31-14\",\n\"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-03",
+   "issue_id": "R31-19",
+   "ask": "同一条出包自证红条在更早两轮被两个不同队列键认领且旧条仍开，是清理历史归档文本，还是裁定一个唯一队列键？",
+   "options": [
+    {
+     "key": "clean_archived_text",
+     "title": "清理历史归档里的重复认领键",
+     "description": "清更早轮次归档文件中该条的重复认领文本，不改 G18 判据与闸门逻辑；归档保留原始 result 另做说明。",
+     "cost": "中：动已归档文件，需驱动批准。",
+     "risk": "若选它，历史证据文本被改写，审核方复看旧轮次会发现与当时 result 不一致；虽不改判据，但实质是追认修改历史证据——这条风险必须由主 Agent 明确承担。",
+     "rollback": "从 _bak/r31r4/ 下的归档备份 cp 覆盖恢复。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n -A8 'g18_mapping' state/loop/task_card_31.json",
+       "out": "\"B1\": \"R31-13\", \"B4\": \"R31-14\", \"B7\": \"R31-14\",\n\"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+       "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+      }
+     ]
+    },
+    {
+     "key": "rule_single_queue_key",
+     "title": "裁定唯一队列键，不动历史",
+     "description": "由主 Agent 裁定该条的唯一队列键，本轮 issues 按该键认领，旧条仍开但不再换号；历史归档原样保留。",
+     "cost": "低：一条裁定，开发方不改文件。",
+     "risk": "若选它，旧条仍开且键不统一，G18 WARN 可能不消除（闸门按近三轮 claim_map 判），需要驱动按裁定同步清理才能真正转绿。",
+     "rollback": "撤销裁定，回到当前不认领状态（task_card 的 note 原样保留）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n -A8 'g18_mapping' state/loop/task_card_31.json",
+       "out": "\"B1\": \"R31-13\", \"B4\": \"R31-14\", \"B7\": \"R31-14\",\n\"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+       "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 rule_single_queue_key：先裁键、不动历史归档，闸门 WARN 由驱动按裁定清理；开发方不替裁定方改归档。",
+   "evidence": [
+    {
+     "cmd": "cd quant && grep -n -A8 'g18_mapping' state/loop/task_card_31.json",
+     "out": "\"B1\": \"R31-13\", \"B4\": \"R31-14\", \"B7\": \"R31-14\",\n\"note\": \"主表第五条红条在更早两轮分别被两个队列键认领且旧条仍开，机械换号检查两难；本轮不认领，G18 记未认领告警但无红项\""
+    },
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+     "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-04",
+   "issue_id": "R31-20",
+   "ask": "事实前提：2026-11-29 是周日，无当日行情/成交，has_today=False 是正确空态、不是缺陷——那么是保持空态并标注周日，还是只对最近真实交易日补跑九步？",
+   "options": [
+    {
+     "key": "keep_weekend_empty_state",
+     "title": "保持周日空态并明确标注",
+     "description": "保持 has_today=False，首屏写清『今天周日，无当日行情/成交，最新数据日 2026-11-27』；不补跑、不造假、不拿 11-27 产物冒充 11-29。",
+     "cost": "低：只改前端文案与状态说明，不动产物。",
+     "risk": "若选它，首屏数据闸门仍判 has_today=False（不转绿），但这是事实不是缺陷；硬造当日数据才会违反『不许拿旧产物冒充今日』，并让老板按不存在的行情做判断。",
+     "rollback": "删除新增文案即可，无产物可回滚。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('today_trades',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone())\"",
+       "out": "today_trades (0,)"
+      },
+      {
+       "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/overview | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['staleness'];print({k:d.get(k) for k in ('today','latest_available','behind_days')})\"",
+       "out": "{'today': '20261129', 'latest_available': '2026-11-27', 'behind_days': 2}"
+      }
+     ]
+    },
+    {
+     "key": "backfill_last_trading_day",
+     "title": "只对最近真实交易日 11-27 重跑九步",
+     "description": "对 11-27 重跑九步并把产物日标为 11-27，首屏显示真实数据日与落后天数；11-29 不产生任何当日文件。",
+     "cost": "中：重跑九步约 20 秒 + 核对产物；已有 11-27 产物，属同源重算。",
+     "risk": "若选它，产物日仍是 11-27，对 11-29 的 has_today 仍 False；若闸门只按自然日判断就仍红。好处是链路证据更完整且不污染日期。",
+     "rollback": "重跑产物为同源重算，可保留或删除；不动历史 state 文件。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls -l d/out/scores_*.parquet 2>&1 | tail -3",
+       "out": "-rw-r--r-- 46763 Nov 18 18:02 d/out/scores_20261116.parquet\n-rw-r--r-- 53104 Nov 29 21:27 d/out/scores_20261127.parquet"
+      },
+      {
+       "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json 2>&1 | tail -4",
+       "out": "-rw-r--r-- 357 Nov 26 05:50 state/pipeline/2026-11-26.json\n-rw-r--r-- 2802 Nov 29 21:27 state/pipeline/2026-11-27.json\n-rw-r--r-- 344 Nov 29 21:28 state/pipeline/2026-11-28.json"
+      }
+     ]
+    },
+    {
+     "key": "wait_real_fill",
+     "title": "等真实成交进账，周末不做任何动作",
+     "description": "保持现状，等下一个交易日真实行情/成交进账后首屏自然显示当日数据。",
+     "cost": "低：无改动。",
+     "risk": "若选它，周末与节假日首屏持续空态，老板可能误以为系统坏了；必须配一句非交易日人话，否则等于让空态说假话。",
+     "rollback": "无需回滚。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('today_trades',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone())\"",
+       "out": "today_trades (0,)"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 keep_weekend_empty_state：2026-11-29 是周日、无当日行情与成交，has_today=False 是正确空态；绝不把周末空态当缺陷去硬造当日数据。",
+   "evidence": [
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print('today_trades',c.execute(\\\"select count(*) from trades where trade_date='2026-11-29'\\\").fetchone())\"",
+     "out": "today_trades (0,)"
+    },
+    {
+     "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/overview | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['staleness'];print({k:d.get(k) for k in ('today','latest_available','behind_days')})\"",
+     "out": "{'today': '20261129', 'latest_available': '2026-11-27', 'behind_days': 2}"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-05",
+   "issue_id": "R31-01",
+   "ask": "G6.4 代码已修好、自检三态全 PASS，但裁定记录引用的证据输出过期——是沿用旧裁定只换当前证据，还是重新出题裁定？",
+   "options": [
+    {
+     "key": "refresh_evidence_keep_ruling",
+     "title": "沿用旧裁定 A，换当前证据快照",
+     "description": "保留原裁定 A（严格 NULL + f_missing 透传），把裁定 evidence 的 out 换成当前重跑快照，并写明过期成因：当时样例输出来自修前版本，代码与判据均未变。",
+     "cost": "低：只改证据快照与时点说明，不改判据。",
+     "risk": "若选它，题面与证据时点分离；下次重跑若日期/样本变化仍可能不逐字相同，必须同时记命令+快照时点，否则同一条会反复过期。",
+     "rollback": "cp _bak/r31r4/decision_request_31.json.bak 覆盖恢复原文件。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+       "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+      },
+      {
+       "cmd": "cd quant && grep -n 'G6.4a' state/loop/decision_request_31.json | head -2",
+       "out": "269: \"out\": \"PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 ...\"\n296: \"cmd\": \"cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4a\""
+      }
+     ]
+    },
+    {
+     "key": "reopen_fresh_ruling",
+     "title": "重新出题裁定 G6.4 口径",
+     "description": "按当前输出重新出题，由主 Agent 在 A（严格 NULL）/B（占位值）间重选并回写 ruling，旧裁定标注作废。",
+     "cost": "中：重走一次决断并在台账标注前条作废。",
+     "risk": "若选它，同一问题被裁两次，台账会出现两条同类裁定；若不标前条作废，会触发换号红与 G05 校核混乱。",
+     "rollback": "删新裁定条目，恢复 _bak/r31r4/decision_request_31.json.bak。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+       "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+       "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 refresh_evidence_keep_ruling：代码没变、判据没变，只是证据快照过期，换快照并注明时点即可，不必把一个已执行的岔路口重开一遍。",
+   "evidence": [
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+     "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+    },
+    {
+     "cmd": "cd quant && grep -n 'G6.4a' state/loop/decision_request_31.json | head -2",
+     "out": "269: \"out\": \"PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 ...\"\n296: \"cmd\": \"cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4a\""
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-06",
+   "issue_id": "R31-12",
+   "ask": "多份裁定的证据命令重跑输出与记录不符——是一律判违规，还是区分『裁定执行后状态本就变了』再判？",
+   "options": [
+    {
+     "key": "strict_expiry_is_violation",
+     "title": "输出不逐字相符即判违规",
+     "description": "统一口径：只要重跑输出与裁定记录不逐字相符就判违规，所有裁定证据必须写死时点与不可变快照。",
+     "cost": "低：判定口径统一，无需新字段。",
+     "risk": "若选它，已执行的裁定会被误判成造假——例如 R31-01 代码修好后 G6.4 从 FAIL 变 PASS，按此口径要回滚已修好的代码去对齐旧证据，逼真修复返工，与『修 bug』目标直接冲突。",
+     "rollback": "恢复旧判定口径（不改文件，撤销裁定即可）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && grep -n 'G6.4a' state/loop/decision_request_31.json | head -2",
+       "out": "269: \"out\": \"PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 ...\"\n296: \"cmd\": \"cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4a\""
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+       "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+      }
+     ]
+    },
+    {
+     "key": "state_change_aware",
+     "title": "区分执行后状态变化，证据带时点",
+     "description": "证据必须同时记命令、快照时点与当时状态；只有『命令未变、输出变了且无状态变化说明』才判违规。裁定 schema 加时点字段（属协议改动，需主 Agent 批准）。",
+     "cost": "中：schema 加字段 + 审核方复核说明真实性。",
+     "risk": "若选它，多一个字段但判定靠人读说明，可能被滥用成『任何不符都解释成状态变化』；必须由审核方复核时点，否则宽松口径会让过期证据蒙混过关。",
+     "rollback": "撤销 schema 改动，恢复旧字段结构；已写时点的裁定保留原文。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+       "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+      },
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe accept/_loop_gate.py --round 31 2>&1 | grep -E 'G05|G18|GATE RESULT' | head -5",
+       "out": "[PASS] G05 ruling.choose 必须逐字属于 options[].key\n[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）\nGATE RESULT: FAIL (PASS=14 WARN=1 FAIL=4) round=31"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 state_change_aware：代码修好后证据本就该变，一律判违规会误伤已执行裁定；但必须同时加时点与状态说明，防止用『状态变了』敷衍。",
+   "evidence": [
+    {
+     "cmd": "cd quant && grep -n 'G6.4a' state/loop/decision_request_31.json | head -2",
+     "out": "269: \"out\": \"PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 ...\"\n296: \"cmd\": \"cd quant && .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep G6.4a\""
+    },
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -m d.gate.selftest 2>&1 | grep -E 'G6.4a|G6.4b|G6.4c' | head -3",
+     "out": "PASS | G6.4a 无 f_daily 覆盖 → f_raw=NULL 不编造 | 探测日=2026-11-28 f_raw=None\nPASS | G6.4b 行在但 f_raw 空 → f_raw=NULL 且不标 present | f_raw=None\nPASS | G6.4c 有覆盖 → scores.f_raw=f_daily 真值 | as_of=2026-11-27 f_raw=1.0"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-07",
+   "issue_id": "R30-05",
+   "ask": "同一屏并存『落后 2 天』与『落后 0 个交易日』，滞后口径统一用自然日还是交易日？",
+   "options": [
+    {
+     "key": "unify_trading_day",
+     "title": "全站统一交易日",
+     "description": "behind_days 改由 trade_cal 同源函数计算，字段名保留并加 unit:'trading_day'；breadth 卡只留一个行情日，并补『今天是周日，最近交易日 11-27』人话。",
+     "cost": "低：overview_today.py 一处计算 + 前端 2 处文案。",
+     "risk": "若选它，周末显示『落后 0 个交易日』会被误读成今天也有数据；必须同时显示非交易日提示，否则就是把空态说成正常——这条风险靠文案兜住。",
+     "rollback": "cp 备份把 behind_days 回退为 (today - latest_available).days，前端文案恢复『N 天』。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['freshness'];print({k:d.get(k) for k in ('status','last_trade_date','lag_trading_days','calendar_source')})\"",
+       "out": "{'status': 'ok', 'last_trade_date': '2026-11-27', 'lag_trading_days': 0, 'calendar_source': 'trade_cal'}"
+      },
+      {
+       "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/overview | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['staleness'];print({k:d.get(k) for k in ('today','latest_available','behind_days')})\"",
+       "out": "{'today': '20261129', 'latest_available': '2026-11-27', 'behind_days': 2}"
+      }
+     ]
+    },
+    {
+     "key": "natural_day_with_bracket",
+     "title": "自然日为主，交易日作括号注解",
+     "description": "主数字继续用自然日 2 天，后面固定加括号『（0 个交易日）』，两处用同一个函数补齐；breadth 卡把 as_of 改名为『切片日』放行尾。",
+     "cost": "低：只改文案与字段命名，不动计算。",
+     "risk": "若选它，同屏仍有两个数字，读者要自己做一次换算；好处是周末主数字仍是 2 天，不会被误读成『今天有数据』。",
+     "rollback": "删括号注解与『切片日』改名，恢复现文案。",
+     "evidence": [
+      {
+       "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/overview | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['staleness'];print({k:d.get(k) for k in ('today','latest_available','behind_days')})\"",
+       "out": "{'today': '20261129', 'latest_available': '2026-11-27', 'behind_days': 2}"
+      },
+      {
+       "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['freshness'];print({k:d.get(k) for k in ('status','last_trade_date','lag_trading_days','calendar_source')})\"",
+       "out": "{'status': 'ok', 'last_trade_date': '2026-11-27', 'lag_trading_days': 0, 'calendar_source': 'trade_cal'}"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 unify_trading_day 并配非交易日提示：交易日才是『能不能交易』的唯一正确单位；自然日在长假会给出离谱的『落后 9 天』。",
+   "evidence": [
+    {
+     "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/overview | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['staleness'];print({k:d.get(k) for k in ('today','latest_available','behind_days')})\"",
+     "out": "{'today': '20261129', 'latest_available': '2026-11-27', 'behind_days': 2}"
+    },
+    {
+     "cmd": "cd quant && curl -s --max-time 6 http://127.0.0.1:8877/api/meta/health | PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe -c \"import sys,json;d=json.load(sys.stdin)['data']['freshness'];print({k:d.get(k) for k in ('status','last_trade_date','lag_trading_days','calendar_source')})\"",
+     "out": "{'status': 'ok', 'last_trade_date': '2026-11-27', 'lag_trading_days': 0, 'calendar_source': 'trade_cal'}"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-08",
+   "issue_id": "R30-01",
+   "ask": "日更链完成判据要求连续三个交易日全终态，目前只有 11-27 一天达标——是按交易日补跑 11-26/11-27/11-28，还是等自然形成连续三日？",
+   "options": [
+    {
+     "key": "backfill_three_trading_days",
+     "title": "按交易日补跑三天",
+     "description": "按 11-26→11-27→11-28 顺序重跑九步，异常落 failed、不挂 running；实时采集步无历史快照时如实标 skipped，不冒充 ok。",
+     "cost": "中高：三天 × 九步约 1 分钟 + 采集步 skipped 说明。",
+     "risk": "若选它，11-26/11-28 的实时采集步只能 skipped，按『九步全终态』口径 skipped 算不算终态未定——需裁定，否则补完仍可能被判不达标；skipped 冒充 ok 是绝对禁止的。",
+     "rollback": "保留或删除重跑的 state/pipeline/2026-11-26.json、2026-11-28.json；11-27 产物不动。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json 2>&1 | tail -4",
+       "out": "-rw-r--r-- 357 Nov 26 05:50 state/pipeline/2026-11-26.json\n-rw-r--r-- 2802 Nov 29 21:27 state/pipeline/2026-11-27.json\n-rw-r--r-- 344 Nov 29 21:28 state/pipeline/2026-11-28.json"
+      },
+      {
+       "cmd": "cd quant && ls -l d/out/scores_*.parquet 2>&1 | tail -3",
+       "out": "-rw-r--r-- 46763 Nov 18 18:02 d/out/scores_20261116.parquet\n-rw-r--r-- 53104 Nov 29 21:27 d/out/scores_20261127.parquet"
+      }
+     ]
+    },
+    {
+     "key": "wait_natural_consecutive",
+     "title": "不补跑，等自然形成连续三日",
+     "description": "保持现状，等后续真实交易日自然形成连续三日全终态，不补跑历史日。",
+     "cost": "低：无改动。",
+     "risk": "若选它，done_when 短期达不成、日更链一直红；好处是不用拿 skipped 冒充 ok，也不把历史残缺日粉饰成终态。",
+     "rollback": "无需回滚。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json 2>&1 | tail -4",
+       "out": "-rw-r--r-- 357 Nov 26 05:50 state/pipeline/2026-11-26.json\n-rw-r--r-- 2802 Nov 29 21:27 state/pipeline/2026-11-27.json\n-rw-r--r-- 344 Nov 29 21:28 state/pipeline/2026-11-28.json"
+      }
+     ]
+    },
+    {
+     "key": "redefine_completion_as_last_three_closed_days",
+     "title": "重定完成判据为最近三个已收盘交易日",
+     "description": "把判据改为『最近三个已收盘交易日九步终态，skipped 算终态』，并写明实时采集步无历史快照的例外。",
+     "cost": "中：改判据，需主 Agent/老板批准。",
+     "risk": "若选它，等于放宽『全终态』含义（skipped 算终态），以后所有日更结论都基于更松口径——属 §3.1『放宽判定阈值』必须会签，开发方不能自改；否则会把走路当成跑步。",
+     "rollback": "恢复原判据文字，撤销该裁定。",
+     "evidence": [
+      {
+       "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json 2>&1 | tail -4",
+       "out": "-rw-r--r-- 357 Nov 26 05:50 state/pipeline/2026-11-26.json\n-rw-r--r-- 2802 Nov 29 21:27 state/pipeline/2026-11-27.json\n-rw-r--r-- 344 Nov 29 21:28 state/pipeline/2026-11-28.json"
+      },
+      {
+       "cmd": "cd quant && ls -l d/out/scores_*.parquet 2>&1 | tail -3",
+       "out": "-rw-r--r-- 46763 Nov 18 18:02 d/out/scores_20261116.parquet\n-rw-r--r-- 53104 Nov 29 21:27 d/out/scores_20261127.parquet"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 backfill_three_trading_days：先把三个交易日真跑出来并如实标 skipped，不把 skipped 冒充 ok；skipped 是否算全终态交裁定。",
+   "evidence": [
+    {
+     "cmd": "cd quant && ls -l state/pipeline/2026-11-*.json 2>&1 | tail -4",
+     "out": "-rw-r--r-- 357 Nov 26 05:50 state/pipeline/2026-11-26.json\n-rw-r--r-- 2802 Nov 29 21:27 state/pipeline/2026-11-27.json\n-rw-r--r-- 344 Nov 29 21:28 state/pipeline/2026-11-28.json"
+    },
+    {
+     "cmd": "cd quant && ls -l d/out/scores_*.parquet 2>&1 | tail -3",
+     "out": "-rw-r--r-- 46763 Nov 18 18:02 d/out/scores_20261116.parquet\n-rw-r--r-- 53104 Nov 29 21:27 d/out/scores_20261127.parquet"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  },
+  {
+   "id": "DR32-09",
+   "issue_id": "R31-10",
+   "ask": "dsh 宿主进程不存在、七项运行时验收只有 3 项通过——是保持 not_reached 等老板重启 dsh，还是先修心跳与探活超时？",
+   "options": [
+    {
+     "key": "keep_not_reached_wait_boss_restart",
+     "title": "保持 not_reached，等老板重启 dsh",
+     "description": "所有 dsh 相关项保持 not_reached，不标 applied、不改代码；等老板重启宿主后重跑七项再判。",
+     "cost": "低：无改动。",
+     "risk": "若选它，运行时前置一直未执行，插件三方页面账不能算通过；但这是事实——不重启就验不了，硬标 applied 才是说假话，审核方也会直接打回。",
+     "rollback": "无需回滚文件（本方案不改文件）。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -8",
+       "out": "[失败] D status 返回新版契约（8 字段） HTTP=None URLError(ConnectionRefusedError(10061, ...))\n[失败] E skills 接口返回 5 个技能 HTTP=None 技能数=0\n[失败] F 工单消费者心跳存在且新鲜 mtime=2026-11-29T13:01:18\n不通过 3/7：D status、E skills、F 心跳\n→ 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。"
+      }
+     ]
+    },
+    {
+     "key": "fix_heartbeat_and_probe_timeout",
+     "title": "先修心跳与探活超时",
+     "description": "改探活超时与心跳写入逻辑，消除心跳停在 13:01 的过期告警；七项仍标 not_reached 等 dsh 重启。若改 ui/api/* 需在 result 写 need_restart_8877=true 通知驱动。",
+     "cost": "低中：改探活逻辑 1–2 处 + 通知驱动重启 8877。",
+     "risk": "若选它，在 dsh 未启动时改探活代码无法真验七项，可能引入未测改动；且心跳过期是宿主进程死了的结果、不是原因，改代码治不了本，容易把『结果』误当『病根』。",
+     "rollback": "cp 备份回退探活逻辑改动，并通知驱动重启 8877 复核。",
+     "evidence": [
+      {
+       "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -8",
+       "out": "[失败] D status 返回新版契约（8 字段） HTTP=None URLError(ConnectionRefusedError(10061, ...))\n[失败] E skills 接口返回 5 个技能 HTTP=None 技能数=0\n[失败] F 工单消费者心跳存在且新鲜 mtime=2026-11-29T13:01:18\n不通过 3/7：D status、E skills、F 心跳\n→ 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。"
+      }
+     ]
+    }
+   ],
+   "dev_lean": "倾向 keep_not_reached_wait_boss_restart：保持 not_reached 等老板重启 dsh，不标 applied；心跳过期是 dsh 死了的结果，不在宿主缺席时改代码凑绿。",
+   "evidence": [
+    {
+     "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -8",
+     "out": "[失败] D status 返回新版契约（8 字段） HTTP=None URLError(ConnectionRefusedError(10061, ...))\n[失败] E skills 接口返回 5 个技能 HTTP=None 技能数=0\n[失败] F 工单消费者心跳存在且新鲜 mtime=2026-11-29T13:01:18\n不通过 3/7：D status、E skills、F 心跳\n→ 不许把 HR-20 标 applied；先修运行时，不许凭源码推断。"
+    }
+   ],
+   "created_at": "2026-11-29T23:36:44+08:00"
+  }
+ ]
+}

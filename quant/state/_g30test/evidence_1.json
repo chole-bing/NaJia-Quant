@@ -1,0 +1,97 @@
+{
+  "round": 1,
+  "generated_at": "2026-11-24T16:26:13+08:00",
+  "entries": [
+    {
+      "id": "R1-01",
+      "claim": "行情根没有单一来源：d/kh_paths.py 不存在，4 个在用 py 仍硬编码旧根，C 层出包把合法标的判成不可用",
+      "log_path": "quant\\logs\\loop\\R1-01.log",
+      "repro_cmd": "cd quant; .\\.venv\\Scripts\\python.exe -c \"from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT.exists(),KH_EXE.exists())\"",
+      "output_before": "  File \"<string>\", line 1, in <module>\nModuleNotFoundError: No module named 'd.kh_paths'\nexit=1",
+      "output": "True True\nexit=0",
+      "checks": [
+        {
+          "name": "C1 契约判据（00 §五 T0）",
+          "cmd": ".venv\\Scripts\\python.exe -c \"from d.kh_paths import KH_DATA_ROOT,KH_EXE;print(KH_DATA_ROOT.exists(),KH_EXE.exists())\"",
+          "output": "True True",
+          "exit": 0
+        },
+        {
+          "name": "C2 全仓旧根命中（在用 py，排除 _bak/_backup/.venv）",
+          "cmd": "Get-ChildItem -Recurse -File -Include *.py | Where-Object { $_.FullName -notmatch '\\\\_bak\\\\|\\\\_backup\\\\|\\\\.venv\\\\' } | Select-String -Pattern 'E:\\\\量化'",
+          "output_before": "b\\verify\\run_kh.py:42\nb\\verify\\run_kh.py:43\nb\\export_bars.py:43\nc\\slots\\schema.py:267\nc\\w4\\run_kh_c.py:39\nc\\w4\\run_kh_c.py:40\n在用 py 命中行数=6",
+          "output": "在用 py 命中行数=0",
+          "residual_hits_outside_py": "state\\loop\\report_1-audit.md:109（审核方历史报告正文的引用，属历史证据，未改；_bak\\ 与 c\\w4\\_backup\\ 下 3 份历史快照同样未改）"
+        },
+        {
+          "name": "C3 合法标的可用性校验（schema 默认根）",
+          "cmd": ".venv\\Scripts\\python.exe -c \"from c.slots.schema import check_universe_available as c;print(c('510300.SH'));print(c('999999.SH'))\"",
+          "output_before": "['无法确认标的可用性：行情根目录不存在（E:\\\\量化\\\\khQuant\\\\数据）']",
+          "output": "[]\n['universe=999999.SH 在行情库里没有数据（找不到 E:\\\\Quant\\\\khQuant\\\\data\\\\SH\\\\999999.db），回测会是 0 笔交易且不报错']",
+          "exit": 0
+        },
+        {
+          "name": "C4 C 层真的能出包（原 issue evidence 第 3 条）",
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\probe_cbuild.py   # universe=510300.SH，WORK/PKGS 重定向到 E:\\_NAJIA_TMP",
+          "output_before": "RC= 1 ；errors=[无法确认标的可用性：行情根目录不存在]",
+          "output": "WORK= E:\\_NAJIA_TMP\\tmpx38m51t0\\work PKGS= E:\\_NAJIA_TMP\\tmpx38m51t0\\packages\nRC= 0\nS1KEYS= ['cfg_id', 'kh_plan_file', 'n_assumed', 'n_lines', 'package_dir', 'package_id', 'q11_deterministic', 'q12_behavioral', 'q12_present', 'q8_passed', 'q8_untraceable', 'slot_coverage', 'stage', 'strategy_sha256', 'template_id', 'work_dir']",
+          "exit": 0
+        },
+        {
+          "name": "C5 全量自检（同一条缺陷在 issue 里表现为 42/43 与 ERROR 组）",
+          "cmd": ".venv\\Scripts\\python.exe -m _selftest_all",
+          "output_before": "合计 329/330\n失败组：['W4 槽位契约', 'W4 落盘与包校验']\nexit=1",
+          "output": "合计 356/356\n全部通过。\nexit=0",
+          "on_denominator_change": "分母 330→356 的差额全部来自 W4 落盘与包校验这一组：此前 c.build 在 B5 失败后 KeyError 直接崩，结果列表一条都没打印，整组按 0/0 计；现该组 26/26 PASS。"
+        },
+        {
+          "name": "C6 c.build 渲染器自检（R1-02 的复现命令，用于证明崩因是 R1-01）",
+          "cmd": ".venv\\Scripts\\python.exe -m c.build --selftest",
+          "output_before": "Traceback ... File c/build.py line 740, in _selftest / KeyError: 'package_dir' / 0 条 PASS/FAIL 输出",
+          "output": "PASS B16b 标了 assumed 就放行（改由核对环节兜）\nPASS B17 行情库里没有的标的被拒\n26/26 PASS",
+          "exit": 0
+        },
+        {
+          "name": "C7 P-Z 验收无回归（结果写 E:\\_NAJIA_TMP，未覆盖 accept/_last_check.json）",
+          "cmd": ".venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\check_r1_after.json",
+          "output": "合计 38 条 → {'PASS': 33, 'WARN': 4, 'FAIL': 1, 'BLOCKED': 0}\nexit=1（C2 FAIL 属 R1-06，本轮范围外）\nafter : [('B1','WARN'), ('B4','WARN'), ('B7','WARN'), ('C2','FAIL'), ('C3','WARN')]\nbefore: [('B1','WARN'), ('B4','WARN'), ('B7','WARN'), ('C2','FAIL'), ('C3','WARN')]"
+        },
+        {
+          "name": "C8 可编译",
+          "cmd": ".venv\\Scripts\\python.exe -m compileall -q b c d",
+          "output": "exit=0"
+        }
+      ],
+      "changed_files": [
+        {"path": "quant\\d\\kh_paths.py", "kind": "new", "sha256_16": "CAAFC4031E643099", "bytes": 3601},
+        {"path": "quant\\b\\export_bars.py", "kind": "modified", "sha256_16": "2B58152064FBF44D", "bytes": 6686},
+        {"path": "quant\\b\\verify\\run_kh.py", "kind": "modified", "sha256_16": "26C1E33750AA5C4B", "bytes": 19287},
+        {"path": "quant\\c\\slots\\schema.py", "kind": "modified", "sha256_16": "98A59D4656CA8F1C", "bytes": 24104},
+        {"path": "quant\\c\\w4\\run_kh_c.py", "kind": "modified", "sha256_16": "25F3601D052F95CE", "bytes": 17224}
+      ],
+      "untouched_by_design": [
+        "quant\\b\\_bak\\20261117-1156_fix\\run_kh.py（历史快照，改它等于篡改历史证据）",
+        "quant\\c\\w4\\_backup\\20261117-115334\\run_kh_c.py（同上）",
+        "quant\\data\\_test\\（本轮未读写）",
+        "_AGENT-LOOP\\（本轮未改任何文件）"
+      ],
+      "env_fingerprint": {
+        "python": "3.12.10",
+        "interpreter": "quant\\.venv\\Scripts\\python.exe",
+        "tempfile.gettempdir()": "E:\\_NAJIA_TMP",
+        "PYTHONIOENCODING": "utf-8",
+        "PYTHONUTF8": "1",
+        "KH_HOME/KH_DATA_ROOT/KH_EXE 三级环境变量（Process/User/Machine）": "全部为空，故 d/kh_paths.py 走 default 分支",
+        "kh 数据根实测": "E:\\Quant\\khQuant\\data（SH/SZ/BJ 三个市场目录，510300.db 与 159915.db 均在位）",
+        "旧根实测": "E:\\量化 整个父目录不存在（Test-Path False）",
+        "c_drive_free_gb_start": 23.93,
+        "c_drive_free_gb_end": 23.88
+      },
+      "issue_ask_answer": "issue 的 ask 问「备份目录是否也要改」：按 02 号提示词 T0 的明确约束，_bak 与 _backup 下 3 份历史快照不许改，只在用的 4 个文件（6 行）改。这与 issue 的 expected 一致（criterion 只要求在用代码 0 命中）。",
+      "side_effects": [
+        "跑 _selftest_all 时该脚本会重写自己的沙箱目录 quant\\e\\_selftest_tmp\\（既有行为，非本轮代码所致）",
+        "d\\kh_paths.py 新增 describe()/require_ready()：本轮未被任何调用方使用，只作为唯一来源的自述与 fail-closed 入口"
+      ]
+    }
+  ]
+}

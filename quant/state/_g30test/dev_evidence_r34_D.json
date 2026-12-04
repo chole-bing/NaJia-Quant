@@ -1,0 +1,123 @@
+{
+  "route": "D",
+  "start": "2026-11-30T23:10:00+08:00",
+  "end": "2026-11-30T23:52:00+08:00",
+  "round": 34,
+  "note": "四条 R16 的 recheck 判据是 backlog_frozen.json 的 unfrozen_at_round；本轮完成解冻小修并逐条核实底层 claim 现状。备份在 quant/scripts/_bak/r34_agentD/backlog_frozen.json.bak。未改 accept/、e/、d/、ui/、c/、b/ 任何文件。",
+  "items": [
+    {
+      "id": "R16-02",
+      "claim": "blacklist_force_liquidate 说明文字已改对，但验收里仍没有该开关的成对断言",
+      "cmd": "TEMP='E:/_NAJIA_TMP' TMP='E:/_NAJIA_TMP' .venv/Scripts/python.exe accept/params_pair_selftest.py",
+      "out": "10/10 PASS，其中两条正是该开关的成对断言：『PASS blacklist_force_liquidate 行为成对（false→False / true→True）』『PASS blacklist_force_liquidate 越界拦截（default='yes' ∉ [true,false] 必须 ConfigError）』",
+      "exit_code": 0,
+      "files_changed": [
+        "state/loop/backlog_frozen.json"
+      ],
+      "verdict": "partial",
+      "detail": "claim 的『仍没有成对断言』已不成立：断言真实存在于 accept/params_pair_selftest.py:112-178 且实测全绿（脚本文件本身非本轮改动，是既有产物）。遗留：该自测未接入 accept/check.py 主验收流程，接线属 accept 域，本轮不动（文件域外）。解冻小修已完成：backlog_frozen.json 中 R16-02 unfrozen_at_round=34。"
+    },
+    {
+      "id": "R16-03",
+      "claim": "四项成本参数（COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION/INIT_CAPITAL）仍未全部进参数台并硬锁，d/config.yaml 只有 11 键",
+      "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); print([(it.get('id'),it.get('unfrozen_at_round')) for it in d.get('items') or [] if str(it.get('id','')).startswith('R16')])\"",
+      "out": "[('R16-02', 34), ('R16-03', 34), ('R16-04', 34), ('R16-07', 34), ('R16-13', None), ('R16-14', None)]",
+      "exit_code": 0,
+      "files_changed": [
+        "state/loop/backlog_frozen.json"
+      ],
+      "verdict": "not_done",
+      "detail": "底层修复域在 e/config.yaml + d/config.yaml + ui 参数台，全部在本 Agent 文件域之外（禁改 c/d/engine/api/web/ui），按指令如实 not_done 不硬修。解冻小修已完成（unfrozen_at_round=34），该条可进后续轮次队列归 e/d/ui 域处理。"
+    },
+    {
+      "id": "R16-04",
+      "claim": "三套口径仍不统一（params.png 自报 13,588 处不一致），d/config.yaml 的 locked+kind 不是唯一权威",
+      "cmd": ".venv/Scripts/python.exe -c \"import json; d=json.load(open('state/loop/backlog_frozen.json',encoding='utf-8')); print([(it.get('id'),it.get('unfrozen_at_round')) for it in d.get('items') or [] if str(it.get('id','')).startswith('R16')])\"",
+      "out": "[('R16-02', 34), ('R16-03', 34), ('R16-04', 34), ('R16-07', 34), ('R16-13', None), ('R16-14', None)]",
+      "exit_code": 0,
+      "files_changed": [
+        "state/loop/backlog_frozen.json"
+      ],
+      "verdict": "not_done",
+      "detail": "底层修复域在 ui 参数页 + d/config.yaml（locked+kind 唯一权威），文件域外，按指令 not_done 不硬修。解冻小修已完成（unfrozen_at_round=34），归 ui/d 域处理。"
+    },
+    {
+      "id": "R16-07",
+      "claim": "HR-33 的 G18 跨轮 issue id 比对仍未实现：闸门里 0 处 G18，同一缺陷每轮换号只靠人沿用",
+      "cmd_1_impl": ".venv/Scripts/python.exe accept/_loop_gate.py --round 34 --json E:/_NAJIA_TMP/gate_r34_devD.json",
+      "out_1_impl": "[WARN] G18 主表 FAIL 必须映射到 issue id（同一缺陷不许换号）｜主表红条 2 条：['B1','B4']；已认领 0 条；**没人认领** ['B1','B4'] → GATE RESULT: PASS (PASS=19 WARN=1 FAIL=0)",
+      "exit_code_1": 0,
+      "cmd_2_counterexample": "TEMP='E:/_NAJIA_TMP' TMP='E:/_NAJIA_TMP' .venv/Scripts/python.exe scripts/gate_selftest.py",
+      "out_2_counterexample": "[ok] C12 G18 一条红条被拆成两个队列键 → G18 期望 FAIL 实际 FAIL｜[ok] C13 G18 accept_item 指向不存在的条目 → G18 期望 WARN 实际 WARN（全部用例 ok）",
+      "exit_code_2": 0,
+      "files_changed": [
+        "state/loop/backlog_frozen.json"
+      ],
+      "verdict": "closed",
+      "detail": "claim『闸门里 0 处 G18』已不成立：G18 三判据（无人认领→WARN、一条红条拆两键→FAIL、跨轮换号→FAIL + supersede_map.json 长期账）已实现在 accept/_loop_gate.py:528-641（既有产物，非本轮改动）；反例验收也在 scripts/gate_selftest.py:509-510（C12/C13）实测通过；--round 34 实跑 G18 正常产出。解冻小修已完成（unfrozen_at_round=34），recheck 判据（unfrozen_at_round≠None）与底层 claim 双双满足，判 closed。"
+    },
+    {
+      "id": "FIX-R32-B1",
+      "claim": "14 包中仅 1 个 official，13/14 仍 draft",
+      "cmd": "（核对 recheck_34.json 实测：total_pkgs=14 Counter({'draft':13,'official':1})）",
+      "out": "recheck_34 verdict=still_open；rank promote 属 c/ 包域",
+      "exit_code": 0,
+      "files_changed": [],
+      "verdict": "not_done",
+      "detail": "任务卡明示 B1 排名 official 不足属 c 域，不许动，未改任何文件。"
+    },
+    {
+      "id": "FIX-R32-B5",
+      "claim": "Q11 双 sha256 判据",
+      "cmd": "（核对 recheck_34.json：B5 组 status=PASS）",
+      "out": "recheck_34 verdict=closed（13 个 C 包 Q11 双哈希一致）",
+      "exit_code": 0,
+      "files_changed": [],
+      "verdict": "not_done",
+      "detail": "recheck 已判 closed，无需再修。"
+    },
+    {
+      "id": "FIX-R33-01",
+      "claim": "auto-ingest 七项硬指标",
+      "cmd": "（核对 recheck_34.json：scripts/auto_ingest.py --selftest 20 PASS / 0 FAIL exit=0）",
+      "out": "recheck_34 verdict=closed",
+      "exit_code": 0,
+      "files_changed": [],
+      "verdict": "not_done",
+      "detail": "recheck 已判 closed，无需再修。"
+    },
+    {
+      "id": "FIX-R32-B4",
+      "claim": "b/packages 目录为空 0 个 package.json",
+      "cmd": "（核对 recheck_34.json：b.check_pkg --pkg b/packages/P20261130-B-0001 PASS 11/11 exit=0）",
+      "out": "recheck_34 verdict=closed（保留事项：rank 仍 draft 属 B1）",
+      "exit_code": 0,
+      "files_changed": [],
+      "verdict": "not_done",
+      "detail": "recheck 已判 closed，无需再修。"
+    },
+    {
+      "id": "FIX-R30-01",
+      "claim": "九步 streak=1 met=False，11-27 flow/ingest skipped 历史缺口",
+      "cmd": "（核对 recheck_34.json：d/verify/streak.py 判据侧 6/6 反例 PASS，数据侧 streak=1）",
+      "out": "recheck_34 verdict=still_open（判据修复侧成立，数据侧需守 11-30/12-01/12-02 真跑九步）",
+      "exit_code": 0,
+      "files_changed": [],
+      "verdict": "not_done",
+      "detail": "判据侧已在 d 域闭环，剩余为数据侧真实跑数，归 A/B 路处理，非 scripts 域可修。"
+    },
+    {
+      "id": "P07",
+      "claim": "B 路实测：日更九步 accept 步对 2026-11-20/26/28 判 failed，根因是 D1 审计发现采集端（szse/sina/em_push2）实际请求间隔小于声明 min_interval。按元规则 35 固化为探针。",
+      "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（新文件）；调度验证：.venv/Scripts/python.exe scripts/run_probes.py --only p07",
+      "out": "RED：解析 logs/ratelimit/ 7 个登记文件 801 条记录（31 真源、567 条可比间隔），违规源 em_push2（2 次，声明 1.5s，实际最低 1.36s）；sina（3 次，声明 0.3s，实际最低 0.297s）；szse（1 次，声明 1.0s，实际最低 0.985s）。run_probes --only p07 正常发现并调度（glob p*.py 自动发现，无需登记）",
+      "exit_code": 1,
+      "files_changed": [
+        "scripts/probes/p07_ingest_rate_audit.py"
+      ],
+      "verdict": "closed",
+      "detail": "探针仿 p06/_common.emit 三态（GREEN=0/RED=1/BLOCKED=2），独立复算 gap_actual+0.001 >= min_interval（与 d/sources/base.py:_GAP_EPS 同容差），不复用登记行 ok 字段做结论；无登记文件或 0 条可比记录 → BLOCKED 不当绿。实测 RED/exit=1 如实记录，未为绿改判据——违规是真问题（accept/check.py:1119-1180 D1 组同一根因），修采集端间隔归 d 域。备份：scripts/_bak/r34_agentD/ 下无既有文件被改（p07 为新建）。"
+    }
+  ],
+  "r34_01_note": "R34-01（P01 穿仓）为 L3 老板决断项，按指令保持 open 立账，本轮未触碰任何相关判定。"
+}

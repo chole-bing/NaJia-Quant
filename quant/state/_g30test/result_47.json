@@ -1,0 +1,105 @@
+{
+ "round": 47,
+ "status": "continue",
+ "started_at": "2026-12-01T17:37:33+08:00",
+ "generated_at": "2026-12-01T17:59:40+08:00",
+ "round_elapsed_min": 22.1,
+ "active_minutes": 20.1,
+ "round_elapsed_src": "本轮用户消息时刻 17:37:33 +08:00（无 _r47_start.txt，按对话起点计）+ 本文件 generated_at",
+ "closed": [
+  "C3-LEAK-CLOSE",
+  "PROBE-P16",
+  "CUTOVER-SINGLE-TRUTH",
+  "BOARD-FAILREG",
+  "LOG-NO-SILENT",
+  "FULL-SWEEP-42"
+ ],
+ "closed_count": 6,
+ "distinct_close_count": 6,
+ "equivalent_closed": 6,
+ "equivalent_note": "6 条闭环各自独立：每条都有独立的命令、独立的 exit 与独立的失败反例，没有两条共用同一条验证命令，故 equivalent_closed == closed_count == 6。本轮**低于协议第二节的 ≥9 门槛**，原因写在报告 §②「为什么只有 6 件」：老板要求的是全量扫描找真缺陷，硬凑到 9 就要把 C3-LEAK 拆成移文件/改检查器/加探针/跑复验四条，那正是元规则 42 与 G21 禁止的拆条虚增。",
+ "min_per_close": 3.68,
+ "probe": {
+  "red": [
+   "P11"
+  ],
+  "green": [
+   "P01",
+   "P02",
+   "P03",
+   "P04",
+   "P05",
+   "P06",
+   "P07",
+   "P08",
+   "P09",
+   "P10",
+   "P12",
+   "P13",
+   "P14",
+   "P15",
+   "P16"
+  ]
+ },
+ "time_farmed": false,
+ "must_carry": [
+  "PROBE-P11",
+  "MC-P11-OBS",
+  "MC-PKG-POOL"
+ ],
+ "must_carry_notes": {
+  "PROBE-P11": "F 折减 dry 311 日 / 超期 251；转正需老板书面批（HR-65/HR-75），开发方不得自改 f_dry_run",
+  "MC-P11-OBS": "F 折减观察期台账（HR-75）继续记，观察期内禁改公式/禁估数",
+  "MC-PKG-POOL": "包线池 12 包四步全 PASS；扩池要新配置（策略注册表），不是再复制一份 config"
+ },
+ "must_carry_closed_this_round": [
+  "MC-C3-LEAK",
+  "BOARD-STALE-FAILREG"
+ ],
+ "milestones": {
+  "M-A": {
+   "cmd": "python scripts/check_lost_issues.py",
+   "expect": 0
+  },
+  "M-B": {
+   "cmd": "python scripts/check_run_trace.py",
+   "expect": 0
+  },
+  "M-C": {
+   "cmd": "python -m c.verify_pkg --all",
+   "expect": 0
+  },
+  "M-D": {
+   "cmd": "python scripts/verify_board.py --round 47",
+   "expect": 0
+  }
+ },
+ "milestones_actual": {
+  "M-A": 0,
+  "M-B": 0,
+  "M-C": 0,
+  "M-D": 0
+ },
+ "self_inquiry": "sufficient",
+ "three_questions": {
+  "q1_客户第一句骂什么": "「你说全绿了，那我点『跑批』为什么显示 rejected？」——实测 a/run 最近一次是 2026-12-01T07:56:25 的 rejected（跑批独占被拒），但旧看板把它和 failed 涂成同一个红，读的人第一反应是「系统坏了」。本轮改完，界面上会写「前置未满足（跑批独占），不是故障；上次成功 12-01 07:55（9.9 小时前）」。证据：BOARD-LASTBYACTION 输出 a/run rejected fail_count=1 last_ok=2026-12-01T07:55:03。",
+  "q2_哪个对外数字最假": "看板「动作失败登记」原写「2 个动作失败」，其中 a/run 那条的失败原因是「盘后包 20261201 不可用：status=404」—— 而盘后包随后已发布（52,855 行）。这个 404 是 07:55 的时序性失败，挂了 13 小时还在首段当现状打印。本轮改成带时效（13.3h 前）+ 明说「此后未再运行，原因可能已变化，需重跑确认」，并把 a/run 从「failed」更正为「rejected·前置未满足」—— 失败登记从 2 个变 1 个。证据：BOARD-ONE-TRUTH 输出 job_status 判 failed=['b/package'] 与 failure_register 一致。",
+  "q3_哪条已修可能没修": "抽 r46 说「已修」的 C3 泄漏：本轮实测它**没修**——b/_ledger/bars.csv 仍在研发输入目录，accept/check.py 的 C3 仍报 ×693。本轮才真修（移文件 + 改检查器精度），并用 P16 探针 + 反例钉住：把 bars.csv 复制回去，P16 立刻 RED「研发出目录仍有越界行情 csv：bars.csv×693」。另一条抽检：r46 的 P15 转绿，本轮独立重跑仍 GREEN（16 条里 GREEN 15）。"
+ },
+ "five_metrics": {
+  "card_total": 54,
+  "from_backlog": 0,
+  "from_packages": 12,
+  "distinct_pkg_sha": 12,
+  "functional_closures": 6
+ },
+ "incident": {
+  "id": "CUTOVER-DUAL-SOURCE",
+  "status": "closed",
+  "what": "切分点在项目里有三个真源：d/data_root.cutover_date()=2023-12-29（yaml）、engine/panel.py 的 TRAIN_END=2023-12-31、engine/pool.py 的 OUT_END=2023-12-31。后两者各写死一份，比真源晚 2 天。",
+  "why_not_leaked": "2023-12-30 是周六、12-31 是周日，其间无交易日，所以**当前数据下没有实际泄漏**；但改 yaml 把切分点前移时会静默泄漏。",
+  "fixed": "三处统一从 d.data_root.cutover_date() 派生；scripts/audit/check_pool.py 不再用兜底常量冒充上限（读不到就停）。",
+  "guard_test": "scripts/selftest_cutover_fallback.py 10/10；P16 facts.cutover_trio 三处相等；CUTOVER-TRIO 现跑输出 {data_root/panel.TRAIN_END/pool.OUT_END} 全为 2023-12-29",
+  "found_by": "本轮全量扫描 C3 的 hard 档清单里出现 engine/panel.py×2023-12-31"
+ }
+}

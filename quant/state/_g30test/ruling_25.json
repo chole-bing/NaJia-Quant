@@ -1,0 +1,75 @@
+{
+ "round": 25,
+ "created_at": "2026-11-27T20:54:40+08:00",
+ "decided_by": "driver(主 Agent)",
+ "executed": true,
+ "executed_at": "2026-11-27T20:50:02+08:00",
+ "executed_note": "第 5.6 步第二趟执行完毕（report_25b-dev.md）。DR25-01 有一处执行偏差并按同义落地：backlog_frozen.json 的 items 26 条里从来没有 R24-11 条目（只有 R18-09），无法在『该条目』加字段，改为在文件顶层 aliases 登记 R24-11.alias_of=R18-09，count 仍 26、未增删条目、未改判定。DR25-02 无偏差，11-25 的 stale_days 0→4、11-19 保持 0。",
+ "budget": {
+  "single_max_sec": 120,
+  "total_max_sec": 300,
+  "used_sec": 168
+ },
+ "rulings": [
+  {
+   "issue_id": "R18-09",
+   "dr_ref": "decision_request_25.json",
+   "request_id": "DR25-01",
+   "options_seen": [
+    "A_keep_R18-09",
+    "B_keep_R24-11"
+   ],
+   "choose": "A_keep_R18-09",
+   "why": "方案数 2 个，都合格，不是 kick_back 场景。选 A 的直接依据是我实跑的第二条证据（修正成 grep -E 后）：R18-09 与 R24-11 两个号在 10 个状态文件里被交叉引用，其中 issues_18 / recheck_18 属最早一档——把 R18-09 降成别名会让 18~20 轮的证据链断在检索这一步，而这套循环唯一可信的东西就是「按 id 回溯到当轮证据」。A 让后来的 R24-11 当别名（只改 backlog_frozen 一个字段，2 分钟），B 要同时改 backlog_frozen 与 recheck_18 的引用说明（4 分钟）却换来一条更长的断链，代价与收益不成比例。附带把 DR25-01 facts 里那条 self-contradiction 收进证据：by_class 合计 27 而 total_after_merge=18，说明队列的 counts 段本身还没对齐，这条已由 R25-39 承载，不并入本裁定。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/execution_queue.json',encoding='utf-8'));c=d['counts'];print('by_class',c['by_class']);print('sum',sum(c['by_class'].values()),'total_after_merge',c['total_after_merge'])\"",
+     "out": "by_class {'blocker_pending': 2, 'verify_first': 7, 'executable': 16, 'needs_boss': 1, 'blocked_external': 1}\nsum 27 total_after_merge 18"
+    },
+    {
+     "cmd": "cd quant && grep -rlE \"R18-09|R24-11\" state/loop/*.json",
+     "out": "state/loop/backlog_frozen.json / decision_request_25.json / evidence_25.json / execution_queue.json / issues_18.json / issues_24.json / issues_25.json / loop_state.json / recheck_18.json / recheck_24.json  （共 10 个文件；注意方案里给的原始 cmd 用了不带 -E 的 grep，管道符会被当字面量，只命中 2 个文件——这是它证据的一个缺陷，已用 -E 复跑修正）"
+    }
+   ],
+   "rollback": "删掉 backlog_frozen.json 里 R24-11 条目的 alias_of 字段即可恢复原状；不动任何判定结果。",
+   "fallback_used": false,
+   "within_quota": true,
+   "issue_id_from_dr": "R25-37",
+   "id_remap_note": "20:54 审核方为修 G18 把 R25-37 改承载 MOD-UI8，C1/编号唯一性内容搬到 R18-09（原 R25-37 原文留在其 note）。本裁定结论 A_keep_R18-09 不变，指向随之改到 R18-09。"
+  },
+  {
+   "issue_id": "R25-35",
+   "dr_ref": "decision_request_25.json",
+   "request_id": "DR25-02",
+   "options_seen": [
+    "A_calendar_end",
+    "B_frontier"
+   ],
+   "choose": "A_calendar_end",
+   "why": "选 A 的依据是我实跑的两份 manifest：2026-11-25 那份 date=11-25、source_frontier=11-19、calendar_end=11-19、stale_days=0——目标日比末日新 4 个交易日，却报 0，这就是「自证不老」。A 把分母定成 calendar_end（目标日与行情日历末日的交易日差），照现数据算出来是 4 而不是 0，等于让这个数字第一次开始说真话；B 沿用 frontier 做分母，方案自己在 risk 里写了「日历先动、行情后到时 stale_days 仍显示 0，等于把『行情没到』藏起来」——那是把 R25-35 要修的病原样保留，属自证无效的方案。两项成本 10 分钟 vs 2 分钟，但省下的 8 分钟买不到任何正确性。",
+   "evidence_checked": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;m=json.load(open('d/out/2026-11-25/manifest.json',encoding='utf-8'));print({k:m.get(k) for k in ('date','source_frontier','calendar_end','stale_days')})\"",
+     "out": "{'date': '2026-11-25', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0}"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;m=json.load(open('d/out/2026-11-19/manifest.json',encoding='utf-8'));print({k:m.get(k) for k in ('date','source_frontier','calendar_end','stale_days')})\"",
+     "out": "{'date': '2026-11-19', 'source_frontier': '2026-11-19', 'calendar_end': '2026-11-19', 'stale_days': 0}  （对照：目标日等于末日时才是 0，说明 11-25 那份的 0 是错的）"
+    }
+   ],
+   "rollback": "把 stale_days 的计算改回读 frontier 的值、重写 5 份 manifest；不改 status 判定（status 由 run_status 用 frontier 单独判）。",
+   "fallback_used": false,
+   "within_quota": true
+  }
+ ],
+ "note": "第 5.5 步产出。本轮 L2 共 2 条（DR25-01 / DR25-02），均已实测证据后裁定，无 kick_back、无 defer_to_human、无 fallback。",
+ "execution_note": "两张裁定的施工各 2~10 分钟，但第 5.6 步可用剩余时间不足：本轮 20:34 起跑、21:06 复核轮才返回，按红线 9（剩余 < 8 分钟不唤第二趟）不唤第二趟。executed 保持 false，下一轮第 5.0 步直接补执行，不要重拆方案。",
+ "driver_finding_after_recheck": {
+  "at": "2026-11-27T20:46:30+08:00",
+  "scope": "DR25-02（R25-35 stale_days 分母）",
+  "finding": "复核方独立跑出的结论比我这批裁定的前提更硬：stale_days 恒 0 不是「分母选错」，是「两个锚点同时冻结」——frontier 取自 d/data/daily_ext（末 11-19），calendar_end 取自 data/trade_cal（末也是 11-19），两者之差在数据不动时永远是 0。所以我选的 A_calendar_end 在现数据下**改完仍是 0**，不会让数字开始说真话。",
+  "what_is_missing": "HR-14 要求的第三个锚点：calendar_lag_days = 今天 − calendar_end（交易日数）+ calendar_expired 布尔。仓内这两个字段根本不存在 → HR-14 标 applied=true 但字段没落地，属假 applied。",
+  "action_next_round": "DR25-02 施工时不要只改分母，必须同时补 calendar_expired / calendar_lag_days 两个字段（以系统日期为锚），否则改了等于没改。R25-35 保持 open 是对的。",
+  "implication": "这条也说明：裁定前的证据只够选方案，不够发现方案的前提是错的——复核轮的价值就在这里，别把它当成「确认一下」。"
+ }
+}

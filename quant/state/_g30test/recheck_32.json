@@ -1,0 +1,278 @@
+{
+  "round": 32,
+  "round_type": "recheck",
+  "protocol_version": "v2.8.6",
+  "auditor": "审核子 Agent（复核轮 · 只读 evidence_32.json，逐条自跑）",
+  "ts": "2026-11-30T17:47:14+08:00",
+  "note": "本轮只读 evidence_32.json 与 issues_32.json，未读 result_32.json；每条 verdict 均由本机重跑得出，未采信开发方自述。snapshot_ts 为各条命令真实执行时刻（本机系统时钟）。",
+  "items": [
+    {
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:02+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"import json,glob,collections;...统计 state/pipeline/2026-11-2*.json 的 steps 状态\"",
+        "out: 2026-11-20 failed=1 / 2026-11-26 running=1 / 2026-11-27 {ok:7, skipped:2} / 2026-11-28 ok=1 / 2026-11-30 {ok:9} (updated_at 2026-11-30T17:34:14)",
+        "cmd: ls d/out/scores_202611*.parquet",
+        "out: scores_20261116 / 20261118 / 20261127 / 20261130（今日产物已由 17:34 真跑补齐）"
+      ],
+      "note": "今日 9/9 属实，但判据是『连续三个交易日九步全终态』：11-27 仍为 7 ok + 2 skipped，11-30 之后还需 12-01/12-02 两个未来交易日，该条在结构上不可能本轮闭环，不得转 terminal。"
+    },
+    {
+      "id": "R32-02",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:12+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"import glob,json,collections;fs=sorted(glob.glob('c/packages/*/package.json'));r=[json.load(open(f,encoding='utf-8')).get('rank') for f in fs];print(len(fs),collections.Counter(r))\"",
+        "out: 12 Counter({'draft': 12}) official=0",
+        "cmd: .venv/Scripts/python.exe accept/check.py --groups B",
+        "out: 合计 8 条 → {'PASS': 5, 'WARN': 1, 'FAIL': 2, 'BLOCKED': 0}；✗ 硬失败 2 条 → 退出码 1：B1, B4（B5 由 FAIL 转 PASS）"
+      ],
+      "note": "裁定 DRQ32-10 选了 promote_negative_first（只补负例、不升 official），该选择本身合规，但本条要求『至少 1 个候选包升 official 且 check_pkg 不再 12/12 FAIL』未达成：12/12 仍 draft、0 official。且下面 R32-93 证明即使强行 promote 也会被取错字段的门拦下。"
+    },
+    {
+      "id": "R32-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:40+08:00",
+      "evidence": [
+        "cmd: curl -s http://127.0.0.1:8877/api/params/tiers | python -c \"打印 counts / len(items) / label==path 计数 / 含 decision|decision_ref|ref 的条数\"",
+        "out: counts {'free': 36, 'soft': 15, 'hard': 18} n=69；label==path 69；has_decision_field 0；source {'d/config.yaml':54,'d/f/registry.yaml':12,'e/config.py':3}",
+        "cmd: curl -s http://127.0.0.1:8877/api/provenance | python -c \"print(summary)\"",
+        "out: {'total': 6, 'fresh': 4, 'stale': 1, 'missing': 1, 'worst_age_hours': 317.7, 'verdict': '1 项过期 · 1 项缺失'}"
+      ],
+      "note": "决策级可溯源仍为 0/69（label 逐字等于 path，无任何 decision/ref 字段）；血缘由 3 fresh/2 stale 微调为 4 fresh/1 stale/1 missing，仍是 6 条，未到参数级。核心缺口未动。"
+    },
+    {
+      "id": "R31-26",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:46:34+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe scripts/verify_dsh_runtime.py 2>&1 | tail -10; echo EXIT=$?",
+        "out: [通过] A/B/C/D(8 字段)/E(5 技能)/F(mtime=2026-11-30T17:46:07)/G(4/4 已回复) 七项全过；EXIT_DSH=0",
+        "cmd: .venv/Scripts/python.exe -c \"读 evidence_32.json 中 issue_id=R31-26 的条目\"",
+        "out: 该条目已有条目级 snapshot_ts=2026-11-30T17:33:29+08:00，且 items[] 内 A–G 每项各带 snapshot_ts 与 ts_source（修复前只有顶层时点）"
+      ],
+      "note": "『账上仍记旧 3/7』与『证据缺 item 级 snapshot_ts』两半均已消除：7/7 复现 exit=0，逐项时点落盘。"
+    },
+    {
+      "id": "R32-91",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:45:12+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"逐包读 gate_extra.Q11 与 gates.Q11 计数\"",
+        "out: gate_extra_Q11_dual=12 gates_Q11=0；sha_a {'30f9ee7ac315d353': 12}；cfg {'7c9599f0': 12}；tpl {'single_timing': 12}",
+        "cmd: .venv/Scripts/python.exe scripts/assert_q11_fields.py",
+        "out: 1) 12/12 双 sha 齐全；2) 反例→MISSING；3) gates.Q11 兜底可读；4) 顶层 sha256 非空 0/12；ASSERT PASS，exit=0",
+        "cmd: grep -rn \"dual_sha 0\" 现役 state/loop 与 _bak",
+        "out: 现役目录已无『dual_sha 0』的裁定断言；该 out 仅存于 state/loop/archive/batch_r30_32_20261130T133941/ruling_32.json 与 evidence_32.json E3 的 honest_note（明确标注『结论作废』）"
+      ],
+      "note": "『0 双 sha』确系取错字段（顶层 sha256 为空属正常结构），实测 12/12 双 sha 成立，作废声明已落 evidence_32 E3。附注：issues_32 写的是『DRQ32-02』，而归档裁定里带该 out 的是 DRQ32-03，编号引用有误；另现役 ruling_32.json 已被整体重写（只剩 DRQ32-10/11/12），旧 DRQ32-01~09 仅存归档副本，故『在裁定里更正』只能落在归档+evidence，不在现役裁定内——按事实已更正判 closed，但账本重写这件事另见 R32-92 说明。"
+    },
+    {
+      "id": "R32-03",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:46:12+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"from api.adapt_overview import _trading_lag; print(_trading_lag('20261130','20261127'))\"",
+        "out: (1, True) —— 11-30 判为交易日、落后 1 个交易日；故三态分支走 _is_td 真值 → 『待结算·应收日 2026-11-27·今日数据未到』，不会走 else 的『今天非交易日』",
+        "cmd: curl -s http://127.0.0.1:8877/api/overview | python -c \"print(headline)\"; python 读 data/trade_cal.parquet tail(3)",
+        "out: headline=『今日 5 条告警（2 条需人工处理）；sim 盈亏 163.08 元；涨跌 4960 / 525』（无『非交易日』字样）；trade_cal: 2026-11-27 is_trade=True / 2026-11-30 is_trade=True",
+        "cmd: .venv/Scripts/python.exe -c \"读 today_artifacts()\"",
+        "out: {'today':'20261130','has_today':True,'latest_scores':'20261130','e_db_today':False}"
+      ],
+      "note": "『非交易日』只在 _is_td 为假时输出（adapt_overview.py:613），而权威日历 11-30 为交易日；交易日被误标非交易日的路径已不可达，未再复现。e_db_today=False 属当日流水线 accept 段口径，另属数据问题，不在本条。"
+    },
+    {
+      "id": "R32-B1",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:12+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"统计 c/packages/*/package.json 的 rank\"",
+        "out: 12 Counter({'draft': 12}) official 0",
+        "cmd: 读 accept/_last_check_part_20261130-174524.json 中 B1",
+        "out: B1 | FAIL | 『0 个 official 包（b/c 包 12 个，rank 全为 draft）→ 升级路径不存在』"
+      ],
+      "note": "DRQ32-11 选 audit_same_sha_first 只做了成因复核，红条对象（official 包）仍为 0，B1 维持 FAIL。『1 份内容 12 个壳』这一结论我独立复核成立（sha_a/cfg_id/template 三维全同），但复核成因不等于修好红条。"
+    },
+    {
+      "id": "R32-B4",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:25+08:00",
+      "evidence": [
+        "cmd: ls b/packages; find b/packages -name package.json | wc -l",
+        "out: （目录存在，无输出）0",
+        "cmd: 读 accept/_last_check_part_20261130-174524.json 中 B4",
+        "out: B4 | FAIL | 『BLOCKED：b/packages 目录存在但为空（b/packages，0 个 package.json）→ 上游没出包，Q9 一致率缺分母；0 个包不是通过』"
+      ],
+      "note": "文案两态已拆分（『不存在』/『存在但为空』），本轮重跑确实输出『存在但为空』，措辞缺陷已修；但本条判据是『至少 1 个 B 包落盘且 Q9 一致率 ≥90%』，实测 0 个 package.json，红条未转绿，故仍开。"
+    },
+    {
+      "id": "R32-B5",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:45:25+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe accept/check.py --groups B",
+        "out: 合计 8 条 → PASS 5 / WARN 1 / FAIL 2；B5 | PASS | 『12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致』",
+        "cmd: .venv/Scripts/python.exe -c \"逐包读 gate_extra.Q11 与 gates.Q11\"",
+        "out: gate_extra_Q11_dual=12 gates_Q11=0（说明检查器已按 gate_extra 取值，判据 render_deterministic/C6 未被放宽）"
+      ],
+      "note": "取数字段已改为 gate_extra.Q11 优先，B5 由整批 0/12 假红转真绿；同批 B1/B4 仍红，说明不是整体放水。"
+    },
+    {
+      "id": "R32-MOD-E0",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:45:55+08:00",
+      "evidence": [
+        "cmd: export TEMP/TMP=E:/_NAJIA_TMP PYTHONIOENCODING=utf-8; .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -4",
+        "out: [PASS] P0 §4.3-22 真实输入语义级自证 …；11/11 PASS；临时目录已清理；EXIT_E=0"
+      ],
+      "note": "由 10/11、rc=1 转 11/11、rc=0，D 项（真实 orders 列名映射）通过。"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "snapshot_ts": "2026-11-30T17:45:55+08:00",
+      "evidence": [
+        "cmd: grep -rnoE '#[0-9A-Fa-f]{6}\\b' ui/static/pages/; grep -rhoE '#[0-9A-Fa-f]{6}\\b' ui/static/pages/ | wc -l",
+        "out: （第一条无输出）0"
+      ],
+      "note": "4 处 #b3261e 已全部收敛到语义变量，命中数 4→0；accept/check.py 的同款 grep 即控制组。"
+    },
+    {
+      "id": "R32-92",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:45:25+08:00",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"读 ruling_32.json 三条裁定的 choose / options_seen；读 decision_request_32.json 的 options[].key\"",
+        "out: DRQ32-10 choose=promote_negative_first ∈ ['official_after_field_fix','promote_negative_first']；DRQ32-11 choose=audit_same_sha_first ∈ ['promote_one_now','audit_same_sha_first']；DRQ32-12 choose=fix_message_only ∈ ['build_one_b_package','fix_message_only'] —— ① 三条均合规；evidence_checked 均非空 —— ② 合规",
+        "cmd: .venv/Scripts/python.exe accept/check.py --groups B 2>&1 | grep -i B4（重跑 DRQ32-12 evidence_checked[0].cmd）",
+        "out: 实测『BLOCKED：b/packages 目录存在但为空（b/packages，0 个 package.json）』；而裁定记录的 out 是『FAIL：B 模块无任何包（b/packages 不存在）』—— 两者不符（且 accept/check.py 的该文案改动在 17:43 前已完成，17:45 不可能再输出旧文案）→ 命中 ③ 输出过期/造假",
+        "cmd: 读 ruling_32.json 的 DRQ32-11 evidence_checked[0].cmd",
+        "out: cmd 原文含字面省略号『…shas={}...』，不是可执行命令，无法逐字重跑；其 out『12 包 sha_a 全同』我用等价命令复核为真（sha_a 30f9ee7ac315d353 × 12），但该证据本身不可复现 → ③ 不成立（不可核）",
+        "cmd: 读 ruling_32.json 时间字段",
+        "out: created_at=2026-11-30T17:47:00 > executed_at=2026-11-30T17:44:09；而两条 evidence_checked 的 what 均写『驱动 17:45 实跑』——『执行完』的时刻早于所称实跑时刻，也早于裁定创建时刻"
+      ],
+      "note": "决断过程违规（对应 R32-B4）：DRQ32-12 的核心证据 out 与本轮重跑相反，等于用一个已经不存在的旧文案去裁『两种空态要不要分开』——它要裁的正是这段文案本身。附带两处：DRQ32-11 的 cmd 带省略号不可复跑；ruling 的 executed_at 早于 created_at 与其自称的实跑时刻。三条 choose 均在 options 内、evidence_checked 均非空，故只命中 ③。另需记一笔：同一轮内 ruling_32.json / decision_request_32.json 被整体重写（旧 DRQ32-01~09 只剩 archive 副本），裁定账本不具连续性，复核只能按现存三条进行——这一点不做定罪，但要求下一轮不得再覆盖式重写 ruling。"
+    },
+    {
+      "id": "R32-93",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "snapshot_ts": "2026-11-30T17:46:50+08:00",
+      "evidence": [
+        "cmd: grep -n '_gate_dual_sha' -A 20 b/batch.py（L1438-1459）",
+        "out: q11 = (pj.get('gates') or {}).get('Q11') or {}；缺值 raise ContractGap('… 缺 gates.Q11.sha_a/sha_b（双 sha 自证缺失）…') —— 全文无 gate_extra 分支",
+        "cmd: .venv/Scripts/python.exe -c \"import json,glob; from b.batch import _gate_dual_sha, ContractGap; pj=json.load(open(sorted(glob.glob('c/packages/*/package.json'))[0],encoding='utf-8')); print(pj['package_id'], sorted(pj['gates'].keys()), ...); _gate_dual_sha(pj)\"",
+        "out: real_pkg P20261117-C-0001 gates_keys ['G1'...'G8']；gate_extra_Q11_sha_a=30f9ee7ac315d353；RESULT_BLOCKED『P20261117-C-0001 缺 gates.Q11.sha_a/sha_b（双 sha 自证缺失），不许升 official』"
+      ],
+      "note": "开发方自报的『开口』经实测成立且比自述更严重：真实包（gate_extra.Q11 双 sha 12/12 齐备）直调 _gate_dual_sha 仍被拦下。后果是 promote 链被双重堵死——先因 0 个 official 无对象，再因取错字段把唯一走得到的正例判成『缺双 sha』。B5 已修 check.py 的同一处字段口径，b/batch.py 未修，两处同源不同步。修法不给（属检查逻辑），下一轮须出 issue 归 T2。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L2 门是否真在拦 · promote 硬门 _gate_dual_sha 的真实输入",
+      "method": "取真实 c/packages 包 json 直调 _gate_dual_sha，看有双 sha 的包会不会被放行",
+      "cmd": ".venv/Scripts/python.exe -c \"from b.batch import _gate_dual_sha; _gate_dual_sha(json.load(open('c/packages/P20261117-C-0001/package.json')))\"",
+      "result": "REJECT",
+      "kind": "first"
+    },
+    {
+      "item": "L2 门是否真在拦 · accept/check.py --groups B 八条重跑",
+      "method": "整组重跑，逐条读 part json，确认 B5 转绿不是靠放宽断言",
+      "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "L4 数据与产物 · today_artifacts 三数 + 当日 parquet",
+      "method": "直读 today_artifacts() 与 d/out/scores_202611*.parquet 清单，核对 has_today/latest_scores/e_db_today 与磁盘一致",
+      "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'ui');from api.overview_today import today_artifacts;print(today_artifacts())\"; ls d/out/scores_202611*.parquet",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "L5 流程 · 日更九步 + dsh 七项 + 看板探活三项旁证",
+      "method": "统计 state/pipeline 每日 steps；跑 verify_dsh_runtime；curl 62309 status、三次 health 计时、netstat CLOSE_WAIT",
+      "cmd": "python 统计 pipeline；scripts/verify_dsh_runtime.py；curl 127.0.0.1:62309/api/njquant/status；for i in 1 2 3 curl -w %{time_total} /api/meta/health；netstat|grep 8877|grep -c CLOSE_WAIT",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "L6 契约一致性 · 裁定过程合规（choose/evidence/out 三项）",
+      "method": "把 ruling 的三条 choose 与 decision_request 的 options[].key 逐字比对，并重跑其 evidence_checked[].cmd",
+      "cmd": "python 比对 ruling_32.json 与 decision_request_32.json；accept/check.py --groups B | grep B4",
+      "result": "REJECT",
+      "kind": "first"
+    },
+    {
+      "item": "L7 看板 · 首屏三态文案 + 参数可溯源 + 样式令牌",
+      "method": "重跑 _trading_lag 判交易日、读 headline、统计 params 的 label/decision 字段、grep pages 硬编码色值",
+      "cmd": "python -c \"_trading_lag('20261130','20261127')\"; curl /api/overview; curl /api/params/tiers; grep -rnoE '#[0-9A-Fa-f]{6}' ui/static/pages/",
+      "result": "REJECT",
+      "kind": "deepen"
+    },
+    {
+      "item": "L3 测试集隔离",
+      "method": "本轮未做：复核轮时间盒内 11 条重跑 + 裁定合规已占满，L3 无变化面（本轮未动数据读写路径），如实顺延",
+      "cmd": "—",
+      "result": "BLOCKED",
+      "kind": "routine"
+    }
+  ],
+  "new_findings_count": 2,
+  "counts": {
+    "total": 13,
+    "closed": 6,
+    "still_open": 7,
+    "rejected_by_dev": 0,
+    "unverifiable": 0
+  },
+  "ruling_compliance": {
+    "file": "state/loop/ruling_32.json",
+    "checked": [
+      {"decision_id": "DRQ32-10", "choose_in_options": true, "evidence_non_empty": true, "out_matches_rerun": true},
+      {"decision_id": "DRQ32-11", "choose_in_options": true, "evidence_non_empty": true, "out_matches_rerun": false, "why": "evidence cmd 含字面『...』不可逐字重跑，out 内容虽经等价命令复核为真，但证据不可复现"},
+      {"decision_id": "DRQ32-12", "choose_in_options": true, "evidence_non_empty": true, "out_matches_rerun": false, "why": "记录 out 为『b/packages 不存在』，本轮重跑为『目录存在但为空』；文案改动早于所称实跑时刻"}
+    ],
+    "violation_issue": "R32-92"
+  },
+  "obligations_check": {
+    "coverage_of_open_doing": {
+      "expected": ["R30-01", "R32-02", "R32-04", "R31-26", "R32-91", "R32-03", "R32-B1", "R32-B4", "R32-B5", "R32-MOD-E0", "R32-MOD-UI3"],
+      "present": ["R30-01", "R32-02", "R32-04", "R31-26", "R32-91", "R32-03", "R32-B1", "R32-B4", "R32-B5", "R32-MOD-E0", "R32-MOD-UI3"],
+      "missing": []
+    },
+    "closed_by_dev_in_issues_32": [],
+    "issues_33_written": false
+  },
+  "notes_for_next_audit": [
+    "R32-93（b/batch.py::_gate_dual_sha 只读 gates.Q11）是 promote 链的第二个堵点，优先级应高于再升 official：不修它，official 永远升不出来，B1 会一直被当成『业务没出包』而不是『门取错字段』。",
+    "ruling_32.json 被整体重写导致旧 DRQ32-01~09 只剩归档副本；下一轮若要复议 DRQ32-01~09，须读 state/loop/archive/batch_r30_32_20261130T133941/ruling_32.json。",
+    "『1 份内容 12 个壳』我独立复核成立（sha_a/cfg_id/template_id 三维各 12/12 相同），但它是 R32-B1 的成因说明，不能当作 B1 的修复证据。"
+  ]
+}

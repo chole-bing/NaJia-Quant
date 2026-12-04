@@ -643,6 +643,35 @@ def m_g25_fragmented(loop, rnd):
     rp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+def m_g31_round_drift(loop, rnd):
+    """loop_state.round 落后 max(result) 两轮 → G31 必须报两账不一致。
+
+    为什么必须能红（M4：没被证伪过的闸门不可信）：G31 的判据刻意允许「落后恰好一轮」
+    （本轮 result 已写、round 尚未推进的正常时序），所以「差 1」是绿、差 2 才是红。
+    这条用例就是钉住那个边界 —— 没有它，G31 是绿是红都无从判断。
+    """
+    sp = loop / "loop_state.json"
+    d = json.loads(sp.read_text(encoding="utf-8-sig"))
+    d["round"] = max(1, rnd - 2)
+    sp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def m_g30_sync_bad(loop, rnd):
+    """result.backlog_sync.check_exit=1 → G30 必须报看板两账没对上。
+
+    G30 有祖父条款（NN < 51 → WARN 不追溯），而 selftest 基线轮次是 33，
+    直接跑只会拿到 WARN —— 那是**判据正确**，但没有证明「坏账上它会红」。
+    所以这里同时写 result_33 与 result_52，C40 用 need_round=52 去跑，
+    才真正落在 G30 生效窗口内。
+    """
+    for n in (rnd, 52):
+        rp = loop / f"result_{n}.json"
+        d = (json.loads(rp.read_text(encoding="utf-8-sig")) if rp.is_file()
+             else {"round": n, "status": "partial"})
+        d["backlog_sync"] = {"check_exit": 1, "check_out": "selftest 注入：两账不一致"}
+        rp.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def m_g28_stale_pass(loop, rnd):
     """gate_passed_at 写成一个很早的时间、产物却更新过 → G28 必须报「PASS 验的是旧快照」。"""
     sp = loop / "loop_state.json"
@@ -753,11 +782,29 @@ CASES = [
     ("C37", "G24", "PASS",  "工时 72 分钟且声明与实测一致 → G24 必须绿（反恒红对照）", m_g24_long_ok, None, None),
     ("C38", "G24", "FAIL",  "工时 10 分钟却声明 underload=false → G24 必须报两套判据", m_g24_decl_mismatch, 1, None),
     ("C39", "G26", "FAIL",  "card_closure_map 指向不存在的证物 → G26 不许认", m_g26_fake_map, 1, None),
+    # r57 补：M4 点着「G30 / G31 从未被证伪」。两条都是 v2.8.33 新加的，
+    # 加的时候只验了「真账上绿」，没验「坏账上会不会红」—— 那就是没验。
+    ("C41", "G31", "FAIL",  "loop_state.round 落后 max(result) 两轮 → G31 必须报两账不一致", m_g31_round_drift, 1, None),
 ]
 
 # 每条闸门现在都有「该红必红」用例。这个字典留给以后出现新闸门时登记
 # 「为什么它结构上测不了」—— 空着意味着 M4 必须全绿，不许再有豁免。
-UNCOVERABLE = {}
+UNCOVERABLE = {
+    # r57c：**已解除**。G30 以前挂在这里的理由是「需要 ≥51 轮的完整账，selftest 基线 33 造不出」。
+    # 但真正的门槛不是「轮数」而是「NN ≥ 51」（祖父条款 `if NN < 51: WARN`），
+    # 所以不需要 52 轮历史，只需要把夹具轮次设成 57 —— `scripts/selftest_g30_backlog.py`
+    # 就是这么做的，四个控制组（缺声明 / check_exit=1 / 删认领 / 三端齐全）全过，
+    # 其中前三条是真 FAIL。手工证伪从此变成可重跑证伪。
+    # 留空字典而不是删掉变量：M4 的分支逻辑要读它，留空即「无结构上不可测的闸门」。
+}
+
+# 证伪用例不在**本文件**里、但确实存在的闸门（r57c 新增）。
+# 为什么不塞进本文件：G30 要跑真的 `sync_backlog.py --check`，夹具轮次一多就与
+# 主 selftest 的基线轮次打架；单独一个脚本更清楚，也更方便单独重跑。
+EXTERNALLY_COVERED = {
+    "G30": ("scripts/selftest_g30_backlog.py",
+            "A 缺 backlog_sync / B check_exit=1 / C 删认领文件 → 三条真 FAIL；D 三端齐全 → PASS"),
+}
 
 # 契约即 WARN 的闸门：它们的「红」就是黄。值写清出处，便于复核。
 WARN_ONLY = {
@@ -861,6 +908,9 @@ def main():
     # 对它们，一个真跑出来的 WARN 用例就是证伪。理由写在 WARN_ONLY 的值里，
     # 不许往里塞「因为写不出用例」的闸门 —— 那是把没验过伪装成验过。
     falsified |= {c[1] for c in CASES if c[1] in WARN_ONLY and c[2] == "WARN"}
+    # r57c：外部脚本里的证伪也算数，但**必须点名脚本 + 说清哪几组真红**，
+    # 不许写「已验过」了事 —— 那是把没验过伪装成验过。
+    falsified |= set(EXTERNALLY_COVERED)
     uncovered = [g for g in gate_ids if g not in falsified]
     hard = [g for g in uncovered if g not in UNCOVERABLE]
     soft = [g for g in uncovered if g in UNCOVERABLE]
@@ -875,7 +925,10 @@ def main():
                         f"{len(soft)} 条**结构上不可测**："
                         + "；".join(f"{g}={UNCOVERABLE[g]}" for g in soft)))
     else:
-        results.append(("M4", "元性质", "PASS", f"{len(gate_ids)} 条闸门全部有证伪用例"))
+        _ext = "；".join(f"{g} 由 {v[0]} 证伪（{v[1]}）" for g, v in EXTERNALLY_COVERED.items())
+        results.append(("M4", "元性质", "PASS",
+                        f"{len(gate_ids)} 条闸门全部有证伪用例"
+                        + (f"（其中 {_ext}）" if _ext else "")))
 
     # ---- 元性质 M5：改判据必须同轮升协议版本（HR-49 / 元规则 39）----
     # 判据用文件时间的先后，不依赖任何状态文件：

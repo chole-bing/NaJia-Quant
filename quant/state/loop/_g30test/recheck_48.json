@@ -1,0 +1,645 @@
+{
+  "round": 48,
+  "generated_at": "2026-12-02T12:00:27+08:00",
+  "items": [
+    {
+      "id": "FULL-SWEEP-42",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "LOG-NO-SILENT",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "BOARD-FAILREG",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "CUTOVER-SINGLE-TRUTH",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "PROBE-P16",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "C3-LEAK-CLOSE",
+      "verdict": "closed_prev_round",
+      "by": "issues_carry",
+      "note": "往轮 已闭，本轮未重开"
+    },
+    {
+      "id": "PROBE-P11",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "note": "r48b 复核仍开；r48c 有命令与退出码复验后改判，非消红",
+      "consecutive_open": 6,
+      "evidence": [
+        "python scripts/test_p11_rescope.py → 7/7 控制组（无裁定/dry311 → RED；擅改 dry → RED；3 档 → RED；20pp → RED；untested 无理由 → RED；合规 → GREEN；无裁定 dry30 → GREEN）",
+        "python scripts/probes/p11_f_dry_expiry.py → exit=0 GREEN，branch=keep_dry_proxy_ok（dry 311 / 裁定 HR-102 / 5 档 / 最大相邻差 10% / untested 未标 0 个）",
+        "python scripts/run_probes.py --round 48 --write → 16 条 0 RED / 0 BLOCKED"
+      ]
+    },
+    {
+      "id": "PT-运行追踪最小闭环",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "TU-调优前置体检",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF87-HR-87",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF89-HR-89",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF91-HR-91",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "note": "r48b 复核仍开；r48c 有命令与退出码复验后改判，非消红",
+      "consecutive_open": 2,
+      "evidence": [
+        "python scripts/test_gate_underload.py → 6/6：①12′+三数全0→PASS ②12′+backlog26→FAIL ③12′+HR47→FAIL ④12′+探针RED→FAIL ⑤72′→PASS ⑥声明三数全0但真源backlog=26→FAIL",
+        "accept/_loop_gate.py::_measure_queue_vacuum：backlog 未解冻 / HR 未 applied / 探针 RED+BLOCKED 三数从 backlog_frozen.json、human_rulings.json、probe_report_<NN>.json 现场统计；文件缺失按非真空处理"
+      ]
+    },
+    {
+      "id": "NF92-HR-92",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF95-HR-95",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF66-HR-66",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时响应过」——根因是什么？｜老板结论：（编排方复核时定位，属缺陷不是需求）｜要求：修 ui/",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF67-HR-67",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格，现在太单一；且 DSH EAC 出现两次观感不好｜老板结论：（模块范围全选）｜要求：token",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF69-HR-69",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-69] 老板要求：风控网关标题混乱、占空间；参数解释太简略，要按六段式说人话｜老板结论：先 20 个高频打样，你验收规范后全量｜要求：新建 script",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF72-HR-72",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-72] 老板反馈：任务列表随便点一个就报错（JOB_RUNNING/409）；绩效复盘、回测、运行追踪也不好直接用｜老板结论：（模块范围全选）｜要求：新",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF74-HR-74",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-74] 等老板拍板的裁定被开发方标成 applied=true（HR-64 实例），导致老板看不到要决策的事，怎么防？｜老板结论：（编排方发现，属缺陷不",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF78-HR-78",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-78] 老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。｜老板结论：四项全选（因子分析 / ",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF81-HR-81",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "[HR-81] 检查脚本打印「结论：FAIL」却退出码 0——任何靠退出码判定的自动化都会把它当通过。这是系统性缺陷，不只一个脚本。｜老板结论：（编排方实测发现",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-PT-运行追踪最小闭环",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 PT-运行追踪最小闭环：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-TU-调优前置体检",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 TU-调优前置体检：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-NF87-HR-87",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 NF87-HR-87：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-NF89-HR-89",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 NF89-HR-89：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-PROBE-P14",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 PROBE-P14：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FIX-HR-89-NF89",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "修复 HR-89-NF89：本轮未做或未做完，见 issues_46 的 defer_note",
+      "consecutive_open": 2
+    },
+    {
+      "id": "UNFREEZE-R16-02",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "note": "r48b 复核仍开；r48c 有命令与退出码复验后改判，非消红",
+      "consecutive_open": 2,
+      "evidence": [
+        "accept/check.py --all → B9 PASS（B 组 9/9 PASS，总 42/42）",
+        "判据来源 accept/params_pair_selftest.py 的 _force_liquidate_pair / _expect_config_error（同一条断言，非复制）"
+      ]
+    },
+    {
+      "id": "UNFREEZE-R16-03",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "note": "r48b 复核仍开；r48c 有命令与退出码复验后改判，非消红",
+      "consecutive_open": 2,
+      "evidence": [
+        "python -c \"import yaml;d=yaml.safe_load(open('accept/params.yaml',encoding='utf-8'));...\" → cost.COMMISSION_RATE locked=True 0.0003 / cost.SLIPPAGE_TICKS locked=True 1 / cost.MIN_COMMISSION locked=True 5.0 / cost.INIT_CAPITAL locked=True（参数",
+        "accept/check.py --all → 42/42 PASS（含参数台账一致性项）"
+      ]
+    },
+    {
+      "id": "PKG-SHA1",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 1 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA2",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 2 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA3",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 3 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA4",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 4 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA5",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 5 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA6",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 6 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA7",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 7 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA8",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 8 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA9",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 9 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA10",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 10 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA11",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 11 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "PKG-SHA12",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包线交付（第 12 个不同配置，一轮内一次做完 4 项）：后端接口可调用 → 数据与契约落盘 → 反例测试 → 出包与双 sha 签名",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FUNC-01",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/auto_ingest.py --selftest → 20 PASS / 0 FAIL exit=0"
+      ]
+    },
+    {
+      "id": "FUNC-02",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/auto_ingest.py --selftest → T6 台账 14 字段齐 exit=0"
+      ]
+    },
+    {
+      "id": "FUNC-03",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "grep -n 'ma_cross' c/build.py → 仅 1 处注释，无赋值"
+      ]
+    },
+    {
+      "id": "FUNC-04",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "b 线建包：修 b/package 作业使 b/packages 下产出 package.json（现为空目录）",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FUNC-05",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "b 线对拍门槛：对拍 0.992 未达 X9 边界的原因定位到字段（不是「跑完了但没达标」）",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FUNC-06",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "补 11-30 数据缺口：补齐 11-27 的 2 个 skipped 与 11-28 缺的 8 步",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FUNC-07",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/verify_board.py --round 48 → 无硬失败 exit=0（动作真接线 8/8）"
+      ]
+    },
+    {
+      "id": "FUNC-08",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "参数决策出处：为 69 个参数回填 decision_ref，无裁定的显式标「未裁定·默认值」",
+      "consecutive_open": 2
+    },
+    {
+      "id": "FUNC-09",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "grep -c 'var(--' ui/static/nav_common.js → 92；ask_widget.js → 50"
+      ]
+    },
+    {
+      "id": "MC-C3-LEAK",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/check_bars_cutoff.py → PASS 不满足项 0；Q3 控制组抛 BarsConfigError exit=0"
+      ]
+    },
+    {
+      "id": "MC-P11-OBS",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "F 折减观察期护栏（禁改 f_dry_run / 禁改公式 / 禁估数）继续生效",
+      "consecutive_open": 2
+    },
+    {
+      "id": "MC-PKG-POOL",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "包池已由 12 扩到 16 份非基线配置；后续扩池必须走 c/expand_pool.py",
+      "consecutive_open": 2
+    },
+    {
+      "id": "BOARD-STALE-FAILREG",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "node scripts/selftest_job_history.mjs → 27 项全过 exit=0；python accept/check.py --all → B 组 9/9 PASS"
+      ]
+    },
+    {
+      "id": "F-OBS-LEDGER",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PROBE-P06-TWO-NUMBERS",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-POOL-EXPAND",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-13",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-14",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-15",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-16",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "VERIFY-PKG-MAP-FIX",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PARAM-DOCS-COVERAGE",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "EXIT-CONTRACT-GUARD",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "HEALTH-FALSE-NEGATIVE",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "CONTRACT-DUAL-TRACK",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "PKG-POOL-INTEGRITY",
+      "verdict": "closed",
+      "by": "issues_carry",
+      "evidence": []
+    },
+    {
+      "id": "NF56-HR-56",
+      "verdict": "still_open",
+      "by": "driver_r48b",
+      "note": "需 12-02 收盘后跑当日九步使连续 3 天；本轮 11:13 起跑时当日数据未产生",
+      "consecutive_open": 2
+    },
+    {
+      "id": "NF75-HR-75",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "F 折减观察台账已建、已记 1 个交易日（12-01），需 10 个交易日才齐",
+      "consecutive_open": 1
+    },
+    {
+      "id": "HR103-HR-103",
+      "verdict": "still_open",
+      "by": "driver_r48c_self_correction",
+      "evidence": [
+        "python scripts/test_exposure_trim.py → 14/14；python scripts/bench_exposure_levels.py → C1/C2/C3 全过 exit=0；python scripts/verify_throttle_wiring.py → 30/20/10/0% 逐档实测 exit=0",
+        "python scripts/test_vol_target.py 13/13 exit=0",
+        "python scripts/test_two_layer.py 10/10 exit=0",
+        "python scripts/verify_throttle_wiring.py exit=0（默认关闭，配置 sha 不变）"
+      ],
+      "correction_note": "r48b 判 closed 属误判：HR-103 must_do #2 原文「不许只做一层就宣称完成」；r48c 已补第一层波动率目标并接线（默认关闭），但 must_do #3 T+1 时序断言（链侧无成交价字段，无处落）、#4 current_exposure 组合层接线（无持仓市值源）仍未完成，故 issues 退回 doing。此处同步改判，不是消红。"
+    },
+    {
+      "id": "G29-JUDGE-FIX",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/gate_g29_selftest.py → 8/8 控制组通过 exit=0"
+      ]
+    },
+    {
+      "id": "PROBE-P04",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/probes/p04_ledger_reconcile.py → exit=0，probe.red 两侧集合相等"
+      ]
+    },
+    {
+      "id": "PARAM-TRUTH-CONVERGE",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/audit_consistency.py → exit=0 四条判据通过；python scripts/test_param_ref_sources.py → 5/5；accept/check.py --all → B 组 9/9"
+      ]
+    },
+    {
+      "id": "G8-EVIDENCE-GUARD",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/check_g8_evidence.py --selftest → 5/5；--scan docs → 未发现假绿陈述 exit=0"
+      ]
+    },
+    {
+      "id": "R16-13",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python -c _load_bars(250) → n=250 首 20221221 末 20231229，cutover=2023-12-29"
+      ]
+    },
+    {
+      "id": "PKG-POOL-DUP-GUARD",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/check_pkg_pool_duplicates.py --selftest → 2/2；--inventory → 清册落盘 exit=0"
+      ]
+    },
+    {
+      "id": "R16-02",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python accept/params_pair_selftest.py → 10/10 PASS exit=0"
+      ]
+    },
+    {
+      "id": "R16-03",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        "python scripts/audit_consistency.py → 四判据通过 exit=0"
+      ]
+    },
+    {
+      "id": "ELAPSED-BUSY-WINDOW",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        ".venv/Scripts/python.exe scripts/elapsed_busy_window.py --selftest → 11/11 控制组 exit=0"
+      ]
+    },
+    {
+      "id": "MC-CONCURRENT-WRITER",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "本轮只登记，不动别人的产物；需老板定「同目录是否允许并发跑、并发时工时怎么归属」",
+      "consecutive_open": 0
+    },
+    {
+      "id": "PARAMS-PAGE-GAP",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "半步：清册与决策页勾选区都做了、入口一条没补（补哪 12 条要老板点头）。本条是**本轮才立账的**——此前只在报告里说过这个缺口、没进 issues，那等于没账",
+      "consecutive_open": 7
+    },
+    {
+      "id": "PARAM-DRIFT-TRUNC",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        ".venv/Scripts/python.exe scripts/check_param_ui_coverage.py --selftest → 11/11 exit=0；--gap-doc docs/param_ui_gap.md → 67 项 / 可改 18 / 真缺口 46 exit=0"
+      ]
+    },
+    {
+      "id": "MC-UI-STALE-SERVER",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "本轮只登记：不动别人的常驻进程（可能正在给老板看）。修法建议：verify_board 自起独立端口，或在页脚打上「后端代码版本/启动时刻」，让截图自带时间证据",
+      "consecutive_open": 0
+    },
+    {
+      "id": "META-G22-G29-UNFALSIFIED",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "本轮修掉夹具形态与依赖生产状态两处（gate_selftest C10/C11 转绿），但补 8 条闸门的反例用例要逐条设计输入，时间不够，不假装做完",
+      "consecutive_open": 0
+    },
+    {
+      "id": "META-M5-GATE-NEWER",
+      "verdict": "still_open",
+      "by": "issues_carry",
+      "note": "本轮改过 _loop_gate.py（G29 正则，11:15 那批）。补版本号与 changelog 属于协议本身的变更，不是我单方该拍的——登记后由老板/协议侧确认；本轮如实报红，不自己抹平",
+      "consecutive_open": 0
+    },
+    {
+      "id": "GATE-FALSIFY-6",
+      "verdict": "closed",
+      "by": "driver_r48b",
+      "evidence": [
+        ".venv/Scripts/python.exe scripts/gate_selftest.py → 38 用例 / BLOCKED 0 / C28–C31、C33、C34 六条新反例全 ok；M4 由 8 条降到 2 条 exit=1（M5 仍红，属协议侧）"
+      ]
+    },
+    {
+      "id": "HR103-VOL-LAYER",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "evidence": [
+        "python scripts/test_vol_target.py → 13/13（±1% 交替→年化 16.3%；封顶/封底；NaN/None/0 必抛；缺文件必抛；负价必抛；两层相乘连续性）",
+        "python scripts/test_two_layer.py → 10/10（关闭=只看阶梯；开启缺值必抛；0.30×0.50=0.15；撞下限仍留 7.5%；容差带按住/放行；总开关关闭忽略波动率层）",
+        "python scripts/verify_throttle_wiring.py → exit=0，关闭时 40% 不变、配置 sha 46755cb465bde613 前后一致"
+      ],
+      "note": "r48c 新增条目，复核证据由本轮命令输出回填；非前轮补卡"
+    },
+    {
+      "id": "REBALANCE-TOL",
+      "verdict": "closed",
+      "by": "driver_r48c",
+      "evidence": [
+        "python scripts/test_rebalance_tol.py → 10/10（1pp 不动、2pp 动、1.99pp 不动、40→10 必动、None 抛、30 抛、tol=0 抛、凭证字段/方向/理由）",
+        "python scripts/verify_rebalance_tolerance.py → 311 日实测：纯阶梯下 83 次变动全部 ≥10pp，<2pp 抖动 0 次 → 容差带在阶梯上收益为 0（诚实结论）",
+        "python scripts/verify_vol_target_layer.py → 两层相乘后 130 次变动中 43 次 <2pp（33%），容差带才有用"
+      ],
+      "note": "r48c 新增条目，复核证据由本轮命令输出回填；非前轮补卡"
+    }
+  ]
+}

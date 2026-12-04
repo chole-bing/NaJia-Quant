@@ -1,0 +1,226 @@
+{
+  "round": 15,
+  "generated_at": "2026-11-25T13:45:57+08:00",
+  "requests": [
+    {
+      "id": "DR15-01",
+      "issue_id": "R15-04",
+      "title": "HR-10：主验收表 38→41 条三条红线断言的落地顺序",
+      "question": "三条红线断言（DSR 双口径 / promote 零校验 / PBO 排序）与 R15-08 的 A5 判据改在同一文件 accept/check.py，先做哪个？",
+      "options": [
+        {
+          "key": "A",
+          "label": "先裁 R15-08 的 A5 判据，再一次加三条（推荐）",
+          "do": "先按 DR15-03 的裁定改 A5 的 SQL/口径，跑一次确认 A 组无假红；随后一次性把三条红线断言加进主表，分母 38→41，且三条都做成硬失败（FAIL 即整表不可信）。",
+          "cost": "两次跑 check（约 15s/次）；同一文件分两笔改，改动窗口拉长一轮。",
+          "risk": "若先加三条再改 A5，中间态会是「41 条里 A5 恒红」——全表永远判不可信，而这 3 条新断言到底有没有生效就看不出来（红被假红盖住），等于三条红线白加。",
+          "reversible": true,
+          "rollback": "删掉新增的三条断言函数与 RESULTS 注册行，分母回 38；A5 的 SQL 加回 `and status <> 'RETIRED'` 的删除动作反向恢复；重跑 python -m accept.check --all 应回到本轮的 38 条 / PASS32 WARN4 FAIL2。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -m accept.check --all --json E:\\_NAJIA_TMP\\chk15.json",
+              "out": "合计 38 条 → {'PASS': 32, 'WARN': 4, 'FAIL': 2, 'BLOCKED': 0}\n耗时 14.2s\nFAIL 明细：A5（原有）/ C1（本轮由假绿转真红）"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "先加三条红线断言，A5 判据下一轮",
+          "do": "直接在主表加三条断言（38→41），A5 保持现状继续 FAIL；下一轮再走 signoff 改 A5。",
+          "cost": "本轮就能让三条红线变红可见；但主表会同时存在 3 条新红 + 1 条假红。",
+          "risk": "全表 PASS 率会从 32/38 掉到 32/41 且 A5 恒红，任何「本轮回绿了没」的判断都失真；如果这三条断言里有一条写错，也会被 A5 的假红掩盖，等于新断言没人验证。",
+          "reversible": true,
+          "rollback": "与 A 相同：删三条断言注册行 → 分母回 38；不涉及 A5 时无需回滚 SQL。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...读 chk15.json...\"",
+              "out": "n= 38\nA5 FAIL\nC1 FAIL"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "label": "两件事合并成一次 signoff",
+          "do": "把 A5 判据放宽 + 三条新断言打在同一个 signoff 单里，一次会签、一次改。",
+          "cost": "只需一次会签与一次跑批；但会签单里同时有「放宽」和「变严」两种动作。",
+          "risk": "会签单把「放宽 A5」与「新增三条硬断言」绑在一起，第二方很难只否一半——最容易出现「为了拿到三条红线而顺手批了放宽」，判据从此有了一道没人单独看过的口子。",
+          "reversible": true,
+          "rollback": "整单回退：恢复 check.py 为会签前版本（38 条 + 原 A5 SQL），重跑应回到 PASS32/WARN4/FAIL2。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...读 E:\\_NAJIA_TMP\\chk15.json 的 FAIL 明细...\"",
+              "out": "n= 38\nA5 FAIL\nC1 FAIL\n（A5 是 R15-08 那条待改判据；C1 是本轮 R15-10 转真红）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "三条断言的价值在于「红了就一定是真缺陷」；先修 A5 才能保证新加的三条一红就能被看见。顺序问题本身是 L1（00 §2.3 表：先修 A 还是 B 按顺序，不上报），但这一步会改主表分母与判据集合，属 §3.1「检查逻辑」，必须会签，故按 L2 出方案。",
+      "if_nobody_decides": "按 A 执行：先改 A5 判据（若 DR15-03 未裁则先不动 A5，只加三条并把 A5 标 known_red 单独列），再加三条断言；主表变 41 条，报告里逐条写明「哪条断言、期望、实际、最小复现命令」。"
+    },
+    {
+      "id": "DR15-02",
+      "issue_id": "R15-07",
+      "title": "HR-04：3 票核验台交付形态（HTML 可点 vs Markdown 清单）",
+      "question": "老板本人要逐笔核对 3 只票（每只 ≥30 笔），交付哪种形态？",
+      "options": [
+        {
+          "key": "A",
+          "label": "生成 3 票 HTML + 3 份 txt 回执模板（推荐）",
+          "do": "跑 scripts/q02_build_html.py 生成《Q02-核验台-3票.html》落到 quant/reports/，逐笔可点「一致/不一致/存疑」并一键导出 txt；再用假回执跑 q02_parse_receipt.py 验证能写回 reviewer/reviewed_at/verdict/mismatch_count 四列。",
+          "cost": "多跑一次构建 + 一次解析自检（脚本已在，不写新逻辑）。",
+          "risk": "如果 HTML 用的是旧 CSV 快照，老板点完的结论与当前 d/out 对不上——核对结论会被当成「今天的数据」用。构建前必须先落一份带时间戳的输入快照，并在页头写明数据日期。",
+          "reversible": true,
+          "rollback": "删除 quant/reports/Q02-核验台-3票.html 与 3 份回执模板（不改任何业务代码与数据），即回到「只有生成脚本」的现状。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...rglob('*.html') 匹配 Q02/核验...\"",
+              "out": "q02_html= []\nq02_scripts= ['scripts\\\\q02_build_html.py', 'scripts\\\\q02_parse_receipt.py', 'scripts\\\\q02_run_extra.py']"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "只发 Markdown 清单 + 表格，手填回传",
+          "do": "用现有核对数据生成一份 md（3 只票 × 每笔一行），老板手填「一致/不一致」后回传。",
+          "cost": "生成最快（不跑 HTML 构建）；但老板要手填 90+ 行。",
+          "risk": "手填 md 无法被 q02_parse_receipt.py 稳定解析（格式靠人自觉），四列签名写不回去 → 这份核对只能当「看过」，不能作为留痕证据；出问题时说不清是谁、哪一刻判的一致。",
+          "reversible": true,
+          "rollback": "删除该 md 文件即可，无其他副作用。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...scripts 下 q02_*.py 清单...\"",
+              "out": "q02_scripts= ['scripts\\\\q02_build_html.py', 'scripts\\\\q02_parse_receipt.py', 'scripts\\\\q02_run_extra.py']\nq02_html= []（解析脚本在，HTML 产物不在）"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "HR-04 must_do 第 4–5 条已写死「做成可点击 HTML 并一键导出 txt」「解析回传 txt 写回四列签名」，B 不满足第 5 条。这个选择会让「核对能否留痕」变，所以按 L2 出方案而不是自己拍。",
+      "if_nobody_decides": "按 A 执行：生成 HTML + 3 份 txt 模板 + 用假回执跑通解析，并把 HTML 的数据日期印在页头。"
+    },
+    {
+      "id": "DR15-03",
+      "issue_id": "R15-08",
+      "title": "A5 判据：RETIRED 行是否参与 snapshot_id 校验",
+      "question": "2 条 RETIRED trial 无 snapshot_id，A5 要不要继续把它们算进去？",
+      "options": [
+        {
+          "key": "A",
+          "label": "A5 只统计 status<>'RETIRED'，RETIRED 缺失单列 WARN（推荐）",
+          "do": "A5 的 SQL 加 `and status <> 'RETIRED'`，result 里注明排除 2 条；另加一条 WARN「退役行留痕」，只提示不判红。",
+          "cost": "改 1 行 SQL + 1 条 WARN；A 组从红转绿。",
+          "risk": "A5 转绿后，A 组不再因为任何 snapshot 缺失而红——若以后有 1 条 done 的 trial 丢了 snapshot_id，必须靠数字（102 条全有）而不是「组红」来发现。这条 WARN 要真的显示在报告里，否则等于把唯一的观察窗关了。",
+          "reversible": true,
+          "rollback": "删掉 SQL 里的 `and status <> 'RETIRED'` 与那条 WARN 注册，重跑 accept.check --groups A 应回到 A5=FAIL（2 条 RETIRED）。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...duckdb trials 按 status 统计 snapshot 缺失...\"",
+              "out": "trials= 106 non_retired= 102\nnull_snap_by_status= [('RETIRED', 2)]"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "A5 仍全表统计，只对 RETIRED 行豁免并注明跳过 2 条",
+          "do": "SQL 不动，判定时把 status='RETIRED' 的缺失行从计数里减掉，报告写「共 2 条缺失，均 RETIRED，已豁免」。",
+          "cost": "改判定代码而非 SQL；豁免逻辑要写死在检查器里。",
+          "risk": "豁免写在判定层，SQL 仍会捞出这 2 条——下次有人只看 SQL 会以为有 2 条真缺陷；而且「哪一类行可以豁免」变成代码里的 if，以后加 RETIRED 之外的退役态时容易漏，A5 可能又一次恒红。",
+          "reversible": true,
+          "rollback": "删掉判定层豁免分支，A5 立刻回到 FAIL；无数据影响。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...duckdb 只读查 trials 按 status 统计 snapshot 缺失...\"",
+              "out": "trials= 106 non_retired= 102\nnull_snap_by_status= [('RETIRED', 2)]"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "P-A 已规定 RETIRED 不参与结论，A 让「参与结论的 102 条」与「判据统计的 102 条」一致，口径可复算；B 把豁免藏在判定层，SQL 与结论会分叉。改判据需第二方见证，故出方案不自决。",
+      "if_nobody_decides": "按 A 执行：改 SQL + 加一条 WARN「退役行留痕（2 条）」，并在 result 写明排除条数。"
+    },
+    {
+      "id": "DR15-04",
+      "issue_id": "R15-09",
+      "title": "G8 覆盖口径：按 run 快照 98 还是全账本 106",
+      "question": "RUN-001 的 gate_report 只有 98 条，账本已 106 条；G8 通过率的分母用哪个？",
+      "options": [
+        {
+          "key": "A",
+          "label": "按 run 快照统计（98），另列「未纳入 G8 的 8 条」清单（推荐）",
+          "do": "gate_report 写明口径「按 run_id 快照统计」，n_trials=98；另出一份缺口清单，逐条列 8 个 trial_id 与原因（dryrun/探索/后加）。",
+          "cost": "加一段缺口枚举与声明；不改判定结果。",
+          "risk": "98 条这个分母只对 RUN-001 成立，若下轮换 run_id，数字会再变一次——必须把 run_id 一起写进报告，否则又会出现「104 vs 98」这种对不上账。缺口 8 条若长期不补判定，它们永远不进 G8，等于 8 个试次免检。",
+          "reversible": true,
+          "rollback": "删掉口径声明与缺口清单段落，gate_report 回到现在只有 items 的状态；不影响任何数值。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...json.load(runs/RUN-001/gate_report.json)...\"",
+              "out": "gate_items= 98 n_trials= 98\ntrials= 106 non_retired= 102"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "G8 全表统计 106，缺判定的 8 条直接记 FAIL",
+          "do": "G8 分母改 106，8 条没有 G8 记录的 trial 记为未通过，G8 通过率从 98/98 掉到 98/106。",
+          "cost": "改一处统计范围；不用写缺口清单。",
+          "risk": "dryrun 与探索试次会被当成「没通过 G8 的正式 trial」，G8 通过率立刻从 100% 掉到 92.5%，这个数字若被下游当成「因子质量下降」就会误判；且这 8 条本来就没打算进正式结论，记 FAIL 是在制造假红。",
+          "reversible": true,
+          "rollback": "把 G8 统计范围改回 run 快照 98，重跑 gate_report 应恢复 98/98。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...同上...\"",
+              "out": "gate_items= 98 n_trials= 98\ntrials= 106 non_retired= 102"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "口径会直接改变 G8 通过率（98/98 vs 98/106），属结论数值变化，不能自决；A 不制造假红且可复算，B 会把 dryrun 拉进正式结论。",
+      "if_nobody_decides": "按 A 执行：gate_report 写明「按 run_id=RUN-001 快照统计，n_trials=98」，并附 8 条未纳入清单（id + 原因）。"
+    },
+    {
+      "id": "DR15-05",
+      "issue_id": "R15-12",
+      "title": "参数白话说明：已覆盖 48/48，是复核关闭还是重写扩写",
+      "question": "d/param_docs.json 实际存在且 48 个参数全覆盖（本轮实测 0 缺失），issue 里「文件不存在/全部 missing」是过期结论；接下来怎么办？",
+      "options": [
+        {
+          "key": "A",
+          "label": "复核后按已闭环处理，只补一条运行期守卫（推荐）",
+          "do": "确认 param_docs.py 的 DOC_PATH 能读到（65 条，含 _meta），页面悬停走 explain 而非 missing；加一条自检：48 个 config 参数任一在 docs 里缺失即 FAIL，防止以后加参数忘记写说明。",
+          "cost": "一条自检 + 一次页面复核，不重写任何文案。",
+          "risk": "现有 65 条说明是 11-19 生成的，里面若有「⚠ 待确认」项，页面会照原样展示；不加人工复核就关闭，等于把未确认的口径当成已确认。",
+          "reversible": true,
+          "rollback": "删掉新增的覆盖自检，param_docs.json 不动；页面行为不变。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...params vs docs 逐项比对...\"",
+              "out": "params= 48 docs= 65\ndoc_missing= 0 []\nparam_docs.json 35416B 2026/11/19 11:17:01"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "label": "全部重写/扩写 48 条说明",
+          "do": "按「在算什么 / 当前值 / 依据条款 / 改了会怎样」四段重新人工撰写 48 条，替换现有 65 条。",
+          "cost": "48 条人工撰写（按每条 5–10 分钟，约 4–8 小时），且需要逐条对源码核对。",
+          "risk": "重写期间页面仍在用旧说明，两份并存容易改错键名；而现有说明已满足「有依据、有连锁影响」的字段要求，重写的边际收益主要是可读性——如果为了可读性打乱键名，48 个参数会集体变 missing，比现在更糟。",
+          "reversible": true,
+          "rollback": "把 d/param_docs.json 覆盖回 2026-11-19 版本（35416B）；页面无需重启（load_docs 按 mtime 缓存）。",
+          "evidence": [
+            {
+              "cmd": ".venv\\Scripts\\python.exe -c \"...读 _meta...\"",
+              "out": "{'version': '1.0', 'generated': '2026-11-19', 'purpose': '参数悬停说明。每项讲四件事：含义 / 配合参数 / 改了最终影响 / 连锁影响。'}"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "实测 48/48 已覆盖且文件存在，issue 的前提不成立；是否需要「更好读」属交付质量取舍，不是缺数据。但「按已完成关闭」会改变台账结论，仍按 L2 上报给主 Agent 定。",
+      "if_nobody_decides": "按 A 执行：保留现有 65 条说明，加一条「48 个参数缺说明即 FAIL」的覆盖自检，并在 report 里写明 R15-12 的实际状态是「已覆盖、issue 描述过期」。"
+    }
+  ]
+}

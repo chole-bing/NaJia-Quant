@@ -134,6 +134,25 @@ def _throttle_status(brief) -> dict:
     return out
 
 
+def _ruling_when(r: dict) -> tuple:
+    """裁定的「作出时刻」与其来源字段名。
+
+    为什么不用 updated_at：它是**记录最后一次被改动的时刻**，会被台账脚本批量刷新。
+    2026-12-04 实测：HR-102 的 updated_at 被 r56/r57 的 ledger 脚本刷成 12-04T09:56，
+    而老板实际是在 12-02T03:08 答的；HR-111（解除 dry）是 12-02T22:41 答的，
+    updated_at 仍停在 12-02T23:27。拿 updated_at 判「谁更晚」，会把**先出的裁定
+    判成后出**，于是合法的后续裁定被当成「擅改」—— r57 的 P11 假红正是这么来的。
+
+    顺序：asked_at（老板答的时刻）→ applied_at（落账时刻）→ updated_at（兜底）。
+    三者全缺 → 返回 ("", None)，由调用方判 BLOCKED，不许默认成「更早」。
+    """
+    for k in ("asked_at", "applied_at", "updated_at"):
+        v = str(r.get(k) or "").strip()
+        if v:
+            return v, k
+    return "", None
+
+
 def _longest_dry_run(flags) -> int:
     """f_dry_run 布尔序列的最长连续 True 段长度。"""
     best = cur = 0
@@ -221,9 +240,21 @@ def main() -> int:
                     if r.get("id") == "HR-111" and r.get("applied")), None)
     if release is not None:
         deep = [r for r in brief.get("rulings", [])
-                if r.get("decision_id") == "DEC49-F-APPLY-MODE" and r.get("id") == "HR-102"]
-        if deep and str(release.get("updated_at", "")) < str(deep[0].get("updated_at", "")):
-            release = None      # 解除裁定反而更早 → 不认，继续按擅改处理
+                if r.get("decision_id") == DEC_ID and r.get("id") == "HR-102"]
+        if deep:
+            # 时序一律按「作出时刻」（asked_at 优先），不按 updated_at —— 后者会被
+            # 台账脚本批量刷新，进而把先出的裁定判成后出（r57 假红根因，见 _ruling_when）。
+            _rel_ts, _rel_f = _ruling_when(release)
+            _dep_ts, _dep_f = _ruling_when(deep[0])
+            if not _rel_ts or not _dep_ts:
+                return blocked(
+                    "P11", "F 折减处置状态",
+                    why=(f"判不出裁定先后：{release.get('id')} 取到 {_rel_f} / "
+                         f"{deep[0].get('id')} 取到 {_dep_f}，至少一条全缺时间字段"),
+                    source=src, repro=REPRO,
+                    impact="两条相反裁定无法排序时，不许默认哪条生效")
+            if _rel_ts[:19] < _dep_ts[:19]:
+                release = None      # 解除裁定确实更早 → 不认，继续按擅改处理
     if release is not None:
         bad = []
         if thr["levels"] < MIN_LEVELS:

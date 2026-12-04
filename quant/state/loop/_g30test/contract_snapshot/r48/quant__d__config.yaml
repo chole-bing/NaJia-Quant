@@ -1,0 +1,383 @@
+# P-D 风控网关 · 全部可调参数（改这个不用改代码）
+#
+# 约束（P-D §九 最后一条）：
+#   每一个**参数**都是 {default, range, desc} 三字段结构，缺一即加载报错拒绝启动。
+#   生效值 = default 字段（一期无 UI 覆写层，default 即当前生效值）。
+#   range 的语义：数值型 = [下界, 上界] 闭区间；枚举/布尔型 = 允许取值的全集。
+#   禁止任何 random / 随机初始化默认值——所有 default 都是锁定常数，可追溯。
+#
+# ---------------------------------------------------------------- 参数分类（v2，2026-11-17）
+# 按「这个数字出现在公式的哪个位置」划分，不是按重要程度：
+#
+#   kind: formula_constant  公式常数（等式右侧）
+#     例：0.8^(n-1)、0.9^days、W_Lx×1.2、+z_t−0.5、μ60/σ60
+#     改它 = 换公式，历史结果全部不可比 → **启动时禁止修改**（代码里硬校验，
+#     改了就抛 ConfigError 并提示「需改任务卡公式」）
+#
+#   kind: threshold         触发阈值（不等式右侧）
+#     例：z≥3、CUSUM≥4、pct<0.20、limit_up<20
+#     改它 = 换敏感度，公式不变 → dry 期可校准（见 d/f/registry.yaml 的 dry_calibration）
+#
+#   kind: structural        结构性参数（锁定值 / 范围 / 开关）
+#     locked: true 的参数改 value 需重走 P0；range 是宪法允许区间，出界直接拒绝启动。
+#
+# 三态校验（代码在 d/gate/__init__.py::load_config）：
+#   default == locked_value              → 正常
+#   default ∈ range 但 ≠ locked_value    → 拒绝启动（改锁定值需重走 P0）
+#   default ∉ range                      → 非法
+#
+# 唯一真相源：
+#   参数数值若与 W1 公共宪法冲突，以宪法为准，本文件的 default 必须能被审计追平。
+#   层级权重 W_Lx 必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3，倒挂 → 加载即 ValueError（拒绝启动）。
+#   事件层常数（cap_ratio / recur_base / daily_base）与 d/events/resolve.py 逐值镜像校验。
+#
+# 版本：v2（2026-11-17，八轮审计后的分类重构）
+
+chain:
+  # ---------------------------------------------------------------- 九步传导链（第 5–9 步）
+  t_low:
+    default: 0.26
+    range: [0.20, 0.35]
+    kind: structural
+    locked: true
+    locked_value: 0.26
+    desc: "准入门槛（0–1 存储，UI 显示 26）。第 6 步只在乘 H 之前判一次；折减后不再判第二次（W-1 定夺）。改 value 需重走 P0"
+  max_symbol_pos:
+    default: 0.20
+    range: [0.15, 0.25]
+    kind: structural
+    locked: true
+    locked_value: 0.20
+    desc: "单标的权重上限（第 7 步 w_capped 硬顶）。10 万本金 → 单只最多 2 万（P0 第 9 项）"
+  min_order_amount:
+    default: 2000
+    range: [1000, 5000]
+    kind: structural
+    locked: true
+    locked_value: 2000
+    desc: "碎单过滤门槛（元）。只过滤碎单，**不是**仓位地板；小仓位照常发单（P0 第 10 项，F5 分水岭）"
+  lot:
+    default: 100
+    range: [1, 1000]
+    kind: structural
+    desc: "最小交易单位（份）。ETF 一级申赎 100 份起，场内交易 1 份起，下单按 100 份对齐"
+  total_asset:
+    default: 100000
+    range: [10000, 100000000]
+    kind: structural
+    desc: "账户总资产（元）。本金 10 万（P0 §1）"
+  cash_budget:
+    default: 1.0
+    range: [0.0, 1.0]
+    kind: structural
+    desc: "第 7 步「账户剩余」预算上限占总资产比例。1.0 = 允许满仓"
+  industry_cap:
+    default: 1.0
+    range: [0.1, 1.0]
+    kind: structural
+    desc: "行业上限（第 7 步 min 的第 3 项）。一期 ETF 无行业分类字段（etf_list 只有 category=股票/债券/商品），取 1.0 = 不启用；启用需先有权威行业分类源"
+  max_total_pos:
+    default: 1.0
+    range: [0.2, 1.0]
+    kind: structural
+    desc: "组合总仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。持仓市值/账户权益超过该值即拒单；1.0 = 不允许加杠杆"
+  max_industry_pos:
+    default: 0.40
+    range: [0.1, 1.0]
+    kind: structural
+    desc: "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；默认 40%，行业口径见 d/gate/limits.py"
+  top_n:
+    default: 5
+    range: [1, 20]
+    kind: structural
+    desc: "指令表最多 N 条（第 9 步与 Top-5 调仓粒度对齐）。按 w_capped 降序截断，被截断的记 suppressed_reason=out_of_top_n"
+
+dry:
+  # ---------------------------------------------------------------- dry 期（P0 第 25 项 / P-D §4.4）
+  f_dry_run:
+    default: true
+    range: [true, false]
+    kind: structural
+    locked: true
+    locked_value: true
+    desc: "F 因子 dry 期（上线前 3 个月强制）。true → f_total 强制 1.0、f_raw 保留真实值。**这是强制开关，dry 期内不允许置 false**，解除需人工审批并记录日期（不是可随手改的工程参数）"
+
+levels:
+  # ---------------------------------------------------------------- 事件层级权重（P0 第 8 项）
+  W_L0:
+    default: 0.80
+    range: [0.0, 1.0]
+    kind: structural
+    locked: true
+    locked_value: 0.80
+    desc: "L0 层级折减上限（W_Lx 是层级折减上限，不是加成）"
+  W_L1:
+    default: 0.40
+    range: [0.0, 1.0]
+    kind: structural
+    locked: true
+    locked_value: 0.40
+    desc: "L1 层级折减上限"
+  W_L2:
+    default: 0.20
+    range: [0.0, 1.0]
+    kind: structural
+    locked: true
+    locked_value: 0.20
+    desc: "L2 层级折减上限"
+  W_L3:
+    default: 0.10
+    range: [0.0, 1.0]
+    kind: structural
+    locked: true
+    locked_value: 0.10
+    desc: "L3 层级折减上限"
+  enforce_monotone:
+    default: true
+    range: [true, false]
+    kind: structural
+    desc: "必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3；倒挂即加载报错拒绝启动（P-D §九 最后一条）"
+
+events:
+  # ---------------------------------------------------------------- 事件衰减（P0 第 18 项 / §6.2）
+  decay_unit:
+    default: natural_day
+    range: [natural_day, trading_day]
+    kind: structural
+    desc: "衰减天数口径。natural_day = 自然日（含周末长假，国庆后首日 0.9^7≈0.478）；与 events/resolve.py 一致"
+  cap_ratio:
+    default: 1.2
+    range: [1.0, 2.0]
+    kind: formula_constant
+    locked: true
+    locked_value: 1.2
+    desc: "**公式常数**：单主题折减封顶 = W_Lx × 此值（P0 第 18 项）。改了等于换公式，历史 E_score 全部不可比"
+  recur_base:
+    default: 0.8
+    range: [0.5, 1.0]
+    kind: formula_constant
+    locked: true
+    locked_value: 0.8
+    desc: "**公式常数**：同一 theme 复发衰减底数 0.8^(n−1)，第 1 次 1.0、第 2 次 0.8…。改它 = 换公式"
+  daily_base:
+    default: 0.9
+    range: [0.5, 1.0]
+    kind: formula_constant
+    locked: true
+    locked_value: 0.9
+    desc: "**公式常数**：距最后一次出现的日衰减底数 0.9^days，从最后一次出现起算。改它 = 换公式"
+  w_min:
+    default: 0.0
+    range: [0.0, 1.0]
+    kind: threshold
+    unset: true
+    desc: "层内单个事件的 wᵢ 下限（06 §11.2）。0.0 = **未设置（unset）**：事件层不额外裁剪 w_base；06 给出权威值后填入。注意它是层内下限，不参与跨层比较"
+
+signal:
+  # ---------------------------------------------------------------- 第 1 步 S₀（上游信号置信分）
+  source:
+    default: proxy_momentum_rank
+    range: [upstream, proxy_momentum_rank]
+    kind: structural
+    desc: "S₀ 来源。upstream = 读 A/B/C 信号表（scores.csv）；proxy_momentum_rank = 用动量横截面分位占位。占位会写进 scores 的 s0_source 列，上游接管后必须切走"
+  momentum_window:
+    default: 20
+    range: [5, 120]
+    kind: threshold
+    desc: "占位 S₀ 的动量窗口（交易日）：adj_close_t / adj_close_(t-N) − 1 的横截面百分位"
+  pool_category:
+    default: 股票
+    range: [股票, 全部]
+    kind: structural
+    desc: "ETF 池类别过滤（P0 第 16 项：宽基 + 行业主题）。跨境/QDII 已从 data/etf_list.parquet 删行，不设开关（老板 HR-07：不是过滤，是不碰）"
+  min_history:
+    default: 21
+    range: [5, 260]
+    kind: threshold
+    desc: "计算占位 S₀ 所需最小历史条数；不足 → S₀=NULL 并从池中剔除（不编造）"
+
+watchlist:
+  # ---------------------------------------------------------------- 第 3 步 观察名单
+  source:
+    default: none
+    range: [none, d/out/watchlist.csv]
+    kind: structural
+    desc: "观察名单来源。none = 无名单 → watch=1.0、block_buy=false（黑名单永不清仓）"
+  watch_coeff:
+    default: 0.5
+    range: [0.0, 1.0]
+    kind: structural
+    desc: "观察名单折减系数（第 3 步 WatchList_coeff，1.0 / 0.5）。黑名单走 blacklist_block_buy，不折减分数"
+  blacklist_block_buy:
+    default: true
+    range: [true, false]
+    kind: structural
+    desc: "黑名单是否禁止买入（§七 禁止项 7：用 block_buy 表达，**不能用分数表达**）。只禁买，不清仓"
+  blacklist_force_liquidate:
+    default: false
+    range: [true, false]
+    kind: structural
+    desc: "黑名单是否强制清仓（§七 禁止项 7 点名字段）。默认 false = 永不清仓；置 true 属人工勾选的极端操作，须单独留痕"
+
+health:
+  # ---------------------------------------------------------------- 第 6b 步 健康度（不进 S_final）
+  h_strategy:
+    default: 1.0
+    range: [0.0, 1.0]
+    kind: structural
+    placeholder: true
+    desc: "策略健康度 H_strategy（第 6b 步乘入，**不进 S_final**）。W6 策略健康度未接，1.0 = 中性不折减；接上后按 W6 证据下调，禁止拍脑袋"
+  h_regime:
+    default: 1.0
+    range: [0.0, 1.0]
+    kind: structural
+    placeholder: true
+    desc: "择时健康度 H_regime（第 6b 步乘入）。W6 未接，1.0 = 中性占位"
+
+f_factors:
+  # ---------------------------------------------------------------- 第 4 步 F_total（P-D §四）
+  total_rule:
+    default: min
+    range: [min]
+    kind: structural
+    desc: "F_total 合成规则。**硬锁 min**，禁止连乘、禁止按顺序截断、禁止设下限（P-D §八 第 2 条）"
+  f_daily_path:
+    default: d/out/f_daily.parquet
+    range: [d/out/f_daily.parquet]
+    kind: structural
+    desc: "F 因子每日结果路径（compute.py 产出），scores 从这里取当日 f_total / f_raw"
+  daily_days:
+    default: 300
+    range: [60, 3000]
+    kind: structural
+    temporary: true
+    desc: "f_daily 输出多少交易日。**临时值 300**（够 250 日分位 + 50 缓冲）；全历史（约 1900 日）另行作为独立后台任务，不应改这里来跑全量"
+
+anomaly:
+  # ---------------------------------------------------------------- 三层突变检测（P-D §五）
+  z_window:
+    default: 60
+    range: [20, 250]
+    kind: formula_constant
+    locked: true
+    locked_value: 60
+    desc: "**公式常数**：单日 z = (x − μ60) / σ60 的 μ/σ 窗口（天）。改它 = 换公式"
+  z_threshold:
+    default: 3.0
+    range: [1.5, 10.0]
+    kind: threshold
+    desc: "|z| ≥ 此值 → 触发 single（单日突变）。**触发阈值**：dry 期可用真实序列校准误报率"
+  cusum_k:
+    default: 0.5
+    range: [0.0, 3.0]
+    kind: formula_constant
+    locked: true
+    locked_value: 0.5
+    desc: "**公式常数**：CUSUM 参考值 k，CUSUM_t = max(0, CUSUM_(t−1) + z_t − 0.5)。改它 = 换公式"
+  cusum_h:
+    default: 4.0
+    range: [1.0, 20.0]
+    kind: threshold
+    desc: "CUSUM ≥ 此值 → 触发 cusum（持续漂移）。**触发阈值**（公式原值），dry 期可校准"
+  drift_n:
+    default: 20
+    range: [5, 120]
+    kind: formula_constant
+    locked: true
+    locked_value: 20
+    assumed: true
+    desc: "**公式常数**：N 日累积的 N（(x_t/x_(t−N) − 1)/(σ_daily·√N)）。任务卡 §5.1 只写「N 日累积」未给 N，此值按 §5.2 极慢档 20 取，标 assumed"
+  drift_threshold:
+    default: 3.0
+    range: [1.5, 10.0]
+    kind: threshold
+    desc: "N 日累积 ≥ 此值 → 触发 drift。**触发阈值**，dry 期可校准"
+  tracking_fast:
+    default: 3
+    range: [1, 60]
+    kind: structural
+    desc: "快档 tracking 天数（P0 第 22 项）：原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额"
+  tracking_mid:
+    default: 5
+    range: [1, 60]
+    kind: structural
+    desc: "中档 tracking 天数：VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额"
+  tracking_slow:
+    default: 10
+    range: [1, 60]
+    kind: structural
+    desc: "慢档 tracking 天数：汇率、10Y 国债、DR007、信用利差、指数估值"
+  tracking_very_slow:
+    default: 20
+    range: [1, 60]
+    kind: structural
+    desc: "极慢档 tracking 天数：社融、PMI、LPR、季报"
+  sources_registry:
+    default: d/sources/registry.yaml
+    range: [d/sources/registry.yaml]
+    kind: structural
+    desc: "34 源登记表（每源 tracking_days 已写在这里，anomaly 只读不改）"
+
+data:
+  # ---------------------------------------------------------------- 数据源路径
+  etf_daily_path:
+    default: data/etf_daily.parquet
+    range: [data/etf_daily.parquet, data/etf_daily_full_archive.parquet]
+    kind: structural
+    desc: "ETF 日线数据源（基础）。正式集到 2023-12-29（712,503 行）；as_of 超出时 trading_dates 自动切 full_archive（到 2026-11-13），当日仍缺再由 fetch_day 补到 d/data/daily_ext/。补行**绝不写回** data/etf_daily*.parquet（sha256 已冻结）"
+
+io:
+  # ---------------------------------------------------------------- 产物路径
+  out_dir:
+    default: d/out
+    range: [d/out]
+    kind: structural
+    desc: "产物目录（相对 quant/）。所有产物必须写在工作根内（P0 §0 第 4 条）"
+  scores_prefix:
+    default: scores_
+    range: [scores_]
+    kind: structural
+    desc: "分值文件前缀 → scores_YYYYMMDD.parquet"
+  orders_prefix:
+    default: orders_
+    range: [orders_]
+    kind: structural
+    desc: "指令表前缀 → orders_YYYYMMDD.csv"
+  alerts_prefix:
+    default: alerts_
+    range: [alerts_]
+    kind: structural
+    desc: "告警文件前缀 → alerts_YYYYMMDD.json"
+
+cost:
+  # ---------------------------------------------------------------- 执行成本（R16-03 · 硬锁）
+  # 这四项**唯一权威源在本文件**；e/config.py 启动时从这里读，e/config.yaml 只许写同值
+  # （写不同值 → 加载即 ValueError，拒绝带病跑批）。四项全部 locked: true，参数台只读。
+  COMMISSION_RATE:
+    default: 0.0003
+    range: [0.0, 0.01]
+    kind: structural
+    locked: true
+    locked_value: 0.0003
+    desc: "双边佣金费率（成交额 × 此值，与券商最低佣金取大）。改它 = 改所有历史回测的净收益，需重走 P0"
+  SLIPPAGE_TICKS:
+    default: 1
+    range: [0, 10]
+    kind: structural
+    locked: true
+    locked_value: 1
+    desc: "滑点（tick 数，买入上滑 / 卖出下滑）。1 tick = 0.001 元。改它 = 改所有成交价，需重走 P0"
+  MIN_COMMISSION:
+    default: 5.0
+    range: [0.0, 50.0]
+    kind: structural
+    locked: true
+    locked_value: 5.0
+    desc: "券商最低佣金（元/笔，佣金不足此值按此值收）。改它 = 改小单成本，需重走 P0"
+  INIT_CAPITAL:
+    default: 100000.0
+    range: [10000.0, 100000000.0]
+    kind: structural
+    locked: true
+    locked_value: 100000.0
+    desc: "纸面记账初始本金（元，P-E §五）。与 chain.total_asset 同值；改它 = 改所有收益率分母，需重走 P0"

@@ -1,0 +1,46 @@
+[
+  {
+    "issue_id": "PROBE-P07/NF57-HR-57",
+    "verdict": "closed",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/test_ratelimit_guard.py ; .venv/Scripts/python.exe -c \"from d.sources import s_em_push2,s_sina,s_szse; [m.fetch() for m in (s_em_push2,s_sina,s_szse) for _ in range(2)]\" ; .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py",
+    "exit_code": 0,
+    "key_output": "根因两个：① 旧抖动公式 jitter*(0.5-rand)*2 可为负，em_push2 gap_target=1.348<声明1.5；② 按起点计时+Windows sleep 少睡 ~3-15ms，sina 0.297<0.3 / szse 0.985<1.0。修复（d/sources/base.py）：抖动只加不减、从上次请求结束时刻计时+0.1s 固定余量（余量理由写进代码：吞 Windows 计时量化 ~15ms+调度抖动，≈最小声明的 10%）、有界补睡循环消灭少睡、新增 RateLimitViolation 守卫。反例测试 5/5 PASS exit=0：两次紧邻调用被强制等待 0.609s≥0.5s；end+余量计时生效（0.407s≥0.3+0.1s）；声明调小 50ms → 抛 RateLimitViolation 拒绝发请求（调小 20ms 在容差内放行）。修复前后实测（logs/ratelimit 同一份证据复算）：em_push2 修复前最低 1.36<1.5（违规2）→ 修复后 1.781≥1.5 全 ok=true；sina 0.297<0.3（违规3）→ 0.422≥0.3；szse 0.985<1.0（违规1）→ 1.172≥1.0（均为 2026-12-01.jsonl）。探针复跑 GREEN exit=0：31 源 576 条可比间隔，未豁免违规 0；修复前 2026-11-30.jsonl 的 6 条真实违规记录（不可改写、不可删除）按（文件名,sid）登记豁免于 logs/ratelimit/_historical_waiver.json，每条带 reason+evidence+accepted_by（比照 P06 的 _integrity.json 模式/HR-56 机制），豁免 sid 须有更晚日期合规实证否则判 BLOCKED（不许只豁免不修）。探针判据修正理由完整写入探针文件 docstring（非只改结论）。",
+    "files_changed": ["d/sources/base.py", "scripts/probes/p07_ingest_rate_audit.py", "scripts/test_ratelimit_guard.py", "logs/ratelimit/_historical_waiver.json"],
+    "backup": ["d/_bak/r34_agentB/base.py.r34B", "d/_bak/r34_agentB/p07_ingest_rate_audit.py.r34B"]
+  },
+  {
+    "issue_id": "PROBE-P06/NF56-HR-56",
+    "verdict": "partial",
+    "cmd": "cd quant && PIPELINE_STEP_TIMEOUT=3600 .venv/Scripts/python.exe -m d.pipeline --as-of 2026-11-20 --resume（同法 11-26、11-28） ; .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+    "exit_code": 0,
+    "key_output": "探针 GREEN exit=0：检查 6 个交易日，4 天为已登记缺口（11-20/26/27/28）。三天真实补跑（--resume，未手改任何 state JSON）：probe/events/breadth/factors/config/chain 全部真实执行 ok；flow/ingest 被管线 SkipStep 机制按设计拒绝（报错原文：采集步只服务当日，资金流/财联社快讯是实时抓取，无历史快照，强行跑会把今日数据记到别的日期名下）——结构性不可回填；accept 步补跑后仍 failed：D1（accept/check.py:1119-1180）读取全部历史 logs/ratelimit/*.jsonl，2026-11-30.jsonl 里 6 条修复前真实违规记录（ok=False）按证据纪律不可改写，故 accept 永久无法通过——D1 无豁免机制且 accept/check.py 不在本 Agent 修改白名单（红线①），形成死锁。已按 HR-56 裁定登记 state/pipeline/_integrity.json（4 天，每条带 reason+evidence+accepted_by），P06 依其判据转 GREEN。",
+    "files_changed": ["state/pipeline/_integrity.json"],
+    "note": "死锁需老板裁定：① 给 accept/check.py D1 加豁免机制（同 P07 _historical_waiver.json 模式）或 ② 仲裁 2026-11-30 6 条修复前违规记录的处置；裁定前 R30-01『连续 3 个交易日 9/9』不可能达成（任何新一天的 accept 都会被这 6 条历史记录判 FAIL）"
+  },
+  {
+    "issue_id": "FIX-R30-01",
+    "verdict": "partial",
+    "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+    "exit_code": 0,
+    "key_output": "P06 现状（探针实测）：11-18: ok=9/9；11-20: ok=6/9（failed=accept, skipped=flow/ingest，已登记）；11-26: ok=6/9（已登记）；11-27: ok=7/9（已登记）；11-28: ok=6/9（已登记）；11-30: ok=9/9。连续达标天数仍为 0：11-20/26/27/28 的缺口为实时采集步+accept 步，结构上不可回填（见 PROBE-P06 条目）；且 accept/D1 死锁未裁定前，后续交易日的 accept 也会继续 FAIL。本轮无法闭环，需上述裁定 + 之后 3 个连续交易日真实实跑。",
+    "files_changed": []
+  },
+  {
+    "issue_id": "FUNC-01",
+    "verdict": "partial",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --selftest ; .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --skip-postprocess --json（删 d/data/daily_ext/2026-11-30.parquet 后真实重跑） ; .venv/Scripts/python.exe scripts/auto_ingest.py --check-due ; .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --skip-postprocess（幂等重跑）",
+    "exit_code": 0,
+    "key_output": "脚本独立跑通已证：--selftest 20/20 PASS exit=0（隔离临时目录，不依赖任何手工抓数：T3 首次抓取 exit=0、二次 skip_idempotent exit=0 sha 不变；T4 删 3 标的进度后续抓只抓 3 个 exit=0；T6 台账 14 字段齐）。真实独立抓取（删除 parquet 后、无人工介入）全流程跑通并留台账：state/ingest_runs/2026-11-30.json——requested=120, succeeded=15, coverage=0.125, backoff_attempts=217, verdict=failed, action=rejected_by_coverage_gate, gate: 覆盖率 0.125<阈值 0.95 拒绝写盘（tmp 已清、目标 parquet 未生成），exit=3。exit=3 是完整性闸门如实拒绝（东财 Push2RateLimitError 105/120，当时约 01:40 源端限流中），恰是 FUNC-01『手工兜底拒绝』要的行为——拒绝拿坏数据蒙混结案；但验收字面『删掉手工产物后重跑仍 exit=0』在真实源上未达成（源限流），在隔离 drill 环境达成（selftest T3/T4）。幂等重跑 exit=0：skip_idempotent，sha256=a70e4e54… 前后一致，台账落 state/ingest_runs/2026-11-30.json。台账落点：state/ingest_runs/<date>.json（D2-7）。",
+    "files_changed": [],
+    "note": "操作披露：测试中误删 d/data/daily_ext/2026-11-30.parquet（52832 行全市场文件，不属于 auto-ingest 120-ETF 域，删它作测试对象是选错目标），已从 d/_bak/r34_agentB/daily_ext_2026-11-30.parquet 原样恢复（幂等重跑核验 sha256 一致）；真实抓取失败未写盘，产品数据无损。另发现：trade_cal 尚未覆盖 2026-12-01（--check-due 输出 is_trade=false 且 next_window=null），auto-ingest 到点触发会失效——属日历新鲜度域（P05），建议跟进。"
+  },
+  {
+    "issue_id": "FIX-R33-01",
+    "verdict": "closed",
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --selftest ; .venv/Scripts/python.exe scripts/auto_ingest.py --check-due ; .venv/Scripts/python.exe -c \"import sys; sys.path.insert(0,'.'); from d.ingest import scheduler; scheduler.run_postprocess('2026-11-30', print, dry=True)\" ; cat state/ingest_runs/2026-11-30.json",
+    "exit_code": 0,
+    "key_output": "R33-01 claim『auto-ingest 模块不存在、七项硬指标 0/7』已消失：模块为 d/ingest/scheduler.py（701 行）+ scripts/auto_ingest.py 入口。七项逐项核验（全部 cmd+out 实证）：D2-1 触发源=check_due() exit=0 四字段齐（12-01 输出 is_trade=false 基于 trade_cal，11-30 历史日 is_trade=True can_trigger=True）；D2-2 幂等=真实重跑 skip_idempotent exit=0 sha 前后一致+selftest T3；D2-3 完整性闸门=真实跑 coverage 0.125<0.95 → exit=3 拒绝写盘+selftest T2（exit=3、未写 parquet、无 .tmp 残片）；D2-4 限流退避=真实跑 backoff_attempts=217+selftest T5 退避曲线 [1.0,2.0]、用尽抛 RateLimitError；D2-5 断点续抓=selftest T4（删 3 标的进度后续抓 to_fetch=3、exit=0）；D2-6 后处理接线=run_postprocess dry：frontier=2026-11-27 ok、pipeline --dry-run rc=0；D2-7 运行台账=state/ingest_runs/2026-11-30.json 每次运行必写、字段齐（T6 14 字段）。--selftest exit=0（20/20 PASS）。",
+    "files_changed": [],
+    "note": "R33-01 原验收『无人工介入连跑两个交易日各一份台账』需跨交易日实跑（11-29 台账为 skip_not_trade_day 正常记录）；模块与七项机制本轮全部实证，连续实跑留给后续交易日。"
+  }
+]

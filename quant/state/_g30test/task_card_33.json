@@ -1,0 +1,76 @@
+{
+  "round": 33,
+  "generated_at": "2026-11-30T18:49:00+08:00",
+  "policy": "按 00 §五 T0→T6 排优先级；同 T 内按『离钱近』排序；closed_by_dev 的 R32-MOD-E0 不入卡",
+  "items": [
+    {
+      "priority": 1,
+      "queue_item": "T2",
+      "issue_ids": ["R32-B1", "R32-B5", "R32-B4"],
+      "task": "把 Q11 判定从顶层 sha256 改读 gate_extra.Q11，跑通至少 1 个包晋级；同时修 b/package 作业使 b/packages 产出 package.json",
+      "acceptance": "12 包 Q11 判 PASS（哈希确实非空的那些）；b/packages 下 ≥1 个 package.json；≥1 包 rank=official 且有晋级记录",
+      "why_first": "门读错字段 = 门是装的；三个红条同源，先修检查器再谈晋级"
+    },
+    {
+      "priority": 2,
+      "queue_item": "T4",
+      "issue_ids": ["R33-01"],
+      "task": "新建 auto-ingest：交易日历 + ≥15:00 触发、按日期幂等、完整性闸门、限流退避、断点续抓、抓完串 daily_ext→frontier→九步→d/out、每次写 state/ingest_runs/<date>.json",
+      "acceptance": "在无人工介入下连跑两个交易日，ingest_runs 两天各一份、字段齐（started/finished/steps/rows/verdict）",
+      "why_first": "老板点名（HR-42）的设计缺陷；没有它，日更九步永远靠人手点"
+    },
+    {
+      "priority": 3,
+      "queue_item": "T4",
+      "issue_ids": ["R30-01"],
+      "task": "补齐 11-27 的 2 个 skipped 与 11-28 缺的 8 步，使连续三个交易日 9/9 ok",
+      "acceptance": "state/pipeline 下连续 3 个交易日文件均 9 步 ok、skipped=0（或 data_missing 显式登记）",
+      "why_first": "日更是所有下游产物的上游；连续三天不达标意味着『自动日更』尚未成立"
+    },
+    {
+      "priority": 4,
+      "queue_item": "T1",
+      "issue_ids": ["R33-02"],
+      "task": "写 scripts/audit_human_rulings.py --check 并把 21 条未闭环按 done/partial/not_done 销账，applied=true 补 applied_by 与 evidence.cmd/out",
+      "acceptance": "applied_by 空值 0；evidence.cmd+out 覆盖 24/24；未闭环 status 全部落三选一；--check exit=0",
+      "why_first": "裁定账本是所有后续判断的上游；账本不可信则 D 类结论全部悬空"
+    },
+    {
+      "priority": 5,
+      "queue_item": "T0",
+      "issue_ids": ["R33-03"],
+      "task": "loop_state 落 next_run_at/last_run_at，并加看门狗断言（超过 2 倍周期未跑判红）",
+      "acceptance": "两字段非 null；人为改旧 last_run_at 时看门狗 exit≠0",
+      "why_first": "调度是否活着必须可判；否则空转会被记成绿灯"
+    },
+    {
+      "priority": 6,
+      "queue_item": "T5",
+      "issue_ids": ["R33-04"],
+      "task": "作业表与 state/jobs 台账对齐：界面每条作业能在 jobs 目录找到同 id 同 started_at 的记录",
+      "acceptance": "界面 13 动作的 last_job_status 与 state/jobs 最新一条 100% 对得上；b/package 失败原因可见",
+      "why_first": "看板是老板唯一入口，作业状态对不上等于看板在骗人"
+    },
+    {
+      "priority": 7,
+      "queue_item": "T5",
+      "issue_ids": ["R32-04"],
+      "task": "为 69 个参数回填 decision_ref（DR/HR id），无裁定的显式标『未裁定·默认值』",
+      "acceptance": "参数页能点开任一参数的决策出处；未裁定项单列且计数可见",
+      "why_first": "参数血缘是 T5 的核心，但它不改判据，排在钱相关项之后"
+    },
+    {
+      "priority": 8,
+      "queue_item": "T5",
+      "issue_ids": ["R32-MOD-UI3"],
+      "task": "nav_common.js / ask_widget.js / _start_failed.html 改用 tokens；降级页若需豁免则在 P-UI 契约登记",
+      "acceptance": "非 tokens 文件 0 处硬编码色值，或豁免条目在契约里可查",
+      "why_first": "纯样式收敛，最低优先"
+    }
+  ],
+  "not_in_card": [
+    {"id": "R32-MOD-E0", "reason": "closed_by_dev：本轮 e.selftest 11/11 exit=0 已实测闭环，不入卡、不计连续未闭环"}
+  ],
+  "must_carry": ["R30-01"],
+  "notes": "本轮 14 分钟预算，L3 测试集隔离写 not_reached（未查），顺延第 34 轮排最前；未写 issues_34.json"
+}

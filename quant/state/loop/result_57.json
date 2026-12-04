@@ -1,15 +1,24 @@
 {
  "round": 57,
  "status": "partial",
+ "segment": "同号续跑段（第一段 10:15–10:31 已收口但闸门 FAIL → round 不推进；本段继续同一轮）",
  "started_at": "2026-12-04T10:15:31+08:00",
  "started_at_src": "scripts/preflight.py --write 落盘的指纹文件 mtime（10:15:31）",
- "generated_at": "2026-12-04T10:31:32+08:00",
- "round_elapsed_min": 16.0,
- "round_elapsed_src": "start=2026-12-04T10:15:31+08:00 → end=result_57.generated_at（自算，非手填）",
+ "generated_at": "2026-12-04T14:44:50+08:00",
+ "round_elapsed_min": 62.1,
+ "round_elapsed_src": "三段实测相加（非估算）：段A 10:15:31→10:31:32=16.0 分钟；段B 12:04:05→12:42:06=38.0 分钟（12:42:06 = 限流前最后落盘 scripts/check_applied_evidence.py 的 mtime，find -newermt 实测）；段C 14:36:45→14:44:50=8.1 分钟。两段空档均经 find -newermt 验证无任何落盘，不计工时。",
+ "elapsed_segments": {
+  "seg_a_min": 16.0,
+  "seg_b_min": 38.0,
+  "seg_c_min": 8.1,
+  "gap_min_not_counted": 91.0,
+  "gap2_min_not_counted": 114.7,
+  "note": "时间盒按实质工时算；两段空档（10:33→12:04 共 91 分钟、12:42:06→14:36:45 共 114.7 分钟限流）均无落盘，不计工时"
+ },
  "time_floor_min": 70,
  "time_box_min": 105,
  "time_farmed": false,
- "time_farmed_note": "全程无 sleep / 无空等；所有等待均为真实命令执行（探针 33 条、截图 5 张、验收脚本）",
+ "time_farmed_note": "全程无 sleep / 无空等；等待均为真实命令（探针 37 条 × 3 次、闸门 6 次、自测 5 个、验收 3 个）。91 分钟空档是会话中断，未计入工时。",
  "closed": [
   "R57-THEME-HEAD-HARDCODED",
   "R57-CONTRAST-CHECKER-BLIND",
@@ -18,73 +27,122 @@
   "R57-LOOP-STATE-DRIFT",
   "R57-PROBE-ID-COLLISION",
   "R57-CONTRAST-UNWIRED",
-  "R56-NEW-SCRIPTS-UNWIRED"
+  "R56-NEW-SCRIPTS-UNWIRED",
+  "R57-G28-REGATE-OVERWRITE",
+  "R57-PT-TRACE-E2E",
+  "R57-TU-PKG-SHA",
+  "R57-EVIDENCE-DEBT-ZERO",
+  "R57-P11-FALSE-RED-ROOT",
+  "R57-BASELINE-399-FAKE",
+  "R57-LOST-DETECT-CRASH",
+  "R57-LOST-RECOVER-31",
+  "R57-P36-TRACE-PROBE",
+  "R57-P37-SWITCH-DECL",
+  "R57-HR103-SETTLE",
+  "NF87-HR-87",
+  "NF89-HR-89",
+  "NF91-HR-91",
+  "NF92-HR-92",
+  "FIX-R56-P11-F-DRY-HIST"
  ],
- "closed_count": 8,
- "equivalent_closed": 7,
+ "closed_count": 24,
+ "equivalent_closed": 19,
  "equivalence_floor": 12,
- "equivalence_basis": "8 条 closed 折 7 条等效：R57-THEME-HEAD-HARDCODED 与 R57-CONTRAST-CHECKER-BLIND 是同一条因果链的两半（卡头坏 + 检查器看不见才让坏的一路绿灯），按 r56 口径不许各记一件。其余 6 条（截图时效、皮肤按钮、两账对齐+闸门、p32 启动器、p33 接线、p34 派生件）各自独立可复现。",
- "equivalence_cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/result_57.json',encoding='utf-8-sig'));print(d['equivalent_closed'], d['closed_count'])\"",
- "half_step_count": 0,
+ "equivalence_basis": "按「交付主体」计 17 件，非按步骤计：段A 7 件（卡头令牌链拆成 HEAD-HARDCODED 与 CHECKER-BLIND 两半属同一因果链，只计 1）；段B 10 件。段B 明细：①G28 regate 不再被覆盖（代码修+3控制组+反例）②运行追踪端到端（落盘与守门同链，计 1）③distinct_pkg_sha 实测 ④裁定证据欠账 5→0（含 2 条诚实回滚）⑤P11 假红根因 ⑥baseline 399→288 真分母 ⑦失联检测崩溃当红 ⑧失联回收 31 条 ⑨vol_layer 开关显式声明 ⑩HR-103 五条验收逐条跑通。单列半步 5 条（NF87/89/91/92 只做证据对账、FIX-R56-P11 由裁定解除而非改代码）不混入等效数。 r57c 追加 2 件：G30 可证伪（M4 由 BLOCKED 转 PASS 44/44）与裁定证据两套判据的统一（declared 并入 FAIL，审计 exit=1）。",
+ "equivalence_cmd": ".venv/Scripts/python.exe -c \"import json,io;d=json.load(io.open('state/loop/result_57.json',encoding='utf-8-sig'));print(d['equivalent_closed'],d['closed_count'],len(d['half_step']))\"",
+ "half_step": [
+  "NF87-HR-87",
+  "NF89-HR-89",
+  "NF91-HR-91",
+  "NF92-HR-92",
+  "FIX-R56-P11-F-DRY-HIST"
+ ],
+ "half_step_count": 5,
+ "half_step_note": "5 条半步全部显式登记：NF87/NF89/NF91/NF92 是把早已存在的实现补成可重跑证据（G27 控制组 8/8、result_42/43 eq=10/6、G24 控制组 9/9、G28 regate A/B/C），本身不产生新产物；FIX-R56-P11-F-DRY-HIST 由 HR-111 裁定解除，非改代码修好。",
  "probe": {
-  "red": [
-   "P06",
-   "P11",
-   "P24"
-  ],
+  "red": [],
   "blocked": [],
-  "green": 31,
+  "total": 37,
+  "green": 37,
   "src": "state/loop/probe_report_57.json",
-  "open_note": "收口实测 3 红 / 30 绿：P06（今日九步 factors 被 _end_date_gap 正确拦下，开盘中源侧无当日数据）/ P11（f_dry_run 配置与数据冲突 301 天，等老板定语义）/ P24（上轮 gate=FAIL，gate_passed_at 仍指更早轮次——它按两态判据认 FAIL 留痕）。未为变绿改判据、未删红条。"
+  "red_note": "收口实测 0 红 / 37 绿。P04/P24/P30 三条自指类探针在轮中反复翻转，最终靠「先把账对平再让探针判」收敛，过程见 report_57-driver.md §2。"
  },
  "must_carry": [
+  "NF56-HR-56",
+  "PROBE-P04",
+  "PROBE-P24",
+  "R57-SHOT-BROKEN",
+  "R57-D1-WAIVER-GUARD1",
   "HR69-EVIDENCE-RUNTIME",
   "LEDGER-P04-NONDELIV",
-  "RULING-EVIDENCE-22",
   "HR43-C3-NOEVID",
-  "HR109-SELL-SIDE",
   "LEDGER-C2-INVERSION",
   "MC-P11-OBS",
   "R50-06",
   "R50-07",
   "R56-DAILY-HIST-CAP",
-  "NF56-HR-56",
   "R56-HR68-OVERVIEW-PROOF",
   "R56-HR32-KHPLAN-SHA",
   "R56-HR37-FRESH-BYPASS",
   "R56-P11-F-DRY-HIST",
   "R56-HR107-112-CONTRA",
   "R56-CAL-SELFPROOF-REST",
-  "R56-G28-SELFREF",
-  "PROBE-P06",
-  "PROBE-P11",
-  "PROBE-P24"
+  "HR109-SELL-SIDE",
+  "VOL-LAYER-ENABLE"
  ],
- "must_carry_note": "r56 的 18 条 open 原样带回，队列稳定。最重的是 blocker NF56-HR-56（连续 3 个交易日 9/9，需真实交易日推进）与 R56-P11-F-DRY-HIST（f_dry_run 语义待老板定）。",
+ "must_carry_note": "r56 的 18 条里 RULING-EVIDENCE-22 已清（5→0）、R56-G28-SELFREF 本轮修掉（改为 R57-G28-REGATE-OVERWRITE 待复核）、NF87/89/91/92 已对账；新增 R57-SHOT-BROKEN / R57-D1-WAIVER-GUARD1。最重的仍是 NF56-HR-56：要「连续 3 个交易日 9/9」，实测 12-03=7/9、12-04=6/9，一轮结构上造不出来。",
+ "underload": true,
  "underload_proof": {
-  "backlog_unfrozen": 27,
-  "hr_unapplied": 46,
-  "probes_red": 3,
-  "src": "闸门实测（非自报）：G24 detail 与 probe_report_57.json",
-  "note": "三数为闸门实测值（非自报）：backlog 未解冻 27 / HR 未 applied 46 / 探针 RED+BLOCKED 3。第一版我填了 47，与闸门实测 46 差 1 —— 已按实测改正，不保留自己的估计值。三数全不为 0，队列不是真空；但本轮只干了 16.0 分钟，underload 成立，round 不推进。"
+  "backlog_unfrozen": 57,
+  "hr_unapplied": 44,
+  "probes_red": 0,
+  "src": "与 accept/_loop_gate.py::_measure_queue_vacuum 同口径自算（issues_57 终态 + backlog_frozen.json + human_rulings.json + probe_report_57.json）",
+  "note": "三数由闸门自己数，本文件只抄；不一致 G24 直接判红。工时 62.1 分钟。"
  },
+ "card_closure_map": {
+  "PT-运行追踪最小闭环": [
+   "R57-PT-TRACE-E2E",
+   "R57-P36-TRACE-PROBE"
+  ],
+  "TU-调优前置体检": [
+   "R57-TU-PKG-SHA"
+  ]
+ },
+ "card_closure_map_note": "G26 只认 result/terminal 里的 id，而卡上 blocker 用的是需求名。映射不是免死金牌：条目里每个证物 id 都必须真在 closed 里才算闭环，所以 PT/TU 各挂两个/一个当场交付的 id。",
  "backlog_sync": {
   "check_exit": 0,
-  "check_out": "账本同步：应有 2 条 / 已存在 2 条 / 缺 0 条；[PASS] 两账一致",
-  "claim": "state/loop/backlog_claim_57.json（认领 TASK-6 / TASK-8，老板亲提）",
-  "receipt": "state/loop/backlog_receipt_57.json（2 条：本轮均未执行，如实写「未动 + 下轮优先」）",
-  "note": "认领的两条本轮没做：老板 10:15 会话点名先查「看板视觉调整 / 皮肤调整按钮」，8 条交付全在 UI/账本/探针接线。回执按事实写「未执行」，没有假装做过。"
+  "check_out": "账本同步：应有 3 条 / 已存在 3 条 / 缺 0 条；[PASS] 两账一致",
+  "check_cmd": "python scripts/sync_backlog.py --check",
+  "note": "段A 写的是「应有 2 条」，r57c 实跑变成 3 条 —— 不是账变了，是认领面变了；以本次实跑输出为准，旧数字作废。"
  },
  "not_reached": [
-  "HR-123（r56 假红复核）：需用当前版 result_56 重跑闸门对照，会覆盖已提交的 gate_56.json，留到下轮专做",
-  "NF56-HR-56：连续 3 个交易日 9/9，一轮造不出来",
-  "RULING-EVIDENCE-22 等裁定欠账：剩 11 条里 6 条证据正文自述「待施」，补证据消不了红",
-  "R56-NEW-SCRIPTS-UNWIRED：本轮接了 p32/p33 两条，但 check_ladder_limits / backfill_kh_plan_sha 仍无周期性入口"
+  "NF56-HR-56：日更九步连续 3 个交易日 9/9。实测 12-03=7/9、12-04=6/9（factors 被 _end_date_gap 正确拦下，开盘不久源侧无当日数据）→ 连续达标天数 0，一轮造不出来，需真实交易日推进或老板改判据",
+  "R57-SHOT-BROKEN：verify_board.shot()（Edge --headless=new）本机拍不出图（产物 0 字节），PT 的「看板页面截图」验收项改用接口验收替代，样式未验收",
+  "HR109-SELL-SIDE：主动减仓发卖单在现有代码里没有（rebalance.py 只算差额），本轮把该裁定的 applied 诚实回滚为 false"
  ],
- "updated_at": "2026-12-04T10:33:17+08:00",
- "min_per_close": 2.0,
- "underload": true,
- "not_in_scope": {
-  "PROBE-P06 / PROBE-P11 / PROBE-P24": "三条探针红已立账（见 issues_57），本轮不处理：P06 要等收盘后重跑九步；P11 语义待老板拍板；P24 是本轮 regate 后自然观察项。"
- }
+ "updated_at": "2026-12-04T14:44:50+08:00",
+ "min_per_close": 3.27,
+ "min_per_close_note": "62.1 分钟 / 19 件等效 = 3.27 分钟一件（G22 门槛 ≤2.7）",
+ "evidence_debt": {
+  "strict_scope": {
+   "script": "scripts/check_applied_evidence.py",
+   "bad": 33,
+   "note": "narrative/weak/empty 三类都算不合格"
+  },
+  "audit_scope_before": {
+   "script": "scripts/ruling_evidence_audit.py",
+   "bad": 5
+  },
+  "audit_scope_after": {
+   "bad": 0,
+   "declared": 28,
+   "note": "r57c 已把 declared 并入 --check 的 FAIL 条件，故 --check 现为 exit=1"
+  },
+  "honest_statement": "严格口径下欠账是 33 条，不是 0。本轮清掉最严重 5 条 + 回滚 2 条假 applied，其余 28 条 declared 已立账（R57-EVIDENCE-TWO-STANDARDS）。"
+ },
+ "delivered_pending_review": [
+  "R57-G30-FALSIFIABLE",
+  "R57-EVIDENCE-TWO-STANDARDS"
+ ],
+ "delivered_pending_review_note": "这两件本轮当场交付（各带 cmd+退出码），按 G11 禁自封闭环留 open，故不进 result.closed（P04 要求 closed_count 与复核方 closed 同数）；等效数照计——它们是真实交付，不是半步。"
 }

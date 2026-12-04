@@ -1,0 +1,60 @@
+{
+ "agent": "D",
+ "round": 44,
+ "items": [
+  {
+   "id": "HR-43",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_hr43_audit_44.py; echo \"EXIT=$?\"",
+     "exit": 0,
+     "out": "hr43_audit_44.json 写入 44 条；done=6 partial=21 not_done=17\nexit=0"
+    },
+    {
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c 'scan equivalent_closed/equivalence_basis/equivalence_cmd + bad ids in result_42/43'",
+     "exit": 1,
+     "out": "HR-89 verdict=not_done\neq= None None\nfields= False\nbad42= ['REG-KEEP42', 'REG-BOARD42', 'NF69-74-HR43-AUDIT', 'MC-C3-PROTOCOL-VERSION']\nbad43= ['FUNC-05', 'FUNC-07', 'FUNC-09']\nmilestone= False False"
+    },
+    {
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c 'scan underload三字段 in result_42/43 + G25 in accept/_loop_gate.py'",
+     "exit": 1,
+     "out": "HR-91 verdict=not_done\nunderload_fields= False\nG25= False"
+    },
+    {
+     "cmd": "python -c 'verify hr43_audit_44.json: 44 items, verdict in {done,partial,not_done}, no blank'",
+     "exit": 0,
+     "out": "audit44 total=44 bad=[] counts={'partial': 21, 'not_done': 17, 'done': 6}\nexit=0"
+    }
+   ]
+  },
+  {
+   "id": "Q3-RECHECK",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "python -c 'recheck_43.json 抽 verdict=closed[0] -> PKG-SHA1-1; evidence[0].cmd 原样重跑'",
+     "exit": 0,
+     "out": "SELECTED_ID=PKG-SHA1-1"
+    },
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from c.verify_pkg_iface_r37 import step1;print('STEP1独立验收 包1');ok=step1(1);print('STEP1_RESULT=',ok);sys.exit(0 if ok else 1)\"; echo \"EXIT=$?\"",
+     "exit": 0,
+     "out": "STEP1独立验收 包1\nSTEP1 注册表 1 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=8d63942ed08d template_id=single_timing sha256=d568fec2283b2a90… n_lines=308\nSTEP1_RESULT= True\nEXIT=0\nexit=0（外层 REAL_EXIT=0）"
+    }
+   ],
+   "note": "PKG-SHA1-1 recheck_43 判 closed；真重跑 evidence[0].cmd exit=0，STEP1_RESULT=True，4/4 PASS 一致，确认真修好（closed 成立，未发现 closed 但 exit≠0 的假修）。"
+  },
+  {
+   "id": "LOST-CHECK",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_lost_issues.py; echo \"EXIT=$?\"",
+     "exit": 0,
+     "out": "当前轮 round=44 | issues 快照 43 份 | 历史 id 503 个\n  已收口 345 / 仍活跃 158 / **失联 0**\n\n没有失联条目。\nEXIT=0"
+    }
+   ]
+  }
+ ]
+}

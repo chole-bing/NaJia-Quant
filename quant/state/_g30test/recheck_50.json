@@ -1,0 +1,429 @@
+{
+  "round": 50,
+  "checked_at": "2026-12-03T11:16:21+08:00",
+  "items": [
+    {
+      "id": "PROBE-P02",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_yaml.py && .venv\\Scripts\\python.exe scripts/probes/p02_params_vs_source.py",
+        "exit": 0,
+        "out_head": "[OK] 写入 accept\\params.yaml  解析 69 条 / 丢弃幽灵 0 条 / 丢弃二手镜像 0 条 / 合计 69（期望 69）\n{\"probe\":\"P02\",\"verdict\":\"GREEN\",\"fact\":\"台账 6"
+      },
+      "note": "证物在 evidence_r50.json#items['PROBE-P02']，本轮审核趟重跑相关自测见汇总；what=参数台账 accept/params.yaml 与真源 d/config.yaml 恢复一致：台账 stale 在 dr"
+    },
+    {
+      "id": "PROBE-P04",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p04_ledger_reconcile.py",
+        "exit": 0,
+        "out_head": "第 49 轮：recheck 判 closed 17 条；其中 1 条按 G27 同一判据剔除（非交付/审计镜像条）：['AUDIT-MIRROR-OUT']，可交付闭环 16 条；result.closed_count = 16 … ve"
+      },
+      "note": "证物在 evidence_r50.json#items['PROBE-P04']，本轮审核趟重跑相关自测见汇总；what=P04 判据改为复用闸门 G27 的同一份「非交付条目」定义，并逐条打印被剔除的 id"
+    },
+    {
+      "id": "P06-TRUNC-FIX",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p06_pipeline_state_integrity.py",
+        "exit": 0,
+        "out_head": "检查 8 个交易日 state：…2026-11-30: ok=9/9；2026-12-01: ok=9/9；2026-12-02: ok=9/9；已登记接受 4 天…（8 个日期全部列出，不再有被省掉的两天）"
+      },
+      "note": "证物在 evidence_r50.json#items['P06-TRUNC-FIX']，本轮审核趟重跑相关自测见汇总；what=P06 输出不再静默截断：原 `detail[:6]` 会一边说「检查 8 个交易日」一边只列 6 个日期"
+    },
+    {
+      "id": "PT-RUNTRACE-VERIFY",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_run_trace.py && .venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out_head": "PASS PT-R34-001-normal…共 7 个 trace，问题 0 个\n---\n=== 看板验收（第 50 轮）===  页面可达 10/10；接口真数据 27/27（桩 0）；契约缺口 0；截图 10/10 -> state/"
+      },
+      "note": "证物在 evidence_r50.json#items['PT-RUNTRACE-VERIFY']，本轮审核趟重跑相关自测见汇总；what=PT 最小闭环验收补齐：trace 校验 7 条 0 问题、非法值反例 14 组全过、看板第 50 轮 10/10 截图"
+    },
+    {
+      "id": "R41-PHANTOM-ASSERT",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_hr87_r41.py",
+        "exit": 0,
+        "out_head": "① closed 共 15 条；含非交付字符的 0 条 ② closed_count=15；len(set(closed))=15 ③ milestones 命中顺延 id 的 1 条：HR-65..77 applied=false 顺延("
+      },
+      "note": "证物在 evidence_r50.json#items['R41-PHANTOM-ASSERT']，本轮审核趟重跑相关自测见汇总；what=新增 scripts/verify_hr87_r41.py：把「r41 那条顺延说明只在 milestones、不在 c"
+    },
+    {
+      "id": "STILL-OPEN-RECOMPUTE50",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_hr89_ledger.py",
+        "exit": 0,
+        "out_head": "① result_42.still_open_count = 73；独立复算 93−20=73；基线 73 → OK ① result_43 = 73；独立复算 95−22=73 ③ 两轮 basis 都写了算式 ⑤ equivalent_"
+      },
+      "note": "证物在 evidence_r50.json#items['STILL-OPEN-RECOMPUTE50']，本轮审核趟重跑相关自测见汇总；what=新增 scripts/verify_hr89_ledger.py：不看 basis 的文字，直接数 issues_42/"
+    },
+    {
+      "id": "PARAM-DOCS-CHAIN",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/gen_param_docs.py --check",
+        "exit": 0,
+        "out_head": "[OK] 产物与真源一致：param_docs.json sha256=ca44a730ba8acc11 条数=69；source_sha256=d8d5c09891c43d59… 覆盖=69/69"
+      },
+      "note": "证物在 evidence_r50.json#items['PARAM-DOCS-CHAIN']，本轮审核趟重跑相关自测见汇总；what=参数文档链路闭环：重生成 d/param_docs.json（69 条，覆盖 69/69）；`--check` 现在会*"
+    },
+    {
+      "id": "ACTION-CLASSIFY-FIX",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_actions.py",
+        "exit": 0,
+        "out_head": "b/package  /api/job/b/package  —  free  前置不满足（ALL_OFFICIAL）：b/packages 下 1 个包全部已是 official，没有可升级对象…\n共 13 个动作：可执行/需参数 13 "
+      },
+      "note": "证物在 evidence_r50.json#items['ACTION-CLASSIFY-FIX']，本轮审核趟重跑相关自测见汇总；what=check_actions 的动作分类改按 ActionError.code，不再猜中文消息里的英文子串；b/packa"
+    },
+    {
+      "id": "P10-SELFTEST",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p10_ruling_honesty.py",
+        "exit": 0,
+        "out_head": "扫描 117 条裁定（阈值 ≥75）；boss_answer 含「待老板」且 applied=true 的违规 0 条 → GREEN"
+      },
+      "note": "证物在 evidence_r50.json#items['P10-SELFTEST']，本轮审核趟重跑相关自测见汇总；what=补 scripts/probes/_selftest_p10.py：造一条「待老板却在销账」的假裁定，证明 P10 真的"
+    },
+    {
+      "id": "R49-11-LINEAGE",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_lineage.py && .venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+        "exit": 0,
+        "out_head": "WROTE quant\\state\\params_lineage.json count=76 → TOTAL=76 OK=76 FAIL=0 分类：clause=42 literal=6 source=28 判定：GREEN（全部锚点可搜到"
+      },
+      "note": "证物在 evidence_r50.json#items['R49-11-LINEAGE']，本轮审核趟重跑相关自测见汇总；what=重跑 build_params_lineage.py 重建 23 条失效的参数血缘锚点，check_lineage_an"
+    },
+    {
+      "id": "R49-04-WINDOW-PROOF",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/probe_report_49.json',encoding='utf-8-sig'));w=[r for r in d['results'] if r['probe']=='P06'][0]['facts']['consecutive_window'];print(len(w),w[0]['ok_steps'],len(w[0]['steps']))\"",
+        "exit": 0,
+        "out_head": "3 9 9 —— 3 天、每天 ok_steps=9、steps 数组长度 9（每步带 step 名与 status）"
+      },
+      "note": "证物在 evidence_r50.json#items['R49-04-WINDOW-PROOF']，本轮审核趟重跑相关自测见汇总；what=R49-04 的诉求（P06 要连续 3 天逐日 9 步明细，不能只给聚合数）用现盘数据核销：probe_report_"
+    },
+    {
+      "id": "R49-06-SHOTS",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out_head": "页面可达 10/10；截图 10/10 -> state\\board_shots\\round50；无硬失败"
+      },
+      "note": "证物在 evidence_r50.json#items['R49-06-SHOTS']，本轮审核趟重跑相关自测见汇总；what=第 50 轮截图覆盖 10/10 页（r49 当时只有 4/9），六维评分不再缺图"
+    },
+    {
+      "id": "R49-01-TRACE-PAGE",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out_head": "页面可达 10 / 10；round50.json: pages_total=10 shot_coverage=PASS shot_missing=[]；state/board_shots/round50/trace.png 162650B"
+      },
+      "note": "证物在 evidence_r50.json#items['R49-01-TRACE-PAGE']，本轮审核趟重跑相关自测见汇总；what=/trace 已纳入看板验收 PAGES（9→10），且 verify_board 第 50 轮实测 shot_cove"
+    },
+    {
+      "id": "PARAM-SINGLE-TRUTH",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_yaml.py && .venv\\Scripts\\python.exe scripts/gen_params_doc.py && .venv\\Scripts\\python.exe scripts/check_denominators.py",
+        "exit": 0,
+        "out_head": "C2 参数分母 = d/config.yaml 57 + registry 12 = 69；e/config.py 的 3 个成本常量是镜像，不计入分母\nC3 e/config.py 3 个成本常量镜像与 cost.* 同值（校验通过）\nL"
+      },
+      "note": "证物在 evidence_r50.json#items['PARAM-SINGLE-TRUTH']，本轮审核趟重跑相关自测见汇总；what=参数口径统一：分母去掉镜像重复计数（72→69）、`default` 与 `value` 同源、3 行错的出厂值被纠正并"
+    },
+    {
+      "id": "PATH-RESOLVER",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_result_paths.py",
+        "exit": 1,
+        "out_head": "台账 90 行；绝对路径 87 行；可在本机原样打开 86 行；解析不到 4 行（1 条目录已不存在 + 3 条空路径）；迁移清单 87 个结果目录；解析口径：原样 → KH_BACKTEST_ROOT/<basename> → c/w4/"
+      },
+      "note": "证物在 evidence_r50.json#items['PATH-RESOLVER']，本轮审核趟重跑相关自测见汇总；what=新增 scripts/check_result_paths.py：把「换机后有多少条回测结果会断」变成可测数字，并给出唯"
+    },
+    {
+      "id": "DEFAULT-DRIFT-FIX",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import yaml;d=yaml.safe_load(open('accept/params.yaml',encoding='utf-8-sig'));print(len(d.get('default_drift') or []),[(r['path'],r['default']) for r in d['params'] if r['path'] in ('dry.f_dry_run','dry.f_apply_mode','chain.max_symbol_pos')])\"",
+        "exit": 0,
+        "out_head": "0 [('chain.max_symbol_pos', 0.5), ('dry.f_dry_run', False), ('dry.f_apply_mode', 'post_cap')]"
+      },
+      "note": "证物在 evidence_r50.json#items['DEFAULT-DRIFT-FIX']，本轮审核趟重跑相关自测见汇总；what=build_params_yaml 让 default 与 value 同源，并把手工值与源的差异写进 default_"
+    },
+    {
+      "id": "P06-BASE-DAY-DETAIL",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p06_pipeline_state_integrity.py",
+        "exit": 0,
+        "out_head": "｜连续窗口明细：2026-11-30(9/9) / 2026-12-01(9/9) / 2026-12-02(9/9)｜基准日逐步：数据源连通性 ok / 资金流落盘 ok / 事件候选采集 ok / 事件层 E_score ok / 市场"
+      },
+      "note": "证物在 evidence_r50.json#items['P06-BASE-DAY-DETAIL']，本轮审核趟重跑相关自测见汇总；what=P06 把「连续窗口内基准日的 9 步逐个」印进 fact，不再只有 2026-11-30(9/9) 这种聚合数"
+    },
+    {
+      "id": "G28-REDBAR-WORDING",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/gate_selftest.py",
+        "exit": 0,
+        "out_head": "C33 G28 gate_passed_at 早于产物 → G28 必须报 PASS 验的是旧快照 … G28 期望 FAIL 实际 FAIL；SELFTEST RESULT: PASS fail=0 blocked=0 total=43；"
+      },
+      "note": "证物在 evidence_r50.json#items['G28-REDBAR-WORDING']，本轮审核趟重跑相关自测见汇总；what=G28 红条把「共 N 个文件」改为「共 N 条写入」，并在段首写明元素可能只有 what 没有 file"
+    },
+    {
+      "id": "PARAM-UI-WIRING",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python -c \"import sys;sys.path.insert(0,'ui');from api import config_bridge as cb;d=cb.adapt_d_config();print(cb.adapt_d_config_save({'f__L1_pct':0.10}))\"",
+        "exit": 0,
+        "out_head": "{'ok': True, 'saved': True, 'rejected': [], 'changes': [{'field': 'f.F_liquid.L1_pct', 'from': '0.10', 'to': '0.10', 'so"
+      },
+      "note": "证物在 evidence_r50.json#items['PARAM-UI-WIRING']，本轮审核趟重跑相关自测见汇总；what=参数台 6 条 F 因子阈值从「后端能写、页面点不动」改成真可编辑；其余 66 条仍按 registry 原样不可编辑"
+    },
+    {
+      "id": "EVIDENCE-SHAPE-UNIFY",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python scripts/selftest_applied_evidence.py",
+        "exit": 0,
+        "out_head": "14/14 PASS｜1 形态A evidence[] 认到 runtime｜2 形态B evidence_r38 认到 runtime｜3 形态C partial_evidence 认到 narrative｜4 形态D 嵌套子键认到 ru"
+      },
+      "note": "证物在 evidence_r50.json#items['EVIDENCE-SHAPE-UNIFY']，本轮审核趟重跑相关自测见汇总；what=裁定证据的识别口径收成唯一真源 scripts/applied_evidence_lib.py；check_applie"
+    },
+    {
+      "id": "APPLIED-EVIDENCE-RERUN",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python scripts/verify_applied_runtime.py --timeout 60 --write --backfill",
+        "exit": 0,
+        "out_head": "applied=true 69｜reproduced 21｜rerun-no-verify 10｜mismatch 3｜timeout 2｜skipped-side-effect 10｜no-cmd 23；回填 21 条实测证据（含真实 e"
+      },
+      "note": "证物在 evidence_r50.json#items['APPLIED-EVIDENCE-RERUN']，本轮审核趟重跑相关自测见汇总；what=69 条 applied=true 逐条真跑一遍证据命令，用真实退出码替换人的描述：reproduced 21 / 不一"
+    },
+    {
+      "id": "RUN-PATHS-MIGRATED",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python scripts/migrate_run_artifacts.py --apply && python scripts/check_result_paths.py",
+        "exit": 0,
+        "out_head": "复制 86 个目录｜改写 86 行｜回读不可解析 0 条｜RESULT=PASS；检查器：台账 90 行 / 绝对路径 0 行 / 仓库镜像命中 86 行 / 解析不到 0 行 / 已标注失效 4 行 → RESULT=PASS：无外机绝对"
+      },
+      "note": "证物在 evidence_r50.json#items['RUN-PATHS-MIGRATED']，本轮审核趟重跑相关自测见汇总；what=回测台账 87 行外机绝对路径全部改成仓库内相对路径，86 个结果目录真搬进 c/w4/_ledger/artifact"
+    },
+    {
+      "id": "PROBE-INTERP-GUARD",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 50 --write",
+        "exit": 0,
+        "out_head": "合计 17 条：RED/BROKEN 0 / BLOCKED 0 / GREEN 17；已写 state/loop/probe_report_50.json"
+      },
+      "note": "证物在 evidence_r50.json#items['PROBE-INTERP-GUARD']，本轮审核趟重跑相关自测见汇总；what=run_probes.py 加解释器守卫：用系统 python 跑探针会得到 5 条假 BLOCKED，现在直接 FAT"
+    },
+    {
+      "id": "CONSEC-OPEN-FOSSIL",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python scripts/update_consecutive_open.py --write && python scripts/update_consecutive_open.py --check",
+        "exit": 0,
+        "out_head": "历史 issues 50 份，倒推至 issues_50.json｜现表 13 条｜按历史倒推应为 13 条｜RESULT=PASS：consecutive_open 与两本账一致（连写两次结果不变，幂等）｜真实计数：MC-P11-OBS "
+      },
+      "note": "证物在 evidence_r50.json#items['CONSEC-OPEN-FOSSIL']，本轮审核趟重跑相关自测见汇总；what=loop_state.consecutive_open 从 310 条降到 13 条：剔除 302 条化石、补 5 条漏"
+    },
+    {
+      "id": "DENOM-PRODUCER-CHECK",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": "python scripts/check_denominators.py",
+        "exit": 1,
+        "out_head": "✗ C1b baseline.selftest.total 没有可运行的产出脚本：_selftest_all.py 在整个工作区都不存在（find 0 命中）→ 399/399 无法复现，只能当历史存档数，不许当本轮验收数；展示层不一致 1"
+      },
+      "note": "证物在 evidence_r50.json#items['DENOM-PRODUCER-CHECK']，本轮审核趟重跑相关自测见汇总；what=check_denominators.py 新增 C1b：分母不仅要「只有一个出处」，还要「跑得出来」；备份目录里的同名"
+    },
+    {
+      "id": "TU-PRECHECK-SHA",
+      "verdict": "closed",
+      "rerun": {
+        "cmd": ".venv/Scripts/python.exe scripts/tu_precheck.py",
+        "exit": 0,
+        "out_head": "[OK] distinct_pkg_sha=16>1 → 允许多样性参数网格（前 11 条：fdf095a03b1a…P20261130-C-0006(breakout) / 0c36f60b415b…P20261130-C-0007(ma"
+      },
+      "note": "证物在 evidence_r50.json#items['TU-PRECHECK-SHA']，本轮审核趟重跑相关自测见汇总；what=调优前置体检真跑一遍并贴实测：distinct_pkg_sha=16>1，参数网格的准入条件满足"
+    },
+    {
+      "id": "R49-01",
+      "verdict": "closed",
+      "covered_by": [
+        "R49-01-TRACE-PAGE"
+      ],
+      "note": "由交付证物 ['R49-01-TRACE-PAGE'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-02",
+      "verdict": "closed",
+      "covered_by": [
+        "STILL-OPEN-RECOMPUTE50"
+      ],
+      "note": "由交付证物 ['STILL-OPEN-RECOMPUTE50'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-03",
+      "verdict": "closed",
+      "covered_by": [
+        "R41-PHANTOM-ASSERT"
+      ],
+      "note": "由交付证物 ['R41-PHANTOM-ASSERT'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-04",
+      "verdict": "closed",
+      "covered_by": [
+        "R49-04-WINDOW-PROOF",
+        "P06-BASE-DAY-DETAIL"
+      ],
+      "note": "由交付证物 ['R49-04-WINDOW-PROOF', 'P06-BASE-DAY-DETAIL'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-06",
+      "verdict": "closed",
+      "covered_by": [
+        "R49-06-SHOTS"
+      ],
+      "note": "由交付证物 ['R49-06-SHOTS'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-09",
+      "verdict": "closed",
+      "covered_by": [
+        "RUN-PATHS-MIGRATED"
+      ],
+      "note": "由交付证物 ['RUN-PATHS-MIGRATED'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-11",
+      "verdict": "closed",
+      "covered_by": [
+        "R49-11-LINEAGE"
+      ],
+      "note": "由交付证物 ['R49-11-LINEAGE'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-12",
+      "verdict": "closed",
+      "covered_by": [
+        "PROBE-P02"
+      ],
+      "note": "由交付证物 ['PROBE-P02'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R49-13",
+      "verdict": "closed",
+      "covered_by": [
+        "PROBE-P04"
+      ],
+      "note": "由交付证物 ['PROBE-P04'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "R50-01",
+      "verdict": "closed",
+      "covered_by": [
+        "EVIDENCE-SHAPE-UNIFY",
+        "APPLIED-EVIDENCE-RERUN"
+      ],
+      "note": "由交付证物 ['EVIDENCE-SHAPE-UNIFY', 'APPLIED-EVIDENCE-RERUN'] 闭环（均在 evidence_r50 closed）"
+    },
+    {
+      "id": "HR103-HR-103",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "MC-P11-OBS",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "MC-PKG-POOL",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "NF72-HR-72",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "NF75-HR-75",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "PARAMS-PAGE-GAP",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "R49-08",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "R49-10",
+      "verdict": "still_open",
+      "note": "跨轮顺延（队列稳定，不经轮转）"
+    },
+    {
+      "id": "R50-02",
+      "verdict": "still_open",
+      "note": "r49 G28 时序遗留：PASS 验旧快照，本轮已按收轮流程 regate，条目留观察"
+    },
+    {
+      "id": "R50-03",
+      "verdict": "still_open",
+      "note": "L2 待老板：hourly 触发×105 分钟时间盒×30 分钟间隔数学互斥"
+    },
+    {
+      "id": "R50-04",
+      "verdict": "still_open",
+      "note": "HR-66 端到端发单未做（须真实工单走 broker）"
+    },
+    {
+      "id": "R50-05",
+      "verdict": "still_open",
+      "note": "23 条无命令裁定：补证据或改 false，逐条处置中（本趟已回填 22 条）"
+    },
+    {
+      "id": "R50-06",
+      "verdict": "still_open",
+      "note": "run_card 调度与时间盒互斥的调度侧方案，待 R50-03 一并裁决"
+    },
+    {
+      "id": "R50-07",
+      "verdict": "still_open",
+      "note": "L2：check.py sha 与人工基线不一致，须老板重签或回滚"
+    },
+    {
+      "id": "R50-08",
+      "verdict": "still_open",
+      "note": "baseline.selftest.total=399 产出脚本已不存在，分母不可复现"
+    }
+  ],
+  "summary": {
+    "total": 51,
+    "closed": 36,
+    "still_open": 15,
+    "method": "审核趟真跑：11:07 tu_precheck.py（distinct_pkg_sha=16>1，exit=0）；11:08 批量重跑 10 个自测脚本全部 exit=0（param_docs_alias / param_docs_drift / verify_hr87_r41 / verify_hr89_ledger / check_actions_classify / applied_evidence / tunable_e2e / consecutive_open / result_paths_void / gate_selftest）；探针 17/17 与看板 10/10 为本轮 10:0x–10:3x 实测（probe_report_50.json / 截图目录留痕）。gate_selftest 尾趟 fail=0 blocked=1：M5 因协议 03 于 10:53 被升到 v2.8.32 而 changelog 未登记 → 已按 03 版本行原文补登（见 protocol_changelog.md v2.8.32 段，注明补登）。"
+  }
+}

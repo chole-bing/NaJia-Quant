@@ -1,0 +1,44 @@
+{
+  "round": 24,
+  "created_at": "2026-11-26T09:10:20+08:00",
+  "decided_by": "driver(主 Agent)",
+  "executed": true,
+  "executed_at": "2026-11-26T09:17:45+08:00",
+  "budget": {
+    "single_max_sec": 120,
+    "total_max_sec": 300,
+    "used_sec": 95
+  },
+  "rulings": [
+    {
+      "issue_id": "R24-02",
+      "dr_ref": "decision_request_24.json",
+      "options_seen": [
+        "A_prime",
+        "B_retired"
+      ],
+      "choose": "A_prime",
+      "why": "方案数的确只有 2 个，都合格。选 A_prime 的直接依据是我实跑的第一条证据：g8 段已落盘且 n_trials_available=98 / n_trials_expected=106 / n_trials_gap=8，n_rows_written=784，gap_note 明写『现存 run 的 trial 数即实算上限；补齐等于伪造 trial』——这正是 A_prime 要做的事，且它没有伪造。第二条证据说明 B_retired 会丢掉真数据：spearman_8x8 里 49 格里 25 格有真实数值、只在零方差格记 null，pairwise_n 全为 98；判 RETIRED 等于把 25 个可算的秩相关一起作废，代价比『承认缺 8 条』大得多。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8-sig'))['g8'];print(d['n_trials_available'],d['n_trials_expected'],d['n_trials_gap'],d['n_rows_written']);print(d['gap_note'])\"",
+          "out": "98 106 8 784\n现存 run 的 trial 数即实算上限；缺口不补齐——补齐等于伪造 trial。要 106 条需先有产出 106 条 trial 的运行。"
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8-sig'))['g8'];sp=d['spearman_8x8'];vals=[x for r in sp.values() for x in (r.values() if isinstance(r,dict) else r)];print('nonnull',len([v for v in vals if isinstance(v,(int,float))]),'total',len(vals));print(list(d['pairwise_n']['G1'].items())[:3])\"",
+          "out": "nonnull 25 total 49\n[('G1', 98), ('G3', 98), ('G4', 98)]"
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/gate_report.json',encoding='utf-8-sig'))['g8'];print(json.dumps(d['spearman_null_reasons'],ensure_ascii=False)[:200])\"",
+          "out": "{\"G1~G3\": \"零方差（G1 取值 1 种 / G3 取值 68 种）\", \"G1~G4\": \"零方差（G1 取值 1 种 / G4 取值 69 种）\", ..."
+        }
+      ],
+      "rollback": "删 state/gate_report.json 的 g8 段并回退 R24-02 的 partial 标记，恢复 issues_24 里的 open 状态；无源码改动可回滚。",
+      "fallback_used": false,
+      "within_quota": true,
+      "request_id": "DR24-A02"
+    }
+  ],
+  "note": "第 5.5 步产出。R24-02 是本轮唯一进入决断的 L2；R24-09 若 Dev B 也出 DR 将追加。",
+  "execution_note": "A_prime 无需改代码：Dev A 已把 n_trials_available=98 / n_trials_expected=106 / n_trials_gap=8 / gap_note 与 784 行矩阵写进 state/gate_report.json 的 g8 段，措辞为『无基准放行 98/98，非 G8 通过』。核验：python -c \"import json;g=json.load(open('state/gate_report.json',encoding='utf-8-sig'))['g8'];print(g['n_trials_available'],g['n_trials_gap'],g['n_rows_written'])\" -> 98 8 784"
+}

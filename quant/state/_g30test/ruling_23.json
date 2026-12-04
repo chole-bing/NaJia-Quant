@@ -1,0 +1,40 @@
+{
+  "round": 23,
+  "executed": true,
+  "executed_at": "2026-11-26T07:58:11+08:00",
+  "executed_note": "由开发子 Agent 在本次派单内按 choose=B 直接落地（d/gate/limits.py + d/gate/__init__.py），驱动已独立复跑验收命令与三件套回归确认。",
+  "rulings": [
+    {
+      "request_id": "DR23-01",
+      "issue_id": "R23-01",
+      "choose": "B",
+      "why": "evidence_checked 第 2 条实测「sh510040 拦截 max_industry_pos actual=0.780091」证明 B 能让门真的响；第 1 条实测「其他桶 969 行 index_name/index_code 全 NaN」证明 A 在本轮不可得；C 不改拦截逻辑，无法满足整改单「必须至少有一只被拦」的硬验收，故排除。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"import pandas as pd; df=pd.read_parquet('data/etf_list.parquet'); o=df[df.category=='其他']; print(o.index_name.notna().sum(), o.index_code.notna().sum())\"",
+          "out": "其他 969 行中 index_name 非空 0 / index_code 非空 0\ncategory 分布: 其他 969 / 股票 435 / 商品 15 / 债券 12 / 可转债 2\n（全表 index_name 非空 451/1433，但 451 行全部不在「其他」桶内）",
+          "supports": "A 不可行（无桶内细分信息）"
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"...check_intent 39%+39% 整改单验收命令...\"",
+          "out": "sh510050 放行\nsh510040 拦截max_industry_pos {'gate':'max_industry_pos','expected':0.4,'actual':0.780091,...}\n---正例 30% 放行---",
+          "supports": "B"
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe scripts/replay_risk.py --account sim",
+          "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 negative_positions={}",
+          "supports": "B 落地后回归未破（另见尾注：exposure 已顶到 0.40 门沿 96.8%，副作用另立 R23-07）"
+        }
+      ],
+      "constraints": [
+        "不删任何一道门；不改 max_total_pos 判据；不改参数名（C 未选）。",
+        "M2 由 done 打回 partial，待反例测试进 evidence 后才可重新判 done。"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-26T07:58:11+08:00",
+      "incremental_vs_prev": "无前序 DR（整改 1 属新开决策点，不重复 DR21-01/DR22-01 的 order_trace 话题，符合整改 6）。"
+    }
+  ]
+}

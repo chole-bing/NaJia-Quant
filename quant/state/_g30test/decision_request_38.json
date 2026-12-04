@@ -1,0 +1,35 @@
+{
+  "id": "decision_request_38",
+  "round": 38,
+  "generated_at": "2026-12-01T08:00:00+08:00",
+  "title": "HR-64：accept/check.py D1 读全部历史限流日志不认豁免，导致 accept 永久 FAIL——请老板三选一拍板",
+  "background": "D1（check.py L1142-1217）扫 logs/ratelimit/*.jsonl 全部历史文件，唯一跳过规则是 __ 自检假源，0 处引用豁免登记 _historical_waiver.json。2026-11-30 存在 6 条已按 HR-57 登记豁免的修复前历史违规（sina×3/em_push2×2/szse×1，limiter 已于 12-01 修复且修复后 0 违规），但 D1 看不见豁免 → 此后任何一天 accept 必 FAIL（exit=1），永久无法进绿。已最小复现：accept/check.py --groups D → exit=1 FAIL D1；对照 p07（认豁免）→ exit=0。未拍板前未改任何判据。",
+  "options": [
+    {
+      "key": "A",
+      "name": "D1 加豁免白名单入口",
+      "what": "check.py 的 D1 段读 logs/ratelimit/_historical_waiver.json，跳过（文件名,sid）已登记且条目齐全（reason/evidence/accepted_by）的历史违规，与 p07 同口径；不满足登记条件的照常判红。",
+      "effect": "D1 与 P07 探针口径一致：已豁免的 11-30 历史违规不再触发 FAIL；未来新违规仍会被抓（豁免按（文件名,sid）精确匹配且历史文件不可追加，不会掩盖未来违规）。accept D 组可回到 PASS。",
+      "real_cost": "改验收器判据一处（约 10-20 行），需要反例守卫（删豁免登记 → FAIL 复现；伪造缺字段的豁免条目 → 照常判红）并全量复跑 accept；触协议「改判据须老板拍板」流程，故此处只请求不执行。",
+      "if_not": "维持永久 FAIL，每个验收日的 D1 都是红，accept 整体退出码恒 1。"
+    },
+    {
+      "key": "B",
+      "name": "D1 只看窗口期内日志（判定日回看 N 个交易日）",
+      "what": "D1 不再扫全部历史，改为只扫判定日往前 N 个交易日的 jsonl（如 N=3 或 5），N 写进判据注释。",
+      "effect": "历史违规自然出窗，无需读豁免文件；D1 恢复对「当前限流健康」的判定本意（min_interval 防的是给源方持续限流，不是追溯历史）。",
+      "real_cost": "N 的取值是新的自由参数，需要拍板口径并写明理由；窗口外的违规彻底不检，若某源长期休眠后回归违规，出窗前抓不到；同样要反例守卫+全量复跑。",
+      "if_not": "同 A 的 if_not。"
+    },
+    {
+      "key": "C",
+      "name": "维持现状，改「连续 3 天 9/9」口径：accept FAIL 日若唯一红项是 D1 且违规已豁免登记，该日按「达标（带已知红项）」计入",
+      "what": "check.py 一字不改；在 R30-01 的达标口径里加一条：当日 accept 仅因 D1 FAIL 而红、且对应违规条目全部在 _historical_waiver.json 登记在案时，该日视为「9/9 达标（带已知红项）」计入连续天数。",
+      "effect": "零代码改动（只改判定口径），最快解除 R30-01 的结构性堵点；红项依然每天如实出现在 accept 报告里，不掩盖。",
+      "real_cost": "「连续达标」口径变软（带星号达标），streak.py 的机械判定需同步支持该口径（仍要改代码，只是改在 streak 而非 check.py）；长期留着每天一条已知红项，报告噪音永久存在；后续若 D1 出现真违规，会被混在同一个红项里，需要靠明细区分。",
+      "if_not": "R30-01 在 12-01/02/03 连续三天的九步全跑完后依然 met=False（accept 恒红），任务永久 blocked。"
+    }
+  ],
+  "recommendation": "A（与 p07 同口径、豁免机制已被 HR-57 认可、不引入新自由参数、未来违规仍真抓）。",
+  "note": "三个选项都会改判据或口径，均需老板拍板后才执行；本轮 B 路未做任何一种。"
+}

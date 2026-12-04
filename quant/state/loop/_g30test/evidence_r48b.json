@@ -1,0 +1,169 @@
+{
+ "round": 48,
+ "generated_at": "2026-12-02T12:00:27+08:00",
+ "items": [
+  {
+   "id": "HR103-HR-103",
+   "what": "总敞口档位 + 比例削减路径（HR-103 / 元规则 45）：d/gate/limits.py 新增 cap_weight_proportional（按剩余 room 削减，替代整笔拒单）；d/gate/exposure.py 五档表 L4/L3/L2/L1/L0（40/30/20/10/0%，相邻 10pp）；run_day 接线（enabled=false 零行为变化）",
+   "cmds": [
+    "python scripts/test_exposure_trim.py → 14/14",
+    "python scripts/bench_exposure_levels.py → C1/C2/C3 全过 exit=0",
+    "python scripts/verify_throttle_wiring.py → 30/20/10/0% 逐档实测 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "G29-JUDGE-FIX",
+   "what": "G29 判据认不出真实实现（正则只认 pro_rata/scale/shrink/reduce，真实函数叫 cap_weight_proportional）→ 真文件恒红、夹具恒绿。修复正则并补 S7（真源码必绿）/S8（旧口径必红）控制组",
+   "cmds": [
+    "python scripts/gate_g29_selftest.py → 8/8 控制组通过 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "PARAM-TRUTH-CONVERGE",
+   "what": "参数三源收敛：六字段台账与 params.yaml 同口径（镜像条目不再入账）；c/param_ref 改读真源 cost.*（HR-17）；audit_consistency 四条判据全过；20 个 C 包 C6 由全红复绿",
+   "cmds": [
+    "python scripts/audit_consistency.py → exit=0 四条判据通过",
+    "python scripts/test_param_ref_sources.py → 5/5",
+    "accept/check.py --all → B 组 9/9"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "G8-EVIDENCE-GUARD",
+   "what": "G8 证据诚实性守卫：98/98 trial 是「无基准放行」（因子库为空），此前可被写成「8 门全过」；新增 check_g8_evidence.py 区分「已执行 / 无基准放行」，并把假绿陈述判红",
+   "cmds": [
+    "python scripts/check_g8_evidence.py --selftest → 5/5",
+    "--scan docs → 未发现假绿陈述 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "PKG-POOL-DUP-GUARD",
+   "what": "包池重复配置守卫：20 包 / 16 份配置 / 1 组已知克隆（d8464ddf×5）钉成基线，新增重复即判红；同时产出包池清册，禁止再把包数当策略套数",
+   "cmds": [
+    "python scripts/check_pkg_pool_duplicates.py --selftest → 2/2",
+    "--inventory → 清册落盘 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "ELAPSED-BUSY-WINDOW",
+   "what": "工时口径改按产物落盘聚窗，修掉「重跑建卡即把工时归零」的洞（双向可作弊：本轮因此少报 32 分钟把 G24 判红；反向则可在超时后重跑建卡把 105′+ 洗干净）。新增 scripts/elapsed_busy_window.py：30′ 空档切窗、空档不计入、剔除量必须显式落 excluded_min",
+   "cmds": [
+    ".venv/Scripts/python.exe scripts/elapsed_busy_window.py --selftest → 11/11 控制组 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "GATE-FALSIFY-6",
+   "what": "闸门自测的元性质 M4 报「G22–G29 八条闸门从未被证伪」——它们绿的时候没人知道是判据在水位之上、还是判据根本没接上数。补 6 条「该红必红」用例：G22（min_per_close=0.6）/G23（等效交付 5）/G24（工时 10 分钟）/G27（说明类条目塞进 closed）/G28（gate_passed_at 早于产物）/G29（声称 EXPOSURE-* 却无档位实数）。M4 未证伪从 8 条降到 2 条（G25/G26 仍缺，G25 已试构造但没打红，原因未查清，如实留着）",
+   "cmds": [
+    ".venv/Scripts/python.exe scripts/gate_selftest.py → 38 用例 / BLOCKED 0 / C28–C31、C33、C34 六条新反例全 ok",
+    "M4 由 8 条降到 2 条 exit=1（M5 仍红，属协议侧）"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "PARAM-DRIFT-TRUNC",
+   "what": "缺口数被静默截断：`adapt_d_config` 写死 `src_only[:40]`，真实缺口 49 项 → 页面横幅、体检脚本、报告全都在报「40 项未上台面」，少报 9 项，而谁都没读同在一处的 `src_only_count`。去掉截断，并把 3 条已被取代的 e.config.* 镜像（HR-17）从缺口分母里扣掉 → 真缺口 46（29 结构性 / 5 locked / 12 普通可调该补入口）",
+   "cmds": [
+    ".venv/Scripts/python.exe scripts/check_param_ui_coverage.py --selftest → 11/11 exit=0",
+    "--gap-doc docs/param_ui_gap.md → 67 项 / 可改 18 / 真缺口 46 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "R16-02",
+   "what": "复核：blacklist_force_liquidate 成对断言早在 accept/check.py B9 落地（true→True / false→False / 越界 ConfigError）",
+   "cmds": [
+    "python accept/params_pair_selftest.py → 10/10 PASS exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "R16-03",
+   "what": "复核：成本四项已在 params.yaml 且 locked（cost.COMMISSION_RATE / SLIPPAGE_TICKS / MIN_COMMISSION / INIT_CAPITAL）",
+   "cmds": [
+    "python scripts/audit_consistency.py → 四判据通过 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "FUNC-01",
+   "what": "复核：auto-ingest 交易日历触发已在（收盘判据 15:00、按日期幂等、节假日跳过）",
+   "cmds": [
+    "python scripts/auto_ingest.py --selftest → 20 PASS / 0 FAIL exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "FUNC-02",
+   "what": "复核：auto-ingest 手工兜底台账 14 字段齐",
+   "cmds": [
+    "python scripts/auto_ingest.py --selftest → T6 台账 14 字段齐 exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "FUNC-03",
+   "what": "复核：c/build.py 已无 \"ma_cross\" 字面量（仅注释提及），走策略注册表",
+   "cmds": [
+    "grep -n 'ma_cross' c/build.py → 仅 1 处注释，无赋值"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "FUNC-07",
+   "what": "复核：看板动作真接线 8/8，作业在 state/jobs 可按 id + started_at 对上",
+   "cmds": [
+    "python scripts/verify_board.py --round 48 → 无硬失败 exit=0（动作真接线 8/8）"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "FUNC-09",
+   "what": "复核：nav_common.js / ask_widget.js 已改用 var(--token)（92 / 50 处）",
+   "cmds": [
+    "grep -c 'var(--' ui/static/nav_common.js → 92",
+    "ask_widget.js → 50"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "BOARD-STALE-FAILREG",
+   "what": "上轮 BOARD-FAILREG 已修（job_history.js 纯函数），本条是未销的镜像；本轮实测 node 自测通过即销账",
+   "cmds": [
+    "node scripts/selftest_job_history.mjs → 27 项全过 exit=0",
+    "python accept/check.py --all → B 组 9/9 PASS"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "R16-13",
+   "what": "Q9 对拍判定窗口是否越过切分点：实测 tail(250) = 20221221~20231229，整段 ≤ cutover 2023-12-29，solver 侧已按 data_root.cutover_date() 截断，693 行测试段只留在审计副本",
+   "cmds": [
+    "python -c _load_bars(250) → n=250 首 20221221 末 20231229，cutover=2023-12-29"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "MC-C3-LEAK",
+   "what": "must_carry 带回的 bars.csv 泄漏嫌疑：实测研发输入（bars_research/bars_train）越界 0 行，693 行测试段只存在于 _audit 副本（HR-01 允许原样保留）",
+   "cmds": [
+    "python scripts/check_bars_cutoff.py → PASS 不满足项 0",
+    "Q3 控制组抛 BarsConfigError exit=0"
+   ],
+   "exit": 0
+  },
+  {
+   "id": "PROBE-P04",
+   "what": "P04 上一尝试判 BLOCKED（probe_report_48.json 缺失时点早于探针落盘）；本轮探针落盘后复跑转 GREEN",
+   "cmds": [
+    "python scripts/probes/p04_ledger_reconcile.py → exit=0，probe.red 两侧集合相等"
+   ],
+   "exit": 0
+  }
+ ]
+}

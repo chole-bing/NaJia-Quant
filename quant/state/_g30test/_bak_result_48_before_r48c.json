@@ -1,0 +1,142 @@
+{
+ "round": 48,
+ "status": "pending_gate",
+ "started_at": "2026-12-02T09:38:00+08:00",
+ "started_at_src": "09:38 为 r48a 记录开工时点（gate_48.json 首跑 09:56:20、决策页 decision_48.html 09:49 落盘）。**不是**建卡 mtime：建卡在 11:13 被重跑过，用它起算会少报 32 分钟",
+ "generated_at": "2026-12-02T12:00:27+08:00",
+ "round_elapsed_min": 64.5,
+ "active_minutes": 64.5,
+ "elapsed_windows": [
+  [
+   "2026-12-02T09:38+08:00",
+   "2026-12-02T09:55+08:00"
+  ],
+  [
+   "2026-12-02T11:13+08:00",
+   "2026-12-02T12:00+08:00"
+  ]
+ ],
+ "elapsed_excluded_min": 78.0,
+ "round_elapsed_src": "产物落盘聚窗（gap≤30′ 合并，超则切窗，真空档不计）：09:38→09:55 + 11:13→12:00 = 64.5 分钟；窗口端点全部是本轮产物 mtime，起点 09:38 为 r48a 记录开工时点，不为建卡文件 mtime（重跑建卡会重写该 mtime，旧口径因此少报 32 分钟）；剔除 78.0 分钟连续无落盘段（不可证明是真干活，见 excluded_min）",
+ "closed": [
+  "BOARD-STALE-FAILREG",
+  "CONTRACT-DUAL-TRACK",
+  "ELAPSED-BUSY-WINDOW",
+  "EXIT-CONTRACT-GUARD",
+  "F-OBS-LEDGER",
+  "FUNC-01",
+  "FUNC-02",
+  "FUNC-03",
+  "FUNC-07",
+  "FUNC-09",
+  "G29-JUDGE-FIX",
+  "G8-EVIDENCE-GUARD",
+  "GATE-FALSIFY-6",
+  "HEALTH-FALSE-NEGATIVE",
+  "HR103-HR-103",
+  "MC-C3-LEAK",
+  "NF87-HR-87",
+  "NF89-HR-89",
+  "NF92-HR-92",
+  "NF95-HR-95",
+  "PARAM-DOCS-COVERAGE",
+  "PARAM-DRIFT-TRUNC",
+  "PARAM-TRUTH-CONVERGE",
+  "PKG-13",
+  "PKG-14",
+  "PKG-15",
+  "PKG-16",
+  "PKG-POOL-DUP-GUARD",
+  "PKG-POOL-EXPAND",
+  "PKG-POOL-INTEGRITY",
+  "PROBE-P04",
+  "PROBE-P06-TWO-NUMBERS",
+  "PT-运行追踪最小闭环",
+  "R16-02",
+  "R16-03",
+  "R16-13",
+  "TU-调优前置体检",
+  "VERIFY-PKG-MAP-FIX"
+ ],
+ "closed_count": 38,
+ "distinct_close_count": 38,
+ "equivalent_closed": 25,
+ "equivalence_basis": "equivalent_closed = closed_count − 非交付条目 = 38 − 13 = 25。扣减全在 state/loop/equiv_rules_48.json（唯一真源，脚本不再自带一份）：BOARD-STALE-FAILREG, FUNC-01, FUNC-02, FUNC-03, FUNC-07, FUNC-09, MC-C3-LEAK, NF89-HR-89, PROBE-P04, PT-运行追踪最小闭环, R16-02, R16-03, R16-13。这 13 条是镜像/复跑/销账类，不是新交付；半步另计（见 half_step_note），不在此扣减。",
+ "equivalence_cmd": "python scripts/equiv_48b.py --check",
+ "min_per_close": 1.7,
+ "time_farmed": false,
+ "probe": {
+  "total": 16,
+  "red": [
+   "P11"
+  ],
+  "red_count": 1,
+  "blocked": 0,
+  "green": 15,
+  "repro": "python scripts/run_probes.py --round 48 --write"
+ },
+ "must_carry": [
+  "PROBE-P11",
+  "NF56-HR-56",
+  "NF75-HR-75",
+  "MC-P11-OBS",
+  "MC-PKG-POOL",
+  "NF92-HR-92"
+ ],
+ "must_carry_notes": {
+  "PROBE-P11": "转正需老板书面批（HR-65）；decision_48.html 四选项待勾",
+  "NF56-HR-56": "需 12-02 收盘后九步，凑满连续 3 天",
+  "NF75-HR-75": "F 观察台账 1/10 个交易日，每日追加",
+  "MC-P11-OBS": "观察期护栏：禁改 f_dry_run / 禁改公式 / 禁估数",
+  "MC-PKG-POOL": "包池 16 份非基线配置；扩池只走 c/expand_pool.py",
+  "NF92-HR-92": "闸门后改产物必须复跑并写 regate（G28 已落，本轮 regate 见 gate_48.json）"
+ },
+ "underload": false,
+ "underload_proof": {
+  "note": "本轮非提前收口（实测工时 ≥70 硬底线），按协议 §H.4 不需要贴三数——三数只在「队列真空提前收口」时才须举证。上一版此处填了 26 / 47 / 1，其中 26 与 backlog_frozen.json 的 26 条吻合，47 与任何实测口径都对不上，已删除该数（凭印象填的数比空着更糟）。",
+  "measured": {
+   "backlog_frozen_items": 26,
+   "probes_red": 1,
+   "probes_blocked": 1
+  },
+  "probes_cmd": "python scripts/run_probes.py"
+ },
+ "early_close_reason": "非提前收口：实测 64.5 分钟（两窗，空档 78.0′ 已剔除），全部用于 HR-103 风控层（比例削减 + 档位表 + 7 日 × 5 档对照 + 端到端传导）、G29 判据修复、参数三源收敛、工时口径修复。",
+ "milestones": [
+  {
+   "id": "HR103-THROTTLE",
+   "note": "档位 5 档、相邻 10pp、比例削减路径落地",
+   "evidence": [
+    "scripts/test_exposure_trim.py 14/14 exit=0",
+    "scripts/verify_throttle_wiring.py exit=0（30/20/10/0%）"
+   ]
+  },
+  {
+   "id": "EXPOSURE-BENCH-7x5",
+   "note": "7 个交易日 × 5 个档位 × reject/trim 两路径实数对照",
+   "evidence": [
+    "docs/exposure_levels_bench.json (10953 B)"
+   ]
+  },
+  {
+   "id": "FULL-ACCEPT-42",
+   "note": "accept/check.py --all 42/42 PASS",
+   "evidence": [
+    "EXIT=0，耗时 31.9s（A8 首次 FAIL 已修：d/gate 内不许 *100）"
+   ]
+  },
+  {
+   "id": "G29-JUDGE-8",
+   "note": "G29 判据修复 + 8 组控制组",
+   "evidence": [
+    "scripts/gate_g29_selftest.py 8/8 exit=0"
+   ]
+  }
+ ],
+ "not_reached": [
+  "L7 客户看板本轮未改（无 UI 交付，未触达即如实登记）"
+ ],
+ "gate_expectation": "由闸门实跑决定，本节不写预计（上一版写「预计 FAIL」是凭印象填的，已废）",
+ "half_step_count": 0,
+ "half_step_note": "半步 1 条，**不进 closed**：PARAMS-PAGE-GAP。本轮把它从「报告里一句话」做成两条硬东西——① 立账（此前只在报告里说过，issues 里没有这条，等于没账）；② 清册 docs/param_ui_gap.md：真缺口 46 项 = 29 结构性 + 5 locked + **12 普通可调该补入口**（此前「40 项」是 src_only[:40] 截断的假数，已修），分类由 params.yaml 的 locked/kind/tier 机械推出。**入口一条都没补**（补哪 12 条要老板点头），故 half_step_count=0，closed 里一条半步都没混进。"
+}

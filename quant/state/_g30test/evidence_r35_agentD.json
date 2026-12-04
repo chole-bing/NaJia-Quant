@@ -1,0 +1,76 @@
+{
+ "agent": "D",
+ "round": 35,
+ "items": [
+  {
+   "id": "PROBE-P04",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+   "out": "销账前实跑: verdict=RED exit=1, fact='第 34 轮：recheck 判 closed 32 条；issues 仍 open 的：[NF54-HR-54]'（探针钉死 max(recheck 轮次)=34，读的是不可改的 issues_34.json）。销账动作：创建 issues_35.json（issues_34 基线复制，round=35，NF54-HR-54 status=closed，close_evidence 含 grep 元规则 40 命中行：_AGENT-LOOP/03-自动化任务提示词.md 行3 'v2.8.18…新增元规则 40 · 编排方不许代写产品代码'；自曝段由本轮收轮报告承担；recheck_34.json 行36 对 NF54-HR-54 verdict=closed 属实）。沙盒控制组（recheck_35=recheck_34 + issues_35 真账本）：P04 verdict=GREEN '四本账闭环数一致且 probe.red 集合一致', SANDBOX_EXIT=0。生产探针在 recheck_35/result_35 于收轮生成后即机械转 GREEN（销账后已无 open/doing 挂账）。",
+   "exit_code": 0,
+   "files_changed": ["state/loop/issues_35.json"],
+   "notes": "不是探针判据错，是账目滞后：recheck_34 已判 closed 而 issues_34 挂 doing。历史 issues_34 不许改（红线），以 issues_35 销账补齐。判据未动、探针文件未改。生产 rerun 当前 exit=1 属时序（NN 仍=34），沙盒已证 round35 四本账下 exit=0。"
+  },
+  {
+   "id": "NF59",
+   "status": "closed",
+   "cmd": "grep -n 'HR-59\\|rs_red\\|pr_red' scripts/probes/p04_ledger_reconcile.py && .venv/Scripts/python.exe scripts/probes/_selftest_p04.py",
+   "out": "grep: 行116 'HR-59/NF59：result.probe.red 集合必须等于 probe_report_<NN>.json 的 red 集合'；行123-128 pr_red/rs_red 集合构造；行137-143 'if rs_red != pr_red: return emit(\"P04\", RED, \"result.probe.red 与 probe_report red 集合不一致（HR-59）\")'。自测（修复后）: '[PASS] 用例1 注入假红后两侧一致: exit=0 期望 0 / [PASS] 用例2 手工从 result.probe.red 删 1 个 id（P07X）: exit=1 期望 1 / [PASS] 用例3 删掉 result.probe.red 字段: exit=1 期望 1 / 控制组结果：3/3 通过' EXIT=0。",
+   "exit_code": 0,
+   "files_changed": ["scripts/probes/_selftest_p04.py"],
+   "notes": "复跑时发现自测真缺陷：当前 result_34.probe.red=[]（空），用例2 orig_red[-1] IndexError 崩溃——反例跑不起来。已修（scripts/ 域内）：两侧注入假红 P07X 构造非空基线再删 result 侧，判据意图不变；修复后 3/3 PASS，反例确实会红（exit=1）。"
+  },
+  {
+   "id": "NF57",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/test_ratelimit_guard.py",
+   "out": "== 限流器守卫反例测试（d/sources/base.py · HR-57）==  PASS T1 第二次调用被强制等待 [等了 0.610s（min_interval=0.5s）]  PASS T2 起点距上次结束 ≥ mi+margin [0.406s ≥ 0.3+0.1s]  PASS T2 end 计时生效（等待>0）  PASS T3 声明调小 50ms 被拒绝 [RateLimitViolation，非静默继续]（__t3_floor: 声明 0.95s 低于已强制执行的 1.0s——拒绝发请求，禁止调低声明消红）  PASS T3 调小 <50ms（20ms）放行 [容差内视为时钟噪声]  == 5 PASS / 0 FAIL == EXIT=0。",
+   "exit_code": 0,
+   "files_changed": [],
+   "notes": "复核型：命令与上轮 evidence_r34_agentB.json 一致（scripts/test_ratelimit_guard.py），真实可重跑，『声明值被调小会拦』实测拦截生效。"
+  },
+  {
+   "id": "UNFREEZE-R16-07",
+   "status": "closed",
+   "cmd": "grep -n 'G18\\|supersede' accept/_loop_gate.py && .venv/Scripts/python.exe scripts/gate_selftest.py --round 34 --only C12,C13",
+   "out": "grep: accept/_loop_gate.py:528 'G18 主表 FAIL 必须映射 issue id…（R24-05/HR-33，v2.8.4 新增）'；跨轮 id 比对实现在 :591-619（for back in range(1,4): prev=load(sd/f'issues_{NN-back}.json')，队列键 _qkey :561-576，supersede_map :595-598，换号 FAIL 判定 :616-619）。沙盒控制组复现：BASELINE round=34 exit=0 PASS=19 WARN=1 FAIL=0；C12 G18 期望 FAIL 实际 FAIL（一条红条拆成两个队列键 [\"ZZ9:['R98-01','R98-02']\"]）；C13 G18 期望 WARN 实际 WARN；M4 '20 条闸门全部有证伪用例'；SELFTEST RESULT: PASS fail=0 EXIT=0。全程沙盒不碰生产账本。",
+   "exit_code": 0,
+   "files_changed": ["state/loop/backlog_frozen.json"],
+   "notes": "claim『G18 跨轮 issue id 比对未实现』不成立。低成本控制组走 gate_selftest 沙盒（C12 变异体即『人为换号 → G18 FAIL』），未做『移走生产账本』的破坏性复现。backlog_frozen.json 仅改 R16-07 一条字段：unfrozen_at_round=35。"
+  },
+  {
+   "id": "UNFREEZE-R15-09",
+   "status": "closed",
+   "cmd": "ls -l state/gate_report.json && wc -l state/gate_report.json",
+   "out": "-rw-r--r-- 14997 197609 51826 Nov 27 22:19 state/gate_report.json；1667 行。抽样：milestone=M1；param_coverage {resolved:69, ghost_dropped:0, covered:69/69}；g8 {schema:'g8_coverage/v1', generated_at:'2026-11-26T09:05:55+08:00', generator:'quant/scripts/append_g8_coverage.py', rows:98 行×G1..G8 八列（row0 如 T-bf2d5e8a20f6 expr=rank(ts_delta(close,5)) …）, spearman_8x8, g8_verdicts}。",
+   "exit_code": 0,
+   "files_changed": ["state/loop/backlog_frozen.json"],
+   "notes": "claim『gate_report.json 不存在』已不成立（r34 前源码侧已修复并落盘）。矩阵实际 98×8（claim 写 106×8，行数随 n_trials_available 变动，如实登记）。backlog_frozen.json 仅改 R15-09 一条字段：unfrozen_at_round=35，closed。"
+  },
+  {
+   "id": "UNFREEZE-R15-05",
+   "status": "partial",
+   "cmd": ".venv/Scripts/python.exe -c \"import hashlib,pathlib; print(hashlib.sha256(pathlib.Path('accept/check.py').read_bytes()).hexdigest()); print(pathlib.Path('accept/_check_baseline.sha256').read_text().strip())\"",
+   "out": "当前 check.py = 9bca71b47e73246a8e60a2132268282680b9accbc4b2a33b759e8e044cacaa32；基线 = 6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b；match=False（漂移确认）。第 1 轨已建：state/loop/contract_manifest_35.json 落盘 8 文件逐文件 sha256（accept/check.py=9bca71b4…、accept/_loop_gate.py=8547f1de…、accept/params.yaml=50308046…——与 gate_report.param_source_sha256 交叉一致、accept/_check_baseline.sha256、scripts/run_probes.py、_AGENT-LOOP/00-循环协议.md、03-自动化任务提示词.md、protocol_changelog.md）。",
+   "exit_code": 0,
+   "files_changed": ["state/loop/contract_manifest_35.json", "state/loop/backlog_frozen.json"],
+   "notes": "双轨第 1 轨（逐文件 sha256 清单）完成；第 2 轨（刷新 accept/_check_baseline.sha256）在 accept/ 域——超出 dev-D 文件域不许改，新基线内容（=9bca71b4…）已落盘 manifest.proposed_check_baseline 待 accept/ 域 Agent 并入。并入后本条可转 closed。backlog_frozen.json 仅改 R15-05 一条字段：unfrozen_at_round=35。"
+  },
+  {
+   "id": "CHECK-LOST-R35",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/check_lost_issues.py",
+   "out": "当前轮 round=35 | issues 快照 35 份 | 历史 id 275 个 / 已收口 168 / 仍活跃 107 / 失联 0 / 没有失联条目。EXIT=0。",
+   "exit_code": 0,
+   "files_changed": [],
+   "notes": "失联数为 0，历史积压一致性抽查通过。"
+  }
+ ],
+ "summary_files_changed": [
+  "state/loop/issues_35.json（新）",
+  "state/loop/contract_manifest_35.json（新）",
+  "state/loop/backlog_frozen.json（仅 R16-07 / R15-09 / R15-05 三条各自字段）",
+  "scripts/probes/_selftest_p04.py（修 IndexError 崩溃缺陷）",
+  "state/loop/evidence_r35_agentD.json（本文件）"
+ ]
+}

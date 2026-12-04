@@ -1,0 +1,58 @@
+{
+  "round": 26,
+  "pass": "2b",
+  "generated_at": "2026-11-27T23:05:00+08:00",
+  "interpreter": "quant/.venv/Scripts/python.exe",
+  "env": "TEMP/TMP/TMPDIR=E:\\_NAJIA_TMP；PYTHONIOENCODING=utf-8；PYTHONUTF8=1；PYTHONPATH=.",
+  "items": [
+    {
+      "no": 1,
+      "id": "R20-05",
+      "log": "logs/loop/R20-05.log",
+      "repro_before": "旧代码 e/ingest/paper.py::ingest 每份文件调 simulate(orders, account, book) 不传 state → 每次 load_state，第二份从账本旧值重开",
+      "cmd": ".venv/Scripts/python.exe scripts/repro_r20_05.py",
+      "out": "本金 cash0 = 100000.00\n文件数 / 成交笔数 = 2 / 2\n旧行为（单文件各自算）= 99894.90  （只扣了 1 笔）\n新行为 cash = 99789.80\n应扣 amount+fee 合计 = 210.20\n持仓 sh510300 = 200\n[PASS] 同交易日两文件只扣一次现金、只加一次仓  rc=0",
+      "assertion": "成对：旧行为现金只掉 105.10（1 笔）vs 新行为掉 210.20（2 笔），差额 105.10；持仓 200（不是 100 也不是 400）"
+    },
+    {
+      "no": 2,
+      "id": "R16-03@backlog",
+      "log": "logs/loop/R16-03@backlog.log",
+      "cmd": ".venv/Scripts/python.exe scripts/verify_cost_params.py",
+      "out": "[A] cost.COMMISSION_RATE value=0.0003 locked=True editable=False tier=locked（其余 3 项同）\n[B] 写 cost__COMMISSION_RATE=0.001 → saved=False rejected=1 changes=0；写 cost__INIT_CAPITAL=50000 → 同上\nd/config.yaml sha fd2f521c → fd2f521c（未变）\n[C] COMMISSION_RATE 设0.0 fee=5.0000 | 设0.005 fee=100.1000 X≠Y True\n    SLIPPAGE_TICKS 设0 price=1.0000 | 设3 price=1.0030 X≠Y True\n    MIN_COMMISSION 设0.0 fee=6.0100 | 设20.0 fee=20.0000 X≠Y True\n[D] d/config.yaml ↔ e/config.yaml + e.config：不一致 0 处\n[PASS] 参数台可见 4/4、locked 4/4、写盘 0 次、成对断言 3/3 不同、双源不一致 0 处  rc=0",
+      "assertion": "四项全进参数台且 locked=true/editable=false；写路径两次都被 rejecting 且文件指纹不变；三项成本各有 X≠Y 的成对证据。INIT_CAPITAL 如实标注：e 侧无计算点（记账本金走 chain.total_asset），只验到『进台+硬锁+与 total_asset 同值』"
+    },
+    {
+      "no": 3,
+      "id": "R15-12@backlog",
+      "log": "logs/loop/R15-12@backlog.log",
+      "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py",
+      "out": "C1 baseline.selftest.total = 387\nC2 参数分母 = d/config.yaml 54 + registry 12 + e/config.py 3 = 69（d 侧 locked 18）\nL5 params.yaml ↔ d/config.yaml 值漂移 = 0 行\n展示层不一致：0 处\n[PASS] 0 处不一致  rc=0",
+      "assertion": "五个展示层（params.yaml counts/六字段 sidecar/param_docs/gate_report/params.yaml 值）逐一与 C1、C2 对账；旧版 params.yaml 的 why 写死『48+12+3』（实为 54+12+3），已改为现数派生"
+    },
+    {
+      "no": 4,
+      "id": "R1-07",
+      "log": "logs/loop/R1-07.log",
+      "cmd": ".venv/Scripts/python.exe scripts/check_test_isolation.py",
+      "out": "[A] policy.dir=data/_test guard.TEST_DIR=…\\quant\\data\\_test\n[B] 白名单外越界 0 个文件；已登记说明语境 7 个（白名单 3 个）\n[C] 白名单脚本核对 3 个\n[D1] 未开开关读取 → 抛错：True\n[D2] 开开关+给 purpose → 放行：True\n[D3] test_access.jsonl 17 行\n[PASS] rc=0",
+      "assertion": "一句话判据落成 state/test_isolation_policy.json（白名单 3 脚本 + 7 条说明语境逐条写理由）；未授权读必抛 TestSetAccessError，授权读必留痕；CALL_RE 命中即红"
+    },
+    {
+      "no": 5,
+      "id": "D26-03",
+      "log": "logs/loop/D26-03.log",
+      "cmd": ".venv/Scripts/python.exe scripts/build_execution_queue.py --write --check",
+      "out": "原始 44 条 → 去冲突后 20 条 → 同根因合并后 20 条\n按类: {'verify_first': 5, 'executable': 13, 'needs_boss': 1, 'blocked_external': 1}  合计 20（必须 == 20）\n按级: {'major': 17, 'minor': 1, 'blocker': 2}  合计 20（必须 == 20）\n上一版 total_after_merge: 17（本版 20）\n[CHECK OK] rc=0",
+      "note": "D26-03 不是 issues_26 里的 id，故不出现在 result 的 closed；修复记为 discovered 里 status=fixed。备份：_bak/execution_queue.json.bak_d26_03_20261127_221737（旧文件 25/17/27 三套数）"
+    },
+    {
+      "no": 6,
+      "id": "R16-03@backlog#params",
+      "log": "logs/loop/R16-03@backlog.log",
+      "cmd": ".venv/Scripts/python.exe scripts/build_params_yaml.py && .venv/Scripts/python.exe scripts/gen_params_doc.py --check && .venv/Scripts/python.exe scripts/audit_consistency.py",
+      "out": "解析 69 条 / 丢弃幽灵 0 条 / 合计 69（期望 69）\n[OK] 产物与真源一致：param_docs.json sha256=be87f98b5bf35f30 条数=69\n条数: 69 按源: {'d/config.yaml': 54, 'd/f/registry.yaml': 12, 'e/config.py': 3}\n[OK] 四条判据全部通过  audit rc=0",
+      "note": "参数台 65 → 69 条（+cost 四项），三处生成器顺序：sidecar → params.yaml → param_docs，再回跑校验"
+    }
+  ]
+}

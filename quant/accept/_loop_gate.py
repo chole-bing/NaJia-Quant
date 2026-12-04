@@ -236,6 +236,35 @@ def _measure_queue_vacuum(sd, NN):
             f"探针 RED+BLOCKED={probe_bad}")
 
 
+def _write_gate_json(path, out):
+    """写 gate_<NN>.json，并**保住已有的 regate 历史**（v2.8.33 · r57 修 R56-G28-SELFREF）。
+
+    病根（r56 实测 1→0→1）：闸门用整份 `out` 覆盖 gate_<NN>.json，而它根本不知道
+    `regate` 这回事 —— regate 是 `scripts/close_round_postwrite.py --regate` 在闸门
+    跑完之后追加的。于是任何一次再跑闸门都会把 regate 抹掉：
+        跑一次（无 regate）→ --regate（regate=1）→ 再跑一次（regate=0 → G28 必红）
+    这一轮里「G28 红 / 不红」取决于最后一次是谁写的文件，而不是「有没有复跑过闸门」。
+    r56 的处置是「不为了变绿重跑去抹掉 regate」，方向对但只是回避：只要有人再跑一次
+    闸门（收口、复核、老板点一下）证据还是会没。
+
+    正确做法是让“写这份账”的人负责保住这份账：覆盖前把旧 regate 读出来原样带过去。
+    这不放松判据 —— G28 比的是 regate 时刻与最后一次 post_gate_write 的先后，
+    旧 regate（早于新写入）照样判红；它只是让历史不再被一次手滑冲掉。
+
+    反例（scripts/selftest_regate.py 控制组 A 覆盖）：若把这里去掉，连跑两次闸门后
+    regate 必须从 1 变成 0，G28 从 PASS 翻 FAIL。
+    """
+    p = Path(path)
+    try:
+        old = load(p) or {}
+    except Exception:  # noqa: BLE001
+        old = {}
+    _reg = old.get("regate") if isinstance(old, dict) else None
+    if isinstance(_reg, list) and _reg:
+        out["regate"] = _reg
+    p.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--round", type=int, required=True, help="本轮编号 NN")
@@ -550,22 +579,46 @@ def main():
         FAIL if surrenders else PASS,
         f"放弃出题权：{surrenders}" if surrenders else "无")
 
-    # ---------- G07 baseline 自洽 ----------
+    # ---------- G07 baseline 自洽 + 分母可追溯（v2.8.33 r57 升级）----------
+    # 2026-12-04 r57 实测：baseline.selftest 原文只有 {total:399, pass:399, failed:[]}，
+    # 无 cmd / 无 generated_at / 无分组明细。G07 只验「pass+len(failed)==total」→
+    # 399=399+0 自洽，永远绿。而当场真跑 `python -m _selftest_all` 得到 288/288，
+    # 差 111 项。这正是宪法第 4 条「账本自洽 ≠ 产品可用」：数字内部对得上、
+    # 与事实对不上，且没有任何闸门问「这个分母是从哪来的」。
+    # 故 G07 加两条硬要求：① 必须带 cmd 与 generated_at（可复现）；② 有 groups 时
+    # 分组求和必须等于 total（自相矛盾的分母不许过）。
     st = (baseline_doc or {}).get("selftest") if isinstance(baseline_doc, dict) else None
     if not isinstance(st, dict) or "total" not in st:
-        add("G07", "baseline 自洽 pass+len(failed)==total", WARN, "baseline.json 无 selftest 段")
+        add("G07", "baseline 分母可复现（pass+len(failed)==total 且带 cmd/时间/分组自洽）",
+            WARN, "baseline.json 无 selftest 段")
     else:
         total = st.get("total")
         passed = st.get("pass")
         failed = st.get("failed") or []
-        if isinstance(total, int) and isinstance(passed, int):
-            ok = (passed + len(failed)) == total
-            add("G07", "baseline 自洽 pass+len(failed)==total",
-                PASS if ok else FAIL,
-                f"{passed}+{len(failed)}={passed + len(failed)} vs total={total}")
+        groups = st.get("groups") or []
+        cmd = str(st.get("cmd") or "").strip()
+        gen = str(st.get("generated_at") or "").strip()
+        labels = ("baseline 分母可复现（pass+len(failed)==total 且带 "
+                  "cmd/时间/分组自洽）")
+        problems = []
+        if not (isinstance(total, int) and isinstance(passed, int)):
+            problems.append(f"字段类型异常 total={total!r} pass={passed!r}")
+        elif (passed + len(failed)) != total:
+            problems.append(f"{passed}+{len(failed)}={passed + len(failed)} vs total={total}")
+        if not cmd:
+            problems.append("缺 cmd（无法原样重跑，分母不可复现）")
+        if not gen:
+            problems.append("缺 generated_at（无法判断这个数有多旧）")
+        if groups:
+            g_sum = sum(int(g.get("total") or 0) for g in groups if isinstance(g, dict))
+            if g_sum != total:
+                problems.append(f"分组求和 {g_sum} ≠ total {total}（自相矛盾）")
+        if problems:
+            add("G07", labels, FAIL, "；".join(problems))
         else:
-            add("G07", "baseline 自洽 pass+len(failed)==total", WARN,
-                f"字段类型异常 total={total!r} pass={passed!r}")
+            add("G07", labels, PASS,
+                f"{passed}+{len(failed)}={total}；cmd={cmd}；"
+                f"{len(groups)} 组求和一致；生成于 {gen[:19]}")
 
     # ---------- G08 复核覆盖（若有 recheck）----------
     if recheck_doc is None:
@@ -1451,8 +1504,7 @@ def main():
         "summary": {"PASS": n_pass, "WARN": n_warn, "FAIL": n_fail},
     }
     if args.json_out:
-        Path(args.json_out).write_text(json.dumps(out, ensure_ascii=False, indent=2),
-                                       encoding="utf-8")
+        _write_gate_json(Path(args.json_out), out)
         print(f"JSON -> {args.json_out}")
 
     # ---------- G28 账本接线（v2.8.33 · r56 补，元规则 47）----------
@@ -1467,7 +1519,7 @@ def main():
         _sd = Path(sd)
         _gj = _sd / f"gate_{NN}.json"
         if not (args.json_out and Path(args.json_out).resolve() == _gj.resolve()):
-            _gj.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+            _write_gate_json(_gj, out)
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
         import g28_bookkeeping
         _rc = g28_bookkeeping.main(["--round", str(NN), "--state-dir", str(_sd)])

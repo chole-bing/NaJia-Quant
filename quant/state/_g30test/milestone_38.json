@@ -1,0 +1,28 @@
+{
+ "round": 38,
+ "protocol": "v2.8.19",
+ "milestone": "M-KEEP38（M-A 账本自洽 / M-B PT 血缘保持 / M-C 出包线保持 / M-D 看板可交付保持）+ 新裁定落地（HR-60/61/62/63/64）",
+ "acceptance": [
+  {
+   "name": "M-A 账本自洽",
+   "cmd": ".venv/Scripts/python.exe accept/_loop_gate.py --round 38",
+   "expect_exit": 0
+  },
+  {
+   "name": "M-C 出包线保持",
+   "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 38 --write（终态两连跑）",
+   "expect_exit": 0
+  },
+  {
+   "name": "M-D 看板可交付",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 38",
+   "expect_exit": 0
+  },
+  {
+   "name": "M-B PT 血缘保持",
+   "cmd": "evidence_r38_agentC.json TRACE-PAGE 条目复跑 exit=0",
+   "expect_exit": 0
+  }
+ ],
+ "declared_at": "2026-12-01T07:59:44.826814+08:00"
+}

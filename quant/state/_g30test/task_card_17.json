@@ -1,0 +1,207 @@
+{
+ "round": 17,
+ "created_at": "2026-11-25T21:24:59+08:00",
+ "rule": "按 HR-22/HR-23 老板裁定的冻结 9 条顺序打头（R15-13→R15-06→R15-05→R16-07→R16-02→R16-03→R16-04→R15-12→R15-09），其后按离钱近排；R1-15 为大工程放后面但必须在卡里；closed_by_dev 与 deferred 不入单",
+ "items": [
+  {
+   "rank": 1,
+   "id": "R15-13",
+   "severity": "minor",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "accept/last_report.md + accept/_last_check_*.json",
+   "claim": "验收产物两份不同步：last_report.md mtime 2026-11-25T19:20，而 _last_check 最新一份是 2026-11-20T16:49，中间 5 天没有新检查结果文件",
+   "hr_ref": "HR-37"
+  },
+  {
+   "rank": 2,
+   "id": "R15-06",
+   "severity": "minor",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "quant/state/loop/human_rulings.json + 台账",
+   "claim": "HR-13 台账与事实脱节：协议侧已 v2.8.1 且 G16 已生效，human_rulings.json 里仍有 27 条 applied=false；HR-36 要求把它拆成 HR-13a（协议已改）/HR-13b（按新口径实跑）两条",
+   "hr_ref": "HR-36"
+  },
+  {
+   "rank": 3,
+   "id": "R15-05",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "_AGENT-LOOP/contracts/",
+   "claim": "HR-12 契约留痕双轨未建：仍无逐文件 sha256 清单，也无 diff 备份盘存档，闸门没有可比对基线（本轮哈希仍是我临时算的）",
+   "hr_ref": "HR-27"
+  },
+  {
+   "rank": 4,
+   "id": "R16-07",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "accept/_loop_gate.py",
+   "claim": "HR-33 的 G18 未落地：闸门里 0 处 G18，前后两轮的 issue id 没有任何机器比对，「同一缺陷每轮换号」只靠人工沿用",
+   "hr_ref": "HR-33"
+  },
+  {
+   "rank": 5,
+   "id": "R16-02",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "d/config.yaml watchlist + accept 主表",
+   "claim": "HR-15 的 5 个孤参数已改成真开关（5/5 有成对断言），但验收主表末句仍写着 blacklist_force_liquidate「恒 False」，与实现脱节；全仓 grep 该键只命中 accept/_tmp 的测试夹具，主验收表无成对断言条目",
+   "hr_ref": "HR-30"
+  },
+  {
+   "rank": 6,
+   "id": "R16-03",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py + e/config.yaml + params 接口",
+   "claim": "HR-16 未落地：参数台 66 项，e/config.yaml 只有 18 个顶层键（佣金/滑点/最低佣金/初始资金四项在 e/config.py 里且未全部进台面并硬锁），c/templates 8 项仍可改",
+   "hr_ref": "HR-31"
+  },
+  {
+   "rank": 7,
+   "id": "R16-04",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py + d/config.yaml",
+   "claim": "HR-17 部分落地但三套口径仍不统一：params.png 顶部已自报「三套口径 13,588」处不一致，d/config.yaml 的 locked+kind 不是唯一权威",
+   "hr_ref": "HR-17"
+  },
+  {
+   "rank": 8,
+   "id": "R15-12",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py + state/params_six_fields.json",
+   "claim": "参数页已能对多数参数回答「这个值为什么是这个值」（每行有说明行 + 分级徽标），但六字段覆盖仍缺：params_six_fields.json total=65，而参数台是 66 项，缺 1 项且 impact/unit 有空白行",
+   "hr_ref": "HR-29"
+  },
+  {
+   "rank": 9,
+   "id": "R15-09",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T2",
+   "area": "accept/check.py + state/gate_report.json",
+   "claim": "G8 覆盖数字对不上（98 条判定 vs 账本 106 条）本轮仍无法复核：state/gate_report.json 不存在，106×8 有效矩阵没生成",
+   "hr_ref": "HR-28"
+  },
+  {
+   "rank": 10,
+   "id": "R17-01",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T2",
+   "area": "e/config.py + c/kh_plan.py + c/slots/schema.py",
+   "claim": "HR-39 的钱的问题实测成立：佣金真源 e/config.py COMMISSION_RATE=0.0003，而 c/ 下 kh_plan 默认值、schema 默认值、3 个包的 config.json/kh_plan.json 全部抄 0.00025（低 20%），且验收闸门里没有任何一条比对两者",
+   "hr_ref": "HR-39"
+  },
+  {
+   "rank": 11,
+   "id": "R1-15",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py + ui/static/nav_common.js",
+   "claim": "看板 13 个动作第 17 轮复测仍全部 NOT_BUILT：服务端无 POST /api/job/*、state/jobs 目录不存在、首屏黄条「13 个动作没有 HTTP 入口」仍在",
+   "hr_ref": "HR-23"
+  },
+  {
+   "rank": 12,
+   "id": "R17-02",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "accept/last_report.md + accept/report.py",
+   "claim": "验收报告在 6 组里有 5 组是 0 条（B/C/D/E/F 全 0/8、0/5、0/6），且报告头自带「本次结果不可采信」的 sha256 不一致告警，却仍判「总判定：🟢 通过」——空集为真 + 告警当没看见",
+   "hr_ref": "HR-10"
+  },
+  {
+   "rank": 13,
+   "id": "R16-05",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py",
+   "claim": "HR-18 未落地：13 个动作的统一作业模型一条都没建（/api/job 0 命中、state/jobs 不存在），与 R1-15 是同一观测点的两面",
+   "hr_ref": "HR-23"
+  },
+  {
+   "rank": 14,
+   "id": "R16-10",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "accept/ + _selftest_all.py",
+   "claim": "全量自检 342/343，两个失败组仍未收口：W3 端到端 ERROR 0/0（空集被当成通过）、UI 端点接线 FAIL 6/7（总览缺 pnl/breadth/factors/alerts/pipeline/market 六块）",
+   "hr_ref": "HR-26"
+  },
+  {
+   "rank": 15,
+   "id": "R17-03",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "ui/server.py + d/out",
+   "claim": "首屏 /api/overview 返回 source=empty（25 个 GET 里唯一空的一个），四卡全「今日无数据」；同时 8877/8890 当前均无监听，浮层入口不可用",
+   "hr_ref": "HR-35"
+  },
+  {
+   "rank": 16,
+   "id": "R15-02",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T1",
+   "area": "b/_ledger/runs.csv + e/run_daily.py + d/out",
+   "claim": "HR-02 补跑断口仍是假的：runs.csv 最后三条仍是 11-25 12:05 的 Q02 三票回测，没有一条 daily-2026-11-25，11-19~11-25 逐日补跑记录一条都没有",
+   "hr_ref": "HR-02"
+  },
+  {
+   "rank": 17,
+   "id": "R15-07",
+   "severity": "blocker",
+   "status": "open",
+   "queue_item": "T5",
+   "area": "reports/kh_fills_check.csv + Q02 核验台",
+   "claim": "HR-04 核验台仍是半成品：CSV 36 行全部是 510300.SH 一只票（要求 3 票各 ≥30 笔），reviewer/reviewed_at/verdict/mismatch_count 四列 36 行全空",
+   "hr_ref": "HR-25"
+  },
+  {
+   "rank": 18,
+   "id": "R16-13",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T3",
+   "area": "b/batch.py + b/_ledger/bars.csv",
+   "claim": "Q9 对拍的判定窗口仍落在测试集里：b/batch.py 仍用 _ledger/bars.csv 的 tail(250) 作窗口，而该账本覆盖到 2026-11-13（含训练/测试分界 2023-12-29 之后）",
+   "hr_ref": "HR-34"
+  },
+  {
+   "rank": 19,
+   "id": "R1-07",
+   "severity": "major",
+   "status": "open",
+   "queue_item": "T3",
+   "area": "data/_test/_LOCK.json + b/_ledger/bars.csv",
+   "claim": "测试集隔离仍缺机器可读依据：_LOCK.json 只有 locked/max_unlock/history 三个键，没有逐文件清单与哈希；且 b/_ledger/bars.csv 1225 行里有 693 行落在切分点 2023-12-29 之后（证据今天仍成立，该条已从 issues 消失 6 轮）",
+   "hr_ref": ""
+  },
+  {
+   "rank": 20,
+   "id": "R16-14",
+   "severity": "major",
+   "status": "doing",
+   "queue_item": "T5",
+   "area": "state/board_shots/ + scripts/verify_board_selftest.py",
+   "claim": "HR-19 元验收第 3 次执行：六维评分与「数据缺失/设计缺陷」分离本轮已真实产出，但「故意改坏页面 → 审核必须给低分」的反向控制组仍未跑，评分卡自身有效性未验",
+   "hr_ref": "HR-35"
+  }
+ ]
+}

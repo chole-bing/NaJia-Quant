@@ -1,0 +1,141 @@
+{
+  "round": 15,
+  "generated_at": "2026-11-25T13:36:20+08:00",
+  "protocol": "v2.8.0（每轮全量，L1–L7 七层全触达，无快慢轮）",
+  "ordering_note": "按「离钱近」排序：先看板与测试集隔离（老板 13:19 指令 + 本轮新发现的红），再账本可信度，再验收判据，最后参数说明。R1-15 按 HR-13 置顶，不得以白名单/时间盒为由移出。",
+  "items": [
+    {
+      "order": 1,
+      "queue_item": "T5",
+      "issue_ids": ["R1-15"],
+      "title": "看板首屏 9 字段接当日真实产物 + 13 个动作按钮界面置灰 + 修 admin/params/apply 的 stub 误标",
+      "why_now": "老板 2026-11-25 13:19 直接指令置顶；已挂 14 轮零进展，三个文件 mtime 停在 11-18/11-20，台账却一直显示 T5 doing",
+      "done_when": "打开首页 9 个字段来自当日 d/out 或 e/e.db（无产物显示今日无数据）；13 个 NOT_WIRED 在界面上可见置灰且给出命令行替代；POST /api/admin/params/apply 返回 source=real",
+      "budget_note": "UI 层不碰回测与闸门，风险低；但改首屏数据源前必须先确认当日产物存在，不许退回桩值",
+      "max_items_rule": "本轮闭环上限 3 条，本条占第 1 位"
+    },
+    {
+      "order": 2,
+      "queue_item": "T3",
+      "issue_ids": ["R15-10"],
+      "title": "C1 假绿：测试集访问日志两处分流，C1 只读其中一个",
+      "why_now": "测试集隔离是 P-Z 的红线；C1 显示通过但实际已有 3 次未登记读取，等于一眼失明",
+      "done_when": "访问日志收敛为单一真源；C1 读到 logs/loop/test_access.jsonl 里的 authorized=false 并判 FAIL；改完重跑 accept --groups C 能看到该条变红（或清零后转绿）",
+      "budget_note": "改两个常量与一处读取路径，工作量小，可本轮闭环"
+    },
+    {
+      "order": 3,
+      "queue_item": "T3",
+      "issue_ids": ["R15-11"],
+      "title": "测试集硬拦 fail-open：显式放行后 authorized=false 仍把数据读出来",
+      "why_now": "与 R15-10 同一防线，两处一起修才算真拦；单修日志不修行为等于只记账不锁门",
+      "done_when": "NAJIA_TESTSET_ALLOW=1 但无 unlock_id 时读 _test 抛 TestSetAccessError；负向自检一条：设 ALLOW 后仍必须 exit≠0",
+      "budget_note": "与 R15-10 同一文件区域，可合并一次提交；注意本条改的是读取层行为，改完必须回归 C 组"
+    },
+    {
+      "order": 4,
+      "queue_item": "T2",
+      "issue_ids": ["R15-03"],
+      "title": "HR-09：删 b/batch.py:658 的静默兜底，改抛 ConfigLoadError（含文件+字段+期望vs实际）",
+      "why_now": "老板原话「静默使用默认值继续跑是逃避责任」；现在 bars_train.csv 缺失会拿旧数据继续算，产出看着正常实际是错的",
+      "done_when": "三种坏输入（文件缺失/字段缺失/类型错）各跑一次，都 exit≠0 且 stderr 含三要素；b 组自检仍全绿",
+      "budget_note": "单点改动 + 一条负向自检，工作量小"
+    },
+    {
+      "order": 5,
+      "queue_item": "T1",
+      "issue_ids": ["R15-02"],
+      "title": "HR-02：日更产物按日期分目录、item_id 开跑前定死、补 11-21 起断口",
+      "why_now": "两条 daily 账共用 e/out，谁覆盖谁无法复原；账本不可信，后面所有复盘都建在沙上",
+      "done_when": "runs.csv 每个补跑日一条记录且各指向独立目录；11-21 起到补跑日每个交易日都有 exit_code=0 记录；e/out/<date>/ 各自可复算",
+      "budget_note": "要跑批，占时间；建议放在前三条 UI/防线类之后，用剩余时间盒做"
+    },
+    {
+      "order": 6,
+      "queue_item": "T1",
+      "issue_ids": ["R15-08"],
+      "title": "R14-07：A5 判据排除 RETIRED 行（走 signoff）",
+      "why_now": "2 条退役 trial 无 snapshot_id 让 A 组恒 FAIL，全表永远判「不可信」；真实数据 102 条全部合格，红是假的",
+      "done_when": "A5 只统计 status<>'RETIRED' 并在 result 注明排除条数；signoff_15.json 里有 approve；A 组转绿且能指给人看",
+      "budget_note": "改判据必须走 signoff，不能自决；与 R15-04 同文件，注意顺序"
+    },
+    {
+      "order": 7,
+      "queue_item": "T1",
+      "issue_ids": ["R15-04"],
+      "title": "HR-10：主验收表 38→41，三条红线断言全硬失败",
+      "why_now": "老板明确否决「非红线只记录不卡」的分级折中；现在 38 条里没有一条能抓 DSR 双口径 / promote 零校验 / PBO 排序",
+      "done_when": "主表实跑 41 条；三条断言各构造一次破坏都变红；报告里能指出是哪条断言、期望、实际、最小复现命令",
+      "budget_note": "等 R15-08 的判据先定，避免同一文件两轮冲突"
+    },
+    {
+      "order": 8,
+      "queue_item": "T1",
+      "issue_ids": ["R15-05"],
+      "title": "HR-12：契约逐文件 sha256 清单进闸门 + 变动 diff 存备份盘",
+      "why_now": "契约被改过没人知道；本轮改过 P0/P-A 正文，再不建清单起点会继续漂",
+      "done_when": "_contracts_manifest.json 存在并由闸门每轮比对；改一个字节 → 闸门红并点名文件；E:\\_NAJIA_ARCHIVE 下出现带前后 sha 的 diff",
+      "budget_note": "可先只做清单+比对，diff 存档第二步"
+    },
+    {
+      "order": 9,
+      "queue_item": "T5",
+      "issue_ids": ["R15-12"],
+      "title": "参数页白话说明：生成 d/param_docs.json（48 条），补「为什么是这个值」",
+      "why_now": "血缘只解决机器可查（48/48），老板打开参数页看到的仍是「暂无说明」",
+      "done_when": "48 个参数悬停都有：在算什么 / 当前值 / 依据条款 / 改了会怎样；页面不再出现 missing",
+      "budget_note": "建议由 lineage.desc 自动生成初版再人工补，避免手写 48 份"
+    },
+    {
+      "order": 10,
+      "queue_item": "T5",
+      "issue_ids": ["R15-07"],
+      "title": "HR-04：生成并交付《Q02-核验台-3票.html》，端到端验证回执可解析",
+      "why_now": "老板本人要做的 3 票核对，现在连 HTML 都没有，他没得点；解析脚本在但没被验证过",
+      "done_when": "HTML 落到 quant/reports/ 并能打开；用假回执 txt 跑 q02_parse_receipt.py 成功写回四列签名",
+      "budget_note": "不改业务逻辑，只生成产物与跑一次解析；注意别覆盖老板已填内容"
+    },
+    {
+      "order": 11,
+      "queue_item": "T2",
+      "issue_ids": ["R15-09"],
+      "title": "R11-02：G8 覆盖口径与缺口清单（实测 106 trial / 98 判定，缺口 8 条）",
+      "why_now": "上轮记 104 行，本轮实测 98，数字本身就不稳定；不把口径定死，每轮都会重新争",
+      "done_when": "gate_report 里写明按 run 快照统计；8 条未纳入 G8 的 trial 有 id 清单与原因，或补判定",
+      "budget_note": "先定口径再加判定，别在数字未定时改代码"
+    },
+    {
+      "order": 12,
+      "queue_item": "T1",
+      "issue_ids": ["R15-13"],
+      "title": "验收产物同步：last_report.md 与 _last_check_<ts>.json 同一次跑同秒生成",
+      "why_now": "报告比结果新 5 天，下游无法判断报告对应哪版检查器",
+      "done_when": "一次 check 同时写两份，时间戳一致且互相引用",
+      "budget_note": "极小改动，可顺手在第 7 条之后做"
+    },
+    {
+      "order": 13,
+      "queue_item": "T1",
+      "issue_ids": ["R15-06"],
+      "title": "回写 human_rulings：HR-13 拆成 13a（协议已落地，applied=true）与 13b（看板，指向 R1-15）",
+      "why_now": "已完成的协议升级仍显示 0%，下游会把整条当未开工",
+      "done_when": "HR-13a applied=true + applied_at + evidence（v2.8.0 三份协议与 G16 自检）；HR-13b 指向 R1-15",
+      "budget_note": "纯台账修正，不需要跑批"
+    }
+  ],
+  "l7_numbers": {
+    "stub_interfaces": {
+      "count": 1,
+      "where": "server.py:423 的 presenter key 写成 admin/params_apply，与 POST_ADAPTERS 的 admin/params/apply（server.py:289）不匹配；另 0 条仍绑纯桩 handler（ROUTES 51 条全部有适配器键）"
+    },
+    "not_wired_buttons": {
+      "count": 13,
+      "where": "ui/api/adapt_actions.py 的 132/139/146/152/161/167/173/179/186/193/199/205/212 行"
+    },
+    "param_traceability": {
+      "numerator": 48,
+      "denominator": 48,
+      "note": "机器可查依据 48/48（d/config.yaml 叶子全部命中 state/params_lineage.json，血缘表 69/69 有 basis 与文件行号）；但大白话说明 0/48，d/param_docs.json 不存在，悬停全部 missing"
+    }
+  }
+}

@@ -1,0 +1,200 @@
+{
+  "round": 48,
+  "state_dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\loop",
+  "generated_at": "2026-12-02T18:29:38.190432+08:00",
+  "verdict": "PASS",
+  "checks": [
+    {
+      "id": "G01",
+      "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
+      "verdict": "PASS",
+      "detail": "88 个 id 全部单条"
+    },
+    {
+      "id": "G02",
+      "name": "issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）",
+      "verdict": "PASS",
+      "detail": "88 条全覆盖（result 43 / terminal 52 / deferred 0 / recheck 88）"
+    },
+    {
+      "id": "G11",
+      "name": "terminal 状态须有前轮闭环史证（禁本轮自封闭环）",
+      "verdict": "PASS",
+      "detail": "52 条 terminal 全部可追溯（史证 52 条）"
+    },
+    {
+      "id": "G12",
+      "name": "recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）",
+      "verdict": "PASS",
+      "detail": "39 条 still_open 全部已计入熔断计数"
+    },
+    {
+      "id": "G13",
+      "name": "时间戳不得超前当前时刻（超前的 heartbeat / paused_since 会让锁窗口与 24h 降级永久失效）",
+      "verdict": "PASS",
+      "detail": "时间戳均不晚于当前时刻"
+    },
+    {
+      "id": "G14",
+      "name": "熔断豁免只给「已达阈值的 L2」且必须指向问题单编号",
+      "verdict": "PASS",
+      "detail": "无豁免条目"
+    },
+    {
+      "id": "G15",
+      "name": "issues 状态枚举与 00 §2.1 逐字一致，deferred 只装 L3",
+      "verdict": "PASS",
+      "detail": "枚举与 deferred 归宿均合规"
+    },
+    {
+      "id": "G03",
+      "name": "result 里的 id 必须都存在于 issues",
+      "verdict": "PASS",
+      "detail": "无幽灵 id"
+    },
+    {
+      "id": "G04",
+      "name": "deferred 只装 L3，L2 不许挂起",
+      "verdict": "PASS",
+      "detail": "deferred 0 条，均非 L2"
+    },
+    {
+      "id": "G05",
+      "name": "ruling.choose 必须逐字属于 options[].key",
+      "verdict": "PASS",
+      "detail": "0 条裁定全部合法"
+    },
+    {
+      "id": "G06",
+      "name": "ask 里不许写「由开发方定」",
+      "verdict": "PASS",
+      "detail": "无"
+    },
+    {
+      "id": "G07",
+      "name": "baseline 自洽 pass+len(failed)==total",
+      "verdict": "PASS",
+      "detail": "393+0=393 vs total=393"
+    },
+    {
+      "id": "G08",
+      "name": "recheck 覆盖 issues 的 open/doing",
+      "verdict": "PASS",
+      "detail": "88 条全覆盖"
+    },
+    {
+      "id": "G09",
+      "name": "裁定已出 → executed 必须为 true",
+      "verdict": "PASS",
+      "detail": "无需执行或已回写 executed=true"
+    },
+    {
+      "id": "G10",
+      "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
+      "verdict": "PASS",
+      "detail": "88 条齐全"
+    },
+    {
+      "id": "G16",
+      "name": "审核报告覆盖矩阵须触达 L1–L7 七层（v2.8.0 起）",
+      "verdict": "PASS",
+      "detail": "七层齐全：['L1', 'L2', 'L3', 'L4', 'L5', 'L6', 'L7']"
+    },
+    {
+      "id": "G17",
+      "name": "loop_state.must_carry 的条目必须出现在本轮 issues（或被本轮闭环）",
+      "verdict": "PASS",
+      "detail": "6 条全部带回或本轮已闭环"
+    },
+    {
+      "id": "G18",
+      "name": "主表 FAIL 必须映射到 issue id（同一缺陷不许换号）",
+      "verdict": "PASS",
+      "detail": "主表红条 0 条：[]；已认领 0 条；跨轮无换号"
+    },
+    {
+      "id": "G19",
+      "name": "last_report.md 必须由 _last_check.json 重生成（md mtime 不许早于 json）",
+      "verdict": "PASS",
+      "detail": "md - json = 0.0s（容差 60s 内）；真源 _last_check.json"
+    },
+    {
+      "id": "G20",
+      "name": "探针发现的问题必须立账（RED/BLOCKED 不许无人认领）",
+      "verdict": "PASS",
+      "detail": "probe_report_48.json：全部 GREEN，产品层探针零红"
+    },
+    {
+      "id": "G21",
+      "name": "同一轮 closed 不许有同义条（拆条虚增闭环数）",
+      "verdict": "PASS",
+      "detail": "闭环 43 条，无同一条命令被 ≥2 条闭环共用"
+    },
+    {
+      "id": "G22",
+      "name": "单位工时 min_per_close 必须 ≤2.7（<1.5 判刷碎活）",
+      "verdict": "PASS",
+      "detail": "min_per_close=1.65（elapsed=71.0′ / distinct=43 条，即平均 99 秒一条）"
+    },
+    {
+      "id": "G23",
+      "name": "等效交付数须 ≥12 件（v2.8.26 · 真交付口径，只认 equivalent_closed）",
+      "verdict": "WARN",
+      "detail": "equivalent_closed=24 达标，但 closed_count=43 比它多 19 条——差额是包线拆件/跨轮重复/非交付条目。连续两轮出现要查是不是在刷条数。"
+    },
+    {
+      "id": "G24",
+      "name": "单轮实质工作须撑到 70 分钟以上（时间盒 105 分钟）",
+      "verdict": "PASS",
+      "detail": "elapsed=71.0 分钟 / 时间盒 105 = 利用率 68%；耗时来源 task_card_48.json mtime → report_48-driver.md mtime；实测按落盘聚窗（gap>30′ 切开"
+    },
+    {
+      "id": "G25",
+      "name": "轮间间隔须 ≥30 分钟（碎片化连跑会把固定开销摊多遍）",
+      "verdict": "PASS",
+      "detail": "距上一轮收工 938.3 分钟，未碎片化"
+    },
+    {
+      "id": "G26",
+      "name": "卡上的 blocker 必须在本轮吃完（时间够了就不许剩）",
+      "verdict": "PASS",
+      "detail": "卡上 6 条 blocker 全部在本轮闭环"
+    },
+    {
+      "id": "G27",
+      "name": "非交付条目不许进 closed（说明类/REG/MC/审计镜像/事后补卡 五类）",
+      "verdict": "PASS",
+      "detail": "closed 43 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 1 条）"
+    },
+    {
+      "id": "G28",
+      "name": "闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）",
+      "verdict": "PASS",
+      "detail": "闸门通过于 2026-12-02T18:28:55.190787+08:00，之后写入 4 次（最新 2026-12-02T18:29:12+08:00），已复跑闸门（regate 最新 2026-12-02T18:29:37+08:00）"
+    },
+    {
+      "id": "G29",
+      "name": "风控传导完整性：比例削减 + 档位实数（元规则 45）",
+      "verdict": "PASS",
+      "detail": "本轮 closed 无 EXPOSURE-*/THROTTLE-* 条目 → 未声称完成风控传导，判据不适用"
+    }
+  ],
+  "summary": {
+    "PASS": 28,
+    "WARN": 1,
+    "FAIL": 0
+  },
+  "regate": [
+    {
+      "at": "2026-12-02T18:29:44+08:00",
+      "cmd": ".venv\\Scripts\\python.exe accept/_loop_gate.py --round 48 --json <tmp>/gate48_final.json",
+      "verdict": "PASS",
+      "summary": {
+        "PASS": 28,
+        "WARN": 1,
+        "FAIL": 0
+      },
+      "reason": "HR-92：最终闸门复跑，登记在最后业务写入 2026-12-02T18:29:12+08:00 之后"
+    }
+  ]
+}

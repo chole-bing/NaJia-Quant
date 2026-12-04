@@ -1,0 +1,190 @@
+{
+  "round": 13,
+  "generated_at": "2026-11-25T11:09:50+08:00",
+  "note": "只收本轮真跑过的命令与真实输出片段。完整输出见 quant/logs/loop/HR-02.log（日更补跑）与 quant/logs/loop/r13_collect.log（A–G 七节证据）。",
+  "hr02_daily": {
+    "issue_id": "HR-02",
+    "status": "partial(85%)",
+    "repro_before": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\repro_HR02_daily_gap.py",
+      "out": [
+        "rows=7",
+        "cols=['run_id','item_id','started_at','ended_at','exit_code','result_dir','executor','note']",
+        "last started_at=2026-11-20T12:33:41+08:00 exit_code=0",
+        "executor 去重=['b.verify.run_kh']",
+        "存在日更记录（executor=e.run_daily）: False",
+        "缺口交易日=['2026-11-23', '2026-11-24']",
+        "2026-11-21: in_calendar=False / 2026-11-22: in_calendar=False",
+        "health_report.json mtime=2026-11-19 17:03:55"
+      ],
+      "log": "quant/logs/loop/HR-02.log（首段）"
+    },
+    "entry_decision_evidence": {
+      "cmd": "读 quant/e/run_daily.py 头注 + quant/b/verify/run_kh.py 头注；再 ls quant/b/*.py",
+      "out": [
+        "e/run_daily.py 首行：「每日主流程（一键）：三通道入账 → 去重 → 绩效/归因 → verdict → 干预建议 → 复盘」",
+        "b/verify/run_kh.py 首行：「P-B.3 实跑：调 kh.exe 回测一次，并把结果安全读回来」",
+        "quant/b 下原有 py 无任何 daily/日更模块（只有 batch/check_pkg/export_bars/verify_indicator）"
+      ]
+    },
+    "backfill_runs": [
+      {
+        "trading_day": "2026-11-23",
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m b.daily --date 2026-11-23",
+        "out": [
+          "OK DJ-20261125-110622-sim date=2026-11-23 account=sim",
+          "ingest: paper=15, csv=0",
+          "EXIT=0"
+        ],
+        "log": "quant/logs/loop/HR-02.log"
+      },
+      {
+        "trading_day": "2026-11-24",
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m b.daily --date 2026-11-24",
+        "out": [
+          "OK DJ-20261125-110643-sim date=2026-11-24 account=sim",
+          "ingest: paper=15, csv=0",
+          "EXIT=0"
+        ],
+        "log": "quant/logs/loop/HR-02.log"
+      }
+    ],
+    "verify_after": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import csv,io;r=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(len(r));[print(x['item_id'],x['executor'],x['exit_code']) for x in r if x['executor']=='e.run_daily']\"",
+      "out": [
+        "9",
+        "daily-2026-11-23 e.run_daily 0",
+        "daily-2026-11-24 e.run_daily 0"
+      ]
+    },
+    "hr02_label_fix": {
+      "what": "首次写入 item_id 为 'daily'，无法从账本看出补的是哪一天；只改 item_id，事实字段逐字保留。",
+      "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/fix_r13_daily_itemid.py",
+      "out": [
+        "DJ-20261125-110622-sim: item_id 'daily' → 'daily-2026-11-23' (started_at 保持 2026-11-25T11:06:22+08:00)",
+        "DJ-20261125-110643-sim: item_id 'daily' → 'daily-2026-11-24' (started_at 保持 2026-11-25T11:06:43+08:00)"
+      ],
+      "disclosed_because": "runs.csv 设计为 append-only；本轮修改的仅是本轮自己刚写、且为纯标签的字段，不改时间与退出码，主动写进 evidence 供复核方判定是否接受。"
+    },
+    "why_1125_not_done": {
+      "cmd": "cd quant; .venv\\Scripts\\python.exe -c \"import sys;sys.path.insert(0,'.');from e.run_daily import trading_calendar;print(trading_calendar('2026-11-25')[-3:])\"",
+      "out": [
+        "['2026-11-20', '2026-11-23', '2026-11-24']"
+      ],
+      "conclusion": "当日行情未落盘，日历不含 2026-11-25；盘中跑只有半日数据，不记为成功日更（b/daily.py 的 assert_trading_day 会直接返回 2 且不写账本）。"
+    }
+  },
+  "l2_evidence_pack": {
+    "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\collect_r13_evidence.py",
+    "log": "quant/logs/loop/r13_collect.log",
+    "sections": {
+      "A_runs_csv": "rows=9；executors=['b.verify.run_kh','e.run_daily']；daily_rows=2",
+      "B_hr06_paths": "run.kh with abs path = 30；C-0001/0002/0003 的 userdata_path=E:\\\\Quant\\\\khQuant\\\\data，strategy_file=E:\\\\Deepseek…；manifest.source_file=C:\\\\Users\\\\14997\\\\…\\\\trades.csv",
+      "C_hr03_basis": "T_MIN→决策5、G4_N_MIN→决策5、DSR_MIN→决策4、PBO_MAX→决策3、CORR_MAX→决策6、SEGMENT→决策2（6/6 全错）",
+      "D_p0_rows": "L43=第2项 gate_t>3.5、L44=第3项 gate_dsr>0.95、L45=第4项 gate_pbo<0.40、L46=第5项 gate_corr<0.75、L47=第6项 gate_segment≥3/4",
+      "E_ledger": "G1..G7 各 104，G8 106；T-a584ba37a787 与 T-b1d321947066 的 G6=0.893/G7=0.5833333333333334/G8=0.7373576524116219 逐位相同，compared_factor_id 均为 None",
+      "F_baseline": "selftest={'total':370,'pass':370,'failed':[]}；self_check=370 自洽；baseline_shift.happened=true（本轮已被人改为自洽，但无逐轮历史）",
+      "G_fills_check": "n=36 codes=Counter({'510300.SH': 36}) side=Counter({'buy':18,'sell':18})"
+    }
+  },
+  "regression": {
+    "cmd": "cd quant; .venv\\Scripts\\python.exe -m compileall -q b/daily.py scripts/repro_HR02_daily_gap.py scripts/collect_r13_evidence.py scripts/fix_r13_daily_itemid.py",
+    "out": [
+      "COMPILE_EXIT=0"
+    ],
+    "c_drive_free": "29.19 GB"
+  },
+  "phase2": {
+    "generated_at": "2026-11-25T11:14:58+08:00",
+    "note": "第二趟：按 ruling_13.json 逐条执行被裁定的方案。本轮只执行 DR13-02(B) 与 DR13-05(A)；DR13-01/03/04/06 明确不动（下一轮第 5.0 步执行）。",
+    "DR13-02": {
+      "issue_id": "HR-03",
+      "choose": "B",
+      "repro_before": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+        "out": [
+          "FAIL gates.CORR_MAX  [clause] 仍在用条款编号（P0 §2 决策6（G8 相关性）），未换成锚点原文 → 按 DR13-02 裁定 B 判红",
+          "FAIL gates.DSR_MIN   [clause] 仍在用条款编号（P0 §2 决策4（G5 DSR））→ 判红",
+          "FAIL gates.G4_N_MIN  [clause] 仍在用条款编号（P0 §2 决策5（G4 有效天数下限，D29 从 G2 并入））→ 判红",
+          "FAIL gates.PBO_MAX   [clause] 仍在用条款编号（P0 §2 决策3（G6 PBO））→ 判红",
+          "FAIL gates.SEGMENT_MIN_RATIO [clause] 仍在用条款编号（P0 §2 决策2（G7 分段一致 3/4 季度））→ 判红",
+          "FAIL gates.T_MIN     [clause] 仍在用条款编号（P0 §2 决策5（G4 朴素 t 阈值）+ engine/gates.py 头部口径）→ 判红",
+          "TOTAL=69 OK=63 FAIL=6  分类：clause=49 source=20",
+          "判定：RED（6 条锚点失效）",
+          "EXIT=2"
+        ],
+        "meaning": "6 条正好是老板裁定的那 6 条（门阈值），且全部因「只存编号、不存原文」被判红；其它 63 条按其各自的锚点类型（条款位置 / 源码定位行）可搜到。"
+      },
+      "fix": {
+        "generator": "quant/scripts/build_params_lineage.py 的 GATE_BASIS 由「P0 §2 决策N（…）」改为「P0 §2 | <门名> <阈值原文>」，锚点原文逐字取自 P0 契约 §2 决策表（L42–L66），下次重生成不会再退回编号。",
+        "regenerated": {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/build_params_lineage.py",
+          "out": [
+            "WROTE quant\\state\\params_lineage.json  count=69",
+            "  gates.T_MIN = 3.5  | P0 §2 | gate_t t 统计量 > 3.5",
+            "  gates.PBO_MAX = 0.4  | P0 §2 | gate_pbo < 0.40"
+          ],
+          "count_preserved": "69 → 69（一条不少）"
+        },
+        "new_basis": {
+          "gates.T_MIN": "P0 §2 | gate_t t 统计量 > 3.5",
+          "gates.DSR_MIN": "P0 §2 | gate_dsr > 0.95",
+          "gates.PBO_MAX": "P0 §2 | gate_pbo < 0.40",
+          "gates.CORR_MAX": "P0 §2 | gate_corr 与已有因子相关 < 0.75",
+          "gates.G4_N_MIN": "P0 §2 | 有效天数 ≥ 120",
+          "gates.SEGMENT_MIN_RATIO": "P0 §2 | gate_segment 分段一致性 ≥ 3/4 季度同号"
+        }
+      },
+      "repro_after": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+        "out": [
+          "OK   [literal] gates.CORR_MAX  anchor='gate_corr 与已有因子相关 < 0.75' -> P0-公共宪法.md:L46",
+          "OK   [literal] gates.DSR_MIN  anchor='gate_dsr > 0.95' -> P0-公共宪法.md:L44",
+          "OK   [literal] gates.G4_N_MIN  anchor='有效天数 ≥ 120' -> P0-公共宪法.md:L43",
+          "OK   [literal] gates.PBO_MAX  anchor='gate_pbo < 0.40' -> P0-公共宪法.md:L45",
+          "OK   [literal] gates.SEGMENT_MIN_RATIO  anchor='gate_segment 分段一致性 ≥ 3/4 季度同号' -> P0-公共宪法.md:L47",
+          "OK   [literal] gates.T_MIN  anchor='gate_t t 统计量 > 3.5' -> P0-公共宪法.md:L43",
+          "TOTAL=69 OK=69 FAIL=0  分类：clause=43 literal=6 source=20",
+          "判定：GREEN（全部锚点可搜到）",
+          "EXIT=0"
+        ],
+        "log": "quant/logs/loop/HR-03.log",
+        "fail_check": "反向验过：修复前同一命令 6 条红、EXIT=2（见 repro_before），修复后 0 条红；不是先写结论再凑数。"
+      },
+      "anchor_kinds_disclosed": {
+        "literal=6": "条款锚点原文（就是本轮改的 6 条门阈值），契约正文里逐字搜，搜不到即 FAIL。",
+        "clause=43": "只引条款位置（P0 第 N 项 / P0 §N / P-D §X / 06 §x.y / P-A），校验该位置在契约里真实存在；搜不到即 FAIL。",
+        "source=20": "basis 自己写明「desc 未引契约编号」或「数学常数」，没有契约锚点可搜；改为校验 source_locator 指的那一行源码里确有该参数键。"
+      }
+    },
+    "DR13-05": {
+      "issue_id": "R13-01",
+      "choose": "A",
+      "what": "baseline.json 改由脚本唯一写入：跑完 _selftest_all 直接 dump，人手不得编辑；文件头写生成命令与时间。未改任何阈值、未改检查集合、未动 _selftest_all.py。",
+      "new_writer": "quant/scripts/write_baseline.py（新增，唯一写入者；--check 只比对不写）",
+      "repro": {
+        "cmd": "cd quant; $env:KH_DATA_ROOT='E:\\Quant\\khQuant\\data'; .venv\\Scripts\\python.exe scripts/write_baseline.py",
+        "out": [
+          "合计 370/370",
+          "全部通过。",
+          "WROTE quant\\state\\loop\\baseline.json  selftest={'total': 370, 'pass': 370, 'failed': []}",
+          "  self_check: pass(370) + len(failed)(0) == total(370) → 自洽",
+          "EXIT=0"
+        ],
+        "log": "quant/logs/loop/R13-01.log"
+      },
+      "consistency_after": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts/write_baseline.py --check",
+        "out": ["CHECK: 现有文件与本次实跑 一致", "EXIT=0"],
+        "three_numbers": "selftest.total=370 / selftest.pass=370 / self_check 里的 370 三处同源，都来自同一次实跑的末行「合计 370/370」；selftest_source 也由同一次运行写入。"
+      },
+      "header_fields": {
+        "generated_by": "quant/scripts/write_baseline.py",
+        "generated_at": "2026-11-25T11:14:48+08:00",
+        "generate_cmd": "quant/.venv/Scripts/python.exe -m _selftest_all（cwd=quant/，KH_DATA_ROOT 沿用进程环境）",
+        "human_edit_forbidden": "本文件只由上述命令生成；要改数字请改 selftest 或重跑，不要手改"
+      },
+      "not_done": "baseline_history.json（裁定里的 C 方案）本轮不做，按 constraints 留给下一轮。"
+    }
+  }
+}

@@ -1,0 +1,100 @@
+{
+  "agent": "C41",
+  "round": 41,
+  "note": "看板C路：HR-77 三数同框 + HR-65 红灯上墙（纯静态页直改，curl 即生效，未重启 8877）；NF67 实测与任务书预期不符——当前 8877 进程已加载 HR-67/68 代码，五端点全部真实响应（受控重启应已在本轮开始前完成，本 agent 全程未重启）",
+  "items": [
+    {
+      "id": "NF77-HR-77",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/ | grep -o \"已开发 <b style=\\\"font-size:20px\\\">2</b> 套\\|用途 = 测试脚手架 test_scaffold\\|可交付生产 <b style=\\\"font-size:20px\\\">0</b> 套\"",
+          "out": "已开发 <b style=\"font-size:20px\">2</b> 套 / 用途 = 测试脚手架 test_scaffold / 可交付生产 <b style=\"font-size:20px\">0</b> 套（总览页 / 三数同框，注明口径来源：HR-77 / 探针 P03）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/c | grep -o \"已开发 <b style=\\\"font-size:20px\\\">2</b> 套\\|用途 = 测试脚手架 test_scaffold\\|可交付生产 <b style=\\\"font-size:20px\\\">0</b> 套\"",
+          "out": "已开发 <b style=\"font-size:20px\">2</b> 套 / 用途 = 测试脚手架 test_scaffold / 可交付生产 <b style=\"font-size:20px\">0</b> 套（盘感转策略页 /c 同框）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/ | grep -c \"超期 240\\|已开发 <b\\|可交付生产\"",
+          "out": "3",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "quant/ui/static/pages/overview.html",
+        "quant/ui/static/pages/pitch.html"
+      ],
+      "note": "两个对外页固定三数并排：已开发 2 套 / 用途=test_scaffold 测试脚手架 / 可交付生产 0 套，注明口径来源 HR-77/P03（probe_report_41.json），静态直改无需重启，curl 实证生效"
+    },
+    {
+      "id": "NF65-HR-65-BOARD",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/ | grep -o \"F 折减超期：dry 已持续 300 个交易日（校准期 60），超期 240，转正待老板审批（HR-75）\"",
+          "out": "F 折减超期：dry 已持续 300 个交易日（校准期 60），超期 240，转正待老板审批（HR-75）（总览页 / 红色警示条 background:#8b1a1a）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/d | grep -o \"F 折减超期：dry 已持续 300 个交易日（校准期 60），超期 240，转正待老板审批（HR-75）\"",
+          "out": "F 折减超期：dry 已持续 300 个交易日（校准期 60），超期 240，转正待老板审批（HR-75）（风控网关页 /d 同款红灯条）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [
+        "quant/ui/static/pages/overview.html",
+        "quant/ui/static/pages/risk.html"
+      ],
+      "note": "总览页+风控页红色警示条上墙（数据源 P11：dry=300/校准 60/超期 240/待老板审批 HR-75）；f_dry_run 未触碰（d/ 域）；静态直改 curl 实证生效"
+    },
+    {
+      "id": "NF67-HR-67",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/theme/list",
+          "out": "HTTP 200 source=real；themes=[ink 青柠暗色/dark, neon 科幻霓虹/dark, tool 冷灰日间/light, paper 暖纸文档/light, ocean 深海蓝/dark] count=5 default=ink（与 ui/api/pref.py THEMES 定义逐字一致）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/pref",
+          "out": "HTTP 200 source=real；data.theme=ink saved_at=null themes=[5 个]",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s http://127.0.0.1:8877/api/overview | python -c \"...sources 块统计\"",
+          "out": "data.sources blocks=7 statuses={'ok'}（HR-68 七块数据源声明已挂载 /api/overview）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s --max-time 3 http://127.0.0.1:62309/api/njquant/status",
+          "out": "HTTP 200 {\"ok\":true,\"running\":true,\"listening\":true,\"foreign\":false,\"service\":\"纳佳量化工作台 · UI\",\"reason\":\"ok\",\"url\":\"http://127.0.0.1:8877\"}",
+          "exit": 0
+        },
+        {
+          "cmd": "netstat -ano | grep 8877",
+          "out": "LISTENING 40240；ESTABLISHED 127.0.0.1:49787 <-> 8877（40240）活连接仍在；其余为 TIME_WAIT",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "实测与任务书预期（404/旧响应、第 3 次顺延）不符：当前 8877 进程（pid 40240）已加载 HR-67/68 代码——server.py/pref.py/overview_sources.py 修改时间 2026-12-01 09:59-10:01，且 curl 响应与磁盘代码逐字一致，受控重启应已在本轮开始前发生；本 agent 全程未重启任何服务，活连接仍在。verdict 按事实记 closed"
+    },
+    {
+      "id": "REG-BOARD41",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 41",
+          "out": "页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0（后端 55/前端 54）；POST 键对账 错位 0（28/28）；插件三页账 后端 10/dsh 10/导航 10；动作真接线 8/8 通过；动作失败登记 2 条均 business 类（a/run：盘后包 404；b/package：P20261130-B-0001 已 official 不许二次升级）；截图 9/9 -> state/board_shots/round41；结论：无硬失败，可进入审核方六维评分；产物 state/board_verify/round41.json",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "看板回归 exit=0 无硬失败；2 条动作失败为业务原因（HR-62 只登记不判红），未修改 scripts/ 只读运行"
+    }
+  ]
+}

@@ -1,0 +1,57 @@
+{
+  "round": 22,
+  "created_at": "2026-11-26T05:47:56+08:00",
+  "rulings": [
+    {
+      "issue_id": "R21-01",
+      "request_id": "DR22-01",
+      "choose": "B",
+      "why": "实测证据二：227 笔 kept 成交里有 52 组 (trade_date,symbol,side) 同键多条（dup_grp=52），A 的「按日期+代码+方向生成 place 映射」对这 52 组无法唯一确定归属，会把错账写进 audit_log；而 with_src 只有 37、place_rows 只有 37、maxdate=2026-11-19，说明这批历史本来就没有决策行可追。这与 DR21-01=A「只标记不补建」的裁定方向一致，B 不改写历史归因。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from trades where dedup_status='kept'\\\").fetchone()[0], c.execute(\\\"select count(*) from trades tr where tr.dedup_status='kept' and exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))\\\").fetchone()[0])\"",
+          "out": "kept= 227 / with_src= 37"
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"select count(*) from (select trade_date,symbol,side,count(*) n from trades where dedup_status='kept' group by 1,2,3 having n>1)\"",
+          "out": "dup_grp= 52"
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"select max(trade_date) from trades; select count(*) from order_trace where decision='place'\"",
+          "out": "maxdate= 2026-11-19 / place_rows= 37"
+        }
+      ],
+      "fallback_used": false,
+      "rollback": "B 方案的 rollback 照 decision_request_22.json：按 created_at 与 source='backfill_2026-11-26' 精确 delete 标记并恢复 order_id 强制校验为警告；e/e.db 执行前已备份到 E:\\_NAJIA_ARCHIVE\\。",
+      "note_vs_DR21_01": "DR21-01=A 当时即「190 笔无来源成交只标记不补建」，本条 B 是同一方向的收紧版（加标记表 + 新成交强制）。"
+    }
+  ],
+  "executed": true,
+  "executed_at": "2026-11-26T05:50:00+08:00",
+  "executed_evidence": {
+    "executed": true,
+    "executed_at": "2026-11-26T05:49:40+08:00",
+    "issue_id": "R21-01",
+    "choose": "B",
+    "changed_files": [
+      "quant/scripts/backfill_trace_unavailable.py (新增：建旁表 + 标记 + 计数报告，幂等 INSERT OR IGNORE)",
+      "quant/e/order_contract.py (新增 NEW_TRADE_ORDER_ID_SINCE='2026-11-26' 与 require_order_id()，复用 TraceContractError)",
+      "quant/e/run_daily.py (新增 _guard_new_trades()，在 store.upsert_trades 之前调用)",
+      "quant/e/ingest/paper.py (fills 透传上游 order_id)",
+      "quant/e/e.db (新增旁表 trace_backfill_unavailable + 190 行标记；未 ALTER trades，未 delete/update 任何已有行)",
+      "quant/e/out/trace_backfill_20261126.json (新增计数报告)",
+      "quant/state/loop/evidence_22b.json (本轮证据)",
+      "quant/state/loop/ruling_22_exec.json (本文件)"
+    ],
+    "evidence_refs": [
+      "state/loop/evidence_22b.json#item-1 (备份 1167360 bytes)",
+      "state/loop/evidence_22b.json#item-2 (执行前 trades=235 order_trace=1342)",
+      "state/loop/evidence_22b.json#item-3 (旁表标记 190 条)",
+      "state/loop/evidence_22b.json#item-4 (compileall + 幂等复跑)",
+      "state/loop/evidence_22b.json#item-5 (控制组：缺 order_id 抛 TraceContractError / 带 order_id 不抛且写库)",
+      "state/loop/evidence_22b.json#item-6 (执行后 trades=235 order_trace=1342)",
+      "quant/e/out/trace_backfill_20261126.json"
+    ],
+    "notes": "按 DR22-01 choose=B 执行完毕。① 备份 E:\\_NAJIA_ARCHIVE\\e_before_R21-01_B.db（1167360 bytes，备份先于任何写库）。② 新建旁表 trace_backfill_unavailable(trade_id PK/symbol/side/trade_date/reason/source/created_at)，把 2026-11-19 及以前、dedup_status='kept' 且无同账户/标的/方向且成交日对得上的 decision='place' 指令行的 190 笔成交标为不可回填（source='backfill_2026-11-26'）；trades 235→235、order_trace 1342→1342 前后一致，未 ALTER trades，未 delete/update 任何已有行。③ 报告 e/out/trace_backfill_20261126.json：kept 227 / 可追溯 37 / 不可回填 190；分布 buy 95 sell 95，按月 08月17、09月57、10月68、11月48。④ e/run_daily 在写库前调用 _guard_new_trades→order_contract.require_order_id，2026-11-26 起缺 order_id 的成交抛 TraceContractError（复用既有异常，未新造）；控制组 CASE1 抛错、CASE2 不抛且真写库、CASE3 历史不追溯。⑤ 进度：R21-01 partial 190/190 历史标记完成、新成交强制校验完成，进度按本裁定范围记 100%（若 result_22.json 仍记 partial，可据此回写为 closed）。⑥ 已知影响：2026-11-26 起的 --demo-verdicts 构造成交不带 order_id，会被新校验拦下；paper 通道已改为透传上游 orders 的 order_id，上游补齐即可正常跑。⑦ 按指令未改 ruling_22.json 顶层 executed 字段，未改 loop_state/human_rulings/issues_22/result_22/evidence_22/recheck_*，未动 M4 作业系统。"
+  }
+}

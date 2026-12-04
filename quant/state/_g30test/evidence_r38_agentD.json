@@ -1,0 +1,77 @@
+{
+ "route": "D",
+ "round": 38,
+ "finished_at": "2026-12-01T08:12:35+08:00",
+ "items": [
+  {
+   "id": "HR-60-分类64条",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe state/loop/_bak_r38_D/build_issues_38_D.py（内含与 check_lost_issues.py 基线 64 条逐条比对）",
+   "exit": 0,
+   "out": "carry=64 / unfreeze=0 / alias=0；判据：PKG-SHA2..12×4=44 条为 P2 供给池未排到；r36/r37 镜像条与哨兵/伞条按史证 carry；UNFREEZE-R15-12/R16-03/R16-04 间隔=2 轮<3 不满足强制解冻；无同缺陷多编号新证据故 alias=0（既有 supersede_map 7 组未动）",
+   "note": "产物 state/loop/lost_issues_r38_classes.json（64 条一条不漏）"
+  },
+  {
+   "id": "HR-60-建issues_38",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe state/loop/_bak_r38_D/build_issues_38_D.py",
+   "exit": 0,
+   "out": "state/loop/issues_38.json 91 条：P00 哨兵（probe_report_38 8/8 全 GREEN 零红）+64 条 carry 归宿+issues_37 非 closed 带回（closed 20 条不带）+HR-61 三条倒退理由已注（R16-04/R15-09/R32-MOD-UI3）+新立账 HR-60-失联治理/HR-61-R35-01源验/HR-62-reason_class/HR-63-销账/HR-64-D1取证（status=open 待复核）",
+   "note": "复跑 check_lost_issues：失联 64→0"
+  },
+  {
+   "id": "HR-60②-supersede组覆盖",
+   "status": "closed",
+   "cmd": "mv issues_38 基线复现(exit=1 失联64) → 临时登记 PROBE-P08→P08-f-daily-freshness 复跑(exit=1 失联63 已收口225→226 PROBE-P08 出清单) → 移走 supersede_map.json 复跑(exit=1 失联65 行为回退) → 从 _bak_r38_D 字节还原 sha256=44564d45…ca74645ac1c2f1b9798f25cceba14b4050e18ce9530b5eb2e8a84909 与备份一致 → issues_38 归位复跑(exit=0)",
+   "exit": 0,
+   "out": "组内一成员收口→其他成员不算失联：成立；登记表缺失→行为回退：成立；实现=check_lost_issues.py 并查集组闭包（组内任一成员 closed/轨迹末态收口/superseded_by=closed_in_* 即全组收口）",
+   "note": "现有 7 组数据下行为与改前一致（已收口 224→225 仅因 issues_38 建账）"
+  },
+  {
+   "id": "HR-60③-崩溃exit2",
+   "status": "closed",
+   "cmd": "printf { bad json > issues_99.json && check_lost_issues.py → BADJSON_EXIT=2；printf [list型] > issues_98.json && 复跑 → LIST_EXIT=2；rm 两临时文件复跑 → AFTER_CLEAN_EXIT=0",
+   "exit": 0,
+   "out": "[FATAL] issues_99.json 损坏（JSON 解析失败…）/ [FATAL] issues_98.json 结构不符（期望 dict 且含 issues 列表，实得 list）——简短说明无裸 traceback；正常路径 exit 0/1 语义不变",
+   "note": "load() 坏 JSON 由静默 WARN 改为 DataError→exit=2；issues/result/recheck/supersede_map/human_rulings/loop_state 全部覆盖"
+  },
+  {
+   "id": "HR-63-销账40条",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe state/loop/_bak_r38_D/writeback_hr63_D.py + 复核（老40条 false=21 / 全表 false=30 true=45 / progress 19+16+5=40）",
+   "exit": 0,
+   "out": "done=19（HR-10/12/23/41/44/45/46/47/48/49/50/54/57/58/59/60/62/63/64，applied=true+applied_by=dev-D38）/ partial=16 / not_done=5（HR-25/28/30/31/35）；判据只认本轮重跑 cmd 退出码与证据文件（probe_report_38.json、evidence_r38_agentB/C.json、grep/ls/probe 复跑）；hr43_audit_38.json 40 条一条不漏；loop_state.human_rulings_progress 已对齐（同源机械相等）",
+   "note": "HR-60 本轮完成标 done；HR-61 判 partial（b/** 验证由 A 路 evidence_r38_agentA.json 承载，A 路文件尚未落盘，复核确认后可翻 done）；HR-62 引用 C 路证据（verify_board_selftest exit=0 反例 C7/C8）；HR-64 引用 B 路证据（D1 因果链+decision_request_38.json 三选项确认卡已交付）；并行路线新立 HR-65..73×9 条 applied=false 不在本轮销账范围"
+  },
+  {
+   "id": "P06-盘后复跑RED-新发现移交",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "exit": 1,
+   "out": "盘后复跑 RED：2026-12-01.json ok=7/9 failed=[chain]（盘后包 404）skipped=[accept]——B 路已取证（evidence_r38_agentB.json#R30-01-blocked-取证：等 12-01 15:30 盘后数据重跑，未跑合成数据），probe_report_38.json 生成时点（07:54）为 GREEN；已计入 HR-02/HR-56 partial 注记，产品代码未触碰",
+   "note": "移交：下轮窗口 12-01 15:30 后重跑九步"
+  },
+  {
+   "id": "lost_after",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/check_lost_issues.py --json state/loop/_bak_r38_D/lost_check_final.json",
+   "exit": 0,
+   "out": "失联 64→0（已收口 225 / 仍活跃 172 / 失联 0）；全部 64 条在 issues_38 有归宿，非一刀切销账——逐条分类明细在 lost_issues_r38_classes.json",
+   "note": "报告首段前后对照：失联 64 → 分类后剩余真失联 0"
+  },
+  {
+   "id": "rulings_counts",
+   "status": "closed",
+   "cmd": "复核命令见 hr43_audit_38.json 各条 evidence_cmd",
+   "exit": 0,
+   "out": "rulings_closed(done)=19 / rulings_partial=16 / rulings_not_done=5；老账 applied=false 40→21；台账合计 false=30（含并行新立 HR-65..73×9）true=45（总 75）",
+   "note": ""
+  }
+ ],
+ "discipline": {
+  "backup": "改前 check_lost_issues.py/human_rulings.json/supersede_map.json 备份至 state/loop/_bak_r38_D/（sha256 在案）",
+  "restore": "supersede_map 反例后字节还原一致（44564d45…）；issues_99/98 临时文件已删；历史 issues_30..37 未触碰（mtime 在本轮前）",
+  "no_sleep": true,
+  "product_code_touched": "仅 scripts/check_lost_issues.py（授权域内）；accept/check.py 未动（HR-64 零改动）"
+ }
+}

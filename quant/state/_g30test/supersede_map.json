@@ -1,0 +1,109 @@
+{
+ "_doc": "旧 issue id → 接管它的新 id。用途：同一缺陷跨轮只能留一条 open 条，老号必须在此登记后被 G18 视作非 open。改这里等于改历史台账，必须有 evidence（谁接管的、依据哪轮）。",
+ "_created_at": "2026-11-30T20:03:28+08:00",
+ "_rule": "只登记『内容确为同一缺陷』的；不同缺陷不许并。新 id 必须真实存在于某一轮 issues 里。",
+ "R27-01": {
+  "superseded_by": "R32-B1",
+  "reason": "同为「12 包 rank 全 draft、无 official」，r30 立条、r31 R31-13 重立、r33 R32-B1 再立",
+  "evidence": "issues_30/31/33 claim 文本"
+ },
+ "R31-13": {
+  "superseded_by": "R32-B1",
+  "reason": "同上，r31 重复立条",
+  "evidence": "issues_31 claim：主表 B1 红：0 个正式包"
+ },
+ "R29-07": {
+  "superseded_by": "R32-B4",
+  "reason": "同为「b/packages 空 / 无包目录致核对对象缺失」",
+  "evidence": "issues_30 claim：B4/B5/B7 因没有 official 包退成 WARN"
+ },
+ "R31-14": {
+  "superseded_by": "R32-B4",
+  "reason": "同上，r31 重复立条",
+  "evidence": "issues_31 claim：主表 B4 与 B7 红"
+ },
+ "_note": "旧号被新号/本轮闭环接管的长期账（G18 与 check_lost_issues 同时认）",
+ "R32-B4": {
+  "superseded_by": "closed_in_r34",
+  "reason": "b/packages 已非空（1 个 official P20261130-B-0001）；r34 issues_34 同 id closed_by_dev，剩余 B 线缺口由 CHECK-B1/B7 承接"
+ },
+ "R32-B5": {
+  "superseded_by": "closed_in_r34",
+  "reason": "Q11 双 sha 13/13 修复（assert_q11_fields PASS）；r34 issues_34 同 id closed_by_dev"
+ },
+ "R32-B1": {
+  "superseded_by": "R35-01",
+  "reason": "同为 b 包 G 门块缺陷（主表红条 B1）：r34 CHECK-B1 数据回填止血已闭环，r35 A路定位源头 b/batch.py::emit_kh 并立项 R35-01，旧号退役",
+  "evidence": "issues_33 R32-B1 claim + issues_35 R35-01 claim + evidence_r35_agentA.json FIX-CHECK-B1"
+ },
+ "FIX-R30-01": {
+  "superseded_by": "R30-01",
+  "reason": "别名条归并：R30-01（日更九步连续三个交易日 9/9 达标判据）在 issues_36/37 的 card_id 均为 FIX-R30-01，claim 同一事；FIX-R30-01 为 r36 recheck_mirror 镜像条，真活由 R30-01 承接（recheck_37 别名覆盖）。auditor-r38b 亲核两轮 claim 确认同缺陷后登记",
+  "evidence": "issues_36.json R30-01(card_id=FIX-R30-01) + issues_37.json R30-01(card_id=FIX-R30-01) + issues_38.json FIX-R30-01(issue_ref=R30-01 同一缺陷别名) + recheck_36/37 对应条"
+ },
+ "B-SMOKE-R37": {
+  "superseded_by": "B-smoke",
+  "reason": "上轮 B 路回归镜像冗余条；组镜像 B-smoke 在 r37 recheck 判 closed(45/45 exit=0)，真活已闭环",
+  "evidence": "lost_issues_r38_classes.json#B-SMOKE-R37 + recheck_37.json[B-smoke]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-50": {
+  "superseded_by": "HR50-G21-FAIL升级",
+  "reason": "deferred 伞条；组镜像 HR50-G21-FAIL升级/零误伤 在 r37 recheck 判 closed，真活已闭环",
+  "evidence": "lost_issues_r38_classes.json#HR-50 + recheck_37.json[HR50-G21-FAIL升级]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-54-NF54": {
+  "superseded_by": "NF54-attestation",
+  "reason": "deferred 镜像冗余条；组镜像 NF54-attestation 在 r37 recheck 判 closed（协议 v2.8.18 元规则40+越界自曝）",
+  "evidence": "lost_issues_r38_classes.json#HR-54-NF54 + recheck_37.json[NF54-attestation]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-56-NF56": {
+  "superseded_by": "NF56-HR-56复验",
+  "reason": "deferred 镜像冗余条；组镜像 NF56-HR-56复验 在 r37 recheck 判 closed（P06 双数齐备/缺口登记）",
+  "evidence": "lost_issues_r38_classes.json#HR-56-NF56 + recheck_37.json[NF56-HR-56复验]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-57-NF57": {
+  "superseded_by": "NF57-HR-57复验",
+  "reason": "deferred 镜像冗余条；组镜像 NF57-HR-57复验 在 r37 recheck 判 closed（p07 两连跑 GREEN+守卫反例）",
+  "evidence": "lost_issues_r38_classes.json#HR-57-NF57 + recheck_37.json[NF57-HR-57复验]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-58-NF58": {
+  "superseded_by": "NF58-HR-58复验",
+  "reason": "deferred 镜像冗余条；组镜像 NF58-HR-58复验 在 r37 recheck 判 closed（四条主验收逐条复跑全过）",
+  "evidence": "lost_issues_r38_classes.json#HR-58-NF58 + recheck_37.json[NF58-HR-58复验]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "HR-59-NF59": {
+  "superseded_by": "NF59-HR-59复验",
+  "reason": "deferred 镜像冗余条；组镜像 NF59-HR-59复验 在 r37 recheck 判 closed（P04 集合比对反例三 case）",
+  "evidence": "lost_issues_r38_classes.json#HR-59-NF59 + recheck_37.json[NF59-HR-59复验]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "OVERVIEW-GATE": {
+  "superseded_by": "closed_in_r36",
+  "reason": "r36 recheck_mirror already_fixed 条（首屏四卡 disp 非空/CLOSE_WAIT=0 复验绿）；老号冗余，真活已闭环",
+  "evidence": "lost_issues_r38_classes.json#OVERVIEW-GATE + recheck_36.json[OVERVIEW-GATE]=already_fixed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "PROBE-P08": {
+  "superseded_by": "P08-f-daily-freshness",
+  "reason": "deferred 镜像冗余条；组镜像 P08-f-daily-freshness 在 r37 recheck 判 closed，probe_report_38 P08 GREEN",
+  "evidence": "lost_issues_r38_classes.json#PROBE-P08 + recheck_37.json[P08-f-daily-freshness]=closed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "UI-TOKENS-KEEP": {
+  "superseded_by": "closed_in_r37",
+  "reason": "already_fixed 镜像冗余条（r36/r37 复验绿）；老号自身 recheck_37 判 already_fixed，真活已闭环",
+  "evidence": "lost_issues_r38_classes.json#UI-TOKENS-KEEP + recheck_37.json[UI-TOKENS-KEEP]=already_fixed + dev-D43 r43 REG-LOST43 逐条亲核",
+  "registered_by": "dev-D43 REG-LOST43"
+ },
+ "AUDIT-C1-FALSE-RED": {
+  "superseded_by": "HR43-C1-FALSE-RED",
+  "reason": "仅改名：id 以 AUDIT- 开头被 G27 判为审计镜像条而从可交付闭环数中剔除（P04 因此 39≠40）。修正后同一件事，非合并、非撤销",
+  "at": "2026-12-03T17:13:26+08:00"
+ }
+}

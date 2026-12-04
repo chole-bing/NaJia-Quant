@@ -872,14 +872,36 @@ def preflight(action: str) -> Dict[str, Any]:
         "lock_path": str(p),
     }
 
+def _check_actions_probe(action: str):
+    """复用 scripts/check_actions.py 的 probe（HR-78 · r58 接线）。
+
+    为什么必须复用而不是各自实现：r58 实测两套判据打架——CLI 判 b/parse
+    「前置不满足（ALL_OFFICIAL）」，API 只查锁判 free。控制台于是显示「可点」，
+    点下去却 409 —— 与本函数 docstring 承诺的「同一张表」不符。
+    这里 lazy import（server.py 在请求期才调本函数，无循环导入问题）；
+    导入失败**显式报错**写进返回，不静默降级回「只查锁」。
+    """
+    import sys
+    scripts_dir = str(QUANT / "scripts")
+    if scripts_dir not in sys.path:
+        sys.path.insert(0, scripts_dir)
+    import check_actions
+    from ui import server as _server_mod
+    return check_actions.probe(sys.modules[__name__], _server_mod, action)
+
+
 def preflight_all(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """`GET /api/actions/preflight`：13 个动作逐个给「现在能不能点 + 为什么」。
 
     HR-72 的验收要求「13 个动作逐个 dry-run 出表」。脚本 check_actions.py 已有，
     但那只有跑脚本的人看得见；控制台要能直接看到同一张表，否则老板还是得
     「点一下试试」才知道哪个按钮是坏的。
+    r58（HR-78）：「同一张表」改成**字面意义**——每行叠加 check_actions.probe
+    的前置判据（前置不满足 / 需参数 / plan 失败），锁状态仍以本模块 preflight()
+    为准（它对锁文件编码、job_id 回读的处理更细）。
     """
     rows = []
+    ca_errors = []
     for act in ACTIONS:
         try:
             st = preflight(act)
@@ -887,7 +909,28 @@ def preflight_all(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
             st = {"action": act, "state": "unknown",
                   "blocked_reason": "预检异常：{0}".format(exc)}
         st["label"] = ACTION_LABELS.get(act, act)
+        # ---- r58：叠加前置判据（单一真源 = check_actions.probe）----
+        if st.get("state") == "free":
+            try:
+                ca = _check_actions_probe(act)
+                verdict = str(ca.get("verdict") or "")
+                if verdict and verdict != "可执行":
+                    # 锁空闲但前置不满足（ALL_OFFICIAL/NO_PKG）或需参数：
+                    # 点下去会 409/400。状态仍记 free（锁确实空闲、CLI 口径也算
+                    # 「可执行/需参数」），但「为什么不能点」列必须给真原因。
+                    st["blocked_reason"] = verdict
+                    st["precond"] = True
+            except Exception as exc:                          # noqa: BLE001
+                ca_errors.append("{0}: {1}".format(act, exc))
         rows.append(st)
+    if ca_errors:
+        # 不静默：判据复用失败必须让看板与人都看得见（宪法 1）。
+        return {
+            "ok": False, "count": len(ACTIONS), "rows": rows,
+            "clickable": 0, "blocked": len(ACTIONS),
+            "note": "前置判据复用失败（check_actions 导入/执行异常）：" + "；".join(ca_errors[:3]),
+            "src": "ui/api/jobs.preflight（读 state/jobs/.lock.* 与 pid 存活）",
+        }
     bad = [r for r in rows if r.get("state") in ("busy", "unknown")]
     return {
         "ok": True, "count": len(rows), "rows": rows,
@@ -895,5 +938,5 @@ def preflight_all(_params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
         "blocked": len(bad),
         "note": ("全部可点" if not bad else
                  "{0} 个动作当前不可点（锁被占或状态读不出），原因见行内".format(len(bad))),
-        "src": "ui/api/jobs.preflight（读 state/jobs/.lock.* 与 pid 存活）",
+        "src": "ui/api/jobs.preflight（读 state/jobs/.lock.* 与 pid 存活；前置判据复用 scripts/check_actions.probe）",
     }

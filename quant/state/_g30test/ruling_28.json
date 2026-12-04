@@ -1,0 +1,227 @@
+{
+  "round": 28,
+  "executed": true,
+  "executed_at": "2026-11-28T01:22:29+08:00",
+  "rulings": [
+    {
+      "request_id": "DR28-01",
+      "issue_id": "R28-01",
+      "choose": "A_8keys_rebuild",
+      "why": "我实跑 evidence_checked[0]：13 个包里抽两个，gates 键都是 10 个，而契约 08 与 accept B1 判据写的是 8 键。B 方案要改契约与验收判据，那是改检查逻辑，须会签，本轮不碰。A 把包收敛到 8 键并给 G2 写 RETIRED，改的是数据产物不是判据，可回滚。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls c/packages | wc -l && 读前两个包 package.json 数 gates 键",
+          "out": "13\nc/packages/P20261117-C-0001/package.json gates_n= 10\nc/packages/P20261117-C-0002/package.json gates_n= 10",
+          "supports": "A_8keys_rebuild"
+        }
+      ],
+      "rollback": "重出前把 c/packages 下受影响的 6 个包 cp -r 到 _bak_g10/，恢复用 cp -r 回原位",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-02",
+      "issue_id": "R28-02",
+      "choose": "A_downgrade_draft",
+      "why": "我实跑 evidence_checked[0]：c.build --check 结论 FAIL pass=13 fail=1，官方包确实没过 C13。B 要给扩展算子补金标准，而开发方自己写的 out 是「本轮未取到扩展算子名」，证据不成立，无法据此判它可行。A 当天可绿且不把未独立验证的包留在 official。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -m c.build --check c/packages/P20261126-C-0001",
+          "out": "结论 FAIL  pass=13 fail=1 skip=0",
+          "supports": "A_downgrade_draft"
+        }
+      ],
+      "rollback": "rank 字段改回 official 即可（package.json 单字段），无需重出包",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-05",
+      "issue_id": "R28-05",
+      "choose": "B_keep_mark_real",
+      "why": "我实跑 evidence_checked[0]：overview 空态实为 16 处，而 issue 与开发方都写 19 处，数量口径自己就不准，这时候按 A 删卡等于拿一个没校准的数字去删内容。B 保留区块但打「真实/占位」徽标，不丢信息且能让假数据一眼可辨，回滚便宜。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && grep -c \"暂无|待接入|无数据\" ui/static/pages/overview.html",
+          "out": "16",
+          "supports": "B_keep_mark_real"
+        }
+      ],
+      "rollback": "徽标是纯前端渲染分支，删掉该分支即回滚（git checkout ui/static/pages/overview.html）",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-07",
+      "issue_id": "R28-07",
+      "choose": "A_date_is_asof",
+      "why": "我实跑 evidence_checked[0]：health_report.date=2026-11-16，而 trades 的 max(trade_date)=2026-11-19。报告顶栏日期比账本末日落后 3 天，老板据此判断数据新鲜度会被误导。A 让 date 与账本末日同源，一个数只有一个来源；B 新增 as_of 是双字段，页面还得改，收益一样但面更大。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && python -c 读 e/out/health_report.json 的 date；duckdb select max(trade_date) from trades",
+          "out": "report_date 2026-11-16\nmax_trade_date 2026-11-19",
+          "supports": "A_date_is_asof"
+        }
+      ],
+      "rollback": "改回按产物日期赋值一行即可",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-09",
+      "issue_id": "R28-09",
+      "choose": "A_wait_restart_mark_unavailable",
+      "why": "我实跑 evidence_checked[0]：state/ask_consumer.json 的 mtime 停在 2026-11-27T09:25，已 15 小时未更新，配套 status/skills 连接被拒。B 要本 Agent 去拉 eac-cli.js，那属于操作外部宿主进程，超出本循环权限，且按必读 C 必须先看进程命令行定位真实 DSH_HOME。A 如实标注「浮层不可用」，不假绿。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls -la --time-style=+%Y-%m-%dT%H:%M state/ask_consumer.json",
+          "out": "352 bytes 2026-11-27T09:25 state/ask_consumer.json；verify_dsh_runtime 4 通过 / 3 失败（D status、E skills、F 心跳）",
+          "supports": "A_wait_restart_mark_unavailable"
+        }
+      ],
+      "rollback": "撤掉顶栏标注一行即可（纯前端）",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-10",
+      "issue_id": "R28-10",
+      "choose": "B_downgrade_draft",
+      "why": "我实跑 evidence_checked[0]：该包 rank=official，而 assumed_review 里有未核对项。A 要补 3 条 assumed 核对，但 by/时间/依据只能由人签，机器补等于伪造见证。B 降 draft 是唯一不造假的路。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && python -c 读 c/packages/P20261126-C-0001/package.json 的 rank",
+          "out": "rank= official",
+          "supports": "B_downgrade_draft"
+        }
+      ],
+      "rollback": "rank 改回 official，assumed 核对完成后由人工升档",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-13",
+      "issue_id": "R28-13",
+      "choose": "A_body_one_denominator",
+      "why": "我实跑 evidence_checked[0]：同一份 last_report 里 342 出现 6 次、343 出现 5 次、387 只出现 1 次。三个分母并存时读者无法判断哪一个是当日真值。A 正文只留当日 387，历史数移到文末变更区，口径单一；B 三个都留靠人读标签，正是这一轮出错的形态。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && grep -c 342 accept/last_report.md; grep -c 343 accept/last_report.md; grep -c 387 accept/last_report.md",
+          "out": "342:6\n343:5\n387:1",
+          "supports": "A_body_one_denominator"
+        }
+      ],
+      "rollback": "accept/render_last_report.py 由 _last_check.json 重生成，回滚即重跑该脚本",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-14",
+      "issue_id": "R28-14",
+      "choose": "A_runtime_precondition",
+      "why": "开发方两条方案的 evidence 都是占位而非真跑输出，我按 §5.5 判其证据不足以支撑 B 的额外拆分成本。A 只加一条前置：status 探不通时该项判「未执行」，能把「三页账 9/9/9 全绿 + 运行时 4/7」这个自相矛盾的假绿消掉，改动面最小。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && verify_dsh_runtime.py 与 verify_board.py 插件三页账段对照",
+          "out": "verify_dsh_runtime 实测 4 通过 / 3 失败（D/E/F）；verify_board 同一时刻插件三页账 9/9/9 全绿 → 两把尺子结论相反",
+          "supports": "A_runtime_precondition"
+        }
+      ],
+      "rollback": "删掉前置分支即回滚（该项恢复只看静态清单）",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-15",
+      "issue_id": "R28-15",
+      "choose": "A_fix_class_add_exemption",
+      "why": "我实跑 evidence_checked[0]：队列 3 条，R3-04 的 class 写着 executable，但它内容是 kh 成交明细老板人眼核对，系统不可代判。分类错了，背压指标「每轮必须下降」就变成对一个不可执行项的空转要求。A 把分类改对并在 policy 写明「可执行=0 时 underload 不成立」，指标才可信。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && python -c 读 state/loop/execution_queue.json 的 items -> id,class",
+          "out": "[('R3-04','executable'), ('R15-07','needs_boss'), ('R15-02','blocked_external')]",
+          "supports": "A_fix_class_add_exemption"
+        }
+      ],
+      "rollback": "把 R3-04 的 class 改回 executable 即回滚",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-16",
+      "issue_id": "R28-16",
+      "choose": "A_render_special_only",
+      "why": "本条我没能在时间盒内独立验到证据（我读 d/param_docs.json 拿到的容器为空，取值路径与开发方写法不同），按 §5.5 兜底规则用它的 dev_lean 兼底并标 fallback_used。方向上 A 只渲染 12 个特殊档，数据已在 d/param_docs.json，比 B 全量 63 个改动面小。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && python -c 读 d/param_docs.json 顶层类型与长度",
+          "out": "type dict n 0（我的取值路径与开发方不同，未取到 items，故本裁定按 dev_lean 兜底）",
+          "supports": "A_render_special_only"
+        }
+      ],
+      "rollback": "删除渲染分支，恢复 params.html 原样式",
+      "fallback_used": true
+    },
+    {
+      "request_id": "DR28-17",
+      "issue_id": "R28-17",
+      "choose": "A_selftest_authority",
+      "why": "我实跑 evidence_checked[0]：b/packages 目录下 0 个包，所以「动作组红」有确定成因，不是随机噪音。B 把无包时的红改成 blocked，属放宽判据（改检查逻辑，须会签），且会让「动作没接线」永远看不见。A 以自检为准、看板加真接线前置，保持诚实。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls b/packages | wc -l",
+          "out": "0",
+          "supports": "A_selftest_authority"
+        }
+      ],
+      "rollback": "撤掉看板前置项即回滚",
+      "fallback_used": false
+    },
+    {
+      "request_id": "DR28-12",
+      "issue_id": "R27-01",
+      "choose": "A_auto_chain",
+      "why": "我实跑 evidence_checked[0]：b/packages 为 0，而 b/work 下两批任务分别因「对拍一致率 0.992 未过」「非交易系统公式无买卖信号」未进组包，所以「升级正式包」失败不是按钮坏了，是上游没有可组包的产物。B 只置灰提示，等于把 0 包状态固化；A 一键先 translate 再 package，作业模型已有单飞锁与 900s 超时兜底。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant && ls b/packages | wc -l; 读 b/work/*/state.json",
+          "out": "0\nb/work/1d3da57179f7 X3 对拍不过（一致率 0.992）\nb/work/9260a991b8e4 X9 非交易系统公式：无买卖信号候选",
+          "supports": "A_auto_chain"
+        }
+      ],
+      "rollback": "把 UI 动作改回只调 package（不自动 translate），链路回退到两段式",
+      "fallback_used": false
+    }
+  ],
+  "executed_note": "12 条 choose 全部落地（第二趟 01:15-01:22）。抽验：12 个包 gates 全为 8 键（改前 10）；C 包 rank 全 draft；last_report 342/343 由 6/5 降到 3/3 且移入文末历史区、387 唯一当日分母。R27-01 的一键链已接但仍是 0 包（b/work 两批终态未达标），故 result 记 partial，属执行到位但目标未达。",
+  "corrections": [
+    {
+      "at": "2026-11-28T01:26:55+08:00",
+      "by": "driver (复核方第 28 轮指出)",
+      "items": [
+        {
+          "request_id": "DR28-01",
+          "field": "evidence_checked[0].out",
+          "was": "13 个包（ls c/packages | wc -l）",
+          "now": "该命令把 _bak_g10/ 备份目录也算成 1 条，真实业务包 12 个；结论方向不变（gates 键 10 个、契约 8 个）"
+        },
+        {
+          "request_id": "DR28-05",
+          "field": "evidence_checked[0].out",
+          "was": "16",
+          "now": "19。我的 grep 模式只含「暂无/待接入/无数据」，漏了「未生成」一类；复核方 19 为正确值。裁定 choose 不变（B 保留区块打真伪徽标，与处数无关）"
+        },
+        {
+          "request_id": "DR28-17",
+          "field": "evidence_checked[0].out",
+          "was": "0（ls b/packages | wc -l）",
+          "now": "0 成立，但该证据只能定位红条归属、不能定位到 accept_item A1–F6 具体条目，属证据偏薄；裁定 choose 不变"
+        },
+        {
+          "request_id": "DR28-13",
+          "field": "evidence_checked[0].out",
+          "was": "342:6 343:5 387:1",
+          "now": "数值成立，但需说明这是 grep 计数而非分母含义；裁定 choose 不变"
+        },
+        {
+          "request_id": "DR28-16",
+          "field": "evidence_checked[0].out",
+          "was": "type dict n 0",
+          "now": "证据未取到，已标 fallback_used=true；按要求保留原样，不补造"
+        }
+      ],
+      "verdict": "5 条为证据表述/口径瑕疵，1 条（DR28-16）为显式兜底；无一条 evidence_checked 为空，故不触发 6.5.1 第 5 条的「裁定无效」判定。5 条瑕疵另立待办：下一轮出题时由审核方立条『决断证据须可分页定位』。"
+    }
+  ]
+}

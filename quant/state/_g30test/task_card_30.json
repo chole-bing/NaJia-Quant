@@ -1,0 +1,164 @@
+{
+  "round": 30,
+  "round_type": "sweep",
+  "issue_source": "issues_30.json",
+  "protocol_version": "v2.8.6",
+  "ordering_rule": "01 §4.1 铁律②离钱近：数据断链/资金 > 门与验收 > 可复现性 > 看板说明；must_carry 置顶",
+  "total": 23,
+  "open_total": 18,
+  "selected_count": 12,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更九步连续三天断在中间步，running 永不收尾",
+      "why_first": "它直接决定「今天有没有可用的数据」：scores 停 11-18、行情停 11-19，所有按日结论都过期。修它之前，T4/T5 的其它项都在空转。",
+      "done_when": "state/pipeline 连续 3 个交易日都有 running 或少于 9 步，且看板「上次完整跑完」显示最近成功日"
+    },
+    {
+      "rank": 2,
+      "id": "R29-11",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "数据前沿停在 11-19，落后 6 个交易日",
+      "why_first": "与 R30-01 同根：日更断了，前沿就差 6 天。它决定资金/风控/评分能不能用于今天的决策。",
+      "done_when": "frontier = 最近交易日 11-27；scores 有 11-27 的产物；health.freshness.status=ok"
+    },
+    {
+      "rank": 3,
+      "id": "R30-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "d.gate 自检 G6.4 FAIL：无覆盖时 f_raw 被编造",
+      "why_first": "F 因子是仓位乘数，编造 f_raw 会让「没有数据」的日子看起来像「因子正常」，直接放大仓位。",
+      "done_when": "d.gate.selftest 43/43 PASS；无 f_daily 覆盖时 f_raw=NULL 有反向用例"
+    },
+    {
+      "rank": 4,
+      "id": "R29-02",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "对拍产物 result_dir 在 C 盘用户目录，换机即失证",
+      "why_first": "回测结论是「公式能不能用」的唯一证据，证据只在 C 盘一份，清缓存就没了。",
+      "done_when": "05_result_dir.txt 为仓内相对路径，b/work/<id>/kh_result/ 有 benchmark/daily_stats/summary 副本"
+    },
+    {
+      "rank": 5,
+      "id": "R29-07",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "B1/B4/B5/B7 因无 official 包集体退 WARN",
+      "why_first": "四道门同时失去检查对象却只报 WARN，等于 B 线四道门全空转。",
+      "done_when": "无 official 时四条合并为一条 BLOCKED 并在报告首行写明；有 official 时逐门核 8 键"
+    },
+    {
+      "rank": 6,
+      "id": "R30-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "健康度「九步流水线无失败步」只数 fail，2 步也判绿",
+      "why_first": "它把断链报成健康，是「绿灯骗人」的源头；不修的话 R30-01 修完也没人守。",
+      "done_when": "少于 9 步或存在 running 时 checks[pipeline].ok=false，且页面显示红"
+    },
+    {
+      "rank": 7,
+      "id": "R30-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "验收器有 FAIL 仍 exit 0",
+      "why_first": "自动化只看退出码，MOD-D4 已经红了却仍算通过，所有下游都会误判。",
+      "done_when": "存在任意 FAIL 时 check.py 退出码非 0"
+    },
+    {
+      "rank": 8,
+      "id": "R30-06",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "文档写验收 38 条，实跑 41 条",
+      "why_first": "数字对不上会让「通过率」分母错，验收报告不可采信。",
+      "done_when": "文档只出现 41 这一处，且与 check.py 实跑一致"
+    },
+    {
+      "rank": 9,
+      "id": "R29-03",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "R25-20/R25-37 与 R28-03/R28-04 双份记账",
+      "why_first": "同一缺陷两条计时，会把 consecutive_open 推高、提前触发熔断。",
+      "done_when": "旧号写 superseded_by 并 closed_by_dev，台账只剩一组"
+    },
+    {
+      "rank": 10,
+      "id": "R29-04",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "分母 343→387 的 +44 项无登记",
+      "why_first": "没有登记就无法判断是真加检查还是放宽口径，基线不可比。",
+      "done_when": "人工改动登记.md 有一条 +44 项来源说明，或明确作废旧基线"
+    },
+    {
+      "rank": 11,
+      "id": "R29-05",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "第 29 轮仍无 started 行，ok 可提前写",
+      "why_first": "收工标记可伪造，等于进度台账可被自己写绿。",
+      "done_when": "check_skip_log.py 对最近 5 轮全 PASS，ok 写入被 started 校验拦住"
+    },
+    {
+      "rank": 12,
+      "id": "R27-01",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": true,
+      "title": "升级正式包仍 0 包（12 个全 draft）",
+      "why_first": "老板点「升级正式包」拿不到任何可跑的东西，B 线对用户不可用。",
+      "done_when": "b/packages 至少 1 个 rank=official，B1 对该包逐门核 8 键"
+    }
+  ],
+  "backlog": [
+    {
+      "id": "R30-05",
+      "queue_item": "T5",
+      "severity": "major",
+      "why_wait": "与 R29-11 同根，等数据日统一后再改口径，否则改了还要再改一次"
+    },
+    {
+      "id": "R29-09",
+      "queue_item": "T5",
+      "severity": "major",
+      "why_wait": "依赖 R29-10 的单一档位源头，先定源头再一次补 6 项说明"
+    },
+    {
+      "id": "R29-10",
+      "queue_item": "T5",
+      "severity": "major",
+      "why_wait": "迁移 15 项会影响参数页全部档位，等 R29-09 的说明一起改"
+    },
+    {
+      "id": "R29-12",
+      "queue_item": "T5",
+      "severity": "minor",
+      "why_wait": "空态按钮要接作业接口，等 R30-01 的日更动作稳定后再接"
+    },
+    {
+      "id": "R30-08",
+      "queue_item": "T1",
+      "severity": "major",
+      "why_wait": "result_30 由开发轮预生成，须先重生成结果文件，审核方不改他人产物"
+    }
+  ]
+}

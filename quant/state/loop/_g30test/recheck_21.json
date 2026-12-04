@@ -1,0 +1,157 @@
+{
+  "round": 21,
+  "round_type": "recheck",
+  "mode": "backbone",
+  "milestone": "M3",
+  "audited_at": "2026-11-26T04:33:00+08:00",
+  "source_read": "quant/state/loop/evidence_21.json（未读 result_21.json）",
+  "items": [
+    {
+      "id": "R18-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('file:e/e.db?mode=ro',uri=True);cols=[r[1] for r in c.execute('pragma table_info(order_trace)')];print(cols);print(sorted({'order_id','side','valid_until','audit_id','created_at','reason_trace'}-set(cols)))\"",
+        "out: ['account','trade_date','strategy_id','symbol','symbol_name','side','decision','reason','s0','s_final','top_layer','events','f_factors','qty','fill_date','fill_price','fill_status','created_at','order_id','valid_until','audit_id','reason_trace','operator'] / MISSING=[]",
+        "cmd: .venv/Scripts/python.exe -c \"...select count(*) from order_trace where reason_trace is null / or trim(reason_trace)=''\"",
+        "out: NULL_reason_trace=(0,)  EMPTY_str=(0,)  NULL(order_id,audit_id,valid_until,created_at,side)=(0,0,0,0,0)  NROWS=(1342,)",
+        "cmd: 库副本上构造缺 reason_trace 的 INSERT（其余五字段齐全，唯一键 O-RC21-0001）；另做全字段 INSERT 作控制组；再做 UPDATE reason_trace=NULL",
+        "out: COPY_BEFORE=1342 | CASE1_MISSING_REASON: RAISED IntegrityError E_ORDER_CONTRACT_VIOLATION: insert 缺字段 | CASE1_ROWS_AFTER=1342 | CASE2_EMPTY_STR: RAISED 同错 | CASE3_FULL: INSERTED rows=1343（控制组正常落库，证明拦截不是全表拒绝） | CASE4_UPD_NULL: RAISED E_ORDER_CONTRACT_VIOLATION: update 缺字段",
+        "cmd: .venv/Scripts/python.exe -c \"from e import order_contract as OC; OC.check_row({...order_id/side/valid_until/audit_id/created_at 齐全，无 reason_trace})\"",
+        "out: APP_CHECK: RAISED TraceContractError | E_ORDER_CONTRACT_VIOLATION: order_id='O-RC21-X' 缺字段 ['reason_trace']；契约 06 §6.3 / 09 §4 要求五字段+reason_trace 非空",
+        "cmd: 库副本上 store.connect(tmp)+order_contract.backfill(conn) 连跑两次，前后快照 (order_trace 行数, audit_log kind=order_trace 行数, order_trace 列数, order_trace 触发器数)",
+        "out: BEFORE (1342, 1342, 23, 2) | RUN1 (1342, 1342, 23, 2) | RUN2 (1342, 1342, 23, 2) | AFTER (1342, 1342, 23, 2) dup_order_id=0 null_rt=0；两次 backfill 返回同一计数表 filled=28/backfill_unavailable=1314/audit_null=0/manual_orders=15/still_empty=0",
+        "cmd: .venv/Scripts/python.exe -c \"sqlite_master 里 order_trace 的 trigger DDL\"",
+        "out: trg_order_trace_required_ins / trg_order_trace_required_upd 均存在，WHEN 条件覆盖六字段 NULL 或 TRIM='' → RAISE(ABORT,'E_ORDER_CONTRACT_VIOLATION: insert 缺字段')"
+      ],
+      "note": "四项全过：①六字段齐（MISSING=[]）②reason_trace 空值 0（NULL 与空串分别测）③缺字段在库级触发器与应用层 check_row 两处都真抛，且落库行数不变（1342→1342），控制组可正常插入 ④迁移连跑两次行数/列数/触发器数/audit_log 均不变。"
+    },
+    {
+      "id": "R21-01",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: .venv/Scripts/python.exe -c \"import json;print(json.load(open('state/order_trace_backfill.json',encoding='utf-8'))['trades_level'])\"",
+        "out: {\"kept\":227,\"linked\":37,\"no_source\":190,\"linked_rate_pct\":16.3,\"as_of\":\"2026-11-26T04:29:06+08:00\",\"rule\":\"kept = linked + no_source\",\"policy\":\"A（DR21-01 裁定）：只如实计数，不补建合成行\"}",
+        "cmd: 自己重跑（只读打开 e/e.db）select count(*), count(*) filter (where exists(select 1 from order_trace t where t.symbol=tr.symbol and t.side=tr.side and t.decision='place' and (t.fill_date=tr.trade_date or t.trade_date=tr.trade_date))) from trades tr where tr.dedup_status='kept'",
+        "out: SQL_KEPT_LINKED (227, 37) → 190 笔无来源；SQL_TRADES_KEPT (227,)；与落盘三数 227/37/190 逐位一致",
+        "cmd: 自己重跑 select count(*) from order_trace where json_extract(reason_trace,'$.why')='synthetic_from_trade'",
+        "out: SQL_SYNTHETIC (0,)",
+        "cmd: 自己重跑 select count(*) from order_trace / where decision='place' / where json_extract(reason_trace,'$.backfill_unavailable')=1 / where operator='manual'",
+        "out: total=1342  place=37  backfill_unavailable=1314  manual=15（与 evidence 的 order_trace 级五数一致，行数未因裁定 A 增加）"
+      ],
+      "note": "裁定 A 已落地且未改库：trades_level 三数与独立重跑逐位一致（227/37/190），synthetic_from_trade=0，order_trace 仍 1342 行（未补建 190 行）。190 笔以『不可归因』如实计数，符合 A 的三条约束。"
+    },
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: ls -d state/jobs",
+        "out: ls: cannot access 'state/jobs': No such file or directory",
+        "cmd: grep -rn \"api/job\" --include=*.py --include=*.js --include=*.html . （排除 .venv）",
+        "out: 仅 scripts/make_round_confirm.py 两处文字提及『POST /api/job/* 路由一个都没有 / 0 命中』，ui/server.py 无任何 /api/job 路由定义 → 0 命中",
+        "cmd: grep -c \"return _not_wired(\" ui/api/adapt_actions.py",
+        "out: 13（13 个动作仍全部走 _not_wired，未接线）"
+      ],
+      "note": "属 M4 范畴，本轮 backbone 只做 M3，开发方未动看板；实测 13/13 仍未接线、state/jobs 不存在，按规则不得判 closed。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "M3 六字段表结构（order_trace 列集合）",
+      "method": "只读 pragma table_info 取真实列名，与契约六字段做差集",
+      "cmd": ".venv/Scripts/python.exe -c \"pragma table_info(order_trace)\"",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "reason_trace 空值（NULL 与空串双口径）",
+      "method": "只读 count(*) where is null / trim=''；同时对 order_id/audit_id/valid_until/created_at/side 交叉计数",
+      "cmd": "select count(*) ... where reason_trace is null or trim(reason_trace)=''",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "缺字段必抛（控制组）",
+      "method": "在 e.db 副本上构造 4 个 case：缺 reason_trace / 空串 / 六字段齐全 / UPDATE 置 NULL，观察异常与行数；另跑应用层 check_row",
+      "cmd": "副本 sqlite3 insert/update + OC.check_row()",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "迁移幂等",
+      "method": "副本上 store.connect+OC.backfill 连跑两次，比对行数/列数/触发器数/audit_log 行数",
+      "cmd": "store.connect(tmp); order_contract.backfill(conn) x2",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "成交级可反查率（227/37/190）",
+      "method": "独立重跑 sqlite 聚合，不采信 evidence 的 out 文本",
+      "cmd": "select count(*), count(*) filter (where exists(... decision='place' ...)) from trades where dedup_status='kept'",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "合成行计数（裁定 A 约束 3）",
+      "method": "重跑 json_extract(reason_trace,'$.why')='synthetic_from_trade' 计数，并核对 order_trace 总行数是否仍为 1342",
+      "cmd": "select count(*) from order_trace where json_extract(reason_trace,'$.why')='synthetic_from_trade'",
+      "result": "PASS",
+      "kind": "routine"
+    },
+    {
+      "item": "L7 看板 13 动作接线（M4 越界检查）",
+      "method": "查 state/jobs 是否存在、ui/server.py 是否有 /api/job 路由、adapt_actions 的 _not_wired 计数",
+      "cmd": "ls -d state/jobs; grep -rn api/job; grep -c 'return _not_wired('",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "ruling_21 合规性（choose 逐字 / evidence_checked 非空 / out 可复现 / executed 时间）",
+      "method": "对照 decision_request_21.json 的 options[].key，重跑 ruling 里三条 SQL，比对 executed_at 与当前时刻",
+      "cmd": "同 ruling_21.json evidence_checked[].cmd",
+      "result": "PASS",
+      "kind": "first"
+    }
+  ],
+  "new_findings_count": 0,
+  "ruling_check": {
+    "file": "quant/state/loop/ruling_21.json",
+    "compliant": true,
+    "verdict": "合规",
+    "executed": true,
+    "executed_at": "2026-11-26T04:29:37+08:00",
+    "checked_at": "2026-11-26T04:30:09+08:00",
+    "time_check": "executed=true；executed_at 早于实测时刻 32 秒，未超前，未超过 5 分钟窗口",
+    "checks": [
+      {
+        "n": "① choose 逐字等于 options[].key",
+        "issue_id": "R21-01",
+        "found": "choose=\"A\"",
+        "against": "decision_request_21.json DR21-01 options=[{key:\"A\"},{key:\"B\"}]",
+        "pass": true
+      },
+      {
+        "n": "② evidence_checked 非空",
+        "issue_id": "R21-01",
+        "found": "3 条（kept/linked 聚合、place 计数、backfill_unavailable 计数）",
+        "pass": true
+      },
+      {
+        "n": "③ 重跑 evidence_checked[].cmd 与记录 out 相符",
+        "issue_id": "R21-01",
+        "found": "重跑 (227, 37) / (37,) / (1314,) —— 三条与 ruling 记录逐字一致",
+        "pass": true
+      }
+    ],
+    "violations": [],
+    "issue_verdicts": {
+      "R21-01": "closed"
+    },
+    "note": "未发现自创方案、未实测、输出造假/过期三类违规，不单提『决断过程违规』条目。裁定内容本身（A 还是 B）不重判。"
+  }
+}

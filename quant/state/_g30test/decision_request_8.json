@@ -1,0 +1,161 @@
+{
+  "round": 8,
+  "requests": [
+    {
+      "id": "DR8-01",
+      "issue_id": "R6-01",
+      "question": "G8 相关性门在账本里 102/102 条都是 passed=True、value=0.0、理由「首个因子」——要怎么让这道门真的能判？",
+      "options": [
+        {
+          "key": "A",
+          "do": "在批次收尾（gate 汇总写 verdicts 之后）用本轮已入库的因子集合做一次真实的跨因子秩相关（spearman），把结果回写到 G8 的 value/reason；不足 2 个因子时明确落 value=null、reason=「候选池不足 2 个，未判」，不再写 passed=True",
+          "cost": "改 1 处收尾逻辑 + 1 条写账本路径，约 40 分钟；需要候选池里有 ≥2 个已入库因子才会真的产出非零值",
+          "risk": "若本批仍只有 1 个因子，G8 会长期停在 value=null 不判——通过率分母变小，但不会把「没比过」算成「比过了」。不会影响钱，只影响「过门资格」的说服力",
+          "reversible": true,
+          "rollback": "还原 gate 汇总写入处的 G8 段（备份在 E:\\_NAJIA_ARCHIVE\\round8_g8\\），并对 ledger.duckdb 的 G8 行按 round 过滤重算：duckdb 里只增不改，回滚 = 不再写新行 + 在读侧按 round 取最新",
+          "evidence": [
+            {
+              "cmd": "python -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select passed,value,count(*) from verdicts where gate_id='G8' group by 1,2\\\").fetchall())\"",
+              "out": "[(True, 0.0, 102)]\n# 理由分布：[('无已有因子可比对（首个因子）', 102)]\n# 对照：G1/G3/G4/G5/G7 各 102 行 value<>0，G6 98 行——只有 G8 全 0.0"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "首个因子（候选池里没有可比对对象时）一律落 status=RETIRED / G8 passed=null，不计入通过率；等有第 2 个因子再判",
+          "cost": "改 1 处（写 verdicts 前的判定分支），约 20 分钟；不改任何相关性算法",
+          "risk": "单因子批次里 G8 等于不判，任何「G8 全绿」的结论都失去意义；但账本里不会再出现「没比过却 passed=True」的假绿。若审核方按「每门每 trial 必须有值」核对，会看到 102 条 null，需要口径说明",
+          "reversible": true,
+          "rollback": "把该分支的 null 改回原来的 passed=True（一行 diff），历史 102 行不动（只影响新写入行）",
+          "evidence": [
+            {
+              "cmd": "python -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select count(*),count(distinct trial_id) from verdicts where gate_id='G8'\\\").fetchall())\"",
+              "out": "[(102, 102)]\n# 102 个 trial 各 1 条 G8，无一条有可比对对象 → 改为 null 是「如实」，不是「降绿」"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "A+B 一起做：首因子落 null（先止血，当轮生效），批次收尾有 ≥2 因子时补真实 spearman（再恢复判定）",
+          "cost": "两条改动合起来约 1 小时；需要一次「有 2 个以上已入库因子」的批次才能验收 A 的部分",
+          "risk": "改动面比单项大（两处），若收尾补算与首因子 null 的写入顺序写错，可能出现「同一 trial 两条 G8」。不会影响钱，但账本会脏，需要按 trial_id 去重校验",
+          "reversible": true,
+          "rollback": "同样的备份路径；回滚 = 还原两处文件 + 对账本新增行按 round_id 删除（duckdb 支持按条件 delete，历史行不动）",
+          "evidence": [
+            {
+              "cmd": "python -c \"import duckdb;c=duckdb.connect('ledger.duckdb',read_only=True);print(c.execute(\\\"select gate_id,count(*) from verdicts where value is not null and value<>0 group by 1 order by 2 desc\\\").fetchall())\"",
+              "out": "[('G3',102),('G4',102),('G5',102),('G7',102),('G1',102),('G6',98)]\n# G8 不在此列 → 其它 7 门都在算真值，只有 G8 是「结构上算不出来」"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "C",
+      "dev_lean_why": "A 单独做在单因子批次里仍然 102 条 null（等于 G8 长期不判），B 单独做永远比不了两个因子；两步合起来才是「先止血、再恢复判定」的完整修法。",
+      "if_nobody_decides": "按 C 执行：首因子先落 passed=null（当轮止血），批次收尾补真实 spearman 的逻辑同批落地，下一轮用 ≥2 因子的批次验收非零值。"
+    },
+    {
+      "id": "DR8-02",
+      "issue_id": "R8-02",
+      "question": "运行账本 runs.csv 的 result_dir 7/7 是本机绝对路径（C:\\Users\\14997\\…），换台机器就解析不了——账本该存什么？",
+      "options": [
+        {
+          "key": "A",
+          "do": "账本只存「相对 kh 根」的目录（如 backtest_results\\strategy_x\\...），kh 根从 d/kh_paths.py 派生；历史 7 行按同一规则回填",
+          "cost": "改 1 处写入 + 1 次 7 行回填，约 30 分钟；下游读账本的地方（b/verify、c/verify、ui/api）都要改成「拼根 + 相对」",
+          "risk": "回填要改历史行，一旦拼错，旧批次的溯源会指向不存在目录，等于把历史证据改坏；换机后若 kh 根不同，仍要人配 KH_HOME",
+          "reversible": true,
+          "rollback": "回填前把 runs.csv 整份复制到 E:\\_NAJIA_ARCHIVE\\round8_runs\\runs.csv.bak；回滚 = 覆盖回来（7 行，字节级还原）",
+          "evidence": [
+            {
+              "cmd": "python -c \"import csv,io;rows=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(len(rows));print([r['result_dir'][:60] for r in rows][:3])\"",
+              "out": "7\n['C:\\\\Users\\\\14997\\\\AppData\\\\Local\\\\khQuant\\\\backtest_results\\\\strate', ...]\n# 7 行里 1 行 exit_code=1 且 result_dir 为空（失败批次），回填要保留空值语义"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "账本存「根变量名 + 相对目录」两段（如 $KH_DATA_ROOT / backtest_results\\...），读侧展开变量",
+          "cost": "改写入 + 改所有读侧（至少 3 处），约 1 小时；多一层变量展开，解析失败要显式报错而不是静默拼成相对路径",
+          "risk": "变量名一旦拼错（$KH_DATA_ROOT vs $KH_HOME），读侧会得到空根 + 相对路径 → 在 CWD 下找不到文件，表现成「文件不存在」而不是「路径变量错」，排查成本高",
+          "reversible": true,
+          "rollback": "同样先整份备份 runs.csv；代码侧还原写入函数一行，读侧还原展开函数",
+          "evidence": [
+            {
+              "cmd": "python -c \"from d.kh_paths import KH_DATA_ROOT,KH_HOME;print(KH_HOME);print(KH_DATA_ROOT.exists())\"",
+              "out": "E:\\Quant\\khQuant\nTrue\n# 根可由 kh_paths.py 单点给出 → 两种方案都有可用的单一口径，差别只在账本里存不存变量名"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "新增一列 rel_dir（相对 kh 根），历史 result_dir 原样保留不动；读侧优先用 rel_dir，缺失时回退 result_dir",
+          "cost": "改 1 处写入 + 加 1 列，约 25 分钟；不回填历史（旧 7 行 rel_dir 留空）",
+          "risk": "历史 7 行仍然不可迁移（rel_dir 为空，只能回退绝对路径），「7/7 可换机解析」这个判据只能对新行成立；账本多一列，读侧要处理两套口径",
+          "reversible": true,
+          "rollback": "删掉 rel_dir 列（csv 重写时按表头过滤）即可回到原状态，历史列未被改动",
+          "evidence": [
+            {
+              "cmd": "python -c \"import csv,io;rows=list(csv.DictReader(io.open('b/_ledger/runs.csv',encoding='utf-8-sig')));print(list(rows[0].keys()))\"",
+              "out": "['run_id','started_at','finished_at','result_dir','exit_code', ...]\n# 已有列结构简单，加一列不会与现有消费方冲突；但不回填就达不到「7 行全部可迁移」"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "判据要求的是「7 行全部可换机解析」，只有 A 能让历史 7 行也合规；C 最安全但明确达不到判据，B 多一层变量展开换不来额外能力。",
+      "if_nobody_decides": "按 A 执行：先整份备份 runs.csv 到 E:\\_NAJIA_ARCHIVE\\round8_runs\\，再回填 7 行相对路径，保留失败批次的空值。"
+    },
+    {
+      "id": "DR8-03",
+      "issue_id": "R1-13",
+      "question": "自检项数「360」散在多份文档里且已过期（实跑 368/23 组）——这个数字该怎么处理才不会再漂？",
+      "options": [
+        {
+          "key": "A",
+          "do": "所有「判据/期望值」语境的 360 全部改成不带数字的表述（「以实跑为准，当前 368/23 组」），历史教训段保留原数字并加注「当时基线 360(22 组)，现为 368(23 组)」",
+          "cost": "改 13 份文件 34 处（含 archive 副本不动），约 40 分钟；以后加断言不用再同步",
+          "risk": "读者看不到规模（「自检多少项」这个问题每次都只能去跑一次）；若某份文档是给外部看的验收报告，缺数字会让人觉得没做",
+          "reversible": true,
+          "rollback": "改动前把 13 份文件打包到 E:\\_NAJIA_ARCHIVE\\round8_md360\\；回滚 = 按原路径覆盖回来",
+          "evidence": [
+            {
+              "cmd": "python -c \"import glob,io,re;print(sum(len(re.findall(r'360\\s*(项|条|/|个)',io.open(p,encoding='utf-8',errors='ignore').read())) for p in glob.glob('**/*.md',recursive=True) if '.venv' not in p))\"",
+              "out": "34\n# 分布 13 份文件（report_6-dev 5、人工改动登记 5、report_7-audit 4、report_7 4、report_5 3 …）\n# baseline.json: selftest.total=368, group_count=23, baseline_shift 写明 360(22 组)→368(23 组)"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "文档里只保留一处真值来源（state/loop/baseline.json 的 selftest.total / group_count），其余处一律写「见 baseline.json」，必要时由 report 脚本渲染",
+          "cost": "改 13 份文件的引用 + 写一个渲染小函数，约 1.5 小时；每次读文档都要多跳一次文件",
+          "risk": "多一层读取依赖：baseline.json 若被归档/改名，文档里的引用会全部失效；且「只允许在一处出现」这条判据会被解释成「一处真值 + 多处引用」，审核方是否认这套口径不确定",
+          "reversible": true,
+          "rollback": "同样先整目录备份；回滚 = 覆盖回原文件，并删掉渲染函数",
+          "evidence": [
+            {
+              "cmd": "python -c \"import json,io;b=json.load(io.open('state/loop/baseline.json',encoding='utf-8'));print(b['selftest']['total'],b['group_count'])\"",
+              "out": "368 23\n# 单一出处已存在且是本轮审核方亲自跑出来的（baseline.selftest_source 记录了命令与耗时）"
+            }
+          ]
+        },
+        {
+          "key": "C",
+          "do": "只改「判据/期望值」语境的少数几处（00 协议 T1 ②、P0、P-C 三份共 4 处），report_* 历史日报原样不动并加一行注记「当时基线」",
+          "cost": "约 20 分钟，改动最小；但其余 30 处 360 仍在",
+          "risk": "判据文档不再写死数字（这层解决了），但「同一数字散在多处」的形态没消除，下一轮审核仍可能按字面判 still_open",
+          "reversible": true,
+          "rollback": "4 处逐行还原（每处 1 行），备份在 E:\\_NAJIA_ARCHIVE\\round8_md360\\",
+          "evidence": [
+            {
+              "cmd": "python -c \"import json,io;b=json.load(io.open('state/loop/baseline.json',encoding='utf-8'));print(b['baseline_shift']['what'])\"",
+              "out": "分母 360(22 组) → 368(23 组)，且 _selftest_all.py 的 sha256 前 12 位由 E57355FAEBD5 变为 33FE5DBF9BEB（mtime 2026-11-25 00:57:15）。\n# 说明 360 是「已作废的旧分母」，把它留在判据语境里就是写死的过期值"
+            }
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "00 §五 T1 ② 的判据是「只允许在一处出现」，只有 A 能让判据语境的数字彻底消失；B 要人接受「一处真值+多处引用」的新口径，C 明确改不完。",
+      "if_nobody_decides": "按 A 执行：判据语境全部改成「以实跑为准（当前 368/23 组）」，历史日报保留原数字并加注，archive 副本不动。"
+    }
+  ]
+}

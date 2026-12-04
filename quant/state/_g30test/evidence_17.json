@@ -1,0 +1,66 @@
+{
+ "round": 17,
+ "agent": "dev-r17",
+ "generated_at": "2026-11-25T21:30:20+08:00",
+ "note": "每条都是本轮真跑的 cmd 与 stdout 片段；日志在 quant/logs/loop/",
+ "items": [
+  {
+   "no": 1,
+   "for": "R1-15 / DR16-03 不执行 A 方案的依据（HR-23 选 RQ/Celery）",
+   "cmd": "which redis-server ; .venv/Scripts/python.exe -m pip list | grep -iE \"redis|rq|celery\"",
+   "out": "NOT_FOUND_redis-server\nNO_MATCH_IN_VENV\n(which: no redis-server in <PATH 全文略>)",
+   "conclusion": "本机无 redis-server 二进制、venv 无 redis/rq/celery 包 → HR-23（引真 job 队列）现在动不了，属环境依赖决策，不是代码工作量。未自行用线程池替代（红线 20）。",
+   "log": null
+  },
+  {
+   "no": 2,
+   "for": "R1-15 首屏横幅仍在（HR-18「删横幅」未做）",
+   "cmd": "cd quant && grep -rn \"作业系统尚未建设\\|个动作\\|NOT_BUILT\" ui/ --include=*.py --include=*.js --include=*.html | head",
+   "out": "ui/api/adapt_actions.py:52: \"why_not_wired\": why or \"该项目里这个动作由命令行/调度器完成，没有服务端执行器\",\nui/static/nav_common.js:106: bar.innerHTML = '<div><b>⚠ ' + nAction + ' 个动作没有 HTTP 执行入口</b>' +",
+   "conclusion": "前端仍在渲染「N 个动作没有 HTTP 执行入口」黄条；服务端仍无 POST /api/job/*。HR-18 的「删横幅」与「建作业模型」两头都没做 → R1-15 只能记 partial。"
+  },
+  {
+   "no": 3,
+   "for": "R15-02 / DR16-04-A 写入方改造：日更产物落 e/out/<trade_date>/",
+   "cmd": "cd quant && sed -n '244,252p' e/run_daily.py ; grep -n \"item_id\\|result_dir\" b/daily.py | head",
+   "out": "dated_dir = CFG.OUT_DIR / date\n out_dir = Path(out) if out else dated_dir\n（b/daily.py）item_id = f\"daily-{a.date}\"  # 开跑前定死\nappend_row(..., f\"e/out/{a.date}\", ...)",
+   "conclusion": "默认输出目录改为按交易日切片；顶层 e/out/ 只保留「最新一份」镜像（shutil.copy2），既有 ui/api 读 e/out/health_report.json 不被打断。item_id 在 run_daily 之前计算。"
+  },
+  {
+   "no": 4,
+   "for": "R15-02 补跑 2026-11-19（唯一有行情数据的一天）",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m b.daily --date 2026-11-19 ; ls -l e/out/2026-11-19 ; tail -1 b/_ledger/runs.csv | cut -c1-120",
+   "out": "OK DJ-20261125-212815-sim date=2026-11-19 account=sim\n{\"date\": \"2026-11-19\", \"ingest\": {\"paper\": 15, \"kept\": 15}, \"verdicts\": {\"D-GATE\": \"healthy\", ...}}\n-e/out/2026-11-19: daily_review.md 8879, health_report.json 2708, health_report.meta.json 1637, health_report_sim.json 2708, interventions.json 9993\nDJ-20261125-212815-sim,daily-2026-11-19,2026-11-25T21:28:15+08:00,...,0,e/out/2026-11-19,e.run_daily",
+   "conclusion": "11-19 切片真实生成（5 个文件），账本新增 daily-2026-11-19 一行且 exit_code=0。",
+   "log": "logs/loop/R15-02.log"
+  },
+  {
+   "no": 5,
+   "for": "R15-02 11-20~11-25 无行情数据，拒绝记账（不伪造行）",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m b.daily --date 2026-11-25",
+   "out": "SKIP 2026-11-25: 2026-11-25 晚于行情数据前沿 2026-11-19（data/trade_cal.parquet 末日）：当天没有行情数据，不记账。",
+   "conclusion": "data/trade_cal.parquet 末日 = 2026-11-19（另见 .venv python 读 parquet 输出 range 2012-01-04 2026-11-19）；11-20 及以后一律不记账。"
+  },
+  {
+   "no": 6,
+   "for": "R15-02 根因：日更「交易日」闸原本自证自明（这是断口能造假的机制）",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"from e.run_daily import trading_calendar; cal=trading_calendar(None); print(len(cal), cal[-6:])\"",
+   "out": "3523 ['2026-11-18', '2026-11-19', '2026-11-20', '2026-11-23', '2026-11-24', '2026-11-25']",
+   "conclusion": "trading_calendar 走 PriceBook(use_parquet=False) 会把日历顺延到「今天」，末条 = 11-25；原 assert_trading_day 又按目标日截断，等于任何日期都自我通过。已改为「完整日历 membership + data/trade_cal.parquet 行情前沿」双闸。"
+  },
+  {
+   "no": 7,
+   "for": "R15-02 清理本轮自己写下的 7 条无效日更行（门修好前误记）",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"过滤 run_id 以 DJ-20261125-2128 开头且 item_id != daily-2026-11-19 的行\" ; rm -rf e/out/2026-11-20 e/out/2026-11-23 e/out/2026-11-24 e/out/2026-11-25",
+   "out": "before 20 keep 13 dropped [('DJ-20261125-212819-sim','daily-2026-11-20'), ('DJ-20261125-212821-sim','daily-2026-11-23'), ('DJ-20261125-212822-sim','daily-2026-11-24'), ('DJ-20261125-212823-sim','daily-2026-11-25'), ('DJ-20261125-212839-sim','daily-2026-11-20'), ('DJ-20261125-212840-sim','daily-2026-11-23'), ('DJ-20261125-212841-sim','daily-2026-11-25')]\nafter 13\n--- dated dirs now ---\n2026-11-19",
+   "conclusion": "只删本轮 21:28 自己写入的 7 行（同一分钟、同一 item_id 重复），历史行一行未动；保留 daily-2026-11-19。此操作属「撤销本轮错误写入」，已在报告里逐行披露。"
+  },
+  {
+   "no": 8,
+   "for": "工作树可编译（§2.2 收尾第 1 条）",
+   "cmd": "cd quant && .venv/Scripts/python.exe -m compileall -q e/run_daily.py b/daily.py && echo COMPILE_OK",
+   "out": "COMPILE_OK（两次：改动后、以及加行情前沿闸后各一次）",
+   "conclusion": "语法级可编译；仓库不是 git 仓库（git rev-parse --is-inside-work-tree → NO_GIT），无 git diff --stat 可存。"
+  }
+ ]
+}

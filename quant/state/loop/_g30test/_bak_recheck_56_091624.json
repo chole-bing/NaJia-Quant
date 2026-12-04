@@ -1,0 +1,96 @@
+{
+ "round": 56,
+ "checked_at": "2026-12-03T19:05:03+08:00",
+ "items": [
+  {
+   "id": "HR69-EVIDENCE-RUNTIME",
+   "verdict": "closed",
+   "note": "本轮亲跑：python scripts/r56_hr69_evidence.py; python scripts/probes/p26_ruling_scope_truth.py（exit=0）"
+  },
+  {
+   "id": "BOARD-SVC-8877-R56",
+   "verdict": "closed",
+   "note": "本轮亲跑：python scripts/probes/p27_page_numbers_live.py（exit=0）"
+  },
+  {
+   "id": "LEDGER-P04-NONDELIV",
+   "verdict": "closed",
+   "note": "本轮亲跑：python scripts/r56_fix_result55_nondeliv.py; python scripts/probes/p04_ledger_reconcile.py（exit=0）"
+  },
+  {
+   "id": "LEDGER-P04-PROBE-SCHEMA",
+   "verdict": "closed",
+   "note": "本轮亲跑：python scripts/r56_fix_result55_probe_schema.py; python scripts/probes/p04_ledger_reconcile.py（exit=0）"
+  },
+  {
+   "id": "PROBE28-CAL-VS-OUT",
+   "verdict": "closed",
+   "note": "本轮亲跑：python scripts/probes/p28_calendar_vs_output.py --selftest; python scripts/probes/p28_calendar_vs_output.py（exit=0）"
+  },
+  {
+   "id": "CAL-REBUILD-R56",
+   "verdict": "closed",
+   "note": "本轮亲跑：python -c \"from d import trade_cal; trade_cal.build(verify_recent=10)\"; python scripts/probes/p28_calendar_vs_output.py（exit=0）"
+  },
+  {
+   "id": "PROBE-P08-TODAY",
+   "verdict": "still_open",
+   "note": "日历修真后 P08 立刻 RED：最新已收盘交易日 T=2026-12-03，而 f_daily 最新行 2026-12-02。**客户第一句会骂的就是这个**：今天（周四）打开看板，因子停在昨天。此前 P08 绿是因为它拿同一份停更的日历算 T"
+  },
+  {
+   "id": "PROBE-P24-G28",
+   "verdict": "still_open",
+   "note": "gate_passed_at=2026-12-03T16:34:25（r54 那次通过）早于 result_55.started_at 17:35:52 → 拿上一轮的账对本轮。r55 闸门 FAIL（G22/G23/G24）没有通过时刻，P24 判据 ① 对它结构性不可满足"
+  },
+  {
+   "id": "PROBE-P28-CLOSED-LOOP",
+   "verdict": "still_open",
+   "note": "P28 已从 RED 转 GREEN，但「日历谁负责重建」还没有定时义务：本轮是人肉跑 trade_cal.build()。下一个自然日不重建就会再红"
+  },
+  {
+   "id": "BOARD-B-PACKAGE-FAILED",
+   "verdict": "still_open",
+   "note": "verify_board --round 56 动作真接线 8/8 通过，但 b/package 单条 failed；与 r27 的 must_carry（b/packages 目录不存在）同源"
+  },
+  {
+   "id": "RULING-EVIDENCE-22",
+   "verdict": "still_open",
+   "note": "22 条 applied=true 仍拿不出可复跑证据（no_evidence 4 / no_cmd 12 / contradicted 6），已全部标 applied_scope=decision_only 并机读在册；本轮只还了 HR-69 一条"
+  },
+  {
+   "id": "HR43-C3-NOEVID",
+   "verdict": "still_open",
+   "note": "HR-43 C3 的 22 条证据欠账仍未逐条三选一（done/partial/not_done），当前只有 applied_scope 二分"
+  },
+  {
+   "id": "HR109-SELL-SIDE",
+   "verdict": "still_open",
+   "note": "HR-109 must_do ② 要求补 sell 侧敞口/行业/持仓校验，实测 d/gate/limits.py sell 分支只查 oversell 就 return None，敞口与行业两道门未覆盖"
+  },
+  {
+   "id": "LEDGER-C2-INVERSION",
+   "verdict": "still_open",
+   "note": "HR-23 / HR-41 / HR-62 的 updated_at 早于 applied_at（applied_at 同为 2026-12-01T08:10:27，批量回填痕迹）。不许改时间戳消红"
+  },
+  {
+   "id": "MC-P11-OBS",
+   "verdict": "still_open",
+   "note": "F 0.80 档历史零触发，观察期每轮只能记 partial，需要真触发样本"
+  },
+  {
+   "id": "R50-06",
+   "verdict": "still_open",
+   "note": "accept D 组 4 天历史无法通过（限流记录不可改写）"
+  },
+  {
+   "id": "R50-07",
+   "verdict": "still_open",
+   "note": "flow/ingest 实时步无历史快照，补跑会错日期"
+  }
+ ],
+ "summary": {
+  "closed": 6,
+  "still_open": 11,
+  "unverifiable": 0
+ }
+}

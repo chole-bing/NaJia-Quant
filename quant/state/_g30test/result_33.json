@@ -1,0 +1,115 @@
+{
+ "round": 33,
+ "R33-02": {
+  "status": "done",
+  "owner": "devB33",
+  "changed_files": [
+   "state/loop/human_rulings.json",
+   "scripts/audit_human_rulings.py",
+   "state/loop/evidence_33.json"
+  ],
+  "summary": "21 条未闭环裁定逐条实测销账：done 1 / partial 13 / not_done 7；通道三缺陷脚本化 --check exit=0，--selftest 四种坏数据全部 RED 后还原 exit=0",
+  "evidence_refs": [
+   "evidence_33.json#HR-02..HR-43",
+   "scripts/audit_human_rulings.py --check / --selftest"
+  ]
+ },
+ "R32-MOD-UI3": {
+  "status": "done",
+  "owner": "devB33",
+  "changed_files": [
+   "ui/static/ask_widget.js",
+   "ui/static/nav_common.js",
+   "ui/static/tokens.css",
+   "ui/_start_failed.html",
+   "_AGENT-LOOP/contracts/05-提示词/P-UI-七屏.md"
+  ],
+  "summary": "ui/static 下 #RRGGBB 硬编码 64→0（含 var() 回退），新增 --banner-* token；_start_failed.html 为降级页已在 P-UI 契约登记豁免并加文件头说明",
+  "evidence_refs": [
+   "evidence_33.json#MOD-UI3"
+  ]
+ },
+ "updated_at": "2026-11-30T18:49:40+08:00",
+ "closed": [],
+ "partial": [
+  {
+   "id": "R33-01",
+   "reason": "D2-6 九步真跑未验（时间盒内仅 --postprocess-dry-run 验接线）；其余六项 done 且已 A/B 验证",
+   "progress": "85%"
+  }
+ ],
+ "r33_01": {
+  "id": "R33-01",
+  "status": "partial",
+  "harness_42_seven_items": {
+   "D2-1_trigger": "done",
+   "D2-2_idempotent": "done",
+   "D2-3_coverage_gate": "done",
+   "D2-4_backoff": "done",
+   "D2-5_resume": "done",
+   "D2-6_postprocess": "done",
+   "D2-7_ledger": "done"
+  },
+  "changed_files": [
+   "d/ingest/__init__.py (new)",
+   "d/ingest/scheduler.py (new)",
+   "scripts/auto_ingest.py (new)",
+   "state/ingest_runs/ (new dir: 2026-11-29.json / 2026-11-30.json / 2026-11-27.json 等台账)",
+   "state/loop/ingest_runs (junction -> state/ingest_runs，使原 repro 路径可用)"
+  ],
+  "evidence_refs": [
+   "state/loop/evidence_33.json#R33-01 (7 条：控制组 / A / B / D2-1 / D2-2 / D2-5 / D2-6)"
+  ],
+  "verifications": {
+   "A_1130_replay": "exit=3, coverage=0.0333, failed_codes=116, parquet sha256 a70e4e54… 前后一致",
+   "B_1129_non_trade": "exit=0, skipped_reason=not_trade_day, 无 parquet 产出",
+   "selftest": "20 PASS / 0 FAIL"
+  },
+  "decision": {
+   "level": "L1",
+   "why": "老板 HR-42 已裁定七项硬指标（阈值/触发/退避参数均写死在代码常量里），本轮属照做施工，无岔路口",
+   "rollback": "删除 d/ingest/、scripts/auto_ingest.py、state/ingest_runs/ 与 state/loop/ingest_runs 链接即可完全回退；未改动 d/pipeline.py 与历史 parquet"
+  },
+  "note": "D2-6 的九步真跑未在本轮时间盒内执行（改用 --postprocess-dry-run 证接线），postprocess_verdict 如实记 dry_run → 整体 verdict=partial，未写 ok",
+  "status_reason": "七项均已实现并被控制组 + A/B 验证覆盖；唯一缺口：D2-6 的九步『真跑』未在本轮时间盒内执行（用 --postprocess-dry-run 证编排接线），故整体记 partial 而不是 closed，不假绿"
+ },
+ "R32-04": {
+  "status": "done",
+  "owner": "devC33",
+  "changed_files": [
+   "scripts/param_decisions.py",
+   "scripts/build_params_lineage.py",
+   "state/params_lineage.json",
+   "scripts/check_param_decision_basis.py",
+   "ui/api/param_docs.py",
+   "ui/static/pages/params.html"
+  ],
+  "summary": "每条参数回填 decision_ref/basis_kind/decision_quote/lock_reason_ref：decision 11 / contract_only 19 / default_undeclared 43，合计 73。分母由 69 变 73 是 config.yaml 真源变化：新增 cost.COMMISSION_RATE / INIT_CAPITAL / MIN_COMMISSION / SLIPPAGE_TICKS（四个硬锁项，正是任务点名的那一族）与 chain.max_industry_pos/max_total_pos，两个幽灵 signal.exclude_* 已消失，已在 evidence 里如实写明。decision 类的 decision_quote 必须能在裁定原文逐字搜到，否则解析器直接 SystemExit；校验脚本正例 exit=0，伪造 HR-99 与伪造引文两个反例均 exit=1 并点名参数。参数页悬停框新增一行「依据」。 页面渲染（审核方看截图）：供数接口 GET /api/d/config 的 explain 已带 decision_ref/basis_kind/decision_quote，参数卡面新增一行「依据：<id>（裁定/契约锁定/未裁定默认）」，悬停框与血缘侧栏同步显示；页面 70 项里 68 项有依据，剩 2 项（f.__enabled__ / force_liquidate_requires_confirm）不在血缘表，卡面如实印「依据：未登记」。",
+  "evidence_refs": [
+   "evidence_33.json#R32-04",
+   "scripts/check_param_decision_basis.py 正例 0 / 反例 1"
+  ],
+  "note": "旧命令（对 basis 字段正则）改后仍是 0/73 —— basis 按规则保留契约章节不动，「为什么是这个值」走 decision_ref 字段、check_param_decision_basis.py 与页面「依据」一行。**8877 正在跑（pid 未动），需重启后用 HTTP 真路径复验**：重启前 /api/d/config 的 explain 仍是旧模块，页面卡面可能只有 HTML 新、字段缺。",
+  "residual": "state/params_six_fields.json 用的是另一套键名（f.* / e.config.*，69 条），与本表 73 条属两套口径，本轮未合并；build_params_lineage.py 的重生成会使分母变 73，需审核方接受该新分母"
+ },
+ "R32-B5": {
+  "status": "done",
+  "owner": "devC33",
+  "changed_files": [
+   "b/batch.py",
+   "scripts/b_runs_evidence_gap.py"
+  ],
+  "summary": "Q11 双 sha 共 4 个读点全部对齐 gate_extra.Q11：accept/check.py 两处（q11_record 入口 + B5 判定）上一轮已是 gate_extra 优先、本轮实跑 12/12 PASS；本轮修 b/batch.py:1449 _gate_dual_sha（只读 gates.Q11，会把双 sha 齐全的包判成缺 sha、直接挡死 promote）与 scripts/b_runs_evidence_gap.py 的诊断表读点（同一字段第二处读点）。正例：P20261126-C-0001 改前 ContractGap、改后 sha_a==sha_b 通过；反例三条（真缺 sha_b / sha 不一致 / 三处全空）仍全部拦截。",
+  "evidence_refs": [
+   "evidence_33.json#R32-B5",
+   "logs/loop/R33-B5.check.log"
+  ],
+  "note": "B 组整体仍 EXIT=1，红条是 B1（12/12 rank=draft）与 B4；B5 本身已 PASS，未硬判绿"
+ },
+ "round_elapsed_min": 36.0,
+ "round_elapsed_src": "task_card_33.json mtime → report_33-driver.md mtime",
+ "round_elapsed_abs": {
+  "from": "2026-11-30T18:42:06",
+  "to": "2026-11-30T19:18:04"
+ }
+}

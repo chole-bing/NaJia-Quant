@@ -1,0 +1,75 @@
+{
+  "round": 9,
+  "round_type": "fast",
+  "generated_at": "2026-11-25T03:37:07+08:00",
+  "source": "issues_9.json",
+  "principle": "前三条是 ruling_8 已裁但 executed=false 的补执行，属硬任务、不占本轮 3 条配额（00 §10.1 第 5.0 步）；其后才是本轮新增与 L3 挂起项。closed_by_dev 与 deferred 一律不进本单（01 §9.2.3）。",
+  "order": ["T2", "T3", "T1"],
+  "tasks": [
+    {
+      "queue_item": "T2",
+      "priority": 1,
+      "issue_ids": ["R6-01"],
+      "title": "补执行 DR8-01=C：G8 首因子不再假绿",
+      "why_now": "ruling_8 已裁 C、executed=false，属裁定已出未执行（G09 会盯）；G8 账本里 102 条 passed=True/value=0.0 意味着「门形同虚设」，是所有因子能否被误判过门的总闸",
+      "done_when": "首因子在 verdicts 里 value 落 null（或 passed 落 RETIRED）；批次收尾至少一条 G8 带真实秩相关系数与实际判定；重跑 select passed,value,count(*) from verdicts where gate_id='G8' 不再只有 (True,0.0,N) 一组",
+      "ask": "不重新出题：按 ruling_8 的 DR8-01=C 原样执行。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 2,
+      "issue_ids": ["R8-02"],
+      "title": "补执行 DR8-02=A：运行账本改存相对路径",
+      "why_now": "7 行账本 6 行是本机绝对路径，换台机器就整段不可解析；且与 R1-18（C 包路径）同源，先改账本成本最低",
+      "done_when": "runs.csv 7 行全部可换机解析（相对路径 + kh 根从 d/kh_paths.py 派生）；历史 7 行回填完成；重跑读 7 行不再有以 C:\\ 开头的 result_dir（空值行需补 exit_code 说明）",
+      "ask": "不重新出题：按 ruling_8 的 DR8-02=A 执行（只存相对路径，历史行回填）。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 3,
+      "issue_ids": ["R1-13"],
+      "title": "补执行 DR8-03=A：清掉正文里写死的 360 项 / 22 组",
+      "why_now": "本轮实跑已是 368 项 / 23 组，契约正文仍写 360/22；这是「检查条数只允许在一处出现」的硬判据，且每加一组断言就再漂一次",
+      "done_when": "按 A 档改成不带数字的表述（或统一指向 baseline.json 单一出处）：contracts/05-提示词/P0-公共宪法.md:332、P-C-盘感转策略.md:15 与 :52 三处不再出现具体条数；历史段保留原数字但加注「当时值」；重跑 Grep 正文命中 0",
+      "ask": "不重新出题：按 ruling_8 的 DR8-03=A 执行（判据语境零命中、历史段保留原数字加注）。",
+      "escalate": "L2"
+    },
+    {
+      "queue_item": "T1",
+      "priority": 4,
+      "issue_ids": ["R9-01"],
+      "title": "决策请求单字段名对齐 00 §2.9（ask → question、recoverable → reversible）",
+      "why_now": "唯一可以当天闭环的新条目；第 6、8 两轮已合规，只剩第 7 轮这一份，改完第二方就能按键名机器比对",
+      "done_when": "decision_request_7.json 顶层 requests[0] 含 question、不含 ask；options[] 每项含 reversible 布尔、不含 recoverable；改后重跑 repro，MISS 两项均为空；recoverable 的中文说明并入 rollback 未丢信息",
+      "ask": "不构成岔路口：00 §2.9 已给死键名，逐字照改（recoverable 文本并入 rollback）。",
+      "escalate": "L1"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 5,
+      "issue_ids": ["R1-07"],
+      "title": "测试集越界 693 行 + 锁无逐文件清单（blocker）",
+      "why_now": "唯一 blocker，且直接决定回测是否偷看了未来数据；但两条路线都不可逆或需改检查路径，机器不擅自动",
+      "done_when": "见 Q08 选定后：bars 无晚于 2023-12-29 的行、_LOCK.json 有 files 清单、主流程日志无 data\\_test 路径",
+      "ask": "已进问题单 Q08，等人选 A（整体移出）/ B（原地 + 读取层硬拦并记日志）；未答前本轮记 deferred，不动手。",
+      "escalate": "L3"
+    },
+    {
+      "queue_item": "T3",
+      "priority": 6,
+      "issue_ids": ["R3-04"],
+      "title": "kh 成交明细仍无人眼核对留档",
+      "why_now": "只能人在终端前做，机器无法替代；不做则「kh 算得对不对」永远无法证明",
+      "done_when": "至少一份人核对过的成交明细留档（reports/ 非空，含买卖日期与通达信看图一致的对图记录）",
+      "ask": "不构成岔路口：已进问题单 Q03，需人做一次。",
+      "escalate": "L3"
+    }
+  ],
+  "excluded": {
+    "closed_by_dev": ["R7-01", "R7-A1", "R7-A3", "R8-01", "R7-A2", "R7-A4"],
+    "deferred": ["R1-08", "R1-10", "R1-18", "R1-14", "R1-15", "R1-16", "R1-17", "R3-02", "R3-03"],
+    "note": "closed_by_dev 不进本单、不写 ask、不进 consecutive_open；deferred 不进本单、不计熔断，但必须在问题单（Q06 三条 / Q07 六条）里有对应条目。"
+  }
+}

@@ -1,0 +1,171 @@
+{
+ "round": 29,
+ "agent": "dev",
+ "protocol_version": "v2.8.6",
+ "generated_at": "2026-11-28T08:37:20+08:00",
+ "items": [
+  {
+   "index": 1,
+   "issue_id": "R27-01",
+   "kind": "read_only_measure",
+   "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/06_compare.json'));print({k:d.get(k) for k in ('n_bars','orig_signal_days','strat_signal_days','both','neither','missed_by_strategy','consistency','recall','verdict')})\"",
+   "out": "{'n_bars': 250, 'orig_signal_days': 3, 'strat_signal_days': 1, 'both': 1, 'neither': 247, 'missed_by_strategy': 2, 'consistency': 0.992, 'recall': 0.333333, 'verdict': 'FAIL'} / reason: 原公式仅触发 3 天（< 30），一致率无意义",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "复核审核方口径成立：0.992 由 247 天双空仓撑出，真实召回 0.333"
+  },
+  {
+   "index": 2,
+   "issue_id": "R27-01",
+   "kind": "artifact",
+   "cmd": "cat b/work/1d3da57179f7/terminal_reason.json ; cat b/work/9260a991b8e4/terminal_reason.json",
+   "out": "1d3d: reason_code=below_min_triggers, numbers{n_bars:250,orig_signal_days:3,recall:0.333,neither:247} / 9260: reason_code=indicator_only_not_tradable, numbers{n_bool_candidates:14,boundary_hit_by:'ledger(人工裁定)',ruling_date:'2026-11-19'}",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "两个工作项终态原因已机读化"
+  },
+  {
+   "index": 3,
+   "issue_id": "R27-01",
+   "kind": "done_when_check",
+   "cmd": "cd quant && ls b/packages | wc -l",
+   "out": "本轮未跑该命令（时间盒）；上轮 result_28 tree_state 记 b/packages 为 0 个 */*.package.json",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "done_when 未达成，故记 partial，不写成闭环",
+   "unverified": true
+  },
+  {
+   "index": 4,
+   "issue_id": "R29-11",
+   "kind": "measure",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.frontier import market_frontier;import json;print(json.dumps(market_frontier(),ensure_ascii=False))\"",
+   "out": "{\"frontier\": \"2026-11-19\", \"calendar_end\": \"2026-11-27\", \"stale_days\": 6, \"source\": \"d/data/daily_ext(3) + data/trade_cal(日历，仅作 calendar_end)\", \"daily_ext_files\": 3, \"calendar_files\": 1}",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "前沿落后 6 个交易日"
+  },
+  {
+   "index": 5,
+   "issue_id": "R29-11",
+   "kind": "measure",
+   "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select max(trade_date) from trades').fetchone())\" ; ls d/out | grep scores_2026",
+   "out": "('2026-11-19',) ; scores_20261116.parquet  scores_20261118.parquet",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "成交库与评分产物分别停在 11-19 / 11-18"
+  },
+  {
+   "index": 6,
+   "issue_id": "R29-11",
+   "kind": "root_cause",
+   "cmd": ".venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('E:/Quant/khQuant/data/download_ledger.sqlite3');print(c.execute('select code,period,ranges,updated_at from coverage order by rowid desc limit 1').fetchall())\"",
+   "out": "[('689009.SH', '1d', '[[\"20201029\", \"20261125\"]]', '2026-11-26 05:31:49')]",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "源侧已覆盖到 20261125 → 本机不缺数据，是流水线没跑"
+  },
+  {
+   "index": 7,
+   "issue_id": "R29-11",
+   "kind": "artifact",
+   "cmd": "cat d/out/frontier_gap.json",
+   "out": "frontier=2026-11-19, stale_trading_days=6, source_verdict=PIPELINE_NOT_RUN, source_has_data_until=2026-11-25, missing_trading_days=[11-20,11-23,11-24,11-25,11-26,11-27]",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "缺哪天/影响哪些指标已机读化；未伪造日期"
+  },
+  {
+   "index": 8,
+   "issue_id": "R29-09",
+   "kind": "measure",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import re;print(len(re.findall(r'^([a-zA-Z_][\\w]*):',open('e/config.yaml').read(),re.M)))\"",
+   "out": "18 / ['WARMUP_MIN_TRADING_DAYS','WEIGHT_COEFF','CONSEC_WATCH','CONSEC_DEGRADED','CONSEC_BROKEN','MDD_WATCH','MDD_DEGRADED','MDD_BROKEN','IR_SLIP','COOLDOWN_HOURS','DEDUP_WINDOW_HOURS','EXPIRE_HOURS','MAX_AUTO_PER_DAY','INIT_CAPITAL','TICK','SLIPPAGE_TICKS','COMMISSION_RATE','MIN_COMMISSION']",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "实跑 18 = 顶层键数；裁定 22 = 叶子参数数（WEIGHT_COEFF 是 dict，展开 healthy/warmup/watch/degraded/broken 5 个权重档：18-1+5=22）。两个数都对，差的是统计层次，不是口径分歧。本轮未改参数台注册表。"
+  },
+  {
+   "index": 9,
+   "issue_id": "R29-01",
+   "kind": "scope_probe",
+   "cmd": "grep -rn \"0\\.992\\|一致率\" --include=*.py --include=*.html ui/ scripts/ b/ | grep -v b/work/ | head",
+   "out": "ui/static/pages/convert.html:270 <span class=\"tag tag--line\">一致率 ... ; ui/static/pages/convert.html:317 <dt>一致率</dt> ; b/batch.py:1137 it.fail(\"X3\", f\"对拍不过（一致率 {rep.get('consistency')}）\") ; b/out/B组结束报告-20261119.md:107 \"consistency\":0.992,\"recall\":0.333",
+   "at": "2026-11-28T08:30:58+08:00",
+   "note": "0.992 是渲染值不是常量；改文案需动 convert.html 横幅与 batch.py fail 文案，时间盒不足未动"
+  },
+  {
+   "index": 10,
+   "issue_id": "R29-09",
+   "kind": "root_cause",
+   "cmd": ".venv/Scripts/python.exe -c \"import yaml;d=yaml.safe_load(open('e/config.yaml',encoding='utf-8'));print(len(d));[print(k,type(v).__name__,(v if not isinstance(v,dict) else list(v.keys()))) for k,v in d.items()]\"",
+   "out": "18 / WARMUP_MIN_TRADING_DAYS int / WEIGHT_COEFF dict ['healthy','warmup','watch','degraded','broken'] / CONSEC_WATCH 2 / ... / COMMISSION_RATE 0.0003 / MIN_COMMISSION 5.0",
+   "at": "2026-11-28T08:31:45+08:00",
+   "note": "22 = 17 个标量 + WEIGHT_COEFF 的 5 个子键；18 = 顶层键。差异原因已实测确认，不再挂猜测"
+  },
+  {
+   "index": 11,
+   "issue_id": "R29-01",
+   "kind": "edit_verified",
+   "cmd": "grep -n '别把这个 0.992' -A2 b/out/B组结束报告-20261119.md",
+   "out": "110:> **别把这个 0.992 当成绩读（R29-01 补注，2026-11-28）**：它来自 250 天里 247 天两个系统都空仓。\n111:> 真实情况是「原公式触发 3 天 / 我们命中 1 天 / 漏 2 天」，召回 0.333——三分之二的信号没抓到。\n112:> 一致率高 + 召回低 = 翻译不成立，判 FAIL 是对的。机读版见 b/work/1d3da57179f7/terminal_reason.json。",
+   "at": "2026-11-28T08:32:23+08:00",
+   "note": "只加注不改原文；备份 _bak/B组结束报告-20261119.md.bak-r29；对拍算法未动"
+  },
+  {
+   "index": 12,
+   "issue_id": "R29-06",
+   "kind": "new_code_verified",
+   "cmd": "python -m compileall -q scripts/write_json_safe.py && python -c \"from scripts.write_json_safe import write_json_safe;write_json_safe(r'E:\\_NAJIA_TMP\\t.json',{'cmd':'echo \\\"hi\\\"','中文':'值'})\" ; python -c \"...write_json_safe(p,{'bad':{1,2}})\"",
+   "out": "wrote: {\n \"cmd\": \"echo \\\"hi\\\"\",\n \"中文\": \"值\"\n}\n--- 失败路径 --- RAISE_OK TypeError Object of type set is not JSON serializable\nfile_exists_after_fail False\n--- 命令自检 --- OK state\\loop\\decision_request_28.json ; OK state\\loop\\decision_request_29.json",
+   "at": "2026-11-28T08:32:44+08:00",
+   "note": "dump→写.tmp→回读比对→os.replace 原子替换；不可序列化时抛错且不留半截文件（file_exists_after_fail=False）"
+  },
+  {
+   "index": 13,
+   "issue_id": "R29-B01",
+   "kind": "artifact",
+   "cmd": "cd quant/d/data/daily_ext && for d in 2026-11-20 2026-11-23 2026-11-24 2026-11-25 2026-11-26 2026-11-27; do mv -v \"$d.parquet\" ../../../_bak/r29-thin-slices/; done && ls",
+   "out": "renamed 6 个 *.parquet -> _bak/r29-thin-slices/ ; 剩余 2026-11-16/16.verify / 2026-11-18/18.verify / 2026-11-19/19.verify（3 个全市场切片，均带 verify.json）",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "6 份薄切片无同名 .verify.json（当时未过校验就落盘，这也是它们能混进 frontier 的旁证）。移动非删除，证据留在 _bak/r29-thin-slices/"
+  },
+  {
+   "index": 14,
+   "issue_id": "R29-B01",
+   "kind": "done_when_check",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sys,json;sys.path.insert(0,'.');from d.frontier import market_frontier;print(json.dumps(market_frontier(),ensure_ascii=False))\" ; .venv/Scripts/python.exe -c \"import pandas as pd,glob;[print(f.split('/')[-1],pd.read_parquet(f).shape) for f in sorted(glob.glob('E:/Deepseek Harness Project/纳佳量化工作台/_bak/r29-thin-slices/*.parquet'))]\"",
+   "out": "{\"frontier\": \"2026-11-19\", \"calendar_end\": \"2026-11-27\", \"stale_days\": 6, \"source\": \"d/data/daily_ext(3) + data/trade_cal(日历，仅作 calendar_end)\", \"daily_ext_files\": 3, \"calendar_files\": 1} / 6 份备份文件形状全部 (50, 7)",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "真值恢复验收通过：frontier 2026-11-27->2026-11-19，stale 0->6，daily_ext_files 9->3。行数差：11-19 是 52710 行，这 6 天各 50 行 = 0.09% 覆盖率。frontier 只看文件名日期不看行数，所以 50 行也能把前沿顶到最新——「数字说真话、口径说假话」的新变种。谁落的：本轮第一趟 08:29 由 scripts/fetch_daily_ext.py 落盘，其标的集默认取 etf_list 前 N 个（默认 50），不是全市场。"
+  },
+  {
+   "index": 15,
+   "issue_id": "R27-01",
+   "kind": "edit_verified",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('b/work/1d3da57179f7/terminal_reason.json'));print(d['verdict'],d['reason_code'],d['criterion'])\"",
+   "out": "unverifiable below_min_triggers 触发 < 30 天 → 判 unverifiable（不比一致率）",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "DR29-1/B 落定：verdict FAIL->unverifiable，补 criterion 与 plain（0.992 由 247 天双空仓撑出、真实召回 1/3）。reason_code 保持 below_min_triggers，对拍算法与 06_compare 数值一字未动；另一项 9260a991b8e4 仍为 indicator_only_not_tradable。回滚=把 verdict 改回 FAIL。"
+  },
+  {
+   "index": 16,
+   "issue_id": "R29-09",
+   "kind": "new_code_verified",
+   "cmd": "cd quant && .venv/Scripts/python.exe scripts/build_params_yaml.py && grep -c 'e.config.SLIPPAGE_TICKS\\|e.config.COMMISSION_RATE\\|e.config.MIN_COMMISSION' accept/params.yaml",
+   "out": "[OK] 写入 accept/params.yaml / 解析 66 条 / 丢弃幽灵 0 条 / 丢弃二手镜像 3 条 / 合计 69（期望 69）; grep 命中数 0",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "DR29-3/HR-17 去重：以 d/config.yaml 的 cost.*（locked:true）为唯一源头，生成器新增 superseded_paths()，把同名 e.config.*（tier=free/locked:false 的二手镜像）整条丢弃并单列计数。改前 params.yaml 备份 _bak/params.yaml.bak-r29。e/config.py 与 d cost.* 值仍由 verify_cost_params.py 逐值镜像校验，未放松。"
+  },
+  {
+   "index": 17,
+   "issue_id": "R29-09",
+   "kind": "done_when_check",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"... from api import admin as A; r=A.adapt_params(); 打印 path 以 cost. 开头的项\"",
+   "out": "cost.COMMISSION_RATE 0.0003 locked=True editable=False tier=locked / cost.SLIPPAGE_TICKS 1 locked=True editable=False tier=locked / cost.MIN_COMMISSION 5.0 locked=True editable=False tier=locked / cost.INIT_CAPITAL 100000.0 locked=True editable=False tier=locked",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "参数台 /api/admin/params 的实现函数 adapt_params 实测返回四项 locked=true、editable=false、section=「十二、执行成本（硬锁·只读）」，且数据源 _source.path=d/config.yaml（真源直读，非 accept/params.yaml 二手）。INIT_CAPITAL 此前一条都没有，现已随 cost 段进台。"
+  },
+  {
+   "index": 18,
+   "issue_id": "R29-11",
+   "kind": "measure",
+   "cmd": "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('E:/Quant/khQuant/data/download_ledger.sqlite3');print(c.execute(\\\"select count(*),sum(case when ranges like '%20261125%' then 1 else 0 end) from coverage where period='1d'\\\").fetchone())\"",
+   "out": "(20955, 20940)",
+   "at": "2026-11-28T08:37:20+08:00",
+   "note": "DR29-2 部分执行：本地源 20955 个 1d 标的，20940 个 ranges 已覆盖到 20261125 → 数据在本地，不是 blocked_external。全市场回补本轮未跑：akshare 实测 0.72s/标的，5.2 万行规模约 10 小时，时间盒装不下；本地 tdx（SZ/000001.db 二进制）需另写导出器。按纪律不产出半份切片，frontier_gap.json 已补 coverage_rows_per_day（6 天各 0 行）+ thin_slice_incident + backfill_blocker。"
+  }
+ ]
+}

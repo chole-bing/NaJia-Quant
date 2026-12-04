@@ -1,0 +1,128 @@
+{
+ "_doc": "F 折减逻辑审计结论（2026-12-02）。本文件只记录事实与待批项，不改任何行为。",
+ "audited_at": "2026-12-02T10:27:20+08:00",
+ "verdict": "design_defect_confirmed",
+ "summary": "F 折减乘错层：现行 score 口径下对实际发单零影响（实测 7 个交易日、F 1.0→0.70 全档位）。",
+ "evidence": {
+  "shadow_compare": {
+   "script": "scripts/shadow_f_compare.py",
+   "dates": [
+    "2026-11-16",
+    "2026-11-18",
+    "2026-11-20",
+    "2026-11-26",
+    "2026-11-27",
+    "2026-11-30",
+    "2026-12-01"
+   ],
+   "score_mode_emit_changed": false,
+   "post_cap_mode_example": {
+    "F": 0.9,
+    "amount_before": 39857.4,
+    "amount_after": 35964.0,
+    "delta_pct": -0.098
+   },
+   "other_modes": {
+    "position": "零影响（被 max_symbol_pos=0.20 吃掉）",
+    "exposure": "有效但跳变：2只→1只，−50%"
+   }
+  },
+  "signal_check": {
+   "script": "scripts/f_signal_check.py",
+   "n_days": 299,
+   "n_trigger": 87,
+   "n_events": 38,
+   "fwd20_diff": -0.0146,
+   "trig_winrate_20d": 0.362,
+   "deep_band_f085": {
+    "n": 3,
+    "fwd20_mean": 0.0162,
+    "note": "样本不足，方向与浅档相反"
+   }
+  },
+  "structural": {
+   "pool": 435,
+   "pass_t_low": 322,
+   "emitted": 2,
+   "exposure_used": 0.4,
+   "root_cause": "组合上限 = max_industry_pos 0.40 / max_symbol_pos 0.20 = 2 只；任何 <1 乘数被 min() 吃掉"
+  }
+ },
+ "fix_implemented": {
+  "config": "dry.f_apply_mode = score | post_cap（默认 score，行为零变化）",
+  "code": "d/gate/__init__.py::run_day 在截断后乘 F",
+  "guard": "scripts/check_f_apply_mode.py（T1–T5，5 PASS）",
+  "acceptance": "accept/check.py --all → 42/42 PASS, exit=0",
+  "param_doc": "55/55 覆盖，meaning 空 0"
+ },
+ "pending_decision": {
+  "id": "DEC49-F-APPLY-MODE",
+  "page": "state/loop/decision_49.html",
+  "options": [
+   "A 直接转正（不改，骗自己）",
+   "B 切 post_cap（推荐）",
+   "C 换层+重标定幅度",
+   "D 另做总敞口风控层（下一轮真活）"
+  ],
+  "recommend": "B 现在切 + D 排下一轮",
+  "blocked_by": "老板书面选择（HR-65：改风险传导路径需书面批）",
+  "status": "ruled_D",
+  "ruled_option": "D 另做风控层",
+  "note": "老板 2026-12-02T03:08:24 选 D。A/B/C 三案关闭：A 是洗红，B（切 post_cap）在 2 只票的组合上仍是整数跳变且只降不升，C（换层+重标定）与 D 重叠但未解决粒度前置。"
+ },
+ "known_issues_not_fixed": [
+  "0.80 极端档 311 天零触发，从未被检验",
+  "F_limit 触发率 29%（97/311），业界极值触发通常 5~10%，偏像常态折价器",
+  "折减幅度上限仅 20%，业界极端档到 40%~60%",
+  "观察台账（build_f_obs_ledger.py）仍只量成本侧，收益侧靠 f_signal_check 补",
+  "组合只有 2 只票时，任何「减 10%」在整数持仓下仍是 50% 跳变——这是 HR-103 的前置，不是 F 的问题"
+ ],
+ "side_fixes": {
+  "A8_false_red": "accept/check.py 的 A8 扫描未排除 state/，把 r48 契约快照副本当源码 → 已排除",
+  "probe_report_48": "第 48 轮漏写 probe_report_48.json 导致 P04 BLOCKED → 已补"
+ },
+ "ruling": {
+  "decision_id": "DEC49-F-APPLY-MODE",
+  "option": "D",
+  "option_text": "另做风控层",
+  "ruled_at": "2026-12-02T03:08:24+08:00",
+  "conditions": [
+   "F 保持 dry + score，不改任何行为",
+   "下一轮开「总敞口档位」独立任务",
+   "协议版本同轮升一版（元规则39）"
+  ],
+  "executed": {
+   "hr_id": "HR-102",
+   "behavior_unchanged": true,
+   "runtime_check": {
+    "dry.f_dry_run": true,
+    "dry.f_apply_mode": "score"
+   },
+   "guard_exit": "scripts/check_f_apply_mode.py → 5 PASS / 0 FAIL, exit=0",
+   "new_task": "HR-103（feeds_card=true, blocker, 未 applied）",
+   "protocol": "v2.8.26 → v2.8.27",
+   "new_rules": [
+    "元规则 45 风险调节挂暴露不挂选择",
+    "元规则 46 未检验档位必须标 untested"
+   ],
+   "new_gate": "G29 风控传导完整性（控制组 6/6）"
+  }
+ },
+ "external_benchmark": {
+  "doc": "docs/exposure_throttle_benchmark.md",
+  "searched_at": "2026-12-02",
+  "sources": {
+   "QuantConnect Lean": "MaximumDrawdownPercentPortfolio 全组合按比例减仓；CompositeRiskManagementModel 可串联",
+   "CloudQuant backtrader": "vol_target(截断[0.25,1.0]) × 回撤阶梯(3%/6%/10%→1.0/0.75/0.5/0.25)，2% 容差带，shift(1)",
+   "QuantJourney": "RiskModelChain：生成型在前、约束型在后",
+   "riskbound": "config_status / untested_parameters：未检验参数必须显式标注"
+  },
+  "consensus": [
+   "风险调节挂暴露，不挂个股选择（四源一致）",
+   "减仓按比例、可部分成交（整笔拒单会导致跳变）",
+   "未检验参数必须标 untested"
+  ],
+  "why_unsafe_to_copy": "四个来源的组合最少 8 个资产，本项目只有 2 只票（0.40/0.20）。实测粒度墙：cap_ind/cap_sym = 2 → 敞口仅 0/20/40% 三档。在总敞口不变（40%）前提下把单票上限降到 5%，可切 8 档、步长 5pp，但持仓从 2 只变 8 只，属策略性质变更，须单独拍。",
+  "answer_to_boss_q2": "要调整，但不是调 F 公式：①F 不该乘在分数上（已实测零影响，已冻结）；②真正缺的是「按比例减仓」能力（cap_weight 整笔拒单）；③缺「档位可调粒度」（2 只票只能切 3 档）。②③ 已写入 HR-103 must_do。"
+ }
+}

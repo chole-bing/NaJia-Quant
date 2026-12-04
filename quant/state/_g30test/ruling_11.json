@@ -1,0 +1,126 @@
+{
+  "round": 11,
+  "generated_at": "2026-11-25T06:24:40+08:00",
+  "executed": true,
+  "executed_at": "2026-11-25T07:51:25+08:00",
+  "execution_plan": {
+    "note": "round 12 第 5.0 步已补完 DR11-01 / DR11-03 / DR11-04 三条，四条全部 executed=true；DR11-02 未重做（第 11 轮已执行）。",
+    "per_ruling_state": {
+      "DR11-01": "executed@round12（重建脚本 src 改仓内单一源 + 末尾 0 命中自检）",
+      "DR11-02": "executed@round11（未重做）",
+      "DR11-03": "executed@round12（G15 接线 + 枚举四值 + 分母 368→370）",
+      "DR11-04": "executed@round12（G8 指纹三列 + 2 条 orphan RETIRED + 自比用例）"
+    }
+  },
+  "rulings": [
+    {
+      "request_id": "DR11-01",
+      "issue_id": "R11-04",
+      "choose": "A",
+      "why": "实测 out_of_repo_hits=5 而仓内（_AGENT-LOOP+交付包+quant/accept）为 0，说明回退面的唯一来源就是「脚本读仓外真值源」；B 只能把问题变成永久红条，C 删掉批量重建能力，都不解决来源。选 A 把 src 换成仓内单一源，并在脚本末尾加「重建后仓内正则必须 0 命中」的自检。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r11_decide.py（扫 E:\\workbuddy—project\\...\\因子工厂\\05-提示词 与 仓内，正则 '360\\s*项|368\\s*项|22\\s*组|23\\s*组'）",
+          "out": "out_of_repo_dir_exists: True\nout_of_repo_hits: 5\n   ('P-B-通达信转换.md', 471, ...)\n   ('P-C-盘感转策略.md', 15, ...)\n   ('P-C-盘感转策略.md', 52, ...'22 组共 360')\n   ('P0-公共宪法.md', 332, ...'现为 360 项 / 22 组')\nin_repo_hits: 5（全部落在 .workbuddy/memory/ 的驱动笔记，不在 R1-13 判据范围内；_AGENT-LOOP/交付包/quant/accept 仍 0）",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "src 改为仓内 _AGENT-LOOP/contracts/05-提示词；BASES 只保留仓内 交付包，删掉仓外第二项",
+        "脚本末尾加自检：重建完成后对仓内跑 '360\\s*项|368\\s*项|22\\s*组|23\\s*组'，非 0 命中即 exit=2",
+        "改前先把 交付包/_工具-重建脚本.py 备份到 E:\\_NAJIA_ARCHIVE\\round11_rebuild\\",
+        "不许改 E:\\workbuddy—project\\...\\因子工厂 下任何文件（02 §1 铁律）"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "executed": true,
+      "decided_at": "2026-11-25T06:24:40+08:00",
+      "executed_at": "2026-11-25T07:51:25+08:00",
+      "executed_round": 12
+    },
+    {
+      "request_id": "DR11-02",
+      "issue_id": "R11-05",
+      "choose": "A",
+      "why": "实测 check_py_sha=db3a92d5… 而 baseline_sha=e2d02bf1…，且 last_report 确实自报「不可采信」；B 的方案自报 reversible=false 且我复核证据显示全仓无 git、归档里 check.py 命中 0，11-17 版本已无副本，物理上不可执行；C 会把防篡改基线挪到开发方可写的 baseline.json，防护强度下降。故选 A：承认现行 check.py 为基线，但必须以 signoff 留痕、不许静默抹。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r11_decide.py（DR11-02 段）",
+          "out": "check_py_sha: db3a92d530feeb6c\nbaseline_sha: e2d02bf120610cf6\ncheck_py_mtime: 2026-11-20T16:08:57.369794\nlast_report_warns_untrusted: True",
+          "supports": "A"
+        },
+        {
+          "cmd": "同一脚本对照 DR11-03 段，确认 check.py 里没有 G15、也没有 validate_issues 调用",
+          "out": "validate_issues_refs: 1 ['quant\\\\scripts\\\\validate_issues.py']\nALLOWED_STATUS: {\"open\", \"closed_by_dev\", \"deferred\", \"closed\", \"rejected_by_dev\"}\ncheck_py_has_G15: False",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "更新前必须先把旧值 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1 抄进 accept/_check_baseline.history（新建，一行一 sha + 日期 + 说明），不许直接覆盖了事",
+        "同时写 signoff_11.json：change_type=check_logic，target=accept/_check_baseline.sha256，before=e2d02bf1…，after=db3a92d5…，auditor_decision=pending，由下一轮审核方判 approve/reject；**不许自批**",
+        "只许直接写 _check_baseline.sha256 文件，**不许**用 `report.py --baseline-sha` 一键抹（那会连留痕一起省掉）",
+        "在 signoff 获批前，R11-05 在 result 里只能记 partial，不许记 closed",
+        "重跑 accept/report.py 生成新报告，确认告警段消失且 368 项分母不变"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "executed": true,
+      "decided_at": "2026-11-25T06:24:40+08:00",
+      "executed_at": "2026-11-25T06:25:01+08:00"
+    },
+    {
+      "request_id": "DR11-03",
+      "issue_id": "R11-03",
+      "choose": "A",
+      "why": "实测 validate_issues_refs=1（唯一命中是脚本自述）、check_py_has_G15=False，说明它当前完全不生效；B 的防护面恰好漏掉本轮的真实攻击面（issues_11 是审核方手写落盘的，仓内根本没有写出脚本可挂）。只有 A 能对任何来源的 issues 都生效。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r11_decide.py（DR11-03 段）",
+          "out": "validate_issues_refs: 1 ['quant\\\\scripts\\\\validate_issues.py']\nALLOWED_STATUS: ALLOWED_STATUS = {\"open\", \"closed_by_dev\", \"deferred\", \"closed\", \"rejected_by_dev\"}\ncheck_py_has_G15: False",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "枚举改为四值 open/doing/deferred/closed_by_dev（与 00 §2.1 逐字一致，补 doing、删 closed/rejected_by_dev）",
+        "删掉「deferred 且 escalate=L3 即报错」的规则，以 G04「deferred 只装 L3」为准（现在这条正好判反）",
+        "新增 G15 属于「把断言改得更严」，按 02 §3.2 是 L1；但分母会从 368 变 369，**必须同步更新 baseline.json 的 selftest.total 与 checklist_hash**，否则 G07 自洽与「相对基线无变化」的结论都会漂",
+        "必须造一份坏样本证明 G15 能红（缺 doing、或 deferred 挂 L2），坏样本只许写在 E:\\_NAJIA_TMP"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "executed": true,
+      "decided_at": "2026-11-25T06:24:40+08:00",
+      "executed_at": "2026-11-25T07:51:25+08:00",
+      "executed_round": 12
+    },
+    {
+      "request_id": "DR11-04",
+      "issue_id": "R11-02",
+      "choose": "A",
+      "why": "实测 trials=106 / g8_rows=104 / orphan_trials 两个、且两条 ACTIVE 的 rho 确实相同（0.7373576524116219），开发方查明的「互为比对对象导致 Spearman 对称」在证据上成立；B 要重算 106 条并可能把现有 ACTIVE 翻红，花大钱修一个 2 条样本的洞，而 A 顺带把「防自比对」的指纹断言一并落地。",
+      "evidence_checked": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r11_decide.py（DR11-04 段，duckdb read_only）",
+          "out": "trials: 106\ng8_rows: 104\norphan_trials: [('T-fc5a711dc2a7',), ('T-3675528b395a',)]\nactive: [('T-b1d321947066', 0.7373576524116219), ('T-a584ba37a787', 0.7373576524116219)]\nfake_green: 0",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "两个 orphan trial 写显式 status=RETIRED，reason 注明「历史 trial，无留存因子序列，未参与相关性比对」，不许留空行",
+        "G8 行新增 compared_factor_id 与两侧数组 sha256 前 12 位两列；两侧指纹相同 → 直接判红",
+        "gates_selftest 增加一条「同一数组自比 → passed=False」用例，必须在坏实现上能红",
+        "不重算历史 106 条；若将来要重算，须单独立项并先导出 g8_before.csv 到 E:\\_NAJIA_ARCHIVE\\round11_ledger\\"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "executed": true,
+      "decided_at": "2026-11-25T06:24:40+08:00",
+      "executed_at": "2026-11-25T07:51:25+08:00",
+      "executed_round": 12
+    }
+  ]
+}

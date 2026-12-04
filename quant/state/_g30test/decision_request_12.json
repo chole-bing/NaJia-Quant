@@ -1,0 +1,63 @@
+{
+  "round": 12,
+  "generated_at": "2026-11-25T07:50:53+08:00",
+  "note": "仅 1 条 L2。evidence.out 全部为本轮 07:49–07:55 真跑输出，无「预计」。",
+  "requests": [
+    {
+      "id": "DR12-01",
+      "issue_id": "R12-02",
+      "question": "验收报告要么是新跑的、要么自己说清楚是旧的。现行 last_report 抬头 06:24、正文 02:25:14，之后 25 个被检文件已变（含 engine/gates.py、engine/ledger.py、ledger.duckdb）。选哪条路？",
+      "options": [
+        {
+          "key": "A",
+          "do": "改 report.py 默认行为：先跑 accept/check.py --all 再渲染，跑完用新生成的 _last_check.json；保留 --no-run 显式开关给「只想重渲染」的场景。出报告时间与结果生成时间差 < 5 分钟。",
+          "cost": "代码约 20 行；每次出报告多花一次全量验收的时间（实测 A+B 两组 16 条约 2.4 秒，全量 38 条同量级）。",
+          "risk": "报告不再秒出，且每次都会重写 _last_check.json（历史上它就是 02:25 那份，被覆盖后旧的对照物消失，需同时把旧件归档）。若某天 check 里有耗时的外部依赖（UI 端口/kh），出报告可能变慢甚至卡住，这时报告会因「跑不动」而没有备份路径。不涉及资金。",
+          "reversible": true,
+          "rollback": "恢复 report.py 备份（改前先复制到 E:\\_NAJIA_ARCHIVE\\round12_report\\report.py.before）；--no-run 开关保留则回退为「只重渲染」。",
+          "evidence": [
+            {
+              "cmd": "Get-Item quant/accept/_last_check.json | Select LastWriteTime",
+              "out": "2026/11/25 2:25:14"
+            },
+            {
+              "cmd": "Get-Content quant/accept/last_report.md -TotalCount 3",
+              "out": "# 验收报告 2026-11-25 06:24\n> 检查器：accept/check.py sha256 db3a92d530feeb6c...\n> 结果生成于：2026-11-25T02:25:14 工作根：..."
+            },
+            {
+              "cmd": "python accept/check.py --groups A,B --json E:\\_NAJIA_TMP\\chk_ab.json（计时）",
+              "out": "合计 16 条 -> {PASS:12, WARN:3, FAIL:1, BLOCKED:0}\n耗时 2.3s\nELAPSED_AB_SEC=2.4"
+            }
+          ]
+        },
+        {
+          "key": "B",
+          "do": "保留「只重渲染」，但 report.py 开头强制算新鲜度：比对 _last_check.generated_at 与被检输入集合（engine/d/b/c/ui/accept/scripts + ledger.duckdb，排除 state/logs/reports）的 mtime，有变动就在首段印「结果生成于 X；此后 N 个被检文件已变动」并列出最陈旧/最新的 3 个文件名，判定标红。",
+          "cost": "代码约 30 行（含目录白名单），不增加运行时间（只 stat 文件）。",
+          "risk": "报告仍可能是旧的——只是不再冒充新的。审核方拿到「已变动 25 个文件」这句仍要自己去跑一遍才能采信，等于把成本推给审计方；且「新鲜度」只覆盖 mtime，内容被回改成同 mtime 的极端情形查不出来。不涉及资金。",
+          "reversible": true,
+          "rollback": "删掉 report.py 里新增的新鲜度段落 + 首段模板的两行（改前备份 E:\\_NAJIA_ARCHIVE\\round12_report\\report.py.before），报告回到纯重渲染。",
+          "evidence": [
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r12_fresh2.py（扫被检输入集合的 mtime > generated_at）",
+              "out": "checked_inputs_changed_after_generated: 25\n   04:58:38 engine\\runner.py\n   07:48:01 engine\\gates.py\n   07:48:07 engine\\ledger.py\n   07:49:09 ledger.duckdb"
+            },
+            {
+              "cmd": "python E:\\_NAJIA_TMP\\r12_fresh.py（duckdb read_only 计数）",
+              "out": "generated_at: 2026-11-25T02:25:14 results: 38 checker: db3a92d530fe\ntrials: 106 results: 106"
+            },
+            {
+              "cmd": "报 A1 的分母 vs 现库",
+              "out": "报告 A1 evidence 写 trials=104=results=104；现库 trials: 106 results: 106（差 2）"
+            }
+          ]
+        }
+      ],
+      "if_nobody_decides": {
+        "key": "B",
+        "why": "无人裁时选 B（dev_lean）：它不改变「报告从哪来」，只把「旧」写在第一行，最坏情况是继续看到红灯而不是看到一个假绿；A 会让出报告变成一次全量验收，属于改变既有工作流，不宜默认。",
+        "pending_ruling": true
+      }
+    }
+  ]
+}

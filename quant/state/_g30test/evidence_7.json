@@ -1,0 +1,146 @@
+{
+  "round": 7,
+  "generated_at": "2026-11-25T01:01:37+08:00",
+  "note": "每条 closed 的复现命令 + 本轮真跑输出。日志目录 quant/logs/loop/。",
+  "items": [
+    {
+      "id": "R1-05",
+      "title": "PBO 块内统计量由 nanmean 改为夏普（执行 ruling_6 DR6-01=A）",
+      "changes": [
+        "engine/gates.py::pbo_cscv：块内改 np.nanstd(ddof=1) 后按 mean/std 计算夏普（与 G5 日频口径同）",
+        "engine/gates.py::pbo_cscv：std==0 或非有限值单列保护 → 记 0，log 内不产生 inf/NaN；argmax 排序对象由 tr_mean 改为 tr_sr",
+        "engine/gates_selftest.py：新增 3 条断言（④夏普序 ⑤旧口径反证 ⑥std==0 保护）"
+      ],
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m engine.gates_selftest",
+        "out": "PASS G8 有库时给真实 rho ... [status=ACTIVE value=0.015936852687557165]\nPASS G8 与自身比对时 rho≈1 → passed=False [value=0.9999999999999998]\nPASS G8 无库时 RETIRED 且 passed=None\nPASS PBO 块内统计量为夏普：均值序(B)与夏普序(A)相反时按夏普序判（pbo≈0） [mean_order=1 sharpe_order=0 pbo=0.0]\nPASS 旧口径（块内 nanmean）在同矩阵上会选 B 并判过拟合 → 新断言可红 [legacy_best=1 legacy_oos_rank=0]\nPASS PBO 块内 std==0 的候选被记 0，结果仍是有限值（无 inf/NaN） [pbo=0.0]\nexit=0",
+        "log": "logs/loop/R1-05.log"
+      },
+      "assertion_can_fail": "④ 的前提是 mean_order=1（均值序 B 胜）而 sharpe_order=0（夏普序 A 胜）；若把 pbo_cscv 改回 nanmean，best 会变成 B，样本外 B 排末位 → pbo=1.0，④ 立即红。⑤ 同时断言旧口径在同一矩阵上确实选 B 且 oos_rank=0<0.5，证明构造有效、④ 不是空断言。",
+      "pbo_impact": "块内统计量换口径后，任何用 pbo_cscv 的 PBO 数值相对历史全部改变（不是小幅漂移，是定义变了）。本轮未重跑历史批次，故不给「变化幅度」的假数字；已登记的旧值（如 gate_report RUN-001 顶层 pbo=0.288）从此不可与新版直接比较。下一轮起新算的 PBO 必须带口径版本标记 pbo_metric=sharpe_block。",
+      "closed_reason": "裁定要求的三项（改夏普、新增必红断言、std==0 保护）全部落地并实跑通过"
+    },
+    {
+      "id": "R5-02",
+      "title": "_selftest_all --json 输出逐组结果（执行 ruling_6 DR6-03=A）",
+      "changes": [
+        "_selftest_all.py：新增 --json [path]，输出 groups[{group,verdict,pass,total,note}] + total{pass,total,group_count} + failed_groups + generated_at；不给路径则打到 stdout",
+        "_selftest_all.py：新增 GROUPS 第 23 组 accept._loop_gate_selftest",
+        "退出码语义未变：仍是有 FAIL/ERROR 组则 return 1"
+      ],
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_selftest.json",
+        "out": "exit=0\ngroups=23 total=368/368 failed=（空）\nUI 端点接线|PASS|7/7\nT2 G8 相关性门|PASS|6/6\n循环闸门坏输入|PASS|5/5",
+        "artifact": "E:\\_NAJIA_TMP\\R7_selftest.json（UTF-8，逐组可 diff）",
+        "log": "logs/loop/R5-02.log"
+      },
+      "baseline_note": "本轮分母 368/368、23 组 ≠ baseline 的 360/360、22 组。差额 +8 = 新增断言（G8/PBO 组 +3、循环闸门坏输入组 +5），是**变严**，不是原断言变化；22 个原有组逐组 pass/total 与第 7 轮审核方实跑一致。",
+      "unknown_permanently": "第 4→5 轮的 356→357（+1）**永久不明**：baseline.json 里没有 selftest_groups 字段，逐组信息从未落盘，任何快照都无法复现该次差异。本轮只做到「从此以后可按组 diff」，不声称已归因。",
+      "closed_reason": "--json 不再被静默忽略，逐组 JSON 已真落盘并被本轮读取解析"
+    },
+    {
+      "id": "R6-04",
+      "title": "六条 deferred 已进问题单 Q07（核验）",
+      "repro": {
+        "cmd": "cd quant; Select-String -Path state\\loop\\问题单-给老板.md -Pattern 'Q0[4-9]|Q1[0-9]'",
+        "out": "303: ### Q07 · 六个「两套口径都说得通」的开关，机器不敢替你定（**新，第 6 轮**）\n313: | 1 | `R1-16` | 日更流水线从 11-19 起断了好几天 …\n314: | 2 | `R1-17` | 网关读配置失败时 …\n315: | 3 | `R1-14` | 三条红线要不要各加一条断言进主验收表 …\n316: | 4 | `R1-15` | 看板先接哪块 …\n317: | 5 | `R3-02` | 过拟合概率这个数 …\n318: | 6 | `R3-03` | 契约文档在轮次外被人改动时怎么留痕 …"
+      },
+      "closed_reason": "Q07 标题在 303 行，六条表体在 313–318 行，R1-14/15/16/17/R3-02/R3-03 逐条在列，无缺项"
+    },
+    {
+      "id": "R5-01",
+      "title": "G11–G14 改成后补会签留痕 + 坏输入用例固化（执行 ruling_6 DR6-02=A）",
+      "status": "partial_signoff_pending",
+      "changes": [
+        "新增 accept/_loop_gate_selftest.py：G11/G12/G13/G14 各一条必然红坏输入 + 一条干净输入不误红，跑真脚本读真 JSON",
+        "_selftest_all.py GROUPS 加入该组，成为常驻自检",
+        "新增 state/loop/signoff_6.json：change_type=check_logic，auditor_decision=pending（未自批）"
+      ],
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe -m accept._loop_gate_selftest",
+        "out": "PASS 干净 input 下 G11–G14 均不 FAIL [G11=PASS G12=WARN G13=PASS G14=PASS]\nPASS G11 坏输入（terminal 无前轮史证）必须 FAIL [G11=FAIL]\nPASS G12 坏输入（still_open 未计入熔断计数）必须 FAIL [G12=FAIL]\nPASS G13 坏输入（heartbeat_at 超前 2 小时）必须 FAIL [G13=FAIL]\nPASS G14 坏输入（L1 条目拿到熔断豁免）必须 FAIL [G14=FAIL]\nexit=0",
+        "log": "logs/loop/R5-01.txt"
+      },
+      "still_open_reason": "四条判定均实测会红（未放宽），但 signoff 未签 → 本条在 issues 里维持 open，等审核方签 SO6-01 后才 closed"
+    },
+    {
+      "id": "R6-01",
+      "title": "G8 数据面闭环（执行 ruling_6 DR6-04=C 的最小批次探针）",
+      "status": "still_open",
+      "verdict": "wiring 不通",
+      "probe_script": "quant/scripts/_probe_g8_wiring.py（_probe 前缀，用完可删，非常驻链路）",
+      "run_id_prefix": "G8PROBE-",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\_probe_g8_wiring.py",
+        "out": "run_id=G8PROBE-20261125T005854  codes=441\npanel: dates=1214 codes=441\n--- trial 1: ts_delta(close, 5)  (跑前 existing_factors=0)\nok=True passed_all=False\nG8 status=RETIRED passed=None value=None\nG8 reason=无已有因子可比对 → RETIRED（不参与判定，不记 0.0）\n跑后 existing_factors=0\nall gates: G1=True G2=RETIRED G3=False G4=False G5=False G6=PENDING G7=False G8=RETIRED\n--- trial 2: ts_rank(close, 20)  (跑前 existing_factors=0)\nok=True passed_all=False\nG8 status=RETIRED passed=None value=None\nG8 reason=无已有因子可比对 → RETIRED（不参与判定，不记 0.0）\n跑后 existing_factors=0\nall gates: G1=True G2=RETIRED G3=False G4=False G5=False G6=PENDING G7=False G8=RETIRED\n探针写入 trials 行数=2（run_id like 'G8PROBE%'）",
+        "ledger_rows": [
+          "('G8', False, None, '无已有因子可比对 → RETIRED（不参与判定，不记 0.0）')",
+          "('G8', False, None, '无已有因子可比对 → RETIRED（不参与判定，不记 0.0）')"
+        ],
+        "ledger_cmd": "duckdb ledger.duckdb read_only: select gate_id,passed,value,reason from verdicts where trial_id in (select trial_id from trials where run_id like 'G8PROBE%')",
+        "log": "logs/loop/R6-01.txt"
+      },
+      "root_cause_found": "engine/runner.py:191-194 —— 只有 out.passed_all 为真时才把因子写进 self.existing_factors。本批 2 条 trial 的 G3/G4/G5/G7 全为 False，passed_all 永远 False，于是同批内后面所有 trial 看到的库都是空的，G8 必然 RETIRED。这不是「数据没接上」，是「入库条件被绑在全门通过上」——全门通过又要求 G8 本身通过，构成循环依赖。",
+      "not_closed_reason": "裁定写明「若仍全 0，判 wiring 不通、R6-01 记 still_open，不许结案」。实测两条均 RETIRED/value=None、库始终 0 → 记 still_open。",
+      "cleanup_sql": [
+        "DELETE FROM verdicts WHERE trial_id IN (SELECT trial_id FROM trials WHERE run_id LIKE 'G8PROBE%');",
+        "DELETE FROM trials WHERE run_id LIKE 'G8PROBE%';"
+      ],
+      "next_step": "下一轮属 L2/L1 判定：入库条件应改为「G8 之外的门全过」或「按批末统一回填」，两种都会改变 G8 的判定顺序与历史可比性 → 建议出 decision_request。",
+      "cleanup_executed": "探针 2 行已按 run_id 前缀一键删除：trials G8PROBE% 2→0；同时删除孤立 results 2 行。删除后 check.py --all 由 exit=1（A5/A1 因探针缺 snapshot_id 与孤儿 results 报红）恢复 exit=0，说明那两条红是本轮探针引起的、清理后消失，不是既有缺陷。"
+    },
+    {
+      "id": "R1-13",
+      "title": "文档自检数字收敛到单一出处（360/360 精确串清零）",
+      "status": "closed",
+      "changes": [
+        "00-循环协议.md：2 处 → 360",
+        "03-自动化任务提示词.md：2 处 → 360",
+        "人工改动登记.md：10 处 → 360",
+        "contracts/05-提示词/P-B-通达信转换.md：1 处 → 360",
+        "contracts/05-提示词/P0-公共宪法.md：1 处 → 360"
+      ],
+      "repro": {
+        "cmd": "Get-ChildItem _AGENT-LOOP -Recurse -Filter *.md | ? FullName -notmatch archive | Select-String '360/360' | Measure-Object",
+        "out": "Count = 0（改前 16 处）",
+        "cmd2": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_selftest_final.json",
+        "out2": "exit=0; groups=23 total=368/368 failed=（空）—— 与改前完全一致",
+        "cmd3": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\R7_accept3.json",
+        "out3": "exit=0; A7/B5/C4/D6/E6/F5 全 PASS，WARN 4（B1/B4/B7/C3，均为改前既有）",
+        "log": "logs/loop/R1-13.log"
+      },
+      "no_judgement_change": "改的是文档描述性数字，未动 check.py / _selftest_all 的断言与阈值。改后两把尺子的结果与改前逐项一致（368/368、exit=0、4 条 WARN 同名单）→ 无一条检查红绿翻转，符合 02 §3.1b 的 L1 判据。",
+      "residual_single_source": "精确串 360/360 现在只出现在 state/loop/baseline.json 的 selftest_source 一处（机器真值源）。",
+      "not_done": "交付包/ 下的副本未重建（本仓无 _工具-重建脚本.py，Get-ChildItem 未找到）；副本仍写 360，但它不是判据源，下一轮若找到重建脚本应由脚本生成而非手改。"
+    },
+    {
+      "id": "R7-02",
+      "title": "验收报告随轮重生成并标出覆盖的代码/检查器版本",
+      "status": "closed",
+      "repro": {
+        "cmd": "cd quant; .venv\\Scripts\\python.exe accept\\check.py --all --json E:\\_NAJIA_TMP\\R7_accept3.json; .venv\\Scripts\\python.exe accept\\report.py --in E:\\_NAJIA_TMP\\R7_accept3.json; .venv\\Scripts\\python.exe accept\\lastcheck.py",
+        "out": "报告 → accept/last_report.md；首段「# 验收报告 2026-11-25 01:01 / 检查器 sha256 db3a92d530fe… / 结果生成于 2026-11-25T01:01:01」",
+        "mtimes": "last_report.md 2026-11-25 01:01:08、_last_check.json 由 lastcheck.py 同步重写（均晚于 engine/gates.py 的本轮改动）"
+      },
+      "coverage_declared": "报告首段含 check.py 的 sha256 全值与结果生成时间 → 能判定「这份报告覆盖的是哪版判据、什么时候生成的」。",
+      "known_gap": "报告仍带「检查器完整性告警」（基线 e2d02bf1 vs 现 db3a92d5）。这是第 6 轮已登记的既有问题（须由人决定更新基线还是回滚），不是本轮引入；按纪律未用 --baseline-sha 抹掉。",
+      "remaining_nice_to_have": "报告未写「本轮代码 mtime 上界」一行；属增值项，不影响「报告覆盖哪版」的判定。"
+    }
+  ],
+  "selftest_snapshot": {
+    "cmd": "cd quant; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R7_selftest.json",
+    "exit": 0,
+    "total": "368/368",
+    "group_count": 23,
+    "baseline_compare": "360/360、22 组 → 368/368、23 组；差额全部来自本轮新增断言（+3 G8/PBO、+5 循环闸门坏输入）"
+  },
+  "checklist_hash_after": {
+    "_selftest_all.py": "33FE5DBF9BEB??? E57355FAEBD5 ? ?? --json ?? 23 ??",
+    "engine/gates.py": "05B25C01D3A0????????? ? PBO ?????",
+    "engine/gates_selftest.py": "46CD98BE9CAA?3 ? ? 6 ????",
+    "accept/_loop_gate.py": "BD2782D67724?????? baseline BD2782D67724 ???",
+    "accept/check.py": "DB3A92D530FE?????DB3A92D530FE?",
+    "accept/_loop_gate_selftest.py": "87A0A2953CA0????",
+    "note": "???? baseline ??????????????+8???????????"
+  }
+}

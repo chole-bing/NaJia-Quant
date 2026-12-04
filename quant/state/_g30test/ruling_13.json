@@ -1,0 +1,155 @@
+{
+  "round": 13,
+  "executed": false,
+  "executed_at": null,
+  "executed_partial": [
+    "DR13-02",
+    "DR13-05"
+  ],
+  "executed_partial_at": "2026-11-25T11:15:13+08:00",
+  "rulings": [
+    {
+      "request_id": "DR13-01",
+      "issue_id": "HR-06",
+      "choose": "A",
+      "why": "证据 A-1 实测 15 个 run.kh 全部含盘符路径、manifest.source_file 仍是 C:\\Users\\…\\trades.csv；只有 A 能让这两处同时归零，B 明确放弃换机器（与老板 Q06 第 3 项相反），C 保留绝对路径且漏改时会静默读到别人数据。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §A",
+          "out": "run.kh total = 15 / run.kh with drive-letter path = 15 / manifest.source_file = C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-...",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "改完必须留 3/3 迁移验证输出（三个 C 包逐个换根后仍可读），只验 1 个包不算完成"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": true,
+      "executed_at": "2026-11-25T12:41:15+08:00",
+      "round14_progress": "100%",
+      "round14_note": "第 14 轮第二趟已按 A 落地：① d/kh_paths 新增 materialize_run_kh()（相对标识 → 运行时探测根；盘符路径抛 KhPathNotRelative；探不到根抛 KhHomeNotFound）；② c/w4/run_kh_c.make_kh_cfg 写相对值、run() 起跑前 materialize；③ scripts/relativize_run_kh.py 把 c/ 下 16 个 .kh 全部相对化（含 15 个 run.kh），盘符路径 16 → 0，原件备份 E:\\_NAJIA_ARCHIVE\\r14_run_kh_backup；④ kh_fills_manifest.json 的 source_file 改成 backtest_results/…/trades.csv（sha256 未变）；⑤ 迁移验证 3/3 PASS + 1 条负向 PASS（scripts/verify_kh_migration.py）。未真跑 kh 回测。证据见 evidence_14.json#phase2.HR-06。",
+      "round14_at": "2026-11-25T12:32:41+08:00"
+    },
+    {
+      "request_id": "DR13-02",
+      "issue_id": "HR-03",
+      "choose": "B",
+      "why": "证据 B-1 实测契约表 L45 就写着 `gate_pbo | **< 0.40**`、L46 写着 `gate_corr`,门名与阈值同在一行、可稳定搜到；而血缘写的是「决策3 / 决策6」，整体错位 +3。A 的行号是位置不是身份，契约插一行必再错（正是本轮错位的成因）；B 把「指错」变成「指向不存在的锚点即红」，失效可发现且不动契约正文。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §B",
+          "out": "L45: | 4 | `gate_pbo` | **< 0.40** | / L46: | 5 | `gate_corr` 与已有因子相关 | **< 0.75** | / gates.PBO_MAX -> P0 §2 决策3 / gates.CORR_MAX -> P0 §2 决策6 / gates.T_MIN -> P0 §2 决策5",
+          "supports": "B"
+        }
+      ],
+      "constraints": [
+        "锚点必须能对 69 条里的每一条给出「搜到 / 搜不到」两种结果，搜不到即判红，不许静默保留旧文案"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": true,
+      "executed_at": "2026-11-25T11:13:40+08:00",
+      "executed_note": "已按 B 落地：新增 scripts/check_lineage_anchors.py；build_params_lineage.py 的 GATE_BASIS 改为「P0 §2 | 锚点原文」并重生成 params_lineage.json（69→69 条）；校验 69/69 OK、EXIT=0。证据见 evidence_13.json phase2.DR13-02。"
+    },
+    {
+      "request_id": "DR13-03",
+      "issue_id": "R11-02",
+      "choose": "A",
+      "why": "证据 C-1 实测 G1–G7 各 104 行、G8 106 行、distinct trial 106，缺口是同一对 trial 的七道门；且 G8 的 compared_factor_id 在 106 行里全为 NULL（不只那 2 条）。B 会让「有没有判过」永久说不清，C 只贴标签不重算，可能把缺证据变成假证据。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §C",
+          "out": "per-gate count: [('G1',104),('G2',104),('G3',104),('G4',104),('G5',104),('G6',104),('G7',104),('G8',106)] / G8 null compared_factor_id: (106,) / trials total: (106,)",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "补算必须按 trial 自己的样本重算，不许复用批级参数——否则会把 R13-02 的「门值不随 trial 变」原样搬进这 2 条"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": false,
+      "round14_note": "本轮未执行（单条成本 35 分钟以上，快轮装不下），如实保持 executed=false。",
+      "round14_at": "2026-11-25T12:32:41+08:00"
+    },
+    {
+      "request_id": "DR13-04",
+      "issue_id": "R13-02",
+      "choose": "A",
+      "why": "证据 C-2 实测 G5 的两条同批 trial 值差三个数量级（2.13e-05 vs 0.0977），说明现在不是常量，而是分母口径混乱；B（逐条累计）会让判定依赖跑批先后、不可复现；C 引入双结论、看板要同时显示相反答案。A 最贴近 DSR 的定义：试验次数是整批共享的试错成本。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §C",
+          "out": "G5 sample: [('T-07d9c70ff89d', 2.134598711343525e-05), ('T-0a769c1f3d93', 0.44486409481748856), ('T-0e6de9d04875', 0.097769025008633614)] / G6 sample: [('T-07d9c70ff89d', 0.288), ('T-0a769c1f3d93', None)]",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "批级 N 必须落进 verdicts 的 reason 字段可复核，且同一批内必须逐条相同"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": false,
+      "round14_progress": "40%",
+      "round14_note": "第 14 轮只做到批次边界实证，未回写 DSR。实测：批次边界 = trials.run_id；RUN-001 98 条 trial 分母全 98（自洽）；RUN-002 / RUN-003 / R10G8-20261125T045904 共 8 行写 N=1 或 N=2，需按各自 run 的 trial 数用 gates.py 同一公式重算 DSR 后回写。未改任何门值。见 evidence_14.json#DR13-04_diagnosis。",
+      "round14_at": "2026-11-25T12:32:41+08:00"
+    },
+    {
+      "request_id": "DR13-05",
+      "issue_id": "R13-01",
+      "choose": "A",
+      "why": "证据 F-1 实测当前文件三处已同为 370 且 baseline_shift.happened=true，但这是**人手改对的**，没有任何机制拦住下一次手改；B 只保护写这一侧，本轮出问题恰恰是直接编辑文件（校验根本没机会跑）。A 让同一文件内只可能有一个数。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §F",
+          "out": "selftest = {\"total\": 370, \"pass\": 370, \"failed\": []} / self_check = pass(370) + len(failed)(0) == total(370) → 自洽 / baseline_shift = {\"happened\": true, ...}",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "A 落地后必须补 C（baseline_history.json 记每轮 total 与四项 hash），否则「分母什么时候变的」仍不可追溯；本轮只要求落 A"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": true,
+      "executed_at": "2026-11-25T11:14:48+08:00",
+      "executed_note": "已按 A 落地：新增 scripts/write_baseline.py 作为 baseline.json 唯一写入者（跑完 _selftest_all 直接 dump，文件头写 generated_by/generated_at/generate_cmd）；实跑 370/370、三处数字同源，--check 一致。C（baseline_history.json）按 constraints 本轮不做。证据见 evidence_13.json phase2.DR13-05。"
+    },
+    {
+      "request_id": "DR13-06",
+      "issue_id": "R13-03",
+      "choose": "A",
+      "why": "证据 G-1 实测 36 行全部是 510300.SH 一只票。这只票恰好是沪深 300ETF，它的成交口径对得上，**证明不了**策略在别的票（尤其不同复权处理的票）上对得上；而这是上线前唯一的人眼闸（见 R13-05）。B 只是把风险写进结论、闸门没变强；C 人工做不完。",
+      "evidence_checked": [
+        {
+          "cmd": ".venv\\Scripts\\python.exe E:\\_NAJIA_TMP\\r13_verify.py §G",
+          "out": "rows = 36 | cols = ['date','code','side','price','qty','reviewer','reviewed_at','verdict','mismatch_count'] / codes = [('510300.SH', 36)]",
+          "supports": "A"
+        }
+      ],
+      "constraints": [
+        "总行数封顶 60 行（每票 ≤3 条 + 强制含首买/首卖），不许把人工核对量放大到老板做不完"
+      ],
+      "kick_back_reason": "",
+      "defer_reason": "",
+      "fallback_used": false,
+      "decided_at": "2026-11-25T11:10:52+08:00",
+      "executed": false,
+      "round14_note": "本轮未执行（同上），如实保持 executed=false。",
+      "round14_at": "2026-11-25T12:32:41+08:00"
+    }
+  ],
+  "executed_note_round14": "顶层仍为 false：6 条裁定里已执行 DR13-02 / DR13-05（第 13 轮）与 DR13-01（第 14 轮第二趟）；DR13-04 只做诊断（40%）、DR13-03 / DR13-06 未动。只有 6 条全部 executed=true 时顶层才可置 true。",
+  "round14_touched_at": "2026-11-25T12:32:41+08:00"
+}

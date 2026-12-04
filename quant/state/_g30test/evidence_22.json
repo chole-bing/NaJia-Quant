@@ -1,0 +1,104 @@
+{
+  "round": 22,
+  "milestone": "M4",
+  "generated_at": "2026-11-26T05:45:40+08:00",
+  "note": "每条 evidence 的 out 均为本机真跑输出（截断到 ≤10 行）；完整日志见 logs/loop/R1-15.log 与 state/jobs/<job_id>.log",
+  "items": [
+    {
+      "id": "E01",
+      "issue_id": "R1-15",
+      "title": "13 处 return _not_wired 全部移除",
+      "cmd": "cd quant && grep -rn \"return _not_wired(\" ui/api/adapt_actions.py | wc -l",
+      "out": "0",
+      "ts": "2026-11-26T05:42:20+08:00"
+    },
+    {
+      "id": "E02",
+      "issue_id": "R1-15",
+      "title": "作业目录与 13 行动作清单",
+      "cmd": "cd quant && ls -d state/jobs && wc -l < state/jobs/actions.txt",
+      "out": "state/jobs\n13",
+      "ts": "2026-11-26T05:42:20+08:00"
+    },
+    {
+      "id": "E03",
+      "issue_id": "R1-15",
+      "title": "13 个 action 逐个 POST 全部返回 job_id",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/accept_job_m4.py --port 8899",
+      "out": "POST a/task http=200 job_id=a-task-20261126-054219-5f76 status=running\nPOST a/run http=200 job_id=a-run-20261126-054219-4cd4 status=running\nPOST a/stop http=200 job_id=a-stop-20261126-054219-7c1c status=success\nPOST a/finalize http=200 job_id=a-finalize-20261126-054220-5a57 status=running\nPOST b/parse http=200 job_id=b-parse-20261126-054220-85b1 status=running\nPOST b/translate http=200 job_id=b-translate-20261126-054220-bab8 status=running\nPOST b/verify http=200 job_id=b-verify-20261126-054220-867c status=running\nPOST b/package http=200 job_id=b-package-20261126-054220-c25c status=running\n（c/mode c/answer c/draft c/finalize d/liquidate 同样 200 + job_id，全文见日志）",
+      "ts": "2026-11-26T05:42:21+08:00"
+    },
+    {
+      "id": "E04",
+      "issue_id": "R1-15",
+      "title": "13 个 job 的 GET 均含五字段",
+      "cmd": "curl -s http://127.0.0.1:8899/api/job/c-mode-20261126-054319-6c33 | python -c \"import sys,json;d=json.load(sys.stdin);print(sorted(d))\"",
+      "out": "['action','date','exit_code','finished_at','finished_reason','job_id','log_path','log_tail','ok','pid','started_at','status','timeout']\n{'status':'success','started_at':'2026-11-26T05:43:19','finished_at':'2026-11-26T05:43:19','exit_code':0}\n13 个 GET 全部 http=200，五字段缺=无",
+      "ts": "2026-11-26T05:43:25+08:00"
+    },
+    {
+      "id": "E05",
+      "issue_id": "R1-15",
+      "title": "单飞锁：同一 action 第二次 POST 必须 409",
+      "cmd": "curl -s -X POST -d '{}' http://127.0.0.1:8899/api/job/c/mode ; curl -s -o /dev/null -w '%{http_code}' -X POST -d '{}' http://127.0.0.1:8899/api/job/c/mode",
+      "out": "第一次 200 job_id=c-mode-20261126-054319-6c33 status=running\n第二次 second_http=409\n{\"ok\": false, \"error_code\": \"JOB_RUNNING\", \"message\": \"c/mode 已有作业在跑：c-mode-20261126-054319-6c33\"}",
+      "ts": "2026-11-26T05:43:19+08:00"
+    },
+    {
+      "id": "E06",
+      "issue_id": "R1-15",
+      "title": "非法 action / 未来日期 / 非法日期必须 4xx",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/accept_job_m4.py --port 8899（末段）",
+      "out": "非法 action http=400 error_code=UNKNOWN_ACTION\n未来日期   http=400 error_code=BAD_DATE\n非法日期   http=400 error_code=BAD_DATE",
+      "ts": "2026-11-26T05:42:22+08:00"
+    },
+    {
+      "id": "E07",
+      "issue_id": "R1-15",
+      "title": "作业结束状态来自真实退出码（8 秒后复查落盘）",
+      "cmd": "cd quant && python -c \"逐份读 state/jobs/*.json 打印 action/status/exit_code\"",
+      "out": "a/task success 0 | a/run stopped -15（被 a/stop 真杀）| a/stop success 0\na/finalize success 0 | b/parse success 0 | b/verify success 0 | b/package failed 3\nc/mode success 0 | c/answer success 0 | c/draft success 0 | c/finalize success 0 | d/liquidate success 0\nb/translate 首次 failed 1（旧 argv 未带阶段区间），修正后复测 success 0",
+      "ts": "2026-11-26T05:42:30+08:00"
+    },
+    {
+      "id": "E08",
+      "issue_id": "R1-15",
+      "title": "b/translate 修正 argv 后真实执行成功",
+      "cmd": "POST /api/job/b/translate → GET /api/job/b-translate-20261126-054437-e934",
+      "out": "{'status': 'success', 'started_at': '2026-11-26T05:44:37', 'finished_at': '2026-11-26T05:44:37', 'exit_code': 0}\nlog_tail: ... -m b.batch run --from S3 --to S7 | [job] status=success exit_code=0",
+      "ts": "2026-11-26T05:44:41+08:00"
+    },
+    {
+      "id": "E09",
+      "issue_id": "R1-15",
+      "title": "真实副作用：出包 3 个 + 清仓清单只生成 CSV",
+      "cmd": "cd quant && ls -lt c/packages | head -4 ; ls -l d/out/orders_20261126_liquidate.csv",
+      "out": "P20261126-C-0003 / P20261126-C-0002 / P20261126-C-0001（05:42，由 c/draft、c/finalize、a/finalize 真实生成）\n-rw-r--r-- 1150 Nov 26 05:42 d/out/orders_20261126_liquidate.csv\n清仓作业日志末行：请人工在券商客户端按此清单执行清仓；本地系统不下单、不写成交。",
+      "ts": "2026-11-26T05:43:05+08:00"
+    },
+    {
+      "id": "E10",
+      "issue_id": "R1-15",
+      "title": "端点接线自检：M4 组 PASS",
+      "cmd": "cd quant && .venv/Scripts/python.exe accept/endpoints_selftest.py",
+      "out": "PASS | API 端点零 stub（全覆盖） | 50/50 个 API 路径有适配器（0 个走 stubs）\nFAIL | 总览四指标为真数据（不填空值） | 缺块：['pnl','breadth','factors','alerts','pipeline','market(资金流)']\nPASS | 动作 13/13 真接线（作业模型 + 命令白名单） | 13/13 动作有命令白名单（跑批独占 kh 2 条）；state/jobs/actions.txt 在位；/api/job 路由已挂\n6/7 PASS\n（唯一红组是「总览四指标」：当日无产物闸门，adapt_overview.py:292-293 设计行为，与 M4 无关）",
+      "ts": "2026-11-26T05:45:10+08:00"
+    },
+    {
+      "id": "E11",
+      "issue_id": "R1-15",
+      "title": "看板验收复跑（作业系统已建）",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 22",
+      "out": "页面可达 9/9；接口真数据 24/25（桩 0）；契约缺口 0（后端 50 / 前端 48）\n动作作业：已建作业系统；13 项 action 状态全部来自 state/jobs（无 NOT_BUILT）\n（最终数字以 state/board_verify/round22.json 为准）",
+      "ts": "2026-11-26T05:45:30+08:00"
+    },
+    {
+      "id": "E12",
+      "issue_id": "R1-15",
+      "title": "工作树可编译",
+      "cmd": "cd quant && python -c \"import sys;sys.path.insert(0,'ui');import server;from api import jobs;print(len(jobs.ACTIONS))\"",
+      "out": "13",
+      "ts": "2026-11-26T05:45:20+08:00"
+    }
+  ]
+}

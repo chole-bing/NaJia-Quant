@@ -1,0 +1,63 @@
+{
+  "round": 22,
+  "round_type": "recheck",
+  "items": [
+    {
+      "id": "R1-15",
+      "queue_item": "T5",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && grep -rn \"return _not_wired(\" ui/api/adapt_actions.py | wc -l → 0",
+        "cd quant && ls -d state/jobs && wc -l < state/jobs/actions.txt → state/jobs / 13",
+        "起真服务：.venv/Scripts/python.exe ui/server.py --port 8892（8891 未用）；curl / → 200，/api/overview → 200",
+        "cd quant && .venv/Scripts/python.exe scripts/accept_job_m4.py --port 8892 → 13 条 POST 全部 http=200 且 job_id 非空（a-task/a-run/a-stop/a-finalize/b-parse/b-translate/b-verify/b-package/c-mode/c-answer/c-draft/c-finalize/d-liquidate）；13 条 GET 全部 http=200 缺=无；单飞锁第二次 http=409 error_code=JOB_RUNNING；非法 action/未来日期/非法日期 = 400 UNKNOWN_ACTION/BAD_DATE/BAD_DATE；RESULT: PASS",
+        "13 行 GET 原始输出：a/task success exit=0 | a/run stopped exit=-15 | a/stop success 0 | a/finalize running | b/parse running | b/translate running | b/verify running | b/package running | c/mode running | c/answer running | c/draft running | c/finalize running | d/liquidate running（running 属正常终态未决，非 not wired）",
+        ".venv/Scripts/python.exe scripts/verify_board.py --round 22 → EXIT=0；页面 9/9；接口真数据 24/25（桩 0）；契约缺口 0（后端 50/前端 48）；POST 键对账错位 0（27/27）；job_system_built=true；13 动作状态 a/task success、a/run stopped、a/stop success、a/finalize success、b/parse success、b/translate success、b/verify success、b/package failed、c/mode success、c/answer success、c/draft success、c/finalize success、d/liquidate success（无 NOT_BUILT）",
+        "curl /api/meta/not_wired → count=0, items=[]；ui/static/nav_common.js mount() 不再调用 loadNotWired（第 606-608 行注释）"
+      ],
+      "note": "13 动作 HTTP 入口全部成立（提交+查状态+单飞锁+4xx）。残留：b/package 在不带 pkg 参数时默认指向 b/packages 包根，promote-official 必报『缺 package.json』exit=3（ui/api/jobs.py:172-178 默认值错误），接口本身接线成立，另记新缺陷。"
+    },
+    {
+      "id": "R21-01",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute('select count(*) from trace_backfill_unavailable').fetchone(), c.execute('select count(*) from trades').fetchone(), c.execute('select count(*) from order_trace').fetchone())\" → (190,) (235,) (1342,)",
+        "e/out/trace_backfill_20261126.json counts = trades_total 235 / trades_kept 227 / traceable 37 / backfill_unavailable 190 / marked_in_table 190 / kept_after_cutoff 0，与库实测 tbu=190、trades=235、kept=227 一致",
+        "cd quant && .venv/Scripts/python.exe -c \"from e.order_contract import require_order_id; ...\" → 2026-11-26 缺 order_id: RAISED TraceContractError E_ORDER_CONTRACT_VIOLATION 1/1 笔缺失；带 order_id: checked=1 不抛；2026-11-19 历史: checked=0 不追溯",
+        "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print(c.execute(\\\"select count(*) from trades where dedup_status='kept'\\\").fetchone()[0], ...with_src...)\" → 227 37（与裁定 evidence 一致）"
+      ],
+      "note": "DR22-01=B 已落地且可复现：190/190 历史标记、不删不改正账（trades 235/order_trace 1342 前后不变）、新成交强制 order_id 三例控制组成立。残留：order_trace.operator 仍只有 'manual' 单值，DR22-01 未覆盖，另记新缺陷。"
+    },
+    {
+      "id": "R18-03",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cd quant && .venv/Scripts/python.exe -c \"import sqlite3;c=sqlite3.connect('e/e.db');print([r[1] for r in c.execute('pragma table_info(order_trace)')])\" → 23 列，含 order_id/valid_until/audit_id/reason_trace（末五列 order_id,valid_until,audit_id,reason_trace,operator）",
+        "同上库：select count(*) from order_trace where reason_trace is null → (0,)；is null or ='' → (0,)",
+        "sqlite_master type='trigger' → ['trg_order_trace_required_ins','trg_order_trace_required_upd']",
+        "控制组（复制 e/e.db → E:/_NAJIA_TMP/rc22_probe.db 后插入只带 6 列的行）→ IntegrityError: E_ORDER_CONTRACT_VIOLATION: insert 缺字段；探针副本已删除（业务库未写入）"
+      ],
+      "note": "六契约字段齐、空值 0、缺字段写入必抛，三条均独立重跑成立；开发方 closed_by_dev 判定与实测一致。"
+    }
+  ],
+  "coverage": [
+    {"item": "R1-15 接线计数", "method": "grep 源码 + 数作业清单", "cmd": "grep -rn \"return _not_wired(\" ui/api/adapt_actions.py | wc -l ; wc -l < state/jobs/actions.txt", "result": "PASS", "kind": "routine"},
+    {"item": "R1-15 真服务端到端", "method": "起 8892 端口真服务，跑 accept_job_m4 --port 8892", "cmd": ".venv/Scripts/python.exe scripts/accept_job_m4.py --port 8892", "result": "PASS", "kind": "deepen"},
+    {"item": "R1-15 看板验收", "method": "verify_board.py --round 22 读退出码与 stats", "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 22", "result": "PASS", "kind": "routine"},
+    {"item": "R21-01 标记与账本不变量", "method": "SQL 直查旁表/正账/报告三方对账", "cmd": "sqlite3 e/e.db: count(trace_backfill_unavailable)=190, trades=235, order_trace=1342", "result": "PASS", "kind": "deepen"},
+    {"item": "R21-01 新成交强制 order_id", "method": "直接调用 require_order_id 三例（缺/带/历史）", "cmd": ".venv/Scripts/python.exe -c \"from e.order_contract import require_order_id ...\"", "result": "PASS", "kind": "deepen"},
+    {"item": "R18-03 M3 六契约字段", "method": "pragma table_info + null 计数 + 触发器枚举", "cmd": "pragma table_info(order_trace) ; select count(*) where reason_trace is null", "result": "PASS", "kind": "routine"},
+    {"item": "R18-03 缺字段必抛控制组", "method": "临时副本插入 6 列行观察是否抛错", "cmd": "cp e/e.db E:/_NAJIA_TMP/rc22_probe.db && insert 6 列", "result": "PASS", "kind": "deepen"},
+    {"item": "裁定合规 · choose 字面匹配", "method": "ruling_22.json choose 对 decision_request_22 options[].key", "cmd": "json.load ruling_22 / decision_request_22", "result": "PASS", "kind": "first"},
+    {"item": "裁定合规 · evidence_checked 重跑", "method": "逐条重跑 3 条 cmd 比对 out", "cmd": "kept/with_src; dup_grp; maxdate/place_rows", "result": "PASS", "kind": "first"},
+    {"item": "裁定合规 · executed 时间真实性", "method": "对比 executed_at 与系统时间", "cmd": "date -Iseconds → 2026-11-26T05:51:45+08:00", "result": "PASS", "kind": "first"},
+    {"item": "参数可溯源占比（三个数字之三）", "method": "读 params_lineage 逐条查 source_locator/basis/source_file 存在性", "cmd": "json.load quant/state/params_lineage.json", "result": "PASS", "kind": "routine"},
+    {"item": "b/package 作业失败根因", "method": "读 state/jobs/b-package-*.log + ui/api/jobs.py 默认参数", "cmd": "tail state/jobs/b-package-20261126-055042-56ce.log", "result": "REJECT", "kind": "first"}
+  ],
+  "new_findings_count": 2
+}

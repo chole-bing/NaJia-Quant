@@ -1,0 +1,209 @@
+# F 因子定义表（P-D §四）：16 个，默认开 3 个
+#
+# 合成规则（硬）：F_total = min(所有启用的 F_i) —— 不连乘、不按顺序截断、不设下限。
+# dry 模式（前 3 个月强制）：照常计算/落盘/出 alerts，但 F_total 在写入 S_final 前被强制覆盖为 1.0。
+# 落盘铁律：未启用 / 无数据源的因子，f_daily.parquet 里写 NULL，**不写 0**（§九）；
+#           写 0 会让 250 日分位窗口把"没开"当成"值=0"，直接污染统计。
+version: 1
+updated: "2026-11-16"
+owner: P-D 风控网关
+f_dry_run: true
+f_total_rule: "min(enabled F_i)"
+
+# ---------------------------------------------------------------- 数据锚点
+anchors:
+  # 两市成交额必须用「全市场」指数，不得用成分指数（审计 2026-11-16 实测）
+  #   sh000001 上证综指 = 沪市全部   7062 亿
+  #   sz399106 深证综指 = 深市全部   7783 亿
+  #   → 合计 1.48 万亿
+  #   误用 sz399006（创业板指，仅 100 只成分）3693 亿 → 低估 75%，M1 地量在牛市误触发
+  market_amount:
+    sh: sh000001
+    sz: sz399106
+    forbidden: [sz399006, sh000300, sh000905]
+    must_sum: true
+    assert: "不得用成分指数代替全市场指数"
+  cross_check:
+    tol_rel: 0.0001
+    tol_abs: 5000.0
+    method: "max(tol_rel * abs(reference), tol_abs)"
+    applies_to: [etf, stock]
+    index_policy: "指数只做趋势校验，不做逐值对拍（sz399006 两源差 1.09%）"
+
+  # M3/M4 的「指数 20/5 日收益」用哪只指数（任务卡 RAISE-10 默认沪深300）
+  # 曾用 sh000001（上证综指），收益序列与沪深300 高度相关但不符合契约默认值，已改。
+  index_for_regime: sh000300
+  index_for_regime_note: "RAISE-10 默认沪深300；sh000001 只是沪市单市场，不宜代表 A 股择时基准"
+
+# ---------------------------------------------------------------- 默认开启（3）
+factors:
+  - id: F_volume
+    enabled: true
+    category: 量能
+    deps: [tencent, tdx, baostock]
+    params:
+      vol_pct:        {value: 0.20,  range: [0.05, 0.40],  desc: "两市成交额 250 日分位低于此值 → M1 地量"}
+      vol_drop:       {value: -0.30, range: [-0.60, -0.10], desc: "5 日均 ÷ 20 日均 − 1 低于此值 → M2 缩量"}
+      vol_diverge:    {value: 0.20,  range: [0.10, 0.50],  desc: "成交额 +20% 且 指数 20 日 < 0 → M3 背离"}
+      vol_panic_pct:  {value: 0.97,  range: [0.90, 0.99],  desc: "分位高于此值 且 指数 5 日 <−3% → M4 极端"}
+      vol_panic_drop: {value: -0.03, range: [-0.08, -0.01], desc: "M4 的指数 5 日跌幅阈值"}
+    sub_rules:
+      M1: {cond: "pct < vol_pct", cut: 0.90}
+      M2: {cond: "ma5_over_ma20 - 1 < vol_drop", cut: 0.85}
+      M3: {cond: "amount_chg > vol_diverge and index_ret_20d < 0", cut: 0.85}
+      M4: {cond: "pct > vol_panic_pct and index_ret_5d < vol_panic_drop", cut: 0.80}
+    factor_value: "min(触发的子判定折减，1.0)"
+    forbid_split: "禁止把 M1–M4 拆成 4 个因子（地量与缩量常同时出现，拆开会重复计价）"
+
+  - id: F_breadth
+    enabled: true
+    category: 宽度
+    deps: [tdx]
+    note: 涨跌家数从盘后包 prev_close/close 逐只算；em_datacenter 只是可选增强，不是必要依赖
+    # 口径：涨家数 ÷ 跌家数（任务卡字面）。0.5 = 跌家数是涨家的 2 倍。
+    # 曾误用 up/(up+down)：59% 时间触发、触发后 5 日收益与未触发仅差 0.01pct（胜率 51%），
+    # 等于常数折价器。改口径后触发率约 1%，与 F_volume(13.7%)/F_limit(26.7%) 同量级。
+    # 方向（折减 vs 加分）按 §十二 第 2 条在 dry 期攒够样本后再定，禁止现在拍。
+    pending_direction_check: true
+    params:
+      breadth_ratio: {value: 0.5, range: [0.2, 0.8], desc: "5 日涨跌家数比（涨÷跌）均值低于此值"}
+    sub_rules:
+      R1: {cond: "breadth_ma5 < breadth_ratio", cut: 0.85}
+
+  - id: F_limit
+    enabled: true
+    category: 涨停/情绪
+    deps: [tdx]
+    note: 涨停数与炸板率从盘后包 prev_close/close/high 逐只算（按板块涨跌幅上限）；ths_hot 不是必要依赖
+    params:
+      limit_up_cnt: {value: 20,   range: [5, 60],   desc: "全市场涨停家数低于此值"}
+      zhaban_rate:  {value: 0.40, range: [0.20, 0.70], desc: "炸板率高于此值"}
+    sub_rules:
+      L1: {cond: "limit_up_cnt_today < limit_up_cnt", cut: 0.90}
+      L2: {cond: "zhaban_rate_today > zhaban_rate", cut: 0.90}
+
+# ---------------------------------------------------------------- 默认关闭（13）
+# reason 三类：
+#   default_off          默认关，用户勾选后可算（数据源已具备）
+#   no_numeric_source    没有数值源，勾选也算不出来（dry 期不动）
+#   needs_accumulation   技术可行，但需要逐日累计序列，短期内只记 NULL
+  - id: F_oil
+    enabled: false
+    reason: default_off
+    category: 商品
+    deps: [ine, shfe]
+    note: 原油期货（SC/INE）日行情已可用
+  - id: F_fx
+    enabled: false
+    reason: no_numeric_source
+    category: 汇率
+    deps: []
+    note: 当前 34 源无汇率数值源；接入前不得凭猜
+  - id: F_rate
+    enabled: false
+    reason: no_numeric_source
+    category: 利率
+    deps: [chinabond, chinamoney]
+    note: 中债（JS 渲染）、货币网（只回曲线配置）双降级，取不到 10Y / DR007 数值
+  - id: F_credit
+    enabled: false
+    reason: no_numeric_source
+    category: 信用
+    deps: [chinabond]
+    note: 信用利差需中债收益率曲线，同 F_rate 缺口
+  - id: F_vix
+    enabled: false
+    reason: no_numeric_source
+    category: 波动率
+    deps: []
+    note: 无期权 IV 数值源（新浪仅报价，不含 IV 曲线）
+  - id: F_commodity
+    enabled: false
+    reason: default_off
+    category: 商品
+    deps: [shfe, ine, czce, gfex]
+    note: 四家商品交易所日行情均可取（cffex 提供股指）
+  - id: F_north
+    enabled: false
+    reason: needs_accumulation
+    category: 资金
+    deps: [ths_hsgt]
+    note: 北向分钟流向已可用（当日 262 点），但无历史接口，须逐日落盘累计后才够分位窗口
+  - id: F_margin
+    enabled: false
+    reason: no_numeric_source
+    category: 资金
+    deps: [sse, szse]
+    note: 两融余额接口未接入（sse/szse 现在只给 ETF 份额），取不到数值
+  - id: F_news
+    enabled: false
+    reason: needs_accumulation
+    category: 事件/情绪
+    deps: [cls, wallstreetcn, cctv, ths_hot]
+    note: 四个源都可取（cls 20 / wallstreetcn 5 / cctv 3 / 热榜 100），密度=条数；
+          但 cls 只给最新 20 条，须先逐日落盘累计日密度，攒够 20 个交易日再开
+  - id: F_liquid
+    enabled: false
+    reason: default_off
+    category: 流动性
+    deps: [tdx, tencent]
+    params:
+      L1_pct:        {value: 0.10, range: [0.05, 0.20], desc: "自身分位低于此值 → 0.70"}
+      L2_ratio:      {value: 0.50, range: [0.30, 0.70], desc: "当日/20 日均 < 此值 → 0.50"}
+      L3_vs_median:  {value: 0.30, range: [0.10, 0.50], desc: "当日/池内中位 < 此值 → 0.60"}
+    sub_rules:
+      L1: {cond: "pct_self < L1_pct", cut: 0.70}
+      L2: {cond: "amount / ma20_amount < L2_ratio", cut: 0.50}
+      L3: {cond: "amount / pool_median < L3_vs_median", cut: 0.60}
+  - id: F_share
+    enabled: false
+    reason: default_off
+    category: 份额
+    deps: [sse, szse, cnindex_archive]
+    note: ETF 份额可取；指数成分只能按 as_of 取归档快照，缺失标 unknown
+  - id: F_valuation
+    enabled: false
+    reason: default_off
+    category: 估值
+    deps: [csindex]
+    note: 中证指数列表可取；PE 需 index_valuation 文件（未接）
+  - id: F_basis
+    enabled: false
+    reason: default_off
+    category: 基差
+    deps: [cffex, tencent]
+    note: 中金所日行情 CSV 已可用（788 合约），基差 = 期货 − 现货需配对
+
+# ---------------------------------------------------------------- dry 期校准清单
+# 3 个月期满一并处理，**现在不改参数**（改了就没有 dry 样本可比）。
+dry_calibration:
+  - factor: F_limit
+    param: limit_up_cnt
+    current: 20
+    observed: "300 个交易日触发率 0.0%（limit_up 中位 77 / p10 46 / 最低也 > 20）"
+    issue: >-
+      20 是 2018 年的市场温度（约 3500 只股票、日涨停 20–30 家）；现在 5400 只、中位 77，
+      这条子判定等于永不触发。F_limit 的 21.7% 触发全部来自 L2 炸板率，L1 从未参与——
+      dry 期满若写「F_limit 触发 65 次」会归因到错误的参数上。
+    options:
+      - "按当前分布重定 ≈45（p10）"
+      - "改成相对分位：涨停家数处于过去 250 日 10% 分位以下（推荐，绝对家数阈值在牛熊间必然失效一次）"
+    decision_at: dry 期满
+  - factor: F_breadth
+    param: direction
+    current: "折减 0.85（breadth_ratio=0.5 不动）"
+    observed: "300 天触发 3 次（2025-11-21 / 2026-03-23 / 2026-09-15），涨跌家数比 0.07 / 0.06 / 0.26"
+    issue: >-
+      样本不足判方向。2026-09-15 是擦线触发（ma5=0.49928 vs 0.5，差 0.00072），
+      归因按「2 次明确 + 1 次临界」记账。按 §十二 第 2 条：若多数触发后 5 日为正，应改加分而非折减。
+    decision_at: dry 期满
+
+# ---------------------------------------------------------------- 落盘契约
+f_daily_schema:
+  key: [date]
+  one_row_per_trading_day: true
+  factor_columns: 16
+  disabled_value: null        # 关闭/无源 → NULL（严禁 0）
+  extra_columns: [f_total, f_raw, f_dry_run, alerts_count]
+  f_total_rule: "dry 时强制 1.0；非 dry 时 min(enabled)"
+  f_raw_rule: "未折减的原始 min 值，dry 下仍记录（用于界面显示『本应 0.XX』）"

@@ -1,0 +1,55 @@
+{
+ "route": "B",
+ "round": 38,
+ "finished_at": "2026-12-01T08:05:00+08:00",
+ "items": [
+  {
+   "id": "HR-64-取证",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups D ; .venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（对照） ; grep -c 'waiver' accept/check.py",
+   "exit": 1,
+   "out": "D1 因果链钉死：① check.py D1 段（L1142-1217）扫 logs/ratelimit/*.jsonl 全部历史文件（L1164-1165 无日期过滤），唯一跳过规则是 __ 自检假源（L1186-1187），无任何豁免入口（grep waiver 计数=0）。② 最小复现 accept/check.py --groups D → FAIL D1『实际请求间隔小于 min_interval：[szse, sina, em_push2]』exit=1；同一数据下认豁免的 p07 exit=0（未豁免违规 0，历史 6 条已登记豁免）→ FAIL 完全由 D1 不认豁免导致。③ 如实更正：6 条违规记录全部在 2026-11-30.jsonl（sina×3/em_push2×2/szse×1，limiter 已于 12-01 修复且修复后 0 违规）；11-19/20/25/26/28/29 违规均为 0，11-20/26/28 是 _integrity.json 登记的九步缺口日而非限流违规日——因 D1 扫全部历史，11-30 之后任何一天 accept 永久 FAIL，结论不变。产出：state/loop/r30_01_d1_evidence.json + decision_request_38.json（三选项：A=D1 加豁免白名单入口[推荐]/B=D1 只看窗口期日志/C=check.py 不改、R30-01 口径按已登记豁免的 D1 红计达标）。未改任何判据（HR-64）。复现输出留档 state/loop/_bak_r38_B/{d1_repro_out.txt,p07_out.txt}",
+   "note": "只取证零改动；accept/check.py 未被触碰，字节未变"
+  },
+  {
+   "id": "R30-01-blocked-取证",
+   "status": "closed",
+   "cmd": "date ; ls d/out/ | grep 20261201 ; ls state/pipeline/2026-12-01.json && .venv/Scripts/python.exe -c \"读 steps 状态\" ; .venv/Scripts/python.exe -m d.verify.streak",
+   "exit": 0,
+   "out": "blocked 是事实非借口：① 当前 2026-12-01 07:59:19，A股未开盘，盘后包未发布——今晨 07:55-07:56 自动触发的九步跑到第 8 步 chain 时真实失败：error=『盘后包 20261201 不可用：status=404』，accept 步依赖未完成 skipped；state/pipeline/2026-12-01.json: ok=7/9 failed=[chain] skipped=[accept]。② streak 机械判定：✗ 2026-12-01 chain=failed；accept=skipped → streak=0 met=False（exit=0，判定本身正常）。③ d/out 12-01 仅有 pre-market 产物（events/flow parquet、liquidate orders），无 scores/盘后包。结论：12-01 15:30 盘后数据产生并重跑九步前，R30-01 无法续连，唯一堵点是等待真实数据（HR-53，未跑任何合成数据）",
+   "note": "下轮窗口须在 12-01 15:30 之后：盘后包发布→九步重跑→12-01/02/03 连续三天 9/9 即 streak=3 met=True"
+  },
+  {
+   "id": "B-回归-d_gate_selftest",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"import sys;sys.path.insert(0,'.');from d.gate.selftest import main;sys.exit(main())\"",
+   "exit": 0,
+   "out": "d/gate/selftest.py 全 PASS（含金标准项、anomaly types=[cusum,drift,single] tier=3、orders 明细）→ exit=0，B 线网关自检全绿",
+   "note": "与 r37 B-smoke 修复后状态一致，无回归"
+  },
+  {
+   "id": "B-回归-e_selftest",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe e/selftest.py",
+   "exit": 0,
+   "out": "e/selftest.py 11/11 PASS exit=0，临时目录已清理",
+   "note": ""
+  },
+  {
+   "id": "NF57-限速器反例复验",
+   "status": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py ; .venv/Scripts/python.exe scripts/test_ratelimit_guard.py",
+   "exit": 0,
+   "out": "p07 GREEN exit=0（31 源 680 条可比间隔，未豁免违规 0，历史 6 条已按（文件名,sid）登记豁免且豁免源在更晚日期有合规实证）；守卫反例 test_ratelimit_guard.py 5/5 PASS exit=0（T1 强制等待≥min_interval；T2 结束时刻计时+余量；T3 声明调小 50ms 被拒/20ms 容差放行）",
+   "note": "与 r37 NF57 复验一致，无回归"
+  },
+  {
+   "id": "NF56-九步state完整性复验",
+   "status": "partial",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py ; .venv/Scripts/python.exe -m d.verify.streak ; .venv/Scripts/python.exe -m d.verify.test_streak",
+   "exit": 1,
+   "out": "p06 exit=1：未达标仅 2026-12-01.json（ok=7<9 failed=[chain] skipped=[accept]）——这正是 R30-01 blocked 事实本身（今晨 07:55 九步自动跑，盘后包 404 真实失败），p06 如实红出当前 blocked 状态=守卫工作正常，非 B 线代码回归；历史 4 天（11-20/26/27/28）全部经 _integrity.json 登记接受通过。streak 机械判定 exit=0（streak=0 met=False，口径正确）；反例测试 d.verify.test_streak 6/6 PASS exit=0（含 t6_failed_step_counts）",
+   "note": "partial 原因唯一：12-01 盘后数据未产生（见 R30-01-blocked-取证），15:30 后九步跑完 p06 预期自然回 exit=0； NF56 判据与守卫本身无回归"
+  }
+ ]
+}

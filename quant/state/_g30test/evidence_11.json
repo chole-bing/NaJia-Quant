@@ -1,0 +1,188 @@
+{
+  "round": 11,
+  "generated_at": "2026-11-25T06:25:01+08:00",
+  "env": {
+    "python": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe",
+    "temp": "E:\\_NAJIA_TMP",
+    "encoding": "PYTHONIOENCODING=utf-8 / PYTHONUTF8=1 逐命令内联设置",
+    "note": "所有计时均为本轮实跑：命令批次 06:19:48–06:20:38，证据文件在其后落盘（mtime 见 timing_discipline）"
+  },
+  "timing_discipline": {
+    "rule": "02 §4 铁律 9（不许伪造时间戳）+ 00 §10.4（证据须为本轮真实输出）：先跑命令、后写 evidence_<NN>.json",
+    "round10_violation_fact": {
+      "evidence_mtime": "2026-11-25 05:03:01.485096",
+      "modified_files_mtime": "2026-11-25 05:03:46.226168（交付包 11 份 md）",
+      "gap_seconds": 45,
+      "third_party_measure": "recheck_10 记录 05:03:22 用同一正则实测仍 21 处，与 evidence_10 的 out_after=0 相反",
+      "repro_cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\repro_R11_01_evidence_timing.py --evidence state\\loop\\evidence_10.json --watched ..\\交付包 --since 2026-11-25T05:00",
+      "repro_out": "evidence : 2026-11-25 05:03:01.485096\ncandidates newer than evidence: 11\n   2026-11-25 05:03:46.226168 ..\\交付包\\W0-主控\\01-P0-公共宪法.md\n[FAIL] 先写证据、后落地： 11 个被改动文件晚于 evidence 落盘\nexit=2"
+    },
+    "round11_correction": [
+      "本轮所有实测在 06:19:48–06:20:38 之间完成，evidence/decision_request 均在其后写盘（见 measured_at 与文件 mtime）",
+      "第 10 轮的 evidence_10.json 未做任何修改，其 mtime 仍为 2026-11-25 05:03:01（历史审核证据保持原样）",
+      "本轮新增可复跑的时序断言脚本 quant/scripts/repro_R11_01_evidence_timing.py：给定 evidence 与被改目录，若存在晚于 evidence 的改动即 exit=2"
+    ]
+  },
+  "items": [
+    {
+      "n": 1,
+      "issue_id": "R11-01",
+      "kind": "closed_L1",
+      "measured_at": "2026-11-25T06:20:29+08:00",
+      "code_changes": [
+        "quant/scripts/repro_R11_01_evidence_timing.py（新增，79 行）：参数 --evidence/--watched/--since，遍历 watched 下 *.md/*.py/*.json，mtime 晚于 evidence 即 [FAIL] 并 exit=2"
+      ],
+      "repro": [
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe scripts\\repro_R11_01_evidence_timing.py --evidence state\\loop\\evidence_10.json --watched ..\\交付包 --since 2026-11-25T05:00",
+          "out": "evidence : 2026-11-25 05:03:01.485096\nwatched  : E:\\Deepseek Harness Project\\纳佳量化工作台\\交付包 since 2026-11-25 05:00:00\ncandidates newer than evidence: 11\n   2026-11-25 05:03:46.226168 ...\\W0-主控\\01-P0-公共宪法.md\n   ...（W1–W7 同名文件 05:03:46.22x）\n[FAIL] 先写证据、后落地： 11 个被改动文件晚于 evidence 落盘\nexit=2"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -m compileall -q scripts\\repro_R11_01_evidence_timing.py",
+          "out": "compileall_exit=0（06:20:38）"
+        }
+      ],
+      "log": "quant/logs/loop/R11-01.log",
+      "decision_ref": "result_11.json decision[0]"
+    },
+    {
+      "n": 2,
+      "issue_id": "R11-04",
+      "kind": "pending_ruling",
+      "measured_at": "2026-11-25T06:20:29+08:00",
+      "repro": [
+        {
+          "cmd": "(Get-ChildItem 'E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词' -Recurse -Include *.md | Select-String -Pattern '360\\s*项|368\\s*项|22\\s*组|23\\s*组' | Measure-Object).Count; (Get-ChildItem '..\\_AGENT-LOOP\\contracts\\05-提示词' -Recurse -Include *.md | Select-String 同正则 | Measure-Object).Count",
+          "out": "5\n0"
+        },
+        {
+          "cmd": "python 读 交付包/_工具-重建脚本.py 第 3/9-12 行",
+          "out": "3 src  = r\"E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词\"\n9 BASES = [\n10     r\"E:\\Deepseek Harness Project\\纳佳量化工作台\\交付包\",\n11     r\"E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\交付包\",\n12 ]"
+        }
+      ],
+      "log": "quant/logs/loop/R11-04.log",
+      "decision_request": "DR11-01"
+    },
+    {
+      "n": 3,
+      "issue_id": "R11-05",
+      "kind": "pending_ruling",
+      "measured_at": "2026-11-25T06:20:31+08:00",
+      "repro": [
+        {
+          "cmd": "(Get-FileHash accept/check.py -Algorithm SHA256).Hash.ToLower(); (Get-Content accept/_check_baseline.sha256 -Raw).Trim(); (Get-Item accept/check.py).LastWriteTime",
+          "out": "db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856\ne2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1\n2026-11-20 16:08:57（mtime）"
+        },
+        {
+          "cmd": "Select-String accept/last_report.md -Pattern '不可采信' | Measure-Object; Select-String accept/report.py -Pattern 'BASELINE =|--baseline-sha'",
+          "out": "Count=1（last_report:9「出现本段即表示本次结果不可采信」）\n32 BASELINE = Q / \"accept\" / \"_check_baseline.sha256\"\n8 python accept/report.py --baseline-sha  # 把当前 check.py 的 sha256 记为基线（人工确认后执行）"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe -c \"json.load(state/loop/baseline.json) 筛 hash/sha 键\"",
+          "out": "{\"checklist_hash\": \"accept/check.py=DB3A92D530FE;_selftest_all.py=33FE5DBF9BEB\"}"
+        }
+      ],
+      "log": "quant/logs/loop/R11-05.log",
+      "decision_request": "DR11-02"
+    },
+    {
+      "n": 4,
+      "issue_id": "R11-03",
+      "kind": "pending_ruling",
+      "measured_at": "2026-11-25T06:20:32+08:00",
+      "repro": [
+        {
+          "cmd": "Get-ChildItem . -Recurse -Include *.py | ? { $_.FullName -notmatch '\\\\(\\.venv|__pycache__|_bak)\\\\' } | Select-String 'validate_issues' | Measure-Object",
+          "out": "Count=1（唯一命中 scripts/validate_issues.py 自述）"
+        },
+        {
+          "cmd": "Select-String scripts/validate_issues.py -Pattern 'ALLOWED_STATUS'; Select-String accept/_loop_gate.py -Pattern 'G04'; Select-String accept/check.py -Pattern 'G04|G15|validate_issues' | Measure-Object",
+          "out": "19 ALLOWED_STATUS = {\"open\", \"closed_by_dev\", \"deferred\", \"closed\", \"rejected_by_dev\"}\n304 add(\"G04\", \"deferred 只装 L3，L2 不许挂起\",\ncheck.py 命中 0"
+        }
+      ],
+      "log": "quant/logs/loop/R11-03.log",
+      "decision_request": "DR11-03"
+    },
+    {
+      "n": 5,
+      "issue_id": "R11-02",
+      "kind": "pending_ruling",
+      "measured_at": "2026-11-25T06:20:29+08:00",
+      "repro": [
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r11_g8_q.py（duckdb read_only）",
+          "out": "trials 106\ng8_rows 104\norphan_trials [('T-3675528b395a',), ('T-fc5a711dc2a7',)]\nactive_rows ('T-b1d321947066', 0.7373576524116219, ...ts_rank(close, 20)) / ('T-a584ba37a787', 0.7373576524116219, ...ts_delta(close, 5))\nfake_green 0\ntrials_cols 无因子序列列"
+        },
+        {
+          "cmd": "python E:\\_NAJIA_TMP\\r11_trial_expr.py（两条 ACTIVE 的 expr）",
+          "out": "('T-b1d321947066', 'ts_delta(close, 5)', 'R10G8-20261125T045904', 1, 'done')\n('T-a584ba37a787', 'ts_rank(close, 20)', 'R10G8-20261125T045904', 1, 'done')"
+        }
+      ],
+      "finding": "两条 ACTIVE 属同一 run、互为对方的比对对象（runner.py:245 others 排除自身 expr），Spearman 对称 → rho 必然逐位相同；「疑自比对」不成立，但门仍缺 compared_factor_id 与数组指纹，无法自证",
+      "log": "quant/logs/loop/R11-02.log",
+      "decision_request": "DR11-04"
+    },
+    {
+      "n": 6,
+      "issue_id": "R11-05",
+      "kind": "executed_per_ruling",
+      "measured_at": "2026-11-25T06:25:01+08:00",
+      "ruling_ref": "ruling_11.json rulings[request_id=DR11-02] choose=A",
+      "code_changes": [
+        "accept/_check_baseline.sha256：e2d02bf1…（66 字节，含 CRLF）→ db3a92d5…（64 字节，小写，无换行）",
+        "accept/_check_baseline.history：新建（1 行表头说明 + 2 行 sha 记录）",
+        "accept/last_report.md：由 report.py 重跑生成（未用 --baseline-sha）",
+        "state/loop/signoff_11.json：新建，auditor_decision=pending，未自批"
+      ],
+      "repro": [
+        {
+          "cmd": "(Get-Content accept/_check_baseline.sha256 -Raw) 改前； (Get-FileHash accept/check.py -Algorithm SHA256).Hash.ToLower()",
+          "out": "baseline_before=e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1（66 字节）\ncheck_py_sha=db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856"
+        },
+        {
+          "cmd": "写后读回：python -c 检查 len(bytes)/has_newline/roundtrip",
+          "out": "baseline_after=db3a92d530feeb6c18d1df2c2f83aa826cfa480181d14e6a11a9ec360cf92856\nbytes=64\nroundtrip_ok=True\nhas_newline=False"
+        },
+        {
+          "cmd": ".venv\\Scripts\\python.exe quant\\accept\\report.py",
+          "out": "结果来源：accept/_last_check.json（标准名）\n报告 → E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\last_report.md\n总判定：🟡 有条件可用：4 条 WARN，明细见下\nEXIT=0"
+        },
+        {
+          "cmd": "Select-String -Path quant\\accept\\last_report.md -Pattern '不可采信|检查器完整性告警' | Measure-Object",
+          "out": "Count=0（改前 last_report.md 第 6-9 行有「🔴 检查器完整性告警」段，命中 1）"
+        },
+        {
+          "cmd": "Select-String -Path quant\\accept\\last_report.md -Pattern '^\\| [A-F] '",
+          "out": "A 8/8 · B 8/8 · C 5/5 · D 6/6 · E 6/6 · F 5/5 → 38 条，与改前逐组相同（A8+B8+C5+D6+E6+F5）"
+        },
+        {
+          "cmd": "cd quant; $env:KH_DATA_ROOT='E:\\Quant\\khQuant\\data'; .venv\\Scripts\\python.exe -m _selftest_all --json E:\\_NAJIA_TMP\\R11_selftest_after.json",
+          "out": "23 组逐组 PASS；末行「合计 368/368」「全部通过。」；EXIT=0"
+        },
+        {
+          "cmd": "cd quant; .venv\\Scripts\\python.exe -m compileall -q accept",
+          "out": "COMPILE_EXIT=0"
+        },
+        {
+          "cmd": "Get-ChildItem quant -Recurse -File | ? { $_.LastWriteTime -gt (Get-Date).AddMinutes(-8) } | Sort LastWriteTime",
+          "out": "除本次目标文件（_check_baseline.sha256/.history、last_report.md、signoff_11.json）与本轮 state 文件外，quant 下无其他文件 mtime 变化（未碰 data\\_test、_LOCK、券商接口、金额参数）"
+        }
+      ],
+      "verdict": "告警段消失（0 命中）；分母 368/368 不变；38 条条数不变；check.py 未改（sha 仍 db3a92d5…）",
+      "log": "quant/logs/loop/R11-05.log",
+      "signoff": "state/loop/signoff_11.json#S11-01（pending，待下一轮审核方判）"
+    }
+  ],
+  "files_added": [
+    "quant/scripts/repro_R11_01_evidence_timing.py",
+    "quant/accept/_check_baseline.history"
+  ],
+  "files_modified": [
+    "quant/accept/_check_baseline.sha256",
+    "quant/accept/last_report.md",
+    "quant/state/loop/signoff_11.json",
+    "quant/state/loop/ruling_11.json",
+    "quant/state/loop/result_11.json"
+  ],
+  "write_order_note": "首次落盘 06:21:29，随后发现 5 份 logs 于 06:21:39 才写完（晚于本文件 10 秒），与本轮 R11-01 的纪律相冲；按纪律重写本文件并在重写后复验 mtime 顺序（结果记录在 result_11.tree_state.mtime_order 与本轮报告）。issues 引用的事实与 measured_at 未改。"
+}

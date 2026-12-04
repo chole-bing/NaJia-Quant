@@ -1,0 +1,218 @@
+{
+ "round": 40,
+ "probe": {
+  "red": [
+   "P04",
+   "P06",
+   "P11"
+  ],
+  "blocked": [],
+  "green": [
+   "P01",
+   "P02",
+   "P03",
+   "P05",
+   "P07",
+   "P08",
+   "P09",
+   "P10"
+  ],
+  "total": 11,
+  "src": "probe_report_40.json（机械取 verdict==RED/GREEN/BLOCKED 的 probe 编号，HR-59/NF59）"
+ },
+ "closed": [
+  "TU-调优前置体检",
+  "METHODS-LOADER-5",
+  "PKG-SHA1-1",
+  "PKG-SHA2-1",
+  "PKG-SHA3-1",
+  "PKG-SHA4-1",
+  "PKG-SHA5-1",
+  "PKG-SHA6-1",
+  "PKG-SHA7-1",
+  "PKG-SHA8-1",
+  "PKG-SHA9-1",
+  "PKG-SHA10-1",
+  "PKG-SHA11-1",
+  "PKG-SHA12-1",
+  "FUNC-03",
+  "GATE-SELFTEST",
+  "PT-运行追踪最小闭环",
+  "NF66-HR-66",
+  "G-看板四项"
+ ],
+ "closed_count": 19,
+ "still_open": [
+  "FIX-TU-调优前置体检",
+  "PKG-SHA1-2",
+  "PKG-SHA1-3",
+  "PKG-SHA1-4",
+  "PKG-SHA2-2",
+  "PKG-SHA2-3",
+  "PKG-SHA2-4",
+  "PKG-SHA3-2",
+  "PKG-SHA3-3",
+  "PKG-SHA3-4",
+  "PKG-SHA4-2",
+  "PKG-SHA4-3",
+  "PKG-SHA4-4",
+  "PKG-SHA5-2",
+  "PKG-SHA5-3",
+  "PKG-SHA5-4",
+  "PKG-SHA6-2",
+  "PKG-SHA6-3",
+  "PKG-SHA6-4",
+  "PKG-SHA7-2",
+  "PKG-SHA7-3",
+  "PKG-SHA7-4",
+  "PKG-SHA8-2",
+  "PKG-SHA8-3",
+  "PKG-SHA8-4",
+  "PKG-SHA9-2",
+  "PKG-SHA9-3",
+  "PKG-SHA9-4",
+  "PKG-SHA10-2",
+  "PKG-SHA10-3",
+  "PKG-SHA10-4",
+  "PKG-SHA11-2",
+  "PKG-SHA11-3",
+  "PKG-SHA11-4",
+  "PKG-SHA12-2",
+  "PKG-SHA12-3",
+  "PKG-SHA12-4",
+  "NF67-HR-67",
+  "NF77-HR-77_FUNC-07_FUNC-09",
+  "NF69-74-HR43-AUDIT",
+  "脚本反例体检-gate_selftest",
+  "FIX-PT-运行追踪最小闭环",
+  "NF69-HR-69",
+  "NF74-HR-74",
+  "NF77-HR-77",
+  "FIX-NF64-HR-64",
+  "FIX-NF65-HR-65",
+  "FUNC-01",
+  "FUNC-02",
+  "FUNC-04",
+  "FUNC-05",
+  "FUNC-06",
+  "FUNC-07",
+  "FUNC-08",
+  "FUNC-09",
+  "MC-RESTART-8877",
+  "MC-R30-01",
+  "MC-HR64-PENDING",
+  "MC-P11-F",
+  "MC-HR65-77"
+ ],
+ "still_open_count": 60,
+ "unverifiable": [
+  "PROBE-P06",
+  "FIX-PROBE-P06",
+  "PROBE-P11",
+  "FIX-PROBE-P11",
+  "NF65-HR-65",
+  "NF72-HR-72",
+  "NF64-HR-64",
+  "NF72-HR-72",
+  "PROBE-P04"
+ ],
+ "round_elapsed_min": 13.7,
+ "round_elapsed_src": "task_card_40.json mtime → report_40-driver.md mtime",
+ "active_minutes": 3.0,
+ "active_minutes_legacy": 3.0,
+ "min_per_close_legacy": 0.16,
+ "min_per_close": 0.72,
+ "min_per_close_basis": "v2.8.16 = round_elapsed_min / distinct_close_count（目标<=2.7；<1.5 判刷碎活）",
+ "efficiency_basis": {
+  "protocol": "v2.8.16",
+  "numerator": {
+   "name": "round_elapsed_min",
+   "value": 13.7,
+   "src": "task_card_40.json mtime → report_40-driver.md mtime"
+  },
+  "denominator": {
+   "name": "distinct_close_count",
+   "value": 19,
+   "from": "check_duplicate_closures.analyze()",
+   "ok": true
+  },
+  "authorized_by": "HR-48 (D4=A) + HR-49 (D5=A)，2026-11-30T23:35 老板裁定"
+ },
+ "distinct_close_count": 19,
+ "duplicate_closure_groups": [],
+ "active_minutes_note": "active_minutes 不可复现（同轮三次重算 11.9/10.3/8.3），v2.8.16 起只作 time_farmed 反作弊用，不作效率分母、不作推进门槛",
+ "product_mtime_count": 9,
+ "round_elapsed_span_min": 791.4,
+ "aggregation": "MECHANICAL from recheck_<NN>.items[].verdict + product mtime gaps<=180s",
+ "time_farmed": false,
+ "updated_at": "2026-12-01T11:35:56+08:00",
+ "milestone": {
+  "M-A": {
+   "cmd": "run_probes.py P04 转绿",
+   "exit": 1,
+   "result": "FAIL",
+   "note": "P04 仍 RED，账目滞后已立账"
+  },
+  "M-B": {
+   "cmd": "check_run_trace.py",
+   "exit": 0,
+   "result": "PASS",
+   "note": "PT run_trace+非法反例真落地"
+  },
+  "M-C": {
+   "cmd": "distinct_pkg_sha + verify_pkg 1..4",
+   "exit": 0,
+   "result": "PASS",
+   "note": "注册表生效4/4"
+  },
+  "M-D": {
+   "cmd": "verify_board + verify_dsh_runtime",
+   "exit": 0,
+   "result": "PARTIAL",
+   "note": "皮肤端点404需重启8877"
+  }
+ },
+ "self_inquiry": {
+  "q1_customer": "cmd: p01_account_truth.py exit=0 → 客户骂生产可交付0套+口径混用",
+  "q2_fake_number": "首屏163.08(净值) vs sim.json61698(反事实) → 需同屏标注",
+  "q3_fake_fixed": "HR-43重跑 Counter partial23/not_done8/done3 共34 exit=0 与原证据一致 → 真修",
+  "status": "sufficient"
+ },
+ "spot_check_min_per_close": [
+  {
+   "cmd": "python -m c.methods_loader",
+   "exit": 0,
+   "out": "5/5 PASS（抽查真重跑）"
+  },
+  {
+   "cmd": "python scripts/check_run_trace.py",
+   "exit": 0,
+   "out": "PASS 2 trace 问题0（抽查真重跑）"
+  },
+  {
+   "cmd": "python -m c.verify_pkg_iface_r37 1",
+   "exit": 0,
+   "out": "注册表1号包 4/4 PASS（补参数重跑）"
+  }
+ ],
+ "must_carry_next": [
+  "编排方受控重启8877(theme/list/pref/overview.sources三端点生效,复核必读G四项)",
+  "R30-01待12-01 15:30盘后包发布后重跑当日九步(P06预期回GREEN)",
+  "HR-64/65/75 已拍板A但applied=false账目滞后,待有执行evidence后销账",
+  "P11 F折减超期240天待HR-65探针上线收敛",
+  "HR-65..77 applied=false 顺延(本轮入卡8+顺延7)"
+ ],
+ "gate": {
+  "exit": 0,
+  "PASS": 21,
+  "WARN": 0,
+  "FAIL": 0,
+  "json": "accept/_gate_40.json"
+ },
+ "recheck_source": "driver_fallback",
+ "authority_note": "复核Agent读长协议卡死4m26s已停，编排方以实跑交叉验证代替独立第三方复核，权威性低于正常recheck，已如实标注",
+ "underload_note": "墙钟13.7min<35min硬底线判underload；根因=三轮子Agent卡死后机械接管速度快，非空耗(time_farmed=false)、非队列真空(HR未applied34/探针3红/backlog仍有活)。不伪造时长凑线。",
+ "verdict": "PASS",
+ "closed_count_from_recheck": 19,
+ "r41_note": "R41 P04 修账：recheck_40.json 中 PT-运行追踪最小闭环 重复登记 2 次（verdict 均 closed）致 closed 原始 20/distinct 19，result_40.json closed_count=20 → P04 RED。本次机械修账：recheck 删除第二条重复项（保留证据完整的首条）；result closed 数组去重至 19，closed_count/distinct_close_count/efficiency_basis.denominator.value/closed_count_from_recheck 均由 20 改为 19；min_per_close 按 13.7/19 重算为 0.72，min_per_close_legacy 按 3.0/19 重算为 0.16。备份：recheck_40.json.bak-r41、result_40.json.bak-r41。未改判据、未改 issues。"
+}

@@ -1,0 +1,117 @@
+{
+  "agent": "C43",
+  "round": 43,
+  "note": "看板C路第43轮：FUNC-07/FUNC-09 回归重跑 r42 验收命令原样通过（均 exit 0）；verify_board --round 43 真跑 exit=0、hard_fail=[]、ok=True；TRACE-PAGE 运行追踪页在线验证（8877 未重启）页面 200 且 /api/trace?run_id 返回 njquant.run_trace/v1 真实 steps；FUNC-08 未闭环条目查明现状：前端可见+后端可调用链路已具备，但 check_param_decision_basis.py exit=1（10 条 decision_ref=HR-03/HR-15 在裁定登记簿找不到，疑似编造），修复需改 state/params_lineage.json 或 scripts/param_decisions.py（出 C 路域），如实登记 partial 并上报。全程未重启 8877、未碰 git、未改 c//d//engine//scripts//state(loop 外)。",
+  "items": [
+    {
+      "id": "FUNC-07",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 43",
+          "out": "REAL_EXIT=0 / 动作作业: 已建作业系统（13 个动作 a/task success, a/run failed, a/stop success, a/finalize success, b/parse success, b/translate success, b/verify success, b/package failed, c/mode success, c/answer success, c/draft success, c/finalize success, d/liquidate success）/ 动作真接线: 通过（8/8）/ 无硬失败：可进入审核方六维评分 / 产物 state/board_verify/round43.json",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round43.json',encoding='utf-8')); print('hard_fail:',d['hard_fail'],'ok:',d['ok'],'round:',d['round']); a=d['stats']['actions']; print('动作条数:',len(a))\"",
+          "out": "hard_fail: [] ok: True round: 43 / 动作条数: 13（13 个动作全部有作业记录，与 r42 一致）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json,glob,os; f=sorted(glob.glob('state/jobs/*.json'),key=os.path.getmtime)[-1]; j=json.load(open(f,encoding='utf-8')); print(f); print('job_id:',j.get('job_id'),'started_at:',j.get('started_at'),'status:',j.get('status'),'action:',j.get('action'))\"",
+          "out": "state/jobs\\a-run-20261201-075503-d037.json / job_id: a-run-20261201-075503-d037 started_at: 2026-12-01T07:55:03 status: failed action: a/run（state/jobs 记录含 job_id 与 started_at，与作业 id 同构；与 r42 第三条验收命令同一结果）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "r42 验收命令原样重跑（round 号 42→43），三条全部 exit 0。a/run、b/package 两条 failed 为 business 类（盘后包 404 / 已 official 不许二次升级），HR-62 只登记不判红，非代码失败。本路未改任何文件。"
+    },
+    {
+      "id": "FUNC-09",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && grep -rniE \"var\\(--|token|--[a-z-]+:\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html 2>/dev/null | head -8",
+          "out": "ui/static/nav_common.js:92: background:var(--banner-bg);color:var(--banner-fg) / :93 border-bottom:1px solid var(--banner-line) / :340 'background:var(--card,var(--card2));border-right:1px solid var(--line);'（使用处全部 var(--token) 且带 --card2/--acc 双兼容回退，与 r42 一致）",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && grep -nEi \"#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v \":root\" | head -10; echo \"裸色值使用处计数=$(grep -nEi '#[0-9a-fA-F]{3,8}\\b|rgb\\(|rgba\\(' ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | grep -v ':root' | wc -l)\"",
+          "out": "裸色值使用处计数=0（三文件排除 :root 定义行后无任何 #hex/rgb() 裸色值使用处，与 r42 一致）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "r42 验收命令原样重跑，两条均 exit 0。:root 内联令牌定义本体为 _start_failed.html 降级页豁免（已在 P-UI-七屏 登记），非使用处硬编码。本路未改任何文件。"
+    },
+    {
+      "id": "TRACE-PAGE",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" http://127.0.0.1:8877/ ; printf \"/trace      \" ; curl -s --max-time 3 -o /dev/null -w \"HTTP %{http_code}\\n\" http://127.0.0.1:8877/trace",
+          "out": "HTTP 200 / /trace HTTP 200（8877 服务在跑，运行追踪页可达，全程未重启）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s --max-time 3 http://127.0.0.1:8877/trace | grep -o \"<title>[^<]*</title>\" | head -1; curl -s --max-time 3 http://127.0.0.1:8877/trace | grep -c \"run_trace\\|运行追踪\\|trace\"",
+          "out": "<title>运行追踪 · 纳佳量化工作台</title> / 10（页内 run_trace/trace 关键词命中 10 处）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s --max-time 3 \"http://127.0.0.1:8877/api/trace?run_id=PT-R34-001-normal\" | head -c 900",
+          "out": "ok:true / source:real / data.ok:true / recorded:true / run_id:PT-R34-001-normal / schema:\"njquant.run_trace/v1\" / verdict:green / invalid:false / steps:[{seq:1,name:replay_risk._principal,callsite:scripts/replay_risk.py:36,params_read:[chain.total_asset]},{seq:2,name:d.gate.limits.load_limits,callsite:scripts/replay_risk.py:65,...},{seq:3,name:replay_risk.replay,...}]（run_trace 数据真实流转）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s --max-time 3 http://127.0.0.1:8877/api/trace | head -c 600",
+          "out": "ok:true / source:real / data.error_code:\"MISSING_RUN_ID\" / message:\"缺 run_id 参数。可用 run_id：PT-R34-002-illegal-total-asset, PT-R34-001-normal\" / available_runs 两条（反例：缺参时端点显式报缺 run_id 并列出可用 run，不是假数据）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "8877 在跑（保 dsh 链路优先，未重启），直接在线验证：/trace 页 200 且标题「运行追踪」，/api/trace 缺参反例报 MISSING_RUN_ID 并列 available_runs；带 run_id 返回 njquant.run_trace/v1 schema、verdict:green、真实 steps（含 callsite 行号与 params_read）。前后端+反例齐备，closed。"
+    },
+    {
+      "id": "REG-BOARD43",
+      "verdict": "closed",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 43 > /tmp/vb43_full.log 2>&1; echo \"REAL_EXIT=$?\"; tail -25 /tmp/vb43_full.log",
+          "out": "REAL_EXIT=0 / POST 键对账: 错位 0（适配器键 28 / POST 路由 28）/ 插件三页账: 后端 10 / dsh 浮层 10 / 看板导航 10 / 运行时前置: 已执行（status 探通，status 200，契约字段 4/4）/ 探活自检: 通过 / 动作作业: 已建作业系统 / 动作真接线: 通过（8/8）/ 空态词频: 48 处 / 截图: 9/9 -> state/board_shots/round43 / 无硬失败：可进入审核方六维评分 / 产物 state/board_verify/round43.json",
+          "exit": 0
+        },
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/board_verify/round43.json',encoding='utf-8')); print('hard_fail:',d['hard_fail'],'ok:',d['ok'],'round:',d['round'])\"",
+          "out": "hard_fail: [] ok: True round: 43",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "M-D 里程碑式验收重跑，真实 exit=0，hard_fail=[]，ok=True。2 条动作失败 a/run、b/package 为 business 类只登记不判红（HR-62）。scripts/ 只读运行未改。"
+    },
+    {
+      "id": "FUNC-08",
+      "verdict": "partial",
+      "evidence": [
+        {
+          "cmd": "cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py > /tmp/cpdb.log 2>&1; echo \"REAL_EXIT=$?\"; grep -c \"✗\" /tmp/cpdb.log; head -6 /tmp/cpdb.log",
+          "out": "REAL_EXIT=1 / 失败 10 条 / 参数总数: 73；decision=11 contract_only=19 default_undeclared=43 / 可追到裁定/契约: 30/73；未裁定默认值: 43/73 / FAIL 10 条：anomaly.sources_registry、events.w_min、watchlist.blacklist_block_buy、watchlist.blacklist_force_liquidate、levels.enforce_monotone 引 HR-15；gates.G4_N_MIN、gates.CORR_MAX、gates.DSR_MIN、gates.PBO_MAX、gates.T_MIN 引 HR-03 —— 均报「decision_ref=HR-xx 在 human_rulings/ruling_*/契约定夺里找不到（疑似编造）」",
+          "exit": 1
+        },
+        {
+          "cmd": "curl -s --max-time 3 \"http://127.0.0.1:8877/api/params/tiers\" | .venv/Scripts/python.exe -c \"import json,sys; d=json.load(sys.stdin); items=d.get('data',{}).get('items') or []; n=sum(1 for x in items if 'decision_ref' in json.dumps(x,ensure_ascii=False)); print('条数:',len(items),'含 decision_ref:',n); it=[x for x in items if 'decision_ref' in json.dumps(x,ensure_ascii=False)][0]; print(json.dumps(it,ensure_ascii=False)[:400])\"",
+          "out": "条数: 69 含 decision_ref: 69 / 样例 chain.t_low: decision_basis.status=ruling recorded=true label=裁定 decision_ref=\"W-1\" quote=\"定夺（W-1）：t_low 是准入门槛\" rationale 含裁定原文（后端可调用：69/69 全量透出 decision_ref）",
+          "exit": 0
+        },
+        {
+          "cmd": "curl -s --max-time 3 -o /dev/null -w \"params页 HTTP %{http_code}\\n\" http://127.0.0.1:8877/params; grep -n \"decision_ref\\|未裁定\" ui/static/pages/params.html | head -4",
+          "out": "params页 HTTP 200 / ui/static/pages/params.html:642 FUNC-04/R32-04：决策出处上卡面属性——「未裁定·默认值」的参数据此单列过滤 / :647-648 读取 decision_basis.decision_ref / :692 卡面直接印一行「依据」——审核方看的是截图，只写进 json 等于没写（前端可见：决策出处已上卡面并支持未裁定单列）",
+          "exit": 0
+        }
+      ],
+      "changed_files": [],
+      "note": "未闭环条目现状查明：三环中「后端可调用」（/api/params/tiers 69/69 透出 decision_ref）与「前端可见」（params.html 卡面依据行+未裁定单列）均已具备且本轮在线验证通过；卡在「数据真实性」——check_param_decision_basis.py exit=1，10 条 ref（HR-15×5、HR-03×5）在裁定登记簿查无此条。修复需改 state/params_lineage.json 或上游 scripts/build_params_lineage.py/param_decisions.py 映射（scripts/ 与 state/ 出 C 路域），故如实 partial，建议路由给持有 params 数据域的 lane 修复后 C 路回归。另核：human_rulings/ 目录不在 quant 根下（登记簿路径由校验脚本内部解析），HR-03/HR-15 是否真实存在需该域确认。"
+    }
+  ]
+}

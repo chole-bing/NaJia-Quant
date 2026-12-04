@@ -1,0 +1,83 @@
+{
+  "round": 5,
+  "generated_at": "2026-11-24T22:58:00+08:00",
+  "items": [
+    {
+      "id": "R1-09",
+      "what": "空仓日被 dropna 剔除后仍按 sqrt(252) 年化 → 夏普被系统性抬高",
+      "repro_cmd": "cd quant; .\\.venv\\Scripts\\python.exe scripts\\t2_r109_empty_day_sharpe.py",
+      "before": {
+        "log": "quant/logs/loop/R1-09.before.log",
+        "out": "总交易日 = 120  有仓日 = 55  净收益序列长度 = 55\nrun_portfolio 返回 sharpe = -2.554531\n含空仓日手算 sharpe     = -1.725794\nAssertionError: 净收益序列长度 55 != 交易日数 120：空仓日被丢弃\nexit=1"
+      },
+      "after": {
+        "log": "quant/logs/loop/R1-09.after.log",
+        "out": "总交易日 = 120  有仓日 = 55  净收益序列长度 = 120\nrun_portfolio 返回 sharpe = -1.725794\n含空仓日手算 sharpe     = -1.725794\n仅按有仓日年化（旧口径） = -1.725794\nOK: 空仓日按 0 收益计入，年化分母为全样本交易日\nexit=0"
+      },
+      "note": "修复点 engine/backtest.py:95-103；n_days 仍为有仓日、新增 n_days_span。第三行「旧口径」在修好后与返回值相同，是因为返回值已改成全样本口径，脚本里那行仅作对照。"
+    },
+    {
+      "id": "R3-01",
+      "what": "G8 相关性门：有库必须给真实 rho，无库必须 RETIRED（ruling_4 DR4-04 约束②）",
+      "repro_cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m engine.gates_selftest",
+      "after": {
+        "log": "quant/logs/loop/R3-01.g8.log",
+        "out": "PASS G8 有库时给真实 rho（非 None、非 0.0 常量）且 status=ACTIVE  [status=ACTIVE value=0.015936852687557165 passed=True]\nPASS G8 与自身比对时 rho≈1 → passed=False（门确实在拦）  [value=0.9999999999999998 passed=False]\nPASS G8 无库时 RETIRED 且 passed=None（不得记 0.0、不得算通过）  [status=RETIRED value=None passed=None]\nexit=0"
+      },
+      "wired_into": "quant/_selftest_all.py GROUPS 新增 ('engine.gates_selftest', 'T2 G8 相关性门', ...)，故每次 python -m _selftest_all 都会跑",
+      "note": "gates.py 的 _g8 / all_passed 本轮未改（上轮已改好），只补自检。上轮实测 98/98 value=0.0 恒真的现象因此有了会红的对照。"
+    },
+    {
+      "id": "R1-03",
+      "what": "包等级字段写 package_rank、读 rank 的分叉（ruling_4 DR4-02=A）",
+      "repro_cmd": "cd quant; Select-String b\\batch.py,b\\check_pkg.py -Pattern 'package_rank'",
+      "grep_all_hits": [
+        "_AGENT-LOOP/02-开发Agent提示词.md:91,139（协议举例）",
+        "_AGENT-LOOP/contracts/09-契约-统一Schema.md:23,43,131,219,220 / 10-契约-A模块.md:65 / 11-契约-C模块.md:145 / 06-契约-D网关-v3.md:17 / 08-契约-B模块.md:16（契约文本，本轮不擅改）",
+        "_AGENT-LOOP/contracts/05-提示词/P-B-通达信转换.md:85 与 交付包/W3-转换/02-P-B-通达信转换.md:85（文档，写「字段名是 package_rank 不是 rank」——与实际包文件相反）",
+        "quant/b/batch.py:1265,1336,1351,1357,1367（写/读点，本轮已改）",
+        "quant/b/check_pkg.py:42,113,114,419,455（必填字段表 + official 判定 + 夹具，本轮已改）",
+        "quant/b/out/*.md（历史报告，不改）",
+        "quant/state/loop/*.json（历史产物，不改）"
+      ],
+      "after": {
+        "cmd": "cd quant; Select-String b\\batch.py,b\\check_pkg.py -Pattern 'package_rank'",
+        "out": "（无输出：两个文件 package_rank 残留 0）"
+      },
+      "migration": {
+        "cmd": "cd quant; .\\.venv\\Scripts\\python.exe scripts\\migrate_pkg_rank.py",
+        "out": "P20261117-C-0001: ('draft', None) -> ('draft', None)\nP20261117-C-0002: ('draft', None) -> ('draft', None)\nP20261117-C-0003: ('draft', None) -> ('draft', None)\nchanged_files 0\n（第二次运行同样 changed_files 0 —— 幂等）",
+        "log": ["quant/logs/loop/R1-03.migrate.run1.log", "quant/logs/loop/R1-03.migrate.run2.log"]
+      },
+      "backup": "E:\\_NAJIA_ARCHIVE\\round4_pkg\\（package.json ×3 + kh_plan.json ×3）",
+      "not_done": "ruling 约束③「promote 缺门必抛」的零校验仍未补 → R1-03 在 result 里记 partial。"
+    },
+    {
+      "id": "R1-13",
+      "what": "自检总数文档 356 / 实跑 357 均与本次实跑不符",
+      "repro_cmd": "cd quant; .\\.venv\\Scripts\\python.exe -m _selftest_all",
+      "log": "quant/logs/loop/R1-13.selftest_all.log",
+      "out": "22 个组全部 PASS，末行「合计 360/360」（原 357 + 本轮新增 engine.gates_selftest 3 条 = 360）",
+      "status": "partial：数字已取到，但改文档需 05-提示词双写 + 交付包重建，本轮无时间；且新数字 360 含本轮新增的 3 条，下轮须先确认该组是否保留再改数"
+    },
+    {
+      "id": "DR4-01",
+      "what": "验签：signoff_4 仍是 pending、基线未更新（只读，未改任何东西）",
+      "repro_cmd": "cd quant; .\\.venv\\Scripts\\python.exe -c \"import json,hashlib;d=json.load(open('state/loop/signoff_4.json',encoding='utf-8'));print('auditor_decision',d['auditor_decision']);print('baseline_updated',d['baseline_updated']);print('baseline_sha',open('accept/_check_baseline.sha256',encoding='utf-8').read().strip()[:16]);print('checkpy_sha',hashlib.sha256(open('accept/check.py','rb').read()).hexdigest()[:16])\"",
+      "out": "auditor_decision pending\nbaseline_updated False\nbaseline_sha e2d02bf120610cf6\ncheckpy_sha db3a92d530feeb6c",
+      "note": "check.py ≠ 基线 → 报告首段「检查器完整性告警」继续成立，这是正确状态。未写 approve、未更新基线、未跑 report.py --baseline-sha。"
+    },
+    {
+      "id": "DR4-05",
+      "what": "逐份核对 人工改动登记.md 18:50-18:53 那批（纯读）",
+      "checked": [
+        {"file": "P-Z-公共验收.md", "claim": "36→38，六组枚举对齐", "actual": "第21行「check.py 38 条检查（分六组）」、第30行「38 条：A8 + B8 + C5 + D6 + E6 + F5」", "match": true},
+        {"file": "00-索引与投喂顺序.md", "claim": "「九份」→「十份」", "actual": "第10行「## 一、十份提示词」", "match": true},
+        {"file": "accept/_last_check.json", "claim": "38 条（33 PASS / 4 WARN / 1 FAIL）", "actual": "results 38", "match": true},
+        {"file": "P0-公共宪法.md", "claim": "238 语境加注「当时基线，现为 356 项/21 组」", "actual": "正则『当时.{0,12}238』在 P0 未命中 → 与登记描述对不上", "match": false},
+        {"file": "P-C-盘感转策略.md", "claim": "同上加注", "actual": "本轮未取到（时间盒到点）", "match": null}
+      ],
+      "note": "P0 对不上已如实列出；按 ruling 约束「对不上就单开 decision_request」，本轮无时间开单，记 finding 交下轮。"
+    }
+  ]
+}

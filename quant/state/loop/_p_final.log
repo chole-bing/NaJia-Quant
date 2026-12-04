@@ -1,0 +1,46 @@
+==============================================================================
+[RED    ] P04                          result.probe.red 与 probe_report re
+          事实: 第 57 轮：recheck 判 closed 8 条；无非交付条目需剔除，可交付闭环 8 条；result.closed_count = 8；result.closed 数组长度 = 8；probe_report.red 集合 = ['P04', 'P06']；result.probe.red 集
+          影响: 探针红条可被 result 手改隐去（R34 实际发生：3 红只报 2 红，漏 P07）
+[RED    ] P24                          G28 的账没人维护，「PASS 对应最新快照」是空话
+          事实: ① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=57）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 F
+          影响: 闸门在产物已被改动后仍报 PASS，HR-92 的原始事故（PASS 验的是已不存在的快照）会原样复发，且从账面上看不出来
+[RED    ] P30                          卡片上的 PROBE blocker 与探针实测不同步
+          事实: round=57；卡片 blocker 里的 PROBE：['P04', 'P06', 'P11', 'P26', 'P30']；probe_report_57.json 的红集合：['P04', 'P06']
+          影响: 多一条=拿「修不存在的病」当闭环；少一条=真问题没人接，账面也不占位
+[GREEN  ] P01                          模拟账户真值自洽
+[GREEN  ] P02                          参数台账与真源一致（可比对部分）
+[GREEN  ] P03                          24 个包目录 = 20 份计供给配置（另 4 个复制件已标身份），
+[GREEN  ] P05                          交易日历覆盖最新行情日
+[GREEN  ] P06                          日更九步 state 历史完整性
+[GREEN  ] P07                          采集端限速审计（实际间隔 ≥ min_interval）
+[GREEN  ] P08                          f_daily 覆盖最新已收盘交易日
+[GREEN  ] P09                          emit_kh 出包 8 键 G 门块
+[GREEN  ] P10                          裁定诚实性（待老板却 applied=true）
+[GREEN  ] P11                          dry 已按新裁定解除（HR-111）+ 替代敞口控制在位
+[GREEN  ] P12                          must_carry 接线完整性（str 形态不被静默忽略）
+[GREEN  ] P13                          参数 decision_ref 可回搜（登记簿 BOM 假红修复 +
+[GREEN  ] P14                          看板今日盈亏与真账一致
+[GREEN  ] P15                          F 步已产出当日因子
+[GREEN  ] P16                          研发输入的切分点隔离
+[GREEN  ] P17                          交易通道与限制/计划/分析快照
+[GREEN  ] P18                          未校验产物与正式预览已隔离
+[GREEN  ] P19                          区间参数真的生效且非法输入被拒绝
+[GREEN  ] P20                          页面标题只写短名，品牌名全页最多 1 次
+[GREEN  ] P21                          敞口档位控件如实声明有效档数并显示退化档
+[GREEN  ] P22                          每块落后天数单独可查，整体结论按最差块报
+[GREEN  ] P23                          总览首屏走指纹缓存，且缓存值等于现场重算值
+[GREEN  ] P25                          账本不许被并发写入抹掉条目
+[GREEN  ] P26                          「已执行」与证据一致，欠账条目全部机读在册
+[GREEN  ] P27                          供给三数全部由接口注入，页面上没有裸数字
+[GREEN  ] P28                          交易日历不落后于已产出因子，且未停更
+[GREEN  ] P29                          正式账只由全量跑产生，子集运行另落 .partial.json
+[GREEN  ] P31                          调度器先自证日历再判交易日，建不出来时 fail-closed
+[GREEN  ] p32_board_launcher           看板启动器：能拉起 / 返回中文 / 端口释放
+[GREEN  ] p33_theme_contrast           五套主题对比度（含组件背景与链接色）每轮真跑
+[GREEN  ] p34_derived_truth            派生件与真源一致（kh_plan 指纹 / limits 阶梯）
+[GREEN  ] p35_lost_issues_trust        失联检测可信（崩溃/滞后不许伪装成有失联）
+[GREEN  ] P36                          运行追踪
+==============================================================================
+合计 36 条：RED/BROKEN 3 / BLOCKED 0 / GREEN 33
+已写 E:\Deepseek Harness Project\纳佳量化工作台\quant\state\loop\probe_report_57.json

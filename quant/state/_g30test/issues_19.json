@@ -1,0 +1,351 @@
+{
+ "round": 19,
+ "round_type": "slow",
+ "mode": "backbone",
+ "milestone": "M1",
+ "verdict": "REJECT",
+ "issues": [
+  {
+   "id": "R1-15",
+   "severity": "blocker",
+   "area": "ui/server.py + ui/static/nav_common.js + state/jobs",
+   "claim": "看板 13 个动作第 19 轮复测仍全部 NOT_BUILT：无 POST /api/job/*、state/jobs 目录不存在、首屏黄条「13 个动作没有 HTTP 入口」仍在",
+   "evidence": "cmd: cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 19 → EXIT=0；输出「动作作业 : 作业系统尚未建设（13 个动作全为 NOT_BUILT）」并逐条列 a/task a/run a/stop a/finalize b/parse b/translate b/verify b/package c/mode c/answer c/draft c/finalize d/liquidate；cmd: ls state/jobs → No such file or directory；cmd: grep -rn 'api/job' ui/ → 0 命中；截图 state/board_shots/round19/overview.png（23:24 生成）黄条仍在",
+   "criterion": "00 §五 T5 + HR-18 + HR-23",
+   "repro": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 19 | grep -A14 动作作业 ; ls state/jobs",
+   "expected": "13 个动作各有 last_job_status∈{queued,running,done,failed}，state/jobs 下有条目",
+   "observed": "13/13 仍 NOT_BUILT；POST/GET 端点 0 个；state/jobs 不存在；首屏黄条未撤。HR-23 选 B（RQ/Celery）但本机无 redis，仍按 Q11 阻塞",
+   "fix_hint": "M4 统一作业模型：POST /api/job/<action> + GET /api/job/<id>，落盘 state/jobs；真实服务端是 ui/server.py",
+   "ask": "无岔路口：HR-18 已定作业模型与单飞锁，HR-23 已选定 B（真队列），照做即可",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T5",
+   "status": "open",
+   "issue_ref": "HR-18/HR-23",
+   "blocked_reason": "HR-18/23：13 作业入口属 M4，本轮 backbone 只做 M1"
+  },
+  {
+   "id": "R18-06",
+   "severity": "blocker",
+   "area": "accept/params.yaml + scripts/audit_consistency.py + scripts/gen_params_doc.py + state/gate_report.json",
+   "claim": "M1 验收链仍不完整：三件套只落地两件（params.yaml、audit_consistency），gen_params_doc.py 不存在，state/gate_report.json 的 65/65 覆盖率未落盘",
+   "evidence": "cmd: ls -l accept/params.yaml scripts/audit_consistency.py scripts/gen_params_doc.py → 前两者存在（26305/5081 字节），gen_params_doc.py「No such file or directory」；cmd: .venv/Scripts/python.exe scripts/gen_params_doc.py --check → rc=2；cmd: ls state/gate_report.json → No such file or directory",
+   "criterion": "主干攻坚清单 M1「做什么」1/2 + 通过标准（四条命令全满足且 gate_report 记 65/65）",
+   "repro": "cd quant && .venv/Scripts/python.exe scripts/gen_params_doc.py --check ; echo rc=$? ; ls state/gate_report.json",
+   "expected": "gen_params_doc.py --check exit=0 且 state/gate_report.json 记录 65/65 覆盖",
+   "observed": "gen_params_doc.py 缺失（rc=2）；gate_report.json 缺失；M1 验收 1/4 过",
+   "fix_hint": "按清单第 2 条建 scripts/gen_params_doc.py：从 params.yaml 生成 d/param_docs.json 并写 source_sha256；生成后落 state/gate_report.json（63 条真参数 + 2 条幽灵=65 口径写明）",
+   "ask": "不构成岔路口：清单已写死生成器路径、产物路径与 source_sha256 规则，HR-39 已裁三真源唯一权威，照做",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T1",
+   "status": "open",
+   "issue_ref": "M1/HR-39",
+   "blocked_reason": "HR-16/17/39：M1 主体已执行，参数台 UI 与三套口径尚未收敛"
+  },
+  {
+   "id": "R17-01",
+   "severity": "blocker",
+   "area": "e/config.py:34 vs c/build.py + c/kh_plan.py + c/render + c/slots",
+   "claim": "佣金双真值未统一：真源 e/config.py COMMISSION_RATE=0.0003，c/ 出包链仍写死 0.00025；同一笔成交成本差 16.7%",
+   "evidence": "cmd: grep -rn 0.00025 c/ e/ d/ | grep -v params.yaml | wc -l → 105（验收要求 0）；真代码命中在 c/build.py:715、c/kh_plan.py:50/120/130、c/render/render.py:458、c/slots/extract.py:202、c/slots/gap.py:402、c/slots/schema.py:121，并非清单所写「只 4 处」；cmd: grep -rn params.yaml c/ → 仅注释 2 处，运行代码 0 处读取",
+   "criterion": "M1 做什么 5 + 验收命令 3 + HR-39 A",
+   "repro": "cd quant && grep -rn 0.00025 c/ e/ d/ | grep -v params.yaml | wc -l",
+   "expected": "0 命中；c/ 出包与 kh 计划从 accept/params.yaml 注入",
+   "observed": "105 命中；真代码 6 个文件（build、kh_plan、render、slots×3）仍硬编码；c/ 无一处从 params.yaml 读数",
+   "fix_hint": "清单低估了改动面：除 build/kh_plan 外，render.py 与 slots/{extract,gap,schema}.py 也写死 0.00025（清单只列 4 处，实为 7 处）；统一改为读 params.yaml，改完重跑四条命令",
+   "ask": "不构成岔路口：HR-39 已裁三真源唯一权威、副本生成时注入，0.0003 为唯一值，照做",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "issue_ref": "M1/HR-39",
+   "blocked_reason": "HR-39/16：真代码写死 0.00025 本轮改为读 params.yaml，实跑 0.0003"
+  },
+  {
+   "id": "R18-05",
+   "severity": "major",
+   "area": "c/kh_plan.py:87 + c/templates/*.yaml + c/w4/plain/*/run.kh",
+   "claim": "C 层 kh 回测默认本金仍 1,000,000，与参数主表 10 万、e/config.INIT_CAPITAL=100000 差 10 倍",
+   "evidence": "cmd: grep -rn '1000000|1_000_000' c/ | wc -l → 75（验收要求 0）；真代码：c/kh_plan.py:87 init_capital 默认 1_000_000.0、c/templates/pool_selection.yaml:29、c/templates/single_timing.yaml:33、c/w4/plain/*/run.kh 9 份；c/verify/run_kh.py:300/310 为测试夹具",
+   "criterion": "M1 做什么 5（本金统一 10 万）+ 验收命令 4",
+   "repro": "cd quant && grep -rn '1000000\\|1_000_000' c/ | wc -l",
+   "expected": "0 命中，默认本金读 params.yaml=100000",
+   "observed": "75 命中；kh_plan 默认 1M；两份模板与 9 份 w4 运行件仍 1M",
+   "fix_hint": "先改 c/kh_plan.py:87 默认值并支持从 params.yaml 注入；模板属历史快照，按 HR-16 只读展示，但验收命令 4 要求 c/ 全 0，需与验收口径对齐（历史件排除规则写进脚本）",
+   "ask": "不构成岔路口：本金 10 万已定；历史产物是否计入 grep 由验收脚本排除规则解决，不改判据",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T2",
+   "status": "open",
+   "issue_ref": "M1/R18-05",
+   "note": "backlog_frozen.json 中同 id 属误冻结：M1 清单「对应问题」明列 R18-05，本轮按 M1 范围复审；建议驱动在 M1 关闭后从 backlog 去重",
+   "blocked_reason": "HR-16：本金 1,000,000 改读真源 100000，实跑 100000.0"
+  },
+  {
+   "id": "R16-04",
+   "severity": "major",
+   "area": "d/param_docs.json + c/packages/*/kh_plan.json",
+   "claim": "三套口径未统一：param_docs 仍 65 条（含 2 条幽灵）、无 source_sha256，c/ 包内 kh_plan 仍是手抄副本",
+   "evidence": "cmd: python 读 d/param_docs.json → 文件 66 个键（含 _meta），实体 65 条，其中 signal.exclude_cross_border / signal.exclude_qdii_name 仍在；全文件无 source_sha256 字段；cmd: grep -rn params.yaml c/ → 运行代码 0 处",
+   "criterion": "M1 做什么 2/5 + HR-39 A（删幽灵、生成时注入 source_sha256、读包校验）",
+   "repro": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8-sig'));print(len(d),'exclude_cross_border' in d)\"",
+   "expected": "幽灵 0、每份 kh_plan 带 source_sha256 且逐值等于三真源",
+   "observed": "幽灵 2 条仍在；source_sha256 0 处；c/ 包仍手抄",
+   "fix_hint": "gen_params_doc.py 生成 param_docs 时删幽灵并写 source_sha256；kh_plan 生成侧注入、读包侧校验",
+   "ask": "不构成岔路口：HR-39 A 已定四步做法",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T5",
+   "status": "open",
+   "issue_ref": "M1/HR-39"
+  },
+  {
+   "id": "R15-12",
+   "severity": "major",
+   "area": "accept/params.yaml + d/param_docs.json + 看板页眉",
+   "claim": "参数分母仍三套并存：params.yaml 63 条（+2 幽灵=65）、param_docs 实体 65 条（含 2 幽灵）、文件键 66 个（含 _meta）",
+   "evidence": "cmd: audit_consistency.py 输出「条数: 63 按源 {'d/config.yaml':48,'d/f/registry.yaml':12,'e/config.py':3}」；cmd: params.yaml counts: resolved 63 / source_sum 65 / expected 65；cmd: d/param_docs.json 键数 66、实体 65",
+   "criterion": "M1 通过标准（65/65 覆盖率写进 gate_report）+ HR-31（页眉 63 并注明 48/12/3）",
+   "repro": "cd quant && .venv/Scripts/python.exe -c \"import json,yaml;print(len(yaml.safe_load(open('accept/params.yaml',encoding='utf-8'))['params']), len(json.load(open('d/param_docs.json',encoding='utf-8-sig'))))\"",
+   "expected": "唯一分母 63（真参数），幽灵单列 2，页面与 gate_report 同源",
+   "observed": "63/65/66 三个数同时存在，页面与产物各说各话",
+   "fix_hint": "gate_report 写 63 真参数 + 2 幽灵丢弃；param_docs 生成时同源；页眉读同一字段",
+   "ask": "不构成岔路口：HR-31/HR-39 已定 63 与 48/12/3 分层，照做",
+   "escalate": "L1",
+   "escalate_why": "",
+   "queue_item": "T5",
+   "status": "open",
+   "issue_ref": "M1/HR-31/HR-39"
+  },
+  {
+   "id": "R19-01",
+   "severity": "major",
+   "area": "scripts/audit_consistency.py",
+   "claim": "新审计器是自证式校验：只拿 params.yaml 与生成它的同一组 locator 比对，且 path 集合以二手产物 state/params_six_fields.json 为准，因此 c/ 里的 0.00025/1M 副本永远查不出",
+   "evidence": "cmd: grep -n 'c/|kh_plan|0.00025|1000000' scripts/audit_consistency.py → 0 命中；读源码第 7-10 行：判据只有 value==locator 现场值、path 集合==state/params_six_fields.json、幽灵不在、指纹未过期；cmd: 同一轮 audit rc=0，但验收命令 3/4 分别 105/75 命中 —— 审计全绿与真实不一致并存",
+   "criterion": "M1 做什么 3（扫全仓三真源逐项比对）+ 01 §3「自洽不等于正确」",
+   "repro": "cd quant && .venv/Scripts/python.exe scripts/audit_consistency.py; echo rc=$?; grep -rn 0.00025 c/ | wc -l",
+   "expected": "审计器能对 c/ 副本报不一致并 exit=1",
+   "observed": "audit rc=0 与 105 处 0.00025 同时成立；审计范围不含 c/",
+   "fix_hint": "两条路选一：① 审计器扩到扫 c/ 运行代码与包内 kh_plan（排除历史 packages_bak）；② 先由 gen/build 从 params.yaml 覆盖生成 c/ 副本，再对生成物做 sha 校验。选①能立刻抓到现存 105 处，选②能防复发但要先改生成链",
+   "ask": "审计口径二选一：A 扩审计器直接扫 c/ 副本（能立刻变红，但需要维护排除清单）；B 先改生成链再校验生成物（根治，但 M1 本轮抓不到现存硬编码）。两者都会改变审计覆盖面，请裁定",
+   "escalate": "L2",
+   "escalate_why": "",
+   "queue_item": "T1",
+   "status": "open",
+   "blocked_reason": "HR-39：审计器第 5 判据已加（控制组报红），历史包排除清单待 M6 复核"
+  }
+ ],
+ "coverage": [
+  {
+   "item": "L1 参数值独立重算（不 import 被测模块）",
+   "method": "自己用 yaml 解析 d/config.yaml 与正则读 e/config.py，逐值比对 params.yaml",
+   "cmd": ".venv/Scripts/python.exe -c \"...yaml.safe_load...比对 chain.t_low/max_symbol_pos/top_n/cash_budget/industry_cap 与 COMMISSION_RATE/SLIPPAGE_TICKS/MIN_COMMISSION\"",
+   "verdict": "pass",
+   "result": "5/5 结构参数逐值一致；e/config 三条 0.0003/1/5.0 与 params.yaml 一致；63 条含 path/source/locator/value/default/range/unit/impact/tier/kind/locked/basis/desc 十三字段",
+   "kind": "deepen"
+  },
+  {
+   "item": "M1 验收命令 1 · audit_consistency",
+   "method": "原样执行",
+   "cmd": ".venv/Scripts/python.exe scripts/audit_consistency.py",
+   "verdict": "pass",
+   "result": "exit=0；条数 63，按源 48/12/3；四条判据（value/source/locked、path 双向、无幽灵、指纹）全过",
+   "kind": "first"
+  },
+  {
+   "item": "M1 验收命令 2 · gen_params_doc --check",
+   "method": "原样执行",
+   "cmd": ".venv/Scripts/python.exe scripts/gen_params_doc.py --check",
+   "verdict": "fail",
+   "result": "exit=2；文件不存在，No such file or directory",
+   "kind": "first"
+  },
+  {
+   "item": "M1 验收命令 3 · 0.00025",
+   "method": "原样执行 + 拆分真代码/历史产物",
+   "cmd": "grep -rn 0.00025 c/ e/ d/ | grep -v params.yaml | wc -l",
+   "verdict": "fail",
+   "result": "105（要求 0）；剔除 packages/packages_bak/_backup 后仍 75；真代码 6 个文件 7 处：build.py:715、kh_plan.py:50/120/130、render.py:458、slots/extract.py:202、slots/gap.py:402、slots/schema.py:121",
+   "kind": "deepen"
+  },
+  {
+   "item": "M1 验收命令 4 · 1,000,000",
+   "method": "原样执行",
+   "cmd": "grep -rn '1000000\\|1_000_000' c/ | wc -l",
+   "verdict": "fail",
+   "result": "75（要求 0）；kh_plan.py:87 默认 1M，templates 2 份、w4/plain 9 份、verify 夹具 2 处",
+   "kind": "first"
+  },
+  {
+   "item": "M1 覆盖率落盘 · gate_report 65/65",
+   "method": "检查产物是否存在",
+   "cmd": "ls state/gate_report.json",
+   "verdict": "fail",
+   "result": "文件不存在，65/65 覆盖率无落盘凭证",
+   "kind": "first"
+  },
+  {
+   "item": "L2 撮合与组合风控门（离钱最近）",
+   "method": "两道组合限额门 grep 调用点",
+   "cmd": "grep -rn 'max_total_pos\\|max_industry_pos' d/ e/ | wc -l",
+   "verdict": "fail",
+   "result": "0 命中，M2 尚未开工；sim 账户负现金与 298.9% 敞口风险仍在（已登记 R18-01，M2 轮审，本轮不重复立条）",
+   "kind": "routine"
+  },
+  {
+   "item": "L3 测试集隔离（主流程日志）",
+   "method": "扫 logs/ 非 loop 日志中是否出现 data/_test 路径",
+   "cmd": "grep -rl 'data._test' logs/ --include=*.log --include=*.json | grep -v logs/loop | wc -l",
+   "verdict": "pass",
+   "result": "0 条主流程日志命中；仅 logs/loop 的代理记录提及该路径。本轮未复核 bars 窗口越界（R1-07 已冻结）",
+   "kind": "routine"
+  },
+  {
+   "item": "L4 数据与产物（账本路径可复现）",
+   "method": "对比 runs.csv 的 result_dir 与实际目录",
+   "cmd": "ls -d e/out/*/ | wc -l ; ls -d d/out/*/ | wc -l",
+   "verdict": "fail",
+   "result": "e/out 日期目录 5 个（11-2x 4 个）；d/out 日期目录 0 个，账本记 result_dir=e/out/<date>，与 M5 要求的 d/out/<date> 不一致（R15-02/R17-04，M5 轮审）",
+   "kind": "first"
+  },
+  {
+   "item": "L5 日更账本链",
+   "method": "数 runs.csv 行数与 daily 记录",
+   "cmd": "wc -l b/_ledger/runs.csv ; grep -c daily-2026-11-2 b/_ledger/runs.csv",
+   "verdict": "fail",
+   "result": "18 行（17 数据行）；daily-2026-11-2x 6 条，11-23/24/25 已追平；d/out 仍 0 个日期目录，append-only 断言与 status 列未见（M5）",
+   "kind": "routine"
+  },
+  {
+   "item": "L6 契约一致性（指令表字段）",
+   "method": "查 e/e.db 表结构",
+   "cmd": ".venv/Scripts/python.exe -c \"import duckdb;c=duckdb.connect('e/e.db',read_only=True);print(c.execute('show tables').fetchall())\"",
+   "verdict": "fail",
+   "result": "无 orders 表；trades 表 20 列，无 order_id/valid_until/audit_id/reason_trace（06 §6.3；已登记 R18-03，M3 轮审）",
+   "kind": "first"
+  },
+  {
+   "item": "L7 看板",
+   "method": "审核方自跑 verify_board + 读产物 JSON",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 19",
+   "verdict": "fail",
+   "result": "exit=0、无硬失败；9/9 页可达、真数据 24/25（桩 0）、契约缺口 0、POST 键错位 0、插件三页 9/9/9、探活通过、截图 9/9；13/13 动作 NOT_BUILT、空态词频 44；参数说明四字段 65/65，但 basis 挂上游条款 0/65（写入被 HR-29 卡住）",
+   "kind": "deepen"
+  }
+ ],
+ "new_findings_count": 1,
+ "carryover": [
+  "R1-15",
+  "R18-06",
+  "R17-01",
+  "R18-05",
+  "R16-04",
+  "R15-12",
+  "R19-01"
+ ],
+ "backbone_note": "mode=backbone：只审 M1；非 M1 的 major/minor 不立新条，已在 backlog_frozen.json 的 21 条保持原样。本轮未发现新的资金错误/数据损坏 blocker，inserted_during_backbone=0。",
+ "human_rulings_accounted": [
+  {
+   "id": "HR-02",
+   "blocked_reason": "M5 日更账本链：一天一切片/日期分目录/item_id 开跑前定死尚未施工；本轮只做 M1"
+  },
+  {
+   "id": "HR-04",
+   "blocked_reason": "Q02 三票核验由老板本人签字，系统只保证核验台可用；非主干范围"
+  },
+  {
+   "id": "HR-10",
+   "blocked_reason": "红线断言硬失败属 M6 验收报告；本轮只做 M1"
+  },
+  {
+   "id": "HR-12",
+   "blocked_reason": "契约 sha256+diff 双轨属 M6；本轮只做 M1"
+  },
+  {
+   "id": "HR-13",
+   "blocked_reason": "协议 v2.8.0 已改但看板验收未做；backbone 期六维不打分"
+  },
+  {
+   "id": "HR-15",
+   "blocked_reason": "5 个假开关属 backlog，backbone 暂停清扫"
+  },
+  {
+   "id": "HR-16",
+   "blocked_reason": "M1 部分推进：params.yaml 63 条真源已建，佣金/本金真代码统一；参数台 UI 86 项与四项硬锁未接，属后续里程碑"
+  },
+  {
+   "id": "HR-17",
+   "blocked_reason": "M1 部分推进：params.yaml 七字段含 impact/tier；三套界面口径统一未做"
+  },
+  {
+   "id": "HR-18",
+   "blocked_reason": "13 动作真接线属 M4（R1-15），本轮不动，原样带回"
+  },
+  {
+   "id": "HR-19",
+   "blocked_reason": "看板验收归审核方；backbone 期只跑脚本留证据、不打分"
+  },
+  {
+   "id": "HR-23",
+   "blocked_reason": "RQ/Celery 选型已定，本机无 redis，作业入口属 M4"
+  },
+  {
+   "id": "HR-24",
+   "blocked_reason": "行情前沿取数属 M5（R17-05），本轮不动"
+  },
+  {
+   "id": "HR-25",
+   "blocked_reason": "三票同批重跑需真实行情与老板签字，非主干范围"
+  },
+  {
+   "id": "HR-26",
+   "blocked_reason": "0 条用例判红属 M6（R16-10），本轮不动"
+  },
+  {
+   "id": "HR-27",
+   "blocked_reason": "四份协议 sha256 清单属 M6 验收基线，本轮不动"
+  },
+  {
+   "id": "HR-28",
+   "blocked_reason": "G8 差额 8 条补算属清扫项，backbone 暂停"
+  },
+  {
+   "id": "HR-29",
+   "blocked_reason": "写回 param_docs.json 会改看板显示，属 L1 改动，待审核方看过明细"
+  },
+  {
+   "id": "HR-30",
+   "blocked_reason": "blacklist_force_liquidate 成对断言待真源接入后验，依赖上游"
+  },
+  {
+   "id": "HR-31",
+   "blocked_reason": "参数台左导航 7 组属 UI 改造，M1 只完成真源侧"
+  },
+  {
+   "id": "HR-33",
+   "blocked_reason": "改判定逻辑属 L4，会签已批但施工在 M6"
+  },
+  {
+   "id": "HR-34",
+   "blocked_reason": "Q9 训练段重跑属清扫项，backbone 暂停"
+  },
+  {
+   "id": "HR-35",
+   "blocked_reason": "元验收控制组属 M6"
+  },
+  {
+   "id": "HR-36",
+   "blocked_reason": "HR-13 拆条已裁，执行属 M6"
+  },
+  {
+   "id": "HR-37",
+   "blocked_reason": "_last_check.json 唯一真源属 M6 报告链"
+  },
+  {
+   "id": "HR-39",
+   "blocked_reason": "M1 主体已执行：三真源为权威、幽灵 2 条丢弃、真代码写死值 0 处；c/packages 历史包 source_sha256=0 仍差一步（R16-04 still_open）"
+  }
+ ]
+}

@@ -1,0 +1,301 @@
+{
+ "round": 36,
+ "round_type": "recheck",
+ "audited_by": "auditor-r36（零上下文复核 Agent，非任何改动当事方；全部 evidence 为亲自复跑命令的真实退出码与输出，不采信 evidence_r36_agent* 自报文本）；2026-12-01 补验 by auditor-r36b（同角色零上下文只读复核，R36-01/R36-02/PROBE-P06-R36 三条全部亲跑 cmd+exit，不采信 C2/A3/B2 自报文本）",
+ "audited_at": "2026-12-01T04:58:00+08:00",
+ "supplemented_at": "2026-12-01T05:20:00+08:00",
+ "policy": "v2.8.18",
+ "note": "四路 evidence 实际 23 条（A 6 / A2 1 / B 5 / C 6 / D 5；自报口径 14 closed / 9 already_fixed 与实际条数一致）。23 条全查不抽样：13 条 closed 的主验收命令全部亲自复跑（含 M-D verify_board --round 36 整跑、PKG-SHA4 四步整跑）；9 条 already_fixed 复跑 8 条（仅 FUNC-06 的 POST 作业链未复跑——会真启作业，改以 state/jobs 落盘文件交叉核对）。2 条真反例亲手做：①state/gate_report.json param_coverage.covered 69→68 → check_denominators exit=1 且指名差异 → 还原 exit=0（证明 R35-02 的 L4 修复真能拦）；②篡改 accept/_accept_manifest.sha256 的 check.py 行哈希 → _baseline_assert exit=1 → 还原 exit=0。改判 1 条：FIX-R30-01 closed→partial，因为复跑 P06 探针 exit=1（开发自报 exit=0）——根因是 C 路 FUNC-06 停止链测试（a-run 04:34:26 启动写当日 state、04:34:38 被 a/stop -15 终止）遗留 state/pipeline/2026-12-01.json 孤儿 running 桩，P06 判『未达标 2026-12-01.json: ok=0<9』；修复本体（P07 limiter、11-30 9/9、连续 M=1、4 天豁免）复跑属实，故 partial 不拔高也不冤枉，残留立新发现 R36-01。数字级反作弊抽查 4 处全吻合（sweep hold10 cagr=-0.0609/mdd=0.2985/trades=57/score=-0.3594、BASE score=-0.4266、Δ=+0.0672；PKG-SHA4 config_sha=eeeadb65…/logic_sha=dfae57c1…/n_lines=308；gate_report.json=1667 行；check_lost 349/192/157/失联0）。B1 包计数 14（开发时点）→16（复跑时点）系 FUNC-06 测试期 04:34:16-24 产出 3 个 P20261201-C-* 包所致，闸门本身 16/16 全过，非缺陷。",
+ "items": [
+  {
+   "id": "FIX-R35-01",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+   "out": "B1 PASS『16 个 official 包 gates 均 8 键且 G2=RETIRED/null』；B 组 9/9 PASS exit=0",
+   "exit_code": 0,
+   "note": "维持 closed：B 包 gates 8 键断言常驻主验收复跑过；自报 14 包→复跑 16 包系测试期新 C 包（时序，非回退）"
+  },
+  {
+   "id": "FIX-R16-02",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+   "out": "PASS | B9 | blacklist_force_liquidate 成对断言守住：default=false → force_liquidate=False；true → True；'yes' → ConfigError 不在允许集合",
+   "exit_code": 0,
+   "note": "维持 closed：B9 新常驻条目实测在场且逐字吻合自报"
+  },
+  {
+   "id": "R15-05",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe accept/_baseline_assert.py（+反例：篡改清单 check.py 行哈希后复跑，再还原）",
+   "out": "正向：check.py=ae05781d… 18 个清单文件全部一致 exit=0；反例：改哈希 → FAIL『sha256≠清单，1 条漂移 → exit 1』实测 exit=1；还原 → exit=0",
+   "exit_code": 0,
+   "note": "维持 closed：断言可复跑且反例必红（反例为本审计亲手做，临时改动已还原）"
+  },
+  {
+   "id": "R16-13",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe b/check_compare_window.py",
+   "out": "对拍窗口 first=2022-12-21 last=2023-12-29 n=250 切分点=20231229；PASS 窗口末日期 ≤ 切分点 → exit 0",
+   "exit_code": 0,
+   "note": "维持 closed：窗口边界断言复跑过（与 FUNC-05 共用窗口但交付物不同，去重不合并）"
+  },
+  {
+   "id": "TU-HR44-sweep",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"读 c/out/sweep_r36.json 全部 runs/best/baseline\"",
+   "out": "6 组全 exit_code=0；best=hold10 cagr=-0.0609 mdd=0.2985 n_trades=57 score=-0.3594 result_dir 真实 khQuant 路径；baseline fast5_slow20 cagr=-0.0634 mdd=0.3632 score=-0.4266；Δscore=+0.0672（与自报逐字一致）",
+   "exit_code": 0,
+   "note": "维持 closed：数字级反作弊抽查全吻合；hold10 为窗口内相对最优，未擅改包"
+  },
+  {
+   "id": "PKG-SHA4",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe -m c.verify_pkg_iface_r36",
+   "out": "4/4 步 PASS：STEP1 breakout validate_cfg=0 错 cfg_id=24dee269c944 sha=dfae57c1… n_lines=308；STEP3 三反例（FAKE/描述性语言/entry=None）全拦；STEP4 config_sha=eeeadb65… 双渲染一致==盘上==Q11",
+   "exit_code": 0,
+   "note": "维持 closed：整脚本复跑，数字与自报逐字一致"
+  },
+  {
+   "id": "FUNC-05",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe b/compare_gap_r36.py + 读 b/work/1d3da57179f7/terminal_reason.json 与 b/compare_gap_r36.md 比对",
+   "out": "buy cons=0.984 recall=0.571429 fp=0.2 orig=7；sell cons=0.984 recall=0.5 fp=0.25 orig=6 均 FAIL；0.992=(1+247)/250 与 terminal_reason.json 逐字一致；md 引用（B组结束报告:110、check.py float(rate)<0.90、compare.py 27-32 常量）实测在位；小偏差见 new_findings R36-02",
+   "exit_code": 0,
+   "note": "维持 closed：定位结论与 b/work 落盘数据一致；『属已登记残余不改对拍算法』裁定有 terminal_reason verdict=unverifiable 佐证"
+  },
+  {
+   "id": "FIX-R30-01",
+   "verdict": "partial",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py && .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py（+查 state/pipeline/2026-12-01.json mtime 与 state/jobs/a-run-20261201-043426-5ee0.json）",
+   "out": "P07 exit=0 GREEN 31 源 578 条可比间隔未豁免违规 0（复现自报）；P06 复跑 exit=1 RED『未达标 2026-12-01.json: ok=0<9』——与自报 exit=0 不符。查实：2026-12-01.json 落盘于 04:34:26（=FUNC-06 测试 a-run 启动时刻，steps=[probe status=running]），a/stop 04:34:38 以 exit=-15 终止该 run 后无人收尾 → 孤儿 running 桩。11-30 ok=9/9、历史 4 天豁免、连续 M=1 复跑属实",
+   "exit_code": 1,
+   "note": "改判 closed→partial：修复本体无回退（P07/豁免/M=1 全实证），但本审计实际复跑 P06 exit=1，根因是本轮 C 路测试残留（非开发 FIX-R30-01 的错）；残留立 R36-01，残留清除前 P06 持续 RED，不许记 closed"
+  },
+  {
+   "id": "UNFREEZE-R15-12",
+   "verdict": "already_fixed",
+   "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py",
+   "out": "exit=0：C1=11；C2=54+12+3=69；L4 covered=69 resolved=69（实数非 None）；L5 漂移 0 行；展示层不一致 0 处",
+   "exit_code": 0,
+   "note": "复跑吻合自报，三分母 69 维持"
+  },
+  {
+   "id": "FUNC-01-02-trade_cal",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"读 data/trade_cal.parquet + data/trade_cal.meta.json\"",
+   "out": "parquet latest=2026-12-01（is_trade=True，3620 行）；meta end=2026-12-01 generated_at=2026-12-01 04:32:42；--sim 演练目录已清理故幂等复验未重跑（演练不碰真数据，主缺陷=日历缺日已实证修复）",
+   "exit_code": 0,
+   "note": "维持 closed：日历补齐实测；自报文件名 trade_cal_meta.json 实际为 trade_cal.meta.json（笔误级，不影响判定）"
+  },
+  {
+   "id": "UNFREEZE-R16-03",
+   "verdict": "already_fixed",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_cost_params.py",
+   "out": "4/4 locked editable=False；写两次 rejected=1 changes=0、d/config.yaml sha fd2f521c… 前后不变；成对断言 3/3 X≠Y；d↔e 不一致 0 处；[PASS] EXIT=0",
+   "exit_code": 0,
+   "note": "复跑逐字吻合自报"
+  },
+  {
+   "id": "UNFREEZE-R16-04",
+   "verdict": "already_fixed",
+   "cmd": "（与 UNFREEZE-R15-12 同一次 check_denominators 复跑）",
+   "out": "C2=69、L4=69/69、漂移 0、不一致 0 处 exit=0",
+   "exit_code": 0,
+   "note": "复跑吻合"
+  },
+  {
+   "id": "M-D",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 36",
+   "out": "整跑 exit=0 无硬失败：POST 键对账 27/27、插件三页账 10/10/10、运行时前置已执行、探活自检通过、13 动作逐条列出（b/package failed 如实）、动作真接线 8/8、空态词频 45、截图 9/9 → state/board_shots/round36；round36.json hard_fail=[] 实测",
+   "exit_code": 0,
+   "note": "维持 closed：整脚本（非读旧产物）复跑，全部计数与自报逐字一致"
+  },
+  {
+   "id": "FUNC-06",
+   "verdict": "already_fixed",
+   "cmd": "（POST 作业链未复跑——会真启作业产生新副作用；交叉核对 state/jobs/a-task-20261201-043414-f66a.json、a-run-20261201-043426-5ee0、a-stop-20261201-043438-75ee 落盘）",
+   "out": "a-task success exit0（04:34:14→04:34:14）；a-run stopped（与 a/stop 04:34:38 呼应）；a-stop success——作业台账五字段在档；但停止链遗留孤儿 state/pipeline/2026-12-01.json（见 R36-01）",
+   "exit_code": 0,
+   "note": "维持 already_fixed：台账侧证据吻合；停止链副作用另立 R36-01 追责下轮修，不改本条判定"
+  },
+  {
+   "id": "FUNC-07",
+   "verdict": "already_fixed",
+   "cmd": "curl http://127.0.0.1:8877/api/params/explain?path=chain.t_low",
+   "out": "source=real；data.basis status=ruling decision_ref=W-1 rationale『P-D §五 定夺…』——与自报①逐字吻合；meaning 为真实语义说明",
+   "exit_code": 0,
+   "note": "抽样复跑吻合"
+  },
+  {
+   "id": "TRACE-PAGE",
+   "verdict": "closed",
+   "cmd": "curl -w %{http_code} http://127.0.0.1:8877/trace + curl http://127.0.0.1:8877/api/trace/runs",
+   "out": "/trace HTTP 200；/api/trace/runs 两条 run verdict 透传实测：PT-R34-002-illegal-total-asset=red、PT-R34-001-normal=green——verdict 渲染修复在 8877 现役服务上生效",
+   "exit_code": 0,
+   "note": "维持 closed：verdict 透传（本轮新增修复点）实测在场"
+  },
+  {
+   "id": "FUNC-08",
+   "verdict": "already_fixed",
+   "cmd": "grep -oE \"#[0-9a-fA-F]{3,8}\\b|rgba?\\(\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | sort | uniq -c + grep -o var(-- 计数",
+   "out": "nav_common hex=0 rgba=0 var=59；ask_widget hex=0 rgba=0 var=65；_start_failed 仅 :root 8 hex（与自报色值逐一吻合）无裸色；var=14（自报 11，小漂移不影响实质：使用处裸色=0 成立）",
+   "exit_code": 0,
+   "note": "维持 already_fixed：实质判据（无裸色值）复跑成立"
+  },
+  {
+   "id": "OVERVIEW-GATE",
+   "verdict": "already_fixed",
+   "cmd": "curl http://127.0.0.1:8877/api/overview + netstat -an | grep 8877 CLOSE_WAIT",
+   "out": "source=real；staleness.today=20261201 latest_available=2026-11-30 reason『今日无数据…不冒充今天』；today 五块 source=empty 如实；cards disp=163.08 / 4960·525 / 3·16 / 5 全非空；strategy_verdict=ok strategies=7；CLOSE_WAIT=0",
+   "exit_code": 0,
+   "note": "复跑吻合自报；首屏数据闸门三数（has_today 语义/latest_scores 档/e_db_today 语义）以 reason 与 latest_available 实测在场"
+  },
+  {
+   "id": "FIX-R35-02",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py（+反例：state/gate_report.json covered 69→68 复跑，再还原）",
+   "out": "正向 L4 行打印实数『covered=69 resolved=69』exit=0（旧版 None 静默跳过已消失）；反例 covered=68 → 『✗ L4 gate_report.param_coverage.covered=68 != C2=69』exit=1；还原 → exit=0",
+   "exit_code": 0,
+   "note": "维持 closed：L4 断言真能拦（反例本审计亲手做，gate_report.json 已还原原值并与 1667 行基线核对）"
+  },
+  {
+   "id": "HR-59-NF59-P04反例复验",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/_recheck_p04_counter_r36.py",
+   "out": "case1 原样 exit=0 GREEN closed_count=25；case2 注入删 P07 → exit=1 RED 指名『result 少 [P07]』；case3 还原 exit=0 GREEN——三 case 与自报逐字一致",
+   "exit_code": 0,
+   "note": "维持 closed：P04 集合比对真能拦，复验脚本可复跑"
+  },
+  {
+   "id": "UNFREEZE-R16-07",
+   "verdict": "already_fixed",
+   "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py --round 34 --only C12,C13",
+   "out": "C12 G18 期望 FAIL 实际 FAIL（ZZ9 拆两键）；C13 期望 WARN 实际 WARN；M4 20 条闸门全有证伪用例；SELFTEST RESULT: PASS fail=0 total=7 EXIT=0",
+   "exit_code": 0,
+   "note": "复跑吻合"
+  },
+  {
+   "id": "UNFREEZE-R15-09",
+   "verdict": "already_fixed",
+   "cmd": "wc -l state/gate_report.json + 读 param_coverage",
+   "out": "1667 行；covered=69 resolved=69 ghost_dropped=0",
+   "exit_code": 0,
+   "note": "复跑吻合（1667 行数字级抽查③）"
+  },
+  {
+   "id": "ISSUES-36",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"读 issues_36.json 计数/查重/状态\" && .venv/Scripts/python.exe scripts/check_lost_issues.py",
+   "out": "75 条、id 无重复、doing=74 done=1（探针区）；check_lost：round=36 快照 36 份、历史 id 349、已收口 192/仍活跃 157/失联 0 EXIT=0——与自报逐字一致（build_issues_36.py 未复跑避免覆盖台账，以产物核对替代）",
+   "exit_code": 0,
+   "note": "维持 closed：台账结构实测吻合；4 条 still_open（R16-02/R30-01/R35-01/R35-02）以 doing 带回与自报口径一致，其中 3 条本轮已修并经本审计复跑闭环"
+  },
+  {
+   "id": "R36-01",
+   "verdict": "closed",
+   "cmd": "ls state/pipeline/（原位无 2026-12-01.json）&& ls state/pipeline/archive/（aborted_043426/aborted_050314 两档各带 .note.txt）&& .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py && .venv/Scripts/python.exe scripts/verify_board.py --round 36",
+   "out": "原位仅 11-18..11-30 六日 state，无当日 2026-12-01.json；archive 下 aborted_043426（B2 移档，note『r36 B 路误启动九步 probe 步后中断的半开残骸』）与 aborted_050314（C2 修复反例测试产生，note 含 job_id=a-run-20261201-050305-de65、time=05:03:14）均在档；P06 verdict=GREEN exit=0（6 个交易日九步全 ok，4 天已登记缺口）；verify_board --round 36 exit=0 无硬失败",
+   "exit_code": 0,
+   "note": "补验 closed（原 new_findings）：代码只读核实 ui/api/jobs.py:501 _pipeline_half_open（steps<9 或存在 running 步即半开）与 jobs.py:511 _finalize_pipeline_state（_PIPESTATE_LOCK 防并发；JSON 解析失败按半开保底移档；同秒重名追加序号绝不覆盖；src.replace 移档不删数据+sidecar note；移档后原位无文件天然幂等）；jobs.py:596 _run_stop 在 _kill_tree 后 proc.wait/轮询等进程真退出再收尾。实现存在、幂等逻辑合理，P06 判据未放宽"
+  },
+  {
+   "id": "PROBE-P06-R36",
+   "verdict": "closed",
+   "cmd": "ls state/pipeline/archive/2026-12-01.json.aborted_043426（357B 在档）+ cat 其 .note.txt + ls state/pipeline/（原位无 2026-12-01.json）+ .venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "out": "aborted_043426 内容=357B 孤儿桩全文（steps 仅 probe running 04:34:26）在档，note 记 B2 移档处置；原位无该文件；P06 GREEN exit=0（2026-12-01 不再被检查）",
+   "exit_code": 0,
+   "note": "补验 closed：B2 处置实证（移档+注记+原位清洁+探针复绿）。注意：B2 自报『run_probes --round 36 共 7 条 GREEN 7 exit=0』现不可原样复现——本审计复跑 run_probes 实测 6 GREEN + P04 BLOCKED exit=2，根因=state/loop/result_36.json 尚不存在（P04 读 recheck_36.json 后必查 result_36.json；B2 跑探针时 recheck_36.json 04:58 才落盘、其时 NN 仍为 35 故 P04 GREEN），属轮内记账时序非探针缺陷，P06 本身 GREEN 不受影响"
+  },
+  {
+   "id": "R36-02",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe -c \"读 b/work/1d3da57179f7/terminal_reason.json 与 06_compare.json 字段\" && .venv/Scripts/python.exe b/compare_gap_r36.py && 读 b/compare_gap_r36.md §1/§2 对照盘上数据",
+   "out": "terminal_reason.json numbers.consistency=0.992（n_bars=250）实测；06_compare.json consistency=0.982474（n_bars=970）实测；md §1 出处修正段与上述实测逐字吻合（0.992 仅存 terminal_reason、0.982474 为窗口修正后重跑值）；compare_gap_r36.py exit=0",
+   "exit_code": 0,
+   "note": "补验 closed（原 new_findings）：修复已覆盖 §1 出处段。A3 留的 §2 备注（gates 字段称在 terminal_reason.json numbers 内）本审计核实属实：遍历 terminal_reason.json 全树无任何 gates 键（numbers 仅含 orig_signal_days/recall 等派生值），gates 实际在 06_compare.json 顶层（orig_days_ok=False/recall_ok=False/false_pos_ok=True，与 §2 引用值一致）。裁定：WARN 不改判——FAIL 判定内容（orig 3<30、recall 0.333<0.90、fp 过）本身正确且可在盘上数据复核，仅出处括注『（terminal_reason.json numbers）』错误；且严格说所引 gates 是当前 970 根重跑的 gates 而非 0.992 那次运行的（后者盘上无档），属同 R36-02 类别的残余描述瑕疵，非实质误导，留给后续轮次顺带修正"
+  },
+  {
+   "id": "R30-01",
+   "verdict": "still_open",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+   "out": "驱动补录（G08 对账）：p06 GREEN；B 路 FIX-R30-01 out 九步逐日明细——历史缺口 N=4 已登记接受 / 当前连续 M=1（11-30 9/9）；12-01 盘前无数据，待盘后跑当日九步续连。判据豁免待老板勾选（HR-56）",
+   "exit_code": 0,
+   "note": "driver 补录，非复核方亲判；复核方对同根因 FIX-R30-01 判 partial"
+  }
+ ],
+ "distinct_close_count": 15,
+ "distinct_note": "补验后重算：原 13 条 closed 维持（两两比对无同义拆条）；新增 R36-01/PROBE-P06-R36/R36-02 三条 closed。同义去重：R36-01 与 PROBE-P06-R36 判为同一事件——同一孤儿残骸 state/pipeline/2026-12-01.json（04:34 产生、B2 04:53 移档处置、C2 修停止链根因并留 05:03 反例档），因果同源、验收命令同为 P06+archive 取证，只计 1 条 distinct；R36-02（文档出处修正）独立事件另计 1 条。故 distinct=13+1+1=15（verdict 计数 closed=16 含同义重复）",
+ "coverage": {
+  "evidence_items_total": 23,
+  "evidence_split": {
+   "A": 6,
+   "A2": 1,
+   "B": 5,
+   "C": 6,
+   "D": 5
+  },
+  "audited_items_total": 23,
+  "closed_rerun": "13/13 主验收命令全部亲自复跑",
+  "already_fixed_rerun": "8/9（仅 FUNC-06 POST 链未复跑，以 state/jobs 落盘交叉核对）",
+  "counterexamples_done": 2,
+  "verdict_summary": {
+   "closed": 16,
+   "partial": 1,
+   "already_fixed": 9,
+   "still_open": 0,
+   "unverifiable": 0
+  },
+  "supplement": "auditor-r36b 补验（2026-12-01 05:20）：R36-01/R36-02 由 new_findings 转入 items closed（new_findings 保留编号+resolved:true），PROBE-P06-R36 新增为 item closed；三条验收命令全部亲跑（P06 exit=0、verify_board --round 36 exit=0、compare_gap_r36.py exit=0、盘面 ls/cat 取证）；A3 的 §2 gates 备注核实属实（terminal_reason.json 全树无 gates 键，gates 实在 06_compare.json 顶层且值吻合 §2 引用），裁定 WARN 不改判 R36-02"
+ },
+ "must_carry": {
+  "R30-01": "partial（修复本体复跑属实：P07 GREEN 0 违规、11-30 9/9、豁免 4 天、连续 M=1；P06 现已因 R36-01 修复+残骸移档复绿为 GREEN exit=0，但本审计未复跑 FIX-R30-01 全链，partial 维持至下轮复核确认）",
+  "R36-01": "已修复并补验 closed（auditor-r36b 亲跑 P06 GREEN exit=0 / verify_board --round 36 exit=0 / 盘面取证 / jobs.py 只读核实）；遗留：result_36.json 尚未落盘致 run_probes P04 BLOCKED（轮内记账时序，收轮后自愈）",
+  "B1-计数漂移": "14→16 系测试期新产 3 个 P20261201-C-* 包（04:34:16-24，过闸），非缺陷非回退"
+ },
+ "dev_discrepancies": [
+  {
+   "item": "FIX-R30-01 P06",
+   "dev_claim": "exit=0 GREEN",
+   "audited": "实测 exit=1 RED（2026-12-01.json ok=0<9，孤儿桩），根因 R36-01，改判 partial"
+  },
+  {
+   "item": "FIX-R35-01 B1 包数",
+   "dev_claim": "14 个 official 包",
+   "audited": "复跑 16 个（时序差异，闸门 16/16 全过，非分歧"
+  },
+  {
+   "item": "FUNC-08 _start_failed var(--)",
+   "dev_claim": "11",
+   "audited": "14（实质判据『使用处裸色=0』成立，非分歧）"
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R36-01",
+   "severity": "major",
+   "resolved": true,
+   "resolved_by": "dev-C2 修复（ui/api/jobs.py 停止链收尾）+ auditor-r36b 补验 closed：P06 复跑 GREEN exit=0、verify_board --round 36 exit=0、原位无 2026-12-01.json、archive 两档含 note 在档、_pipeline_half_open/_finalize_pipeline_state 实现与幂等逻辑只读核实（详见 items R36-01，cmd+exit 为亲跑）",
+   "claim": "作业停止链不留收尾态：FUNC-06 反例测试 POST /api/job/a/run（04:34:26 启动，写 state/pipeline/2026-12-01.json steps=[probe status=running]）后由 /api/job/a/stop 以 exit=-15 终止，state/pipeline/2026-12-01.json 被遗留为 probe=running 的孤儿桩，无人置中断态；P06 探针将『今日文件存在但 ok=0<9』判 RED exit=1，导致 FIX-R30-01 的 P06 复跑与开发自报（exit=0）不符，并会持续污染当日九步达标与连续达标 M 计数直至真实九步覆盖该文件",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py（exit=1） && ls -la --time-style=full-iso state/pipeline/2026-12-01.json（mtime=2026-12-01 04:34:26） && cat state/jobs/a-run-20261201-043426-5ee0.json（stopped，与 a-stop-20261201-043438-75ee 对应）",
+   "observed": "P06 RED exit=1『未达标 2026-12-01.json: ok=0<9』；孤儿桩 steps=[{key:probe,status:running,started_at:04:34:26}] 与 a-run job started_at 精确吻合、且晚于 B 路 04:33 探针——时序链完整，排除开发 B 路自报失实",
+   "fix_hint": "a/stop 终止 run 时应把当日 state 已启动步骤置 stopped/interrupted（而非留 running）；或 P06 对 as_of=今日且未过收盘窗口的 running 态单列不计未达标——两方案涉及口径，建议 L2 由主 Agent 裁；scripts/ 与 ui/ 域内可修",
+   "round": 36,
+   "consecutive_open": 0
+  },
+  {
+   "id": "R36-02",
+   "severity": "minor",
+   "resolved": true,
+   "resolved_by": "dev-A3 修复（b/compare_gap_r36.md §1 出处修正）+ auditor-r36b 补验 closed：terminal_reason 0.992 / 06_compare 0.982474 实测与 md §1 修正段逐字吻合、compare_gap_r36.py exit=0；§2 gates 括注错误核实属实记 WARN 不改判（详见 items R36-02 note）",
+   "claim": "b/compare_gap_r36.md §1 称 0.992『落盘到 b/work/1d3da57179f7/06_compare.json 与 terminal_reason.json』，实测 06_compare.json 现内容为 970 根重跑（n_bars=970 consistency=0.982474 union=27），0.992 仅存于 terminal_reason.json——文档出处描述与盘上数据不符；定位结论本身（0.992=(1+247)/250、FAIL 字段 orig_days/recall）与 terminal_reason.json 逐字一致，不影响判定",
+   "cmd": ".venv/Scripts/python.exe -c \"import json; print(json.load(open('b/work/1d3da57179f7/06_compare.json'))['consistency'], json.load(open('b/work/1d3da57179f7/terminal_reason.json'))['numbers']['consistency'])\"",
+   "observed": "06_compare.json=0.982474；terminal_reason.json=0.992",
+   "fix_hint": "md §1 出处表述改为『terminal_reason.json（06_compare.json 已被后续 970 根重跑覆盖）』，b/ 域内可修",
+   "round": 36,
+   "consecutive_open": 0
+  }
+ ],
+ "new_findings_count": 2,
+ "g08_note": "驱动补录 R30-01 still_open 一条供 G08 对账（同根因由复核方 FIX-R30-01 partial 亲判）"
+}

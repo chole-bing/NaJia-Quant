@@ -1,0 +1,62 @@
+{
+ "route": "C",
+ "round": 39,
+ "agent": "dev-C",
+ "mode": "sweep",
+ "protocol": "v2.8.20",
+ "finished_at": "2026-12-01T10:06:00+08:00",
+ "must_carry_next": "编排方下一轮受控重启 8877（用原命令行+预热+复核必读G四项），使 theme/list、pref、overview.sources 三端点在主看板生效",
+ "file_domain": "quant/ui/** only (含 ui/server.py、ui/api/**、ui/static/**)；未碰 c/**、d/**、e/**、accept/**、scripts/**、state/**（除本 evidence 文件）",
+ "ruling": "team-lead 裁决 B（10:00 后）：保持 8877 不动，不重启共享服务；HR-66 记 closed，HR-67/HR-68 记 partial（后端端点在临时服务验证通过但主看板 8877 仍 404）",
+ "items": [
+  {
+   "id": "G-必读-客户看板链路复核",
+   "claim": "必读G四项结论照实测：①curl /api/overview 四卡 disp 全非空真数(pnl 163.08 / breadth 4960:525 / factors 3:16 / alerts 4)；②curl /api/meta/health time_total=0.007176s(<1.2s)；③strategy_verdict.status=ok、as_of=2026-11-27、strategies=7≥1；④netstat CLOSE_WAIT=0。已修的 health 缓存/stale-while-revalidate/strategy_verdict 只读逻辑均未触碰",
+   "status": "closed",
+   "cmd": "python -c \"import json; d=json.load(open('E:/_NAJIA_TMP/ov_g.json',encoding='utf-8'))['data']; print([(c['key'],c['disp']) for c in d['cards']]); print(d['strategy_verdict']['status'],d['strategy_verdict']['as_of'],len(d['strategy_verdict']['strategies']))\" && curl -s -o /dev/null -w '%{time_total}s %{http_code}' http://127.0.0.1:8877/api/meta/health && netstat -ano | grep :8877 | grep CLOSE_WAIT | wc -l",
+   "out": "cards: [('pnl','163.08'),('breadth','4960 / 525'),('factors','3 / 16'),('alerts','4')] / strategy_verdict: ok 2026-11-27 7 / health time_total=0.007176s http=200 / CLOSE_WAIT=0",
+   "exit": 0,
+   "files_changed": [],
+   "反例": "无（本条为复核，未改已修逻辑：health 缓存/stale-while-revalidate/strategy_verdict 只读逻辑均未触碰）"
+  },
+  {
+   "id": "NF66-HR-66",
+   "claim": "修 ui/api/ask.py consumer_status()：beat_at 带 Z 的 UTC 返回 aware，与 naive datetime.now() 相减抛 TypeError 被 except pass 吞掉→age=None→alive=False（dsh 提问永不响应根因）。改为 UTC-aware 比较；解析失败返回 alive=None + 明确 note，不再静默当离线。纯后端逻辑修复，与 8877 是否重启无关，真闭环",
+   "status": "closed",
+   "cmd": "quant/.venv/Scripts/python.exe -m ui.api.ask --selftest  (cwd=quant, PYTHONIOENCODING=utf-8 PYTHONUTF8=1)；反例 cmd: quant/.venv/Scripts/python.exe -c \"import json,tempfile,datetime;from pathlib import Path;import ui.api.ask as a;t=Path(tempfile.mkdtemp());a.CONSUMER_HB=t/'h.json';a.CONSUMER_HB.write_text(json.dumps({'beat_at':datetime.datetime.now(datetime.timezone.utc).isoformat().replace('+00:00','Z')}));print(a.consumer_status()['alive'])\"",
+   "out": "合计 PASS 5 / FAIL 0，exit=0；五个反例：①aware-Z 心跳判在线 alive=true/age=0；②naive 心跳不误判离线 alive=true；③缺失 beat 报未知 alive=null+note「心跳时间格式无法解析」；④5分钟前 UTC+Z 判离线 alive=false/age=300；⑤坏格式带原文 note 含 not-a-time。修复前复现：aware-Z 心跳 alive=false age=null note「心跳已过期（Nones）」；对真实 state/ask_consumer.json（Z 结尾）新代码 alive=true age=2s",
+   "exit": 0,
+   "files_changed": ["quant/ui/api/ask.py"],
+   "反例": "cmd: python -m ui.api.ask --beat（含5反例）| exit=0；关键断言：aware-Z beat 必须 alive=true（修复前必失败 false），缺失 beat 必须 alive=null 而非 false。反例③/⑤确认「算不出来」不被当成「离线」。"
+  },
+  {
+   "id": "NF67-HR-67",
+   "claim": "后端端点在 8899 临时服务验证通过（/api/theme/list 返回5个id、/api/pref GET+POST 合法200/非法400）+ 静态部分 8877 已实时生效（title=总览、品牌名0次、5主题令牌+对比度脚本全过），但 3 个新 API（theme/list、pref、overview.sources 中的 theme/list 与 pref）在 8877 主进程仍 404，需编排方下一轮受控重启 8877 后生效。按 team-lead 裁决 B 记 partial，不记 closed",
+   "status": "partial",
+   "cmd": "quant/.venv/Scripts/python.exe ui/_check_tokens.py && quant/.venv/Scripts/python.exe ui/_check_tokens.py --contrast && quant/.venv/Scripts/python.exe ui/_check_tokens.py --selftest && curl -s http://127.0.0.1:8877/ | grep -o '<title>[^<]*</title>' && curl -s http://127.0.0.1:8877/ | grep -o 纳佳量化工作台 | wc -l；新端点在 8899 临时服务验证：curl http://127.0.0.1:8899/api/theme/list、curl -X POST -d {\"theme\":\"ocean\"} http://127.0.0.1:8899/api/pref、curl -X POST -d {\"theme\":\"not-a-theme\"} http://127.0.0.1:8899/api/pref；8877 复核：curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/theme/list",
+   "out": "_check_tokens: 结论 PASS —— 5 主题 × 53 令牌全齐，零裸色值，exit=0；--contrast: ink16.59/neon16.99/tool16.60/paper13.39/ocean17.25（全≥4.5），exit=0；--selftest: 6/6 检查器自测通过；live title=<title>总览</title>，品牌名 count=0(≤1)；8899 /api/theme/list ok=true count=5 ids=[ink,neon,tool,paper,ocean]；POST 合法 theme=ocean → HTTP200 且 GET 回读 ocean；POST 非法 theme → HTTP400 error UNKNOWN_THEME；8877 /api/theme/list → 404（旧进程，待下一轮受控重启）",
+   "exit": 0,
+   "files_changed": ["quant/ui/static/tokens.css", "quant/ui/_check_tokens.py", "quant/ui/static/pages/overview.html", "quant/ui/api/pref.py", "quant/ui/server.py"],
+   "反例": "①品牌名反例：curl 8877 页面 grep 纳佳量化工作台 | wc -l = 0 ≤1（原 title 出现1次，已改「总览」）；②非法主题反例：POST /api/pref {\"theme\":\"not-a-theme\"} → HTTP400 UNKNOWN_THEME（修复前曾静默回退 stub 200，已改为 server http 字段真拒绝）；③对比度反例脚本：--contrast 任一主题 <4.5 即 exit=1（当前全过）；④checker 篡改自测 6/6 全捉到。截图：quant/ui/_shots/r39/overview_r39_C_loaded.png（取自8899新代码，右上角风格选择器1-5、七块真数据+来源行）。剩余项：编排方下一轮受控重启8877后 theme/list+pref 在主看板生效并复核。",
+   "remaining": "需编排方下一轮受控重启 8877（用原命令行+预热+复核必读G四项），使 /api/theme/list、/api/pref 在主看板生效；前端风格选择器 localStorage 优先，故重启前用户切主题仍可本地生效，只是 /api/pref 落盘会 404。"
+  },
+  {
+   "id": "NF68-HR-68",
+   "claim": "后端端点在 8899 临时服务验证通过（/api/overview.sources 返回7块且各带文件/字段/更新时间、源改名反例指名文件）+ 静态部分 8877 已实时生效（7个稳定id 各1次），但 /api/overview 的 sources 键在 8877 主进程仍是旧代码未挂出，需编排方下一轮受控重启 8877 后生效。按 team-lead 裁决 B 记 partial，不记 closed",
+   "status": "partial",
+   "cmd": "quant/.venv/Scripts/python.exe -m ui.api.overview_sources --selftest && curl -s http://127.0.0.1:8899/api/overview | python -c \"import json,sys; d=json.load(sys.stdin)['data']['sources']; print(d['count'],[(k,v['status']) for k,v in d['blocks'].items()])\" && for id in ov-advice ov-events ov-event-analysis ov-strategy-run ov-strategy-brief ov-market ov-market-analysis; do curl -s http://127.0.0.1:8877/ | grep -o \"id=\\\"$id\\\"\" | wc -l; done && curl -s http://127.0.0.1:8877/api/overview | python -c \"import json,sys; print('sources_in_8877=', 'sources' in json.load(sys.stdin)['data'])\"",
+   "out": "selftest 合计 PASS 6 / FAIL 0 exit=0；8899 sources count=7 七块全 status=ok（ov-advice→health_report.json、ov-events→events_20261201.parquet、ov-event-analysis→d/events/resolve.py、ov-strategy-run→state/pipeline/2026-12-01.json、ov-strategy-brief→health_report.json、ov-market→breadth_daily.parquet、ov-market-analysis→f_daily.parquet，各带字段与 updated_at）；live 8877 页面 7 个稳定 id 各恰好出现 1 次；8877 sources_in_8877=False（旧进程，待下一轮受控重启）",
+   "exit": 0,
+   "files_changed": ["quant/ui/api/overview_sources.py", "quant/ui/server.py", "quant/ui/static/pages/overview.html"],
+   "反例": "cmd: python -m ui.api.overview_sources --selftest；反例把 ov-market 源改名为 __RENAMED__breadth_daily.parquet → 该块 status=missing 且 note 指名该文件「缺数据源 …__RENAMED__breadth_daily.parquet：字段 up,down,limit_up,zhaban_ratio 未取到」，其余六块 status 不变；断言 PASS。前端渲染：缺源块加 .ov7--missing、来源行显示「缺源 <文件>」+ note，非空壳/0。剩余项：编排方下一轮受控重启8877后 /api/overview.sources 在主看板生效。",
+   "remaining": "需编排方下一轮受控重启 8877，使 /api/overview 的 sources 键在主看板挂出；七块稳定 id 与前端来源行已在 8877 静态生效。"
+  }
+ ],
+ "notes": [
+  "team-lead 10:00 后裁决 B：保持 8877 不动、不重启共享服务（必读G客户链路优先，避免探活超时→CLOSE_WAIT 死循环前科复发）。据此 HR-66 记 closed；HR-67/HR-68 记 partial，剩余项统一转入 must_carry_next。",
+  "新端点 /api/theme/list、/api/pref、/api/overview.sources 在 8877 主进程内仍是旧代码（编排方用系统 python 启动），故在 8877 返回 404 / sources 缺失；已用同代码在 8899 临时服务（venv python）实测全通。静态 HTML（title/品牌名/7 稳定 id）因 server 每次从磁盘读，在 8877 已实时生效。",
+  "8899 临时服务已在收尾时关闭（netstat 确认无 LISTENING 残留），未留脏进程；测试期写入的 ui/_pref/theme.json 已清理。",
+  "截图 quant/ui/_shots/r39/overview_r39_C_loaded.png 取自 8899（新代码），显示右上角风格选择器、标题「总览」、七块真数据卡与来源行；未写入 state/board_shots 以严守文件域。",
+  "全程未改协议/闸门/探针/accept/check.py；未 sleep 空等；未自评「看板已通过」（以审核方为准）。"
+ ]
+}

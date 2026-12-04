@@ -1,0 +1,86 @@
+{
+  "agent": "B",
+  "round": 44,
+  "conclusion": {
+    "data_available_1201": false,
+    "summary": "12-01 行情数据未真实发布：baostock 服务端查询 end=2026-12-01 最新仅返回 11-30，d/data/daily_ext 行情止于 11-30，breadth_daily 止于 11-30。跑真实 f 步（d.f.compute）exit=0 但产物仍止于 2026-11-30，无法补出 12-01 行。绝不伪造 parquet 行、绝不改探针判据。P08 如实记 blocked（等 baostock 发布 12-01 数据）。FUNC-06 连续三个交易日 9/9 不达标（[7,9,7]），如实记 still_open。P11 RED 属 HR-65/HR-75 待老板裁定，仅记录现状。"
+  },
+  "items": [
+    {
+      "id": "FUNC-06",
+      "verdict": "still_open",
+      "reason": "连续三个交易日（2026-11-27 / 11-30 / 12-01）九步 ok 步数为 [7, 9, 7]，非连续三日 9/9；12-01 当日 chain=failed、accept=skipped。不达标，如实记，不改 state、不洗绿。",
+      "evidence": [
+        {
+          "cmd": "python -c \"import json,pandas as pd; cal=pd.read_parquet('data/trade_cal.parquet'); td=sorted(pd.to_datetime(cal[cal['is_trade'].astype(bool)]['date']).dt.strftime('%Y-%m-%d')); nok=lambda d: sum(1 for s in json.load(open(f'state/pipeline/{d}.json',encoding='utf-8'))['steps'] if s.get('status')=='ok') if __import__('os').path.exists(f'state/pipeline/{d}.json') else None; last3=td[-3:]; vals=[nok(d) for d in last3]; print('最近三个交易日',last3,'ok步数',vals,'连续三日全9/9',all(v==9 for v in vals))\"",
+          "out": "最近三个交易日 ['2026-11-27', '2026-11-30', '2026-12-01'] ok步数 [7, 9, 7] 连续三日全9/9 False",
+          "exit": 0
+        },
+        {
+          "cmd": "python -c \"import json,glob,os; [print(os.path.basename(p),'ok=',sum(1 for s in json.load(open(p,encoding='utf-8'))['steps'] if s.get('status')=='ok'),'/9') for p in sorted(glob.glob('state/pipeline/2026-*.json')) if '.acceptD.' not in p]\"",
+          "out": "2026-11-18.json ok= 9/9\n2026-11-20.json ok= 6/9\n2026-11-26.json ok= 6/9\n2026-11-27.json ok= 7/9\n2026-11-28.json ok= 6/9\n2026-11-30.json ok= 9/9\n2026-12-01.json ok= 7/9",
+          "exit": 0
+        },
+        {
+          "cmd": "python scripts/probes/p06_pipeline_state_integrity.py",
+          "out": "{\"probe\": \"P06\", \"verdict\": \"RED\", \"actual\": \"未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']\", \"fact\": \"检查 7 个交易日 state：...2026-11-30: ok=9/9；已登记接受 4 天...\", \"expect\": \"每个 <date>.json 有 9 步 status==ok\"}",
+          "exit": 1
+        }
+      ]
+    },
+    {
+      "id": "PROBE-P08",
+      "verdict": "blocked",
+      "reason": "12-01 行情数据未真实发布，非代码缺陷。baostock 服务端查询 end=2026-12-01 最新仅返回 11-30；d/data/daily_ext/*.parquet 全局 max(date)=2026-11-30；d/out/breadth_daily.parquet max=2026-11-30。跑真实 f 步 d.f.compute exit=0 但产物仍止于 2026-11-30，无法补出 12-01 行。缺数据源：baostock 当日（2026-12-01）两市指数日线 amount/close 及当日 breadth 数据尚未发布。绝不伪造行、绝不改探针判据。待数据发布后重跑 f 步即可转绿。",
+      "evidence": [
+        {
+          "cmd": "python scripts/probes/p08_f_daily_freshness.py",
+          "out": "{\"probe\": \"P08\", \"verdict\": \"RED\", \"fact\": \"最新已收盘交易日 T=2026-12-01（阈值：now > T 15:30，now=2026-12-01 15:58）；f_daily 最新行 2026-11-30（共 300 行）；日历交易日 3620 天\", \"expect\": \"f_daily 必须含 T=2026-12-01 当日行\", \"actual\": \"缺 ['2026-12-01']（最新行止于 2026-11-30）\"}",
+          "exit": 1
+        },
+        {
+          "cmd": "python -c \"import duckdb,glob,os; con=duckdb.connect(); files=sorted(glob.glob('d/data/daily_ext/*.parquet')); [print(os.path.basename(f),'max_date=',con.execute(f'SELECT max(date) FROM read_parquet(\\\"{f}\\\")').fetchone()[0]) for f in files]; print('全局max=',con.execute('SELECT max(date) FROM read_parquet(\\\"d/data/daily_ext/*.parquet\\\")').fetchone()[0])\"",
+          "out": "2026-11-16.parquet max_date= 2026-11-16 00:00:00\n2026-11-18.parquet max_date= 2026-11-18 00:00:00\n2026-11-19.parquet max_date= 2026-11-19 00:00:00\n2026-11-20.parquet max_date= 2026-11-20 00:00:00\n2026-11-26.parquet max_date= 2026-11-26 00:00:00\n2026-11-27.parquet max_date= 2026-11-27 00:00:00\n2026-11-30.parquet max_date= 2026-11-30 00:00:00\n全局max= 2026-11-30 00:00:00",
+          "exit": 0
+        },
+        {
+          "cmd": "python -c \"import duckdb; con=duckdb.connect('e/e.db',read_only=True); print('TABLES:',con.execute('SHOW TABLES').fetchall())\"",
+          "out": "TABLES: [('audit_log',), ('cooldowns',), ('e_state',), ('interventions',), ('order_trace',), ('snapshot_index',), ('sqlite_sequence',), ('strategy_state',), ('trace_backfill_unavailable',), ('trades',)]  # e.db 无行情日线表；trades.trade_date 为成交流水非行情",
+          "exit": 0
+        },
+        {
+          "cmd": "python -c \"from d.sources import s_baostock; res=s_baostock.fetch_many(['sh.000001','sz.399106'],'2026-11-28','2026-12-01',fields='date,close,amount'); print('n_ok=',res['n_ok'],'n_empty=',res['n_empty'],'errors=',res['errors']); [print(k,'last=',v[-1:]) for k,v in res['rows'].items()]; s_baostock.close()\"",
+          "out": "n_ok= 2 n_empty= 0 errors= {}\nsh.000001 last= [['2026-11-30', '3674.4922', '1094820262234.3000']]\nsz.399106 last= [['2026-11-30', '2099.8360', '1228924112428.6100']]  # 查到 12-01 但服务端最新仅返回 11-30 → 12-01 行情未发布",
+          "exit": 0
+        },
+        {
+          "cmd": "python -c \"import pandas as pd; b=pd.read_parquet('d/out/breadth_daily.parquet'); print('breadth_daily max date=',pd.to_datetime(b['date']).max())\"",
+          "out": "breadth_daily max date= 2026-11-30 00:00:00",
+          "exit": 0
+        },
+        {
+          "cmd": "python -m d.f.compute --days 300",
+          "out": "输出 300 行 → .../d/out/f_daily.parquet\n日期范围 2025-09-02 ~ 2026-11-30\ndry=True | f_total 唯一值 [np.float64(1.0)]\nF_volume 有值 300 / NULL 0\nF_breadth 有值 300 / NULL 0\nF_limit 有值 300 / NULL 0  # 真实 f 步重跑 exit0，但产物仍止于 11-30，补不出 12-01 行",
+          "exit": 0
+        },
+        {
+          "cmd": "python scripts/probes/p08_f_daily_freshness.py  &&  python scripts/probes/p08_f_daily_freshness.py",
+          "out": "两连跑第1次 EXIT1=1 (RED, f_daily 最新行 2026-11-30, now=2026-12-01 16:00)\n两连跑第2次 EXIT2=1 (RED, f_daily 最新行 2026-11-30, now=2026-12-01 16:00)  # 数据未发布，真实 f 步后 P08 仍 RED，未洗绿",
+          "exit": 1
+        }
+      ]
+    },
+    {
+      "id": "PROBE-P11",
+      "verdict": "still_open",
+      "reason": "P11 RED：dry=300>180 超期、94 天该折未折。涉及 HR-65/HR-75 待老板裁定，仅记录现状；不自行改判据、不调参、不改 registry。",
+      "evidence": [
+        {
+          "cmd": "python scripts/probes/p11_f_dry_expiry.py",
+          "out": "{\"probe\": \"P11\", \"verdict\": \"RED\", \"fact\": \"f_daily 共 300 行；dry 持续 300 个交易日；校准期 60；超期 240 个交易日；已压低却未生效 94 天；若生效会多剔除标的 20 只；判据 dry>60×3=180\", \"expect\": \"dry 持续交易日数 ≤ 校准期×3（≤180）；超期即 RED（不许为变绿改判据）\", \"actual\": \"dry=300 > 180；f_total 恒 1.0，94 天该折未折\", \"source\": \"d/out/f_daily.parquet + HR-65@human_rulings.json\"}",
+          "exit": 1
+        }
+      ]
+    }
+  ]
+}

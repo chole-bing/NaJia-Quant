@@ -1,0 +1,106 @@
+{
+  "round": 20,
+  "created_at": "2026-11-26T03:16:00+08:00",
+  "mode": "backbone",
+  "milestone": "M2",
+  "rule": "同号重跑（M2 第 2 次也是最后一次机会：连续 2 轮 partial 触发 backbone_milestone_stuck）。本卡只放 M2 一件。上一轮 partial 的原因只有一条：四道检查只接在重放器，生产撮合 e/ingest/paper.py:simulate 没接。所以本轮卡上所有验收点都指向生产路径，重放器绿不再作为通过依据。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "上一趟体检仍有效（kh_root/kh.exe True，BJ 0，TEMP=E:/_NAJIA_TMP）"},
+    {"t": "T1", "state": "0 项", "note": "本轮无新增"},
+    {"t": "T2", "state": "3 项（1 修 2 记）", "note": "钱：R18-01 接线（修）+ R20-03 生产持仓校验（修）；R20-01/02/04 已在 recheck_20 判 closed"},
+    {"t": "T3", "state": "0 项", "note": "本轮无新增"},
+    {"t": "T4", "state": "0 项", "note": "本轮无新增"},
+    {"t": "T5", "state": "1 项", "note": "R1-15 属 M4，只记录不修"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R18-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "milestone_main",
+      "area": "e/ingest/paper.py + e/run_daily.py + d/gate/limits.py + scripts/probe_sim_risk.py",
+      "why_partial_last_round": "四道检查（总仓/行业/现金/持仓）写在 d/gate/limits.py:108 check_intent，实现完整、重放器全绿（cash=61688.0 exposure=0.387048 neg=[]），但 grep 全仓后调用点只有 scripts/replay_risk.py；生产撮合 e/ingest/paper.py:291 simulate 的签名里没有 cash/positions/limits，两个生产调用点 e/run_daily.py:117 与 e/ingest/paper.py:443 都只传 (orders, account)。按红线 31「文件改了 ≠ 事实发生」，重放器绿不等于生产会拦单。",
+      "do": [
+        "1. simulate 内维护逐单状态：cash（期初取 e/config.INIT_CAPITAL 或 e/e.db e_state，禁写死）、positions、last_prices；按 trade_date 升序处理订单，卖出必须能看到同批次更早的买入与历史持仓",
+        "2. 每张订单成交前调用 d/gate/limits.check_intent（同一个函数，不许在 simulate 里复制一份判断）",
+        "3. 被拒订单进 skips，fill_status=suppressed_<gate>，并带 gate / expected / actual 三字段；不许静默丢弃、不许只打日志",
+        "4. 新增 scripts/probe_sim_risk.py：直接 import e.ingest.paper.simulate 跑构造用例（不是调 replay_risk）",
+        "5. 不改 d/gate/limits.py 的判据；如必须改，改后在 evidence 里说明改了什么、为什么"
+      ],
+      "accept": [
+        "① grep -n 'check_intent' e/ingest/paper.py  → 必须 ≥1（def/import 不算，必须是调用行）；grep -rn 'check_intent' --include=*.py e/  → 必须 ≥1。反向：把 simulate 里那行注释掉，探针必须报红",
+        "② .venv/Scripts/python.exe scripts/probe_sim_risk.py  → exit=0；输出含 3 个用例：越现金买入被拦（suppressed_cash_negative）、超卖被拦（suppressed_oversell）、超总仓/超行业买入被拦（suppressed_max_total_pos 或 suppressed_max_industry_pos），每笔 gate/expected/actual 三字段非空",
+        "②b 控制组：scripts/probe_sim_risk.py --control-off  → 进程内把 e.ingest.paper 模块里的 check_intent 名字换成恒返回 None 的桩（不改生产代码），3 笔必须全部成交；探针仅当「开门全拦 + 关闸全放」两种结果同时成立才 exit=0。只做到开门全拦、关闸仍全拦 → 探针恒绿，判不通过",
+        "③ grep -c 'from d.gate.limits import' scripts/replay_risk.py e/ingest/paper.py  → 两处都必须引同一个 check_intent；且 .venv/Scripts/python.exe -c \"import d.gate.limits as L, e.ingest.paper as P; print(P.check_intent is L.check_intent)\"  → True"
+      ],
+      "pass_criteria": "①②②b③ 全绿，且生产路径冒烟：构造一笔必然越界的订单走 e/run_daily.py 的调用链（或 e/ingest/paper.py:443 ingest），该单必须出现在 skips 里、不进 fills。重放器单独绿不构成通过。",
+      "baseline_this_round": {
+        "check_intent_calls_in_e": 0,
+        "check_intent_calls_total": "仅 scripts/replay_risk.py:75/129/134/139",
+        "simulate_signature": "simulate(orders, account, book, slippage_ticks, limit_pct) —— 无 cash/positions/limits",
+        "simulate_fill_append": "paper.py:402-420 价格校验通过即无条件 append，无状态扣减",
+        "production_call_sites": ["e/run_daily.py:117 paper.simulate(orders, account)", "e/ingest/paper.py:443 simulate(orders, account, book)"],
+        "replay_risk_sim": "cash=61688.0 exposure=0.387048 negative_positions={} EXIT=0（绿，但只是重放器）"
+      }
+    },
+    {
+      "rank": 2,
+      "id": "R20-03",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "milestone_same_root",
+      "area": "e/ingest/paper.py + d/gate/limits.py",
+      "why_partial_last_round": "check_intent 的 sell 分支已实现（limits.py:120-123，qty>pos+EPS 返回 suppressed('oversell')），重放器确实拦下 67 笔裸卖；但生产 simulate 不持有 positions，落库前无人问「这只票有没有持仓」。",
+      "do": [
+        "1. 与 rank 1 同一处接线，不另起一套：卖出前用当前 positions[symbol] 与 qty 比较",
+        "2. 反例必须可复现：同一天先买 1000 再卖 1200，卖出必须被拦且只拦 200 以上的部分（或整单拦，但必须写明口径并稳定）",
+        "3. 负持仓不许落库；历史那一笔 sh512880 -800 的处理口径按 DR20-01 已定，本轮不重开"
+      ],
+      "accept": [
+        "① .venv/Scripts/python.exe scripts/probe_sim_risk.py --case oversell  → 卖出 800 份、持仓 0 → skips 里出现 suppressed_oversell，expected=0 actual=800",
+        "② .venv/Scripts/python.exe scripts/probe_sim_risk.py --case sell_after_buy  → 同批次先买后卖且不超持仓，必须成交（证明不是一律拦卖）"
+      ],
+      "pass_criteria": "两条都成立：超卖被拦、合法卖出照常成交。只有前者成立 = 误杀，不通过。",
+      "depends_on": "R18-01 的状态接线"
+    },
+    {
+      "rank": 3,
+      "id": "R1-15",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "record_only",
+      "area": "ui/server.py + state/jobs",
+      "claim": "13 个动作仍 13/13 NOT_BUILT，state/jobs 不存在，api/job 0 命中",
+      "this_round": "本轮不要求修（属 M4），只记录，不进验收",
+      "hr_ref": "HR-18/HR-23"
+    },
+    {
+      "rank": 4,
+      "id": "R16-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "record_only",
+      "area": "c/packages/*/kh_plan.json",
+      "claim": "3 份包内 kh_plan.json 均无 source_sha256",
+      "this_round": "本轮不要求修（M1 收尾遗留），只记录，不进验收",
+      "hr_ref": "HR-39"
+    }
+  ],
+  "m2_acceptance_summary": {
+    "core": "四道检查必须在生产 simulate 里生效，且重放器与生产共用同一个 check_intent",
+    "must_run": [
+      "grep -n 'check_intent' e/ingest/paper.py",
+      ".venv/Scripts/python.exe scripts/probe_sim_risk.py",
+      ".venv/Scripts/python.exe scripts/probe_sim_risk.py --control-off",
+      ".venv/Scripts/python.exe scripts/replay_risk.py --account sim（回归，不作为唯一依据）"
+    ],
+    "no_longer_sufficient": "只跑 scripts/replay_risk.py 全绿 —— 上一轮就是这样判 partial 的"
+  },
+  "not_in_card": ["R1-15 的修复（M4）", "R16-04 的修复（M1 遗留）", "六维评分（backbone 期不打分，M6 后整体打一次）"]
+}

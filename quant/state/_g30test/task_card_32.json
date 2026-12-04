@@ -1,0 +1,152 @@
+{
+  "round": 32,
+  "round_type": "sweep",
+  "issue_source": "issues_32.json",
+  "protocol_version": "v2.8.6",
+  "ts": "2026-11-30T17:33:00+08:00",
+  "ordering_rule": "01 §4.1 铁律②离钱近：日更断链（决定所有按日结论是否有效）> 出包/升级（能否上线）> 订单执行自检 > 参数血缘 > 看板文案与样式 > 裁定证据时点；must_carry 置顶，五条主表红条全部在前六",
+  "total": 11,
+  "open_total": 11,
+  "closed_total": 0,
+  "selected_count": 11,
+  "selected": [
+    {
+      "rank": 1,
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "must_carry": true,
+      "title": "日更链仍只有单日达标，连续三个交易日九步全终态未达成",
+      "why_first": "must_carry 强制置顶。它决定首屏所有按日结论是否还有效；11-30 仍无 pipeline 文件、无当日 scores，其余讨论都建立在 11-27 的旧数据上。",
+      "done_when": "连续三个交易日九步全部 ok，且当日 scores/orders 齐备；按 DRQ32-01 的 nine_steps_all_ok 口径，skipped 不算终态"
+    },
+    {
+      "rank": 2,
+      "id": "R32-B1",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "主表红条 B1：0 个 official 包，升级路径没有可检对象",
+      "why_first": "出包是上线前最后一道自证；0 个 official 意味着升级门没有真实对象，红条已连续多轮无人认领。",
+      "done_when": "至少 1 个候选包升 official，8 键门记录齐备，promote 缺任一条件必须抛错"
+    },
+    {
+      "rank": 3,
+      "id": "R32-B5",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "主表红条 B5：Q11 自证 0/12，检查器读错字段把已存在的双 sha 判成 MISSING",
+      "why_first": "这是当前最阴的假红：12 包实际都有双 sha，只因 check.py 读 gates.Q11 而非 gate_extra.Q11，整批被判 0/12；先修字段才能看见真实缺口。",
+      "done_when": "check.py 以 gate_extra.Q11 优先读取，12/12 包的 sha_a/sha_b 能被识别；不放宽 render_deterministic 与 C6 条件"
+    },
+    {
+      "rank": 4,
+      "id": "R32-B4",
+      "queue_item": "T2",
+      "severity": "major",
+      "must_carry": false,
+      "title": "主表红条 B4：B 模块 0 个交付包，Q9 一致率没有核对对象",
+      "why_first": "B 模块是公式转策略的上游；0 个 B 包意味着 Q9 一致率从未被真实核对，且检查器还把『存在但为空』说成『目录不存在』。",
+      "done_when": "至少 1 个 B 包落盘且 Q9 一致率 ≥90%；空目录文案与实测一致"
+    },
+    {
+      "rank": 5,
+      "id": "R32-MOD-E0",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "主表红条 MOD-E0：e 模块自检 10/11，唯一失败是真实 orders 列名映射",
+      "why_first": "这条直接挡在成交与委托的对账上：place 2 笔却识别出 0 笔成交，若进入实盘会把已成交当未成交。",
+      "done_when": "e.selftest 11/11、rc=0；orders 列名按表头映射，不写死路径/列序"
+    },
+    {
+      "rank": 6,
+      "id": "R32-02",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "must_carry": false,
+      "title": "12 个候选包逐个校验全 FAIL，12/12 仍为草稿，0 个可升级",
+      "why_first": "与三条主表红条同源：12/12 check_pkg FAIL、12/12 draft、0 official；先修 Q11 字段再升包，否则会继续假红空转。",
+      "done_when": "至少 1 个 official 包且双 sha 齐备，check_pkg 不再 12/12 FAIL；Q11 读取以 gate_extra 为准"
+    },
+    {
+      "rank": 7,
+      "id": "R32-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "must_carry": false,
+      "title": "参数页能讲『管什么』，答不出『为什么是这个值』：决策级溯源 0/69",
+      "why_first": "老板改参数前必须先知道这个值谁定的；现在只有文件级 source，label 全等于 path，69 条里 0 条能点到决策条目。",
+      "done_when": "至少 hard 18 条可点到决策条目号；provenance 从 6 条扩到参数级，消掉 2 stale / 1 missing"
+    },
+    {
+      "rank": 8,
+      "id": "R32-03",
+      "queue_item": "T5",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "上段判 unverifiable；本轮复测『交易日标非交易日』未再复现，待复核闭环",
+      "why_first": "上段无法复现；本轮用 API、日历、截图三路交叉，确认已按『今日数据未到/落后 1 个交易日』表述，但缺闭环史证，暂不转 terminal。",
+      "done_when": "复核轮按三态文案独立重跑并给出闭环 verdict；同时加控制组防回退"
+    },
+    {
+      "rank": 9,
+      "id": "R32-MOD-UI3",
+      "queue_item": "T5",
+      "severity": "minor",
+      "must_carry": false,
+      "title": "主表红条 MOD-UI3：pages/ 仍有 4 处硬编码色值未收敛到统一样式表",
+      "why_first": "4 处 #b3261e 分散在 3 个页面，改主题色必漏；改动小、可一次收口。",
+      "done_when": "pages/ 下硬编码色值 0 处，全部走 ui_common.css 的语义变量"
+    },
+    {
+      "rank": 10,
+      "id": "R32-91",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "裁定证据取错字段：『0 双 sha』与实测 12/12 双 sha 相反",
+      "why_first": "裁定证据一旦取错字段，会把『有 12/12 双 sha』写成『0 双 sha』，直接反转上线判断；先更正证据再谈决策。",
+      "done_when": "DRQ32-02 的 evidence 只取 gate_extra.Q11，记录 out 与重跑一致，并写明旧结论作废"
+    },
+    {
+      "rank": 11,
+      "id": "R31-26",
+      "queue_item": "T1",
+      "severity": "major",
+      "must_carry": false,
+      "title": "dsh 七项实测 7/7，账上仍记旧 3/7，且证据缺 item 级 snapshot_ts",
+      "why_first": "结论已从 3/7 反转为 7/7，账不更新会持续误导 HR-20 的 applied 判定；时点缺失是同类证据问题的最后一条。",
+      "done_when": "该证据条目带 item 级 snapshot_ts 与可复现 cmd+out，7/7 新结论按 rollback 回写"
+    }
+  ],
+  "not_selected": [],
+  "board_verdict": {
+    "verify_board_exit": 0,
+    "pages": "9/9",
+    "real_api": "25/25（桩 0）",
+    "stub_interfaces": "0/25",
+    "unwired_buttons": "0（8/8 动作真接线；e/import 仅 paper 通道通，属渠道未通不是按钮置灰）",
+    "param_traceable": "0/69（决策级；文件级 source 69/69，但无 decision_ref）",
+    "six_dim": {
+      "美学风格": 4,
+      "布局合理性": 3,
+      "易用性": 3,
+      "信息清晰度": 4,
+      "简单易学": 3,
+      "参数介绍标识解析": 3
+    },
+    "lowest": 3,
+    "pass": true,
+    "note": "无 ≤2 分维度，不触发打回；3 分扣在：风控页参数网格大块留白、参数台 2400px 长滚动、参数编辑用长按 0.6 秒的隐藏手势、参数 label 仍是 path。"
+  },
+  "g18_mapping": {
+    "B1": "R32-B1",
+    "B4": "R32-B4",
+    "B5": "R32-B5",
+    "MOD-E0": "R32-MOD-E0",
+    "MOD-UI3": "R32-MOD-UI3",
+    "note": "五条主表红条已各自单条认领，正文不串其它红条编号或 issue 编号。跨轮检查仍会看到三份历史 open 记录的旧队列键（B7/B1/R23-07），那不是本轮新立条能改的；清旧账需驱动/复核轮把历史条目按 supersede 闭合，本轮不越权改前轮文件。"
+  }
+}

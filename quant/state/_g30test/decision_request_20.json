@@ -1,0 +1,50 @@
+{
+  "round": 20,
+  "requests": [
+    {
+      "id": "DR20-01",
+      "issue_id": "R20-01",
+      "ask": "max_industry_pos（40%）的「行业」用什么口径？当前实现：etf_list.category（股票/债券/商品/可转债/其他）作代理，查不到行业的标的记 industry_unknown 并拒单。该口径会让策略在「股票类 ETF」上最多 40% 仓位，需主 Agent 确认或改口径。",
+      "options": [
+        {
+          "key": "A_category_proxy",
+          "label": "以 etf_list.category 作行业代理（当前实现，dev_lean）",
+          "cost": "零新增数据源；两类门都能立即上线并拦住越界",
+          "risk": "category 只有 5 类且「其他」占 969/1433 只，40% 实际等价于「股票类资产 ≤40%」，不是真正的行业分散；回测里会明显压低仓位（当前跑出 320/435 只被 max_industry_pos 拦）",
+          "rollback": "改 d/gate/limits.py:industry_of 返回 index_name 或 unknown，重跑 replay 与 selftest",
+          "evidence": [
+            {"cmd": "cd quant && .venv/Scripts/python.exe -c \"import pandas as pd;print(pd.read_parquet('data/etf_list.parquet')['category'].value_counts().to_dict())\"", "out": "{'其他': 969, '股票': 435, '商品': 15, '债券': 12, '可转债': 2}"},
+            {"cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim", "out": "account=sim trades=218 executed=67 suppressed=151 {'max_industry_pos': 84, 'oversell': 67}\ncash=61688.0 exposure=0.387048 negative_positions={}"}
+          ]
+        },
+        {
+          "key": "B_total_only",
+          "label": "M2 本轮只上 max_total_pos，max_industry_pos 延后",
+          "cost": "只改 run_day 与 replay 的行业分支，工作量最小",
+          "risk": "清单 M2 要求两道门 + 验收命令 ③ 明确要求「超行业」被 suppressed；选 B 则验收命令 ③ 无法通过，M2 不能记 done",
+          "rollback": "恢复 limits.py 的 industry 检查（本文件已实现，回滚=去掉 gate 分支）",
+          "evidence": [
+            {"cmd": "cd quant && .venv/Scripts/python.exe scripts/replay_risk.py --account sim --inject-overrun", "out": "[OK] 3 类越界全部 suppressed：['max_total_pos', 'max_industry_pos', 'oversell']；reason 字段均非空"}
+          ]
+        },
+        {
+          "key": "C_authoritative_source",
+          "label": "接权威行业分类源（中证/申万）后再启用行业门",
+          "cost": "需新增数据源与映射表、登记输入哈希；本轮无法完成",
+          "risk": "没有权威源之前，行业门对全部标的一律 industry_unknown 拒单，等于策略停摆；M2 三条验收同样过不了",
+          "rollback": "删除 industry 映射与 gate 分支，退化为 B",
+          "evidence": [
+            {"cmd": "cd quant && ls data | grep -i industry ; echo EXIT=$?", "out": "EXIT=1（无行业分类数据文件）"}
+          ]
+        }
+      ],
+      "dev_lean": "A_category_proxy",
+      "reversible": true,
+      "if_nobody_decides": "保持 A（当前实现），M2 按「category 代理 + unknown 拒单」口径验收；后续接权威源时只改 d/gate/limits.py:industry_of 一处。",
+      "evidence": [
+        {"cmd": "cd quant && grep -rn \"max_industry_pos\" d/gate/ | wc -l", "out": "9"},
+        {"cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_consistency.py ; echo AUDIT_EXIT=$?", "out": "[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期\nAUDIT_EXIT=0"}
+      ]
+    }
+  ]
+}

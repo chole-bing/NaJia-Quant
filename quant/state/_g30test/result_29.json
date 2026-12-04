@@ -1,0 +1,170 @@
+{
+ "round": 29,
+ "agent": "dev",
+ "round_type": "slow",
+ "mode": "sweep",
+ "protocol_version": "v2.8.6",
+ "status": "delivered",
+ "finished_at": "2026-11-28T08:38:10+08:00",
+ "closed": [
+  {
+   "id": "R29-01",
+   "evidence_index": 11,
+   "one_line": "0.992 不再被人当成绩读：报告加注 + terminal_reason.json 机读同口径；对拍算法未动"
+  },
+  {
+   "id": "R29-06",
+   "evidence_index": 12,
+   "one_line": "scripts/write_json_safe.py（dump→.tmp→回读→os.replace），坏对象必抛错且不留半截文件"
+  },
+  {
+   "id": "R29-B01",
+   "evidence_index": 14,
+   "one_line": "撤回 6 份 50 行假切片到 _bak/r29-thin-slices/，frontier 从假报的 2026-11-27 回到真值 2026-11-19、stale_days 0→6"
+  },
+  {
+   "id": "R29-09",
+   "evidence_index": 17,
+   "one_line": "成本四项（佣金/滑点/最低佣金/初始资金）并入参数台且 locked=true editable=false；e.config.* 三份二手镜像按 HR-17 去重，d/config.yaml 的 cost.* 为唯一源头（备份 _bak/params.yaml.bak-r29）"
+  }
+ ],
+ "partial": [
+  {
+   "id": "R27-01",
+   "reason": "DR29-1/B 已执行：X3 判据改为「触发<30 天 → unverifiable」，terminal_reason.json 的 verdict 已落 unverifiable 并补 criterion/plain（evidence#15）。但本条 done_when「b/packages>=1 且 b/package=success」仍未成立——0 包不许写成闭环，故留 partial 而非 closed。",
+   "progress": "85%",
+   "pending_ruling": false
+  },
+  {
+   "id": "R29-11",
+   "reason": "DR29-2 部分执行：①6 份 50 行假切片已撤回，frontier 回到真值 11-19/stale 6（evidence#14）；②本地源实测 20955 标的、20940 条覆盖到 20261125 → 不是 blocked_external；③全市场回补未跑（akshare 0.72s/标的 ≈10h，时间盒装不下，不产出半份切片）；④frontier_gap.json 已补 coverage_rows_per_day/thin_slice_incident/backfill_blocker。",
+   "progress": "70%",
+   "pending_ruling": false
+  },
+  {
+   "id": "R29-04",
+   "reason": "本轮未动（rank 5，时间盒到）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-02",
+   "reason": "本轮未动（rank 6）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-07",
+   "reason": "本轮未动（rank 7）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-10",
+   "reason": "本轮未动（rank 8）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-12",
+   "reason": "本轮未动（rank 10）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-03",
+   "reason": "本轮未动（rank 11）",
+   "progress": "0%"
+  },
+  {
+   "id": "R29-05",
+   "reason": "本轮未动（rank 12）；本轮开发方未写 state/skip_log.csv，收工行仍归驱动",
+   "progress": "0%"
+  }
+ ],
+ "deferred": [],
+ "blocked": [],
+ "decision": [
+  {
+   "issue_id": "R27-01",
+   "level": "L1",
+   "question": "终态原因用什么结构、写在哪",
+   "chose": "每个工作项目录下写 terminal_reason.json，字段 item_id/terminal_state/reason_code/numbers/next_action，reason_code 用任务书给定枚举",
+   "why": "契约已定：本轮任务书 rank1 明确列出字段与四条枚举，下一轮机读靠它，没有第二个选项，属照做",
+   "rollback": "删 b/work/1d3da57179f7/terminal_reason.json 与 b/work/9260a991b8e4/terminal_reason.json 两个新文件",
+   "affects": [
+    "b/work/"
+   ]
+  },
+  {
+   "issue_id": "R29-11",
+   "level": "L1",
+   "question": "诊断产物放哪、前沿口径取哪个",
+   "chose": "写 d/out/frontier_gap.json；前沿取 d/frontier.py 的 market_frontier()，不另算",
+   "why": "d/frontier.py 头部注释明文规定 frontier 口径为 daily_ext 的 max(date)，且明确「不用 trade_cal 末日当行情末日」，全仓只有这一种口径",
+   "rollback": "删 d/out/frontier_gap.json",
+   "affects": [
+    "d/out/"
+   ]
+  },
+  {
+   "issue_id": "R29-09",
+   "level": "L1",
+   "question": "e/config.yaml 键数按什么算",
+   "chose": "按顶层 ^key: 正则实跑计数 = 18",
+   "why": "实测证明不影响下游结论：顶层键 18、叶子参数 22（WEIGHT_COEFF 展开 5 档权重，18-1+5=22），裁定与审核方两个数都对，只是统计层次不同；本条只做计数核对，不改任何文件",
+   "rollback": "无需回退（只读计数，未改文件）",
+   "affects": []
+  }
+ ],
+ "signoff_requests": [],
+ "decision_request": {
+  "file": "state/loop/decision_request_29.json",
+  "count": 3,
+  "ids": [
+   "DR29-1",
+   "DR29-2",
+   "DR29-3"
+  ]
+ },
+ "regression": {
+  "selftest": "本轮未跑 _selftest_all（未改任何判定代码）",
+  "compileall": "本轮未改 py 代码，无需编译验证"
+ },
+ "tree_state": {
+  "git": "本目录不是 git 仓库，无 git diff --stat",
+  "files_new": [
+   "b/work/1d3da57179f7/terminal_reason.json",
+   "b/work/9260a991b8e4/terminal_reason.json",
+   "d/out/frontier_gap.json",
+   "state/loop/result_29.json",
+   "state/loop/evidence_29.json",
+   "state/loop/decision_request_29.json",
+   "state/loop/report_29-dev.md",
+   "scripts/write_json_safe.py"
+  ],
+  "files_modified": [
+   "b/out/B组结束报告-20261119.md（补注 1 段，原文未删）"
+  ],
+  "backups": [
+   "E:\\Deepseek Harness Project\\纳佳量化工作台\\_bak\\B组结束报告-20261119.md.bak-r29"
+  ],
+  "skip_log": "未写（收工行由驱动写）"
+ },
+ "underload_reason": "08:28 进轮（第一趟），08:36 收到裁定开第二趟，13 分钟盒子。第二趟只做三件裁定 + 一件 blocker：R29-B01 撤回 6 份 50 行假切片（frontier 2026-11-27→2026-11-19，stale 0→6）；DR29-1/B 改 X3 判据为 unverifiable；DR29-3 成本四项并入参数台并锁死（顺带按 HR-17 去重 e.config.* 二手镜像）；DR29-2 只做到诊断+撤回，全市场回补因 akshare 0.72s/标的×5.2 万行≈10h 未跑，如实记 partial。第三件（R29-12 空态文案 / R29-06 接线）时间盒已尽，未动。",
+ "not_touched": [
+  "automation（未创建/未修改定时任务）",
+  "state/loop/loop_state.json",
+  "state/loop/human_rulings.json（applied 回写归驱动）",
+  "quant/data/_test/",
+  "state/skip_log.csv",
+  "skip_log.csv（归驱动）",
+  "loop_state.json / human_rulings.json / issues_29.json / ruling_29.json 的 choose 字段"
+ ],
+ "peer_note": "给审核方：第二趟请重点核三件——① _bak/r29-thin-slices/ 里 6 份是否确为 (50,7)，且 d/data/daily_ext 只剩 11-16/18/19 三个全市场切片（frontier 已回 11-19）；② terminal_reason.json 只有 verdict/criterion/plain 三处新增，numbers 与 06_compare.json 逐值未动；③ params.yaml 由生成器重生成（解析 66 + 二手镜像 3 = 69，条数校验仍闭合），参数台 adapt_params 实测四项 locked=true/editable=false 且直读 d/config.yaml。R29-11 未闭环，别按闭环计。",
+ "gate_state": {
+  "G13_timestamp": "全部时间戳取 datetime.now().astimezone()，无手写推算值"
+ },
+ "merge_log": [
+  {
+   "at": "2026-11-28T08:42:58+08:00",
+   "merged": "R29-08",
+   "into": "R29-07"
+  }
+ ]
+}

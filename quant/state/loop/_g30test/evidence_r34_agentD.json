@@ -1,0 +1,63 @@
+{
+ "round": 34,
+ "agent": "dev-d-ledger",
+ "protocol": "v2.8.18",
+ "generated_at": "2026-12-01T01:23:57+08:00",
+ "items": [
+  {
+   "issue_id": "NF59-HR-59",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/make_result_mechanical.py --round 34 --elapsed 22.5 --src ... --write（exit=0）；.venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py（exit=1，RED 原因见下）；.venv/Scripts/python.exe scripts/probes/_selftest_p04.py（exit=0，3/3）",
+   "exit_code": 0,
+   "key_output": "①result_34.json probe 字段机械生成：red=[\"P06\",\"P07\"] == probe_report_34.json 2 红（不再手填漏 P07）。②P04 探针新增 HR-59 集合比对判据：result.probe.red 集合必须 == probe_report_<NN>.json red 集合，不等即 RED，输出两侧集合与差集（probe_report 缺失/不可解析判 BLOCKED；result.probe.red 缺失判 RED）。③反例自测 scripts/probes/_selftest_p04.py 3/3 exit=0：原样副本 exit=0；手工从 result.probe.red 删 1 个 id（P07）→ P04 exit=1 RED；删掉 result.probe.red 字段 → P04 exit=1 RED（沙盒临时目录，不碰生产文件）。④真实 P04 当前 RED exit=1——非集合比对问题，而是真实账目矛盾：recheck_34.json 判 PROBE-P06 closed，但 issues_34 PROBE-P06 已按 r34-D 探针实测（exit=1）回开 open；该矛盾如实暴露待 recheck 仲裁。注：probe_report 内编号原文为 P06/P07（无 PROBE- 前缀），集合相等按报告原文取号。",
+   "files_changed": [
+    "scripts/make_result_mechanical.py",
+    "state/loop/result_34.json",
+    "scripts/probes/p04_ledger_reconcile.py",
+    "scripts/probes/_selftest_p04.py"
+   ]
+  },
+  {
+   "issue_id": "FIX-R33-02",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/audit_rulings_anchors.py  →  exit=0；.venv/Scripts/python.exe scripts/audit_human_rulings.py --check  →  exit=0",
+   "exit_code": 0,
+   "key_output": "applied=true 共 25 条逐条核验：25/25 verifiable（锚点=evidence_NN.json#KEY 存在 / 证据引用的仓库文件存在 / issue_ref 全库可检索），0 条降级；HR-21/22 另做事实抽查通过（loop_state status=continue；card17 rank1-3=R15-13/R15-06/R15-05）。25 条 applied_by 补为「r34-D 复核命令+锚点」。另修正 HR-45..59 共 15 条 applied=false 的 C1/C2/C4 缺陷（补 applied_by/status=not_done/updated_at），台账审计 [audit] PASS：0 条违规。",
+   "files_changed": [
+    "state/loop/human_rulings.json",
+    "scripts/audit_rulings_anchors.py"
+   ]
+  },
+  {
+   "issue_id": "NF55-HR-55",
+   "verdict": "closed",
+   "cmd": "①e/selftest.py ②scripts/probes/p01_account_truth.py ③scripts/probes/_selftest_p01.py ④三处 cash 比对 ⑤副本反例 UPDATE trades SET status='shadowed' WHERE trade_id='10ff2ea5e83b092d'",
+   "exit_code": 0,
+   "key_output": "5/5 全过：①11/11 PASS exit=0；②GREEN exit=0 含「真成交 69 笔」「现金 61,698.00」；③3/3（副本0/全改filled=1/删status列=2）exit=0；④61698.0==61698.0==61698.00000000001；⑤cash 61698.00→80498.64 CHANGED=True。清单②③⑥静态复核：replay_risk.py:60 先 kept 过滤；apply_suppression.py 默认 dry-run/--write 落库；e/store.py SCHEMA status+suppress_gate+ensure_trades_schema。HR-55 已 applied=true（复核方=dev-D，改动方=编排方，符合「复核方不得是改动方」）。",
+   "files_changed": [
+    "state/loop/human_rulings.json"
+   ]
+  },
+  {
+   "issue_id": "NF54-HR-54",
+   "verdict": "partial",
+   "cmd": "python mtime 盘点（2026-12-01 01:07:00-01:13:00，排除 .venv/__pycache__/_bak*）",
+   "exit_code": 0,
+   "key_output": "裁定原文「你让自动化做，不是你来做」已引用入台账。越界改动盘点 10 文件：01:08:57 scripts/probes/p01_account_truth.py；01:09:09 scripts/probes/_common.py；01:09:39 e/ingest/account_state.py；01:10:10 scripts/replay_risk.py；01:10:23 scripts/apply_suppression.py；01:10:31 state/loop/evidence_suppression.json；01:10:36 state/risk_replay/sim.json；01:10:45 scripts/probes/_selftest_p01.py；01:11:36 e/store.py；01:12:50 scripts/build_task_card.py。建议：全部保留（功能验收 5/5 实测通过，内容即 HR-55 收口），越界事实已记账；回退与否由老板/下轮裁定。HR-54 落 applied=false status=partial（协议升版条款+下轮自曝段未完成，未销账，feeds_card 保持喂卡）。",
+   "files_changed": [
+    "state/loop/human_rulings.json"
+   ]
+  },
+  {
+   "issue_id": "PROBE-P06/P07-立账核验",
+   "verdict": "closed",
+   "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py（exit=1）；.venv/Scripts/python.exe scripts/probes/p07_ingest_rate_audit.py（exit=1）；grep task_card_34.json",
+   "exit_code": 1,
+   "key_output": "task_card_34.json 含 PROBE-P06（priority 1）/PROBE-P07（priority 2）两条 blocker 条目✓。issues_34.json 条数 33→33：PROBE-P07 已在（open/blocker，claim 引 3 源 6 次违规原文）✓；PROBE-P06 已在但被记 closed_by_dev/major——r34-D 实测重跑 RED exit=1（11-20/26/28 ok=6/9、11-27 ok=7/9），按实测回开 open/blocker 并引探针事实原文。注意：dev 的「p06 GREEN exit=0」销账记录与当轮实测矛盾，已留痕由 recheck 复核。",
+   "files_changed": [
+    "state/loop/issues_34.json"
+   ]
+  }
+ ],
+ "updated_at": "2026-12-01T01:28:22+08:00"
+}

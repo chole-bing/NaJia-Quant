@@ -1,32 +1,32 @@
 {
  "round": 57,
  "state_dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\loop",
- "generated_at": "2026-12-04T10:33:22.695149+08:00",
+ "generated_at": "2026-12-04T14:44:51.373744+08:00",
  "verdict": "FAIL",
  "checks": [
   {
    "id": "G01",
    "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
    "verdict": "PASS",
-   "detail": "29 个 id 全部单条"
+   "detail": "63 个 id 全部单条"
   },
   {
    "id": "G02",
    "name": "issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）",
    "verdict": "PASS",
-   "detail": "29 条全覆盖（result 8 / terminal 8 / deferred 0 / recheck 29）"
+   "detail": "63 条全覆盖（result 24 / terminal 24 / deferred 0 / recheck 63）"
   },
   {
    "id": "G11",
    "name": "terminal 状态须有前轮闭环史证（禁本轮自封闭环）",
    "verdict": "PASS",
-   "detail": "8 条 terminal 全部可追溯（史证 8 条）"
+   "detail": "24 条 terminal 全部可追溯（史证 24 条）"
   },
   {
    "id": "G12",
    "name": "recheck 判 still_open 的必须计入 consecutive_open（否则熔断永不触发）",
    "verdict": "PASS",
-   "detail": "21 条 still_open 全部已计入熔断计数"
+   "detail": "39 条 still_open 全部已计入熔断计数"
   },
   {
    "id": "G13",
@@ -72,15 +72,15 @@
   },
   {
    "id": "G07",
-   "name": "baseline 自洽 pass+len(failed)==total",
+   "name": "baseline 分母可复现（pass+len(failed)==total 且带 cmd/时间/分组自洽）",
    "verdict": "PASS",
-   "detail": "399+0=399 vs total=399"
+   "detail": "288+0=288；cmd=python -m _selftest_all；13 组求和一致；生成于 2026-12-04T12:13:04"
   },
   {
    "id": "G08",
    "name": "recheck 覆盖 issues 的 open/doing",
    "verdict": "PASS",
-   "detail": "29 条全覆盖"
+   "detail": "63 条全覆盖"
   },
   {
    "id": "G09",
@@ -92,7 +92,7 @@
    "id": "G10",
    "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
    "verdict": "PASS",
-   "detail": "29 条齐全"
+   "detail": "63 条齐全"
   },
   {
    "id": "G16",
@@ -122,55 +122,55 @@
    "id": "G20",
    "name": "探针发现的问题必须立账（RED/BLOCKED 不许无人认领）",
    "verdict": "PASS",
-   "detail": "probe_report_57.json：3 条待处理（RED 3：['P06', 'P11', 'P24']）已全部立账。⚠ 立账≠修好，收敛看里程碑"
+   "detail": "probe_report_57.json：全部 GREEN，产品层探针零红"
   },
   {
    "id": "G21",
    "name": "同一轮 closed 不许有同义条（拆条虚增闭环数）",
    "verdict": "PASS",
-   "detail": "闭环 8 条，无同一条命令被 ≥2 条闭环共用"
+   "detail": "闭环 24 条，无同一条命令被 ≥2 条闭环共用"
   },
   {
    "id": "G22",
    "name": "单位工时 min_per_close 必须 ≤2.7（<1.5 判刷碎活）",
-   "verdict": "PASS",
-   "detail": "min_per_close=2.00（elapsed=16.0′ / distinct=None 条，即平均 120 秒一条）"
+   "verdict": "WARN",
+   "detail": "min_per_close=3.27（elapsed=62.1′ / distinct=None 条，即平均 196 秒一条）：高于 2.7，效率偏低（不判造假，但要看是不是卡在等待或返工上）"
   },
   {
    "id": "G23",
    "name": "等效交付数须 ≥12 件（v2.8.26 · 真交付口径，只认 equivalent_closed）",
-   "verdict": "FAIL",
-   "detail": "equivalent_closed=7 < 12。门槛随时间盒同步上调（60→105 分钟，9→12）。若认为队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数并由人工裁定豁免——闸门只认数，不认理由。"
+   "verdict": "PASS",
+   "detail": "equivalent_closed=19 达标（门槛 12）；closed=24 / distinct=None 仅作记录"
   },
   {
    "id": "G24",
    "name": "单轮实质工作须撑到 70 分钟以上（时间盒 105 分钟）",
    "verdict": "FAIL",
-   "detail": "round_elapsed_min=16.0 < 硬底线 70 分钟（时间盒 105，利用率仅 15%）→ 判 underload；闸门实测三数：backlog 未解冻=27 / HR 未 applied=46 / 探针 RED+BLOCKED=3（三数全 0 才算队列真空，声明不算，必须由闸门自己从真源数）。提前收口的唯一合法理由＝队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数。严禁 sleep 凑时长（§H.3b：≥30 秒等待且该段 0 落盘 → time_farmed=true）。"
+   "detail": "round_elapsed_min=62.1 < 硬底线 70 分钟（时间盒 105，利用率仅 59%）→ 判 underload；闸门实测三数：backlog 未解冻=57 / HR 未 applied=44 / 探针 RED+BLOCKED=0（三数全 0 才算队列真空，声明不算，必须由闸门自己从真源数）。提前收口的唯一合法理由＝队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数。严禁 sleep 凑时长（§H.3b：≥30 秒等待且该段 0 落盘 → time_farmed=true）。"
   },
   {
    "id": "G25",
    "name": "轮间间隔须 ≥30 分钟（碎片化连跑会把固定开销摊多遍）",
    "verdict": "WARN",
-   "detail": "距上一轮收工仅 2.0 分钟 → 碎片化连跑：每轮都要重跑 preflight、重读协议、重生成卡片、重跑闸门、重写报告。这些固定开销被摊了多遍，而时间盒内的实质工作只有 16.0 分钟。正确做法是把这几轮合并成一整轮跑满 105 分钟。"
+   "detail": "距上一轮收工仅 2.0 分钟 → 碎片化连跑：每轮都要重跑 preflight、重读协议、重生成卡片、重跑闸门、重写报告。这些固定开销被摊了多遍，而时间盒内的实质工作只有 62.1 分钟。正确做法是把这几轮合并成一整轮跑满 105 分钟。"
   },
   {
    "id": "G26",
    "name": "卡上的 blocker 必须在本轮吃完（时间够了就不许剩）",
    "verdict": "WARN",
-   "detail": "本轮既无 task_card_57.json 也无 task_card_draft_57.json → 无卡可判。正式卡缺失本身应由 driver 以 stop_reason=missing_card 停轮（HR-95），这里只能给 WARN 不替它开脱"
+   "detail": "卡上还有 1 条 blocker 未闭环 ['NF56-HR-56']，但本轮只用 62.1 分钟（<70）→ 根因是时间不够，已由 G24 判红，此处不重复罚"
   },
   {
    "id": "G27",
    "name": "非交付条目不许进 closed（说明类/REG/MC/审计镜像/事后补卡 五类）",
    "verdict": "PASS",
-   "detail": "closed 8 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 2 条）；⚠ 无正式卡 task_card_57.json，第 ④ 类判据本轮无法执行（先 --promote）"
+   "detail": "closed 24 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 2 条）"
   },
   {
    "id": "G28",
    "name": "闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）",
-   "verdict": "FAIL",
-   "detail": "闸门通过于 2026-12-03T16:34:25+08:00，之后又改了 ['state/loop/report_53-driver.md', 'scripts/close_round_postwrite.py', 'scripts/probes/p24_g28_bookkeeping.py', 'scripts/dom_baseline.py', 'scripts/_r53_collect_evidence.py', 'scripts/_r53_build_ledgers.py']…（共 82 条写入），但 gate_57.json 的 regate 最新只到 2026-12-04T10:33:07+08:00 → PASS 作废，须复跑"
+   "verdict": "PASS",
+   "detail": "闸门通过于 2026-12-03T16:34:25+08:00，之后写入 82 次（最新 2026-12-04T10:33:22+08:00），已复跑闸门（regate 最新 2026-12-04T14:42:19+08:00）"
   },
   {
    "id": "G29",
@@ -192,20 +192,35 @@
   }
  ],
  "summary": {
-  "PASS": 25,
-  "WARN": 3,
-  "FAIL": 3
+  "PASS": 26,
+  "WARN": 4,
+  "FAIL": 1
  },
  "regate": [
   {
-   "at": "2026-12-04T10:33:07+08:00",
+   "at": "2026-12-04T12:31:13+08:00",
    "exit_code": 1,
-   "summary": "GATE RESULT: FAIL  (PASS=24 WARN=3 FAIL=4)  round=57"
+   "summary": "GATE RESULT: FAIL  (PASS=22 WARN=4 FAIL=5)  round=57"
   },
   {
-   "at": "2026-12-04T10:33:22+08:00",
+   "at": "2026-12-04T12:40:11+08:00",
    "exit_code": 1,
-   "summary": "GATE RESULT: FAIL  (PASS=25 WARN=3 FAIL=3)  round=57"
+   "summary": "GATE RESULT: FAIL  (PASS=23 WARN=4 FAIL=4)  round=57"
+  },
+  {
+   "at": "2026-12-04T12:40:24+08:00",
+   "exit_code": 1,
+   "summary": "GATE RESULT: FAIL  (PASS=26 WARN=4 FAIL=1)  round=57"
+  },
+  {
+   "at": "2026-12-04T14:42:19+08:00",
+   "exit_code": 1,
+   "summary": "GATE RESULT: FAIL  (PASS=26 WARN=4 FAIL=1)  round=57"
+  },
+  {
+   "at": "2026-12-04T14:44:51+08:00",
+   "exit_code": 1,
+   "summary": "GATE RESULT: FAIL  (PASS=26 WARN=4 FAIL=1)  round=57"
   }
  ]
 }

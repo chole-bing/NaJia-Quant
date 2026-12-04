@@ -1,0 +1,149 @@
+{
+ "round": 19,
+ "note": "所有 out 均为本轮实跑输出摘要；'源码改了'不作为证据。真代码口径= c/ e/ d/ 下 .py 且排除 c/w4/_backup 历史快照。",
+ "items": [
+  {
+   "id": "R18-06",
+   "log": "logs/loop/R18-06.log",
+   "repro_before": {
+    "cmd": "cd quant && .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo rc=$?; ls state/gate_report.json",
+    "out": "审核方第 19 轮实测：rc=2（No such file or directory）；state/gate_report.json 不存在"
+   },
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo rc=$?",
+     "out": "[OK] 产物与真源一致：param_docs.json sha256=a5b891f6cc23ab5f 条数=63 / source_sha256=d2228701733a0d925bc0c265bfab01951f85b372dee926626555c9ad30d64889 覆盖=65/65 / rc=0"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from pathlib import Path; p=Path('d/param_docs.json'); b=p.read_bytes(); p.write_bytes(b.replace(b'\\\"count\\\": 63', b'\\\"count\\\": 62', 1))\" && .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo tamper_rc=$?",
+     "out": "[FAIL] 产物与真源不一致（被手改过，或生成后真源变过）；产物 sha256=ba42912bfc0fa6ba 期望=a5b891f6cc23ab5f；tamper_rc=1"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/gen_params_doc.py && .venv/Scripts/python.exe scripts/gen_params_doc.py --check; echo restore_rc=$?",
+     "out": "[OK] 已生成 d/param_docs.json（57755 字节，63 条）；gate_report 覆盖 65/65；随后 --check rc=0（restore_rc=0）"
+    },
+    {
+     "cmd": "cat state/gate_report.json",
+     "out": "{\"milestone\":\"M1\",\"param_coverage\":{\"resolved\":63,\"ghost_dropped\":2,\"expected_total\":65,\"covered\":65},\"param_source_sha256\":\"d2228701733a0d9...\",\"param_docs_count\":63}"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('d/param_docs.json',encoding='utf-8-sig'));print('实体',len(d)-1,'幽灵',sum(g in d for g in ['signal.exclude_cross_border','signal.exclude_qdii_name']),'source_sha256',bool(d['_meta']['source_sha256']))\"",
+     "out": "实体 63 幽灵 0 source_sha256 True"
+    }
+   ]
+  },
+  {
+   "id": "R17-01",
+   "log": "logs/loop/R17-01.log",
+   "repro_before": {
+    "cmd": "cd quant && grep -rn '0.00025' c/ e/ d/ | grep -v params.yaml | wc -l",
+    "out": "审核方第 19 轮实测 105；本轮实测 90（差异来自本轮之前已完成的真代码改动：c/build.py、c/kh_plan.py、c/render/render.py、c/slots/{schema,extract,gap}.py 已改为引用 COMMISSION_RATE）"
+   },
+   "evidence": [
+    {
+     "cmd": "grep -rn '0.00025' c/ e/ d/ --include=*.py | grep -v params.yaml | grep -v _backup | wc -l",
+     "out": "0  —— 真代码 0 处"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from c.param_ref import COMMISSION_RATE, get; print(COMMISSION_RATE, get('e.config.COMMISSION_RATE'))\"",
+     "out": "0.0003 0.0003  —— 实跑从 params.yaml 读到新值"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from c.kh_plan import cost_from_slot; print(cost_from_slot({})['commission_rate'])\"",
+     "out": "0.0003  —— kh 计划实际算出的 trade_cost 佣金"
+    },
+    {
+     "cmd": "grep -rn '0.00025' c/ e/ d/ | grep -v params.yaml | grep -v '/packages' | grep -v '_backup' | grep -v '/work/' | grep -v '/plain/' | grep -v '/runs/'",
+     "out": "5 处，全部为历史留档：c/w4/cases/caseB_config.json:42、caseB_final.json:51（历史用例快照）；c/w4/M2对照表.md:23/:29、c/w4/W4执行报告-2026-11-17.md:61（历史报告正文）。其余 85 处在 c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs、c/w4/_backup 等历史出包产物内，按 M1 口径不改。"
+    }
+   ]
+  },
+  {
+   "id": "R18-05",
+   "log": "logs/loop/R18-05.log",
+   "repro_before": {
+    "cmd": "cd quant && grep -rn '1000000\\|1_000_000' c/ | wc -l",
+    "out": "审核方第 19 轮实测 75；本轮开跑实测 68（差异来自本轮之前已完成的真代码改动：c/kh_plan.py:87 已改为 c.param_ref.INIT_CAPITAL）；收工跑 compileall 刷新 c/verify/__pycache__/run_kh.cpython-312.pyc 中陈旧 1M 常量后，最终实测 67"
+   },
+   "evidence": [
+    {
+     "cmd": "grep -rn '1000000\\|1_000_000' c/ --include=*.py | grep -v _backup | wc -l",
+     "out": "0  —— 真代码 0 处；唯一 .py 命中在 c/w4/_backup/20261117-115334/run_kh_c.py:216（历史快照，不改）"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from c.param_ref import INIT_CAPITAL, get; print(INIT_CAPITAL, get('chain.total_asset'))\"",
+     "out": "100000.0 100000  —— 实跑从 params.yaml 读到新值"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"from c.kh_plan import from_slots; cfg={'strategy_type':'ma_cross','slots':{'universe':{'value':'510300.SH'},'timeframe':{'value':'1d'},'costs':{'value':{}},'entry':{},'exit':{},'sizing':{},'direction':{},'filters':{}}}; print(from_slots(cfg)['backtest']['init_capital'])\"",
+     "out": "100000.0  —— kh 计划实际算出的回测本金"
+    },
+    {
+     "cmd": "grep -rn '1000000\\|1_000_000' c/ | grep -v '/packages' | grep -v '_backup' | grep -v '/work/' | grep -v '/plain/' | grep -v '/runs/' | grep -v '__pycache__' | grep -v '/verify/' | cut -d: -f1 | sed 's/.*\\.//' | sort | uniq -c",
+     "out": "27 csv —— 全部是 c/w4/_ledger/runs.csv 历史台账（append-only，不改）。其余 40 处在 c/packages、c/packages_bak、c/work、c/w4/plain、c/w4/runs 等历史产物内（compileall 刷新前的第 41 处是陈旧的 c/verify/__pycache__/run_kh.cpython-312.pyc，刷新后已不含 1M）。真代码 .py 非 _backup 仍为 0。"
+    }
+   ]
+  },
+  {
+   "id": "R19-01",
+   "log": "logs/loop/R19-01.log",
+   "note": "L2 只出方案，不自决；evidence 见 decision_request_19.json 各方案 evidence 字段。",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/audit_consistency.py; echo rc=$?; grep -rn '0.00025' c/ | wc -l",
+     "out": "[OK] 四条判据全部通过 / rc=0 / 90 —— 审计全绿与历史副本并存，证实自证式缺口"
+    },
+    {
+     "cmd": "grep -n 'c/\\|kh_plan\\|0.00025\\|1000000' scripts/audit_consistency.py | wc -l",
+     "out": "0 —— 审计器源码不含 c/ 扫描"
+    }
+   ]
+  },
+  {
+   "id": "R19-01",
+   "pass": 2,
+   "log": "logs/loop/R19-01.log",
+   "note": "第二趟·按裁定执行：ruling_19.choose=A_extend_audit_scan_c；executed 字段未由本 Agent 改（由驱动回写）；控制组通过，标 partial 等复核确认。",
+   "backup": "E:\\_NAJIA_TMP\\audit_consistency.py.bak_r19_20261125-233743",
+   "diff_summary": {
+    "file": "scripts/audit_consistency.py",
+    "net_added": 62,
+    "net_deleted": 1,
+    "total_changed": 63,
+    "line_count": "123 -> 184"
+   },
+   "evidence": [
+    {
+     "group": "正常组",
+     "cmd": ".venv/Scripts/python.exe scripts/audit_consistency.py",
+     "out": "params.yaml: E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\accept\\params.yaml\n条数: 63   按源: {'d/config.yaml': 48, 'd/f/registry.yaml': 12, 'e/config.py': 3}\n第5判据已执行：扫 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c 下 .py 真代码 14 个文件，写死字面量 0.00025/1000000/1_000_000 命中 0 处（历史产物按 C_SCAN_EXCLUDE_* 排除清单跳过）\n\n[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期\nexit=0"
+    },
+    {
+     "group": "控制组-放入探针",
+     "cmd": "cp E:/_NAJIA_TMP/r19_control_probe.py c/_r19_control_probe.py && .venv/Scripts/python.exe scripts/audit_consistency.py",
+     "out": "第5判据已执行：扫 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c 下 .py 真代码 15 个文件，写死字面量 0.00025/1000000/1_000_000 命中 2 处（历史产物按 C_SCAN_EXCLUDE_* 排除清单跳过）\n\n[FAIL] 2 处不一致：\n  - [forbidden_literal] E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\_r19_control_probe.py:2  c/ 真代码写死 0.00025，应改用 c.param_ref 常量\n  - [forbidden_literal] E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\_r19_control_probe.py:3  c/ 真代码写死 1000000，应改用 c.param_ref 常量\nexit=1"
+    },
+    {
+     "group": "还原组-删探针复跑",
+     "cmd": "rm -f c/_r19_control_probe.py && .venv/Scripts/python.exe scripts/audit_consistency.py",
+     "out": "CLEANED: probe removed\n第5判据已执行：扫 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c 下 .py 真代码 14 个文件，写死字面量 0.00025/1000000/1_000_000 命中 0 处（历史产物按 C_SCAN_EXCLUDE_* 排除清单跳过）\n\n[OK] 四条判据全部通过：value/source/locked 与源一致、path 集合双向一致、无幽灵、指纹未过期\nexit=0"
+    },
+    {
+     "group": "排除清单生效",
+     "cmd": ".venv/Scripts/python.exe -c \"列 _scan_c_forbidden 实际扫描的 .py 清单\"",
+     "out": "SCANNED=14；被扫文件：__init__.py / build.py / kh_plan.py / param_ref.py / render\\__init__.py / render\\render.py / slots\\__init__.py / slots\\extract.py / slots\\gap.py / slots\\schema.py / verify\\__init__.py / verify\\q12.py / verify\\q8_trace.py / verify\\run_kh.py；packages / packages_bak_* / work / w4(含 plain,runs,cases,_ledger,_backup) / __pycache__ 全部跳过；EXCLUDED_DIRS=('packages','work','w4','__pycache__')"
+    },
+    {
+     "group": "grep校验-佣金",
+     "cmd": "grep -rn '0.00025' c/ --include=*.py | grep -v _backup | wc -l",
+     "out": "0"
+    },
+    {
+     "group": "grep校验-本金",
+     "cmd": "grep -rn '1000000\\|1_000_000' c/ --include=*.py | grep -v _backup | wc -l",
+     "out": "0"
+    }
+   ]
+  }
+ ]
+}

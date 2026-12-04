@@ -1,0 +1,89 @@
+{
+ "round": 17,
+ "agent": "dev-r17",
+ "generated_at": "2026-11-25T21:30:20+08:00",
+ "round_type": "slow",
+ "status": "done",
+ "closed": [],
+ "partial": [
+  {
+   "id": "R15-02",
+   "progress": "55%",
+   "reason": "DR16-04-A 的写入方改造已完成并实跑验证（e/out/<trade_date>/ + item_id 开跑前定死 + 顶层镜像）；但 HR-24 要求的逐日补跑只能补到 2026-11-19：data/trade_cal.parquet 末日 = 2026-11-19，11-20 及以后无行情数据。已给 b/daily.py 加「行情前沿」硬闸，11-20~11-25 一律 SKIP 不记账（不伪造行）。因此『存在 daily-2026-11-25 记录 + d/out/20261125 目录』这条验收标准在数据到位前不可能满足。",
+   "blocked_reason": "数据前沿 2026-11-19；11-20~11-25 无行情数据（data/trade_cal.parquet range 2012-01-04~2026-11-19；d/out 最新 orders_20261118.csv）。需要先有 11-20 起的行情与订单，才谈得上补这几天。"
+  },
+  {
+   "id": "R1-15",
+   "progress": "5%",
+   "reason": "HR-23 老板裁 B（引真 job 队列 RQ/Celery），但本机 which redis-server = 未安装、venv pip list 无 redis/rq/celery。按红线 20 未自创「线程池假装队列」的替代方案。本轮只完成实测取数：13 个动作仍 NOT_BUILT、ui/static/nav_common.js:106 的黄条仍在（HR-18 的「删横幅」同样未做）。",
+   "blocked_reason": "HR-23 选 RQ/Celery，本机无 redis-server 二进制、venv 无 redis/rq/celery 包，需先装依赖（属环境决策，要开外部服务/装包）。"
+  },
+  {"id": "R15-13", "progress": "0%", "reason": "本轮未动（时间盒 20 分钟，先做 §5.0 的两条裁定）"},
+  {"id": "R15-06", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R15-05", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-07", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-02", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-03", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-04", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R15-12", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R15-09", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R17-01", "progress": "0%", "reason": "本轮未动。HR-39 佣金真源 0.0003 vs c/ 下 8 处 0.00025 的现状未改一处；下一轮第一优先"},
+  {"id": "R17-02", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-05", "progress": "0%", "reason": "本轮未动（与 R1-15 同一阻塞：HR-23 依赖未装）"},
+  {"id": "R16-10", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R17-03", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R15-07", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-13", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R1-07", "progress": "0%", "reason": "本轮未动（时间盒）"},
+  {"id": "R16-14", "progress": "0%", "reason": "本轮未动（时间盒）"}
+ ],
+ "deferred": [],
+ "rejected_by_dev": [],
+ "decision": [
+  {
+   "issue_id": "R15-02",
+   "level": "L1",
+   "question": "日更产物写到哪里",
+   "chose": "默认写 e/out/<trade_date>/（一天一份切片），顶层 e/out/ 只保留最新一份镜像（copy2）",
+   "why": "HR-24 已定死「一天一份切片 + 产物按日期分目录」，不产生第二种可选口径；顶层镜像不是新方案，是防止既有消费方（ui/api/adapt_overview.py、accept/check.py:837、ui/server.py:87 均读 e/out/health_report.json）在改目录后集体读空",
+   "rollback": "e/run_daily.py 第 245 行改回 out_dir = Path(out or CFG.OUT_DIR)，删掉 mirror 段与 import shutil；再 rm -rf e/out/2026-*",
+   "affects": ["e/run_daily.py", "b/daily.py", "e/out/"]
+  },
+  {
+   "issue_id": "R15-02",
+   "level": "L1",
+   "question": "日更的「是否交易日/有没有数据」怎么判",
+   "chose": "双闸：完整日历 membership + 目标日 <= data/trade_cal.parquet 末日",
+   "why": "原实现 trading_calendar(date) 把日历按目标日截断，等于自证自明（实测 trading_calendar(None) 末条已顺延到 2026-11-25），任何未来日期都能通过。这是 bug 修复，判定只会变严不会变松，不属于 §3.1 五类会签范围",
+   "rollback": "删 b/daily.py 的 _market_frontier() 与 assert_trading_day 里的 frontier 分支，恢复 cal = trading_calendar(date)",
+   "affects": ["b/daily.py"]
+  }
+ ],
+ "signoff_requests": [],
+ "automation_plan": [],
+ "regression": {
+  "compileall": "PASS（.venv/Scripts/python.exe -m compileall -q e/run_daily.py b/daily.py → COMPILE_OK）",
+  "runs_csv": "13 行（删除本轮 21:28 自己写入的 7 条无效 daily 行，历史行未动）",
+  "e_out_dated_dirs": ["2026-11-19"],
+  "known_red": [
+   "ui 仍渲染「N 个动作没有 HTTP 执行入口」（nav_common.js:106）",
+   "11-20~11-25 无行情数据，日更断口无法在此环境内补"
+  ]
+ },
+ "tree_state": {
+  "compilable": true,
+  "git_repo": false,
+  "git_diff_stat": null,
+  "changed_files": [
+   "e/run_daily.py（默认输出目录按交易日切片 + 顶层镜像）",
+   "b/daily.py（item_id 前置、result_dir 指向切片目录、交易日双闸）",
+   "b/_ledger/runs.csv（+1 行 daily-2026-11-19；-7 行本轮误记）",
+   "e/out/2026-11-19/（新增 5 个产物文件）"
+  ],
+  "audit_note": "工作树可编译，审核方可直接读 quant/；无 git，无法提供 diff --stat"
+ },
+ "rulings_executed": [
+  {"ruling": "DR16-03", "issue": "R1-15", "executed": false, "why": "被 HR-23 覆盖且阻塞于依赖未装（redis-server / redis / rq / celery 全无），未执行其 A 方案"},
+  {"ruling": "DR16-04", "issue": "R15-02", "executed": false, "why": "A 方案（按日期分目录）已实施并验证；逐日补跑只到 11-19，其余无数据 → 不写 executed=true，留驱动核实"}
+ ]
+}

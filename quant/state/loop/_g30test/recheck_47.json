@@ -1,0 +1,772 @@
+{
+ "round": 47,
+ "role": "编排方机械汇总（证据来自 evidence_r47.json 现跑）",
+ "recheck_source": "driver_mechanical",
+ "generated_at": "2026-12-01T17:59:40+08:00",
+ "authority_note": "每条 verdict 必须能由 evidence 的 cmd+exit 复核；未跑的不写 closed",
+ "items": [
+  {
+   "id": "C3-LEAK-CLOSE",
+   "card_id": "C3-LEAK-CLOSE",
+   "verdict": "closed",
+   "queue_item": "T1",
+   "evidence": [
+    {
+     "id": "LEAK-CUTOFF",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/check_bars_cutoff.py",
+     "exit": 0,
+     "out": "切分点 cutover_date = 2023-12-29（比对用 8 位 20231229）\nQ1 审计原文 b/_ledger/_audit/bars.csv：晚于切分点 693 行，最晚 2026-11-13（HR-01 规定原样保留，不算缺陷）\nQ2 bars_research.csv：晚于切分点 0 行，最晚 2023-12-29 → PASS\nQ2 bars_train.csv：晚于切分点 0 行，最晚 2023-12-29 → PASS\nQ4 研发输入目录 b/_ledger/*.csv 无越界行情 → PASS\nQ3 控制组（含 693 行越界的副本）→ 抛 BarsConfigError → PASS（隔离门真在拦）\n   训练集越界：bars_research.csv 有 693 行 date > 切分点 20231229（首行 2024-01-02）；期望只读 bars_research.csv（<= 20231229），修复：.venv/Scripts/python.exe scripts/make_bars_train.py\n结论：PASS（不满足项 0）"
+    },
+    {
+     "id": "FULL-CHECK-42",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe accept/check.py --all",
+     "exit": 0,
+     "out": "PASS  | F3   | F3 8 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\nPASS  | F4   | F4 10 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\nPASS  | F5   | F5 12 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\n\n== 汇总（A–F）==\n  A: 11 条 → PASS 11 / WARN 0 / FAIL 0 / BLOCKED 0\n  B: 9 条 → PASS 9 / WARN 0 / FAIL 0 / BLOCKED 0\n  C: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  合计 42 条 → {'PASS': 42, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}\n耗时 46.4s\n结果 → accept/_last_check.json"
+    }
+   ]
+  },
+  {
+   "id": "PROBE-P16",
+   "card_id": "PROBE-P16",
+   "verdict": "closed",
+   "queue_item": "T1",
+   "evidence": [
+    {
+     "id": "LEAK-PROBE",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/probes/p16_dev_input_isolation.py",
+     "exit": 0,
+     "out": "  \"cutover_source\": \"yaml\",\n  \"quote_csv_scanned\": 2,\n  \"stray_files\": 0,\n  \"audit_tape_rows\": 1225,\n  \"audit_tape_over\": 693,\n  \"audit_tape_last\": \"2026-11-13\",\n  \"loader_raises_on_over\": true,\n  \"cutover_trio\": {\n   \"data_root\": \"2023-12-29\",\n   \"engine.panel.TRAIN_END\": \"2023-12-29\",\n   \"engine.pool.OUT_END\": \"2023-12-29\"\n  }\n }\n}"
+    },
+    {
+     "id": "LEAK-COUNTEREX",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c \nimport os, shutil, subprocess, sys\nQ = os.getcwd(); tape = os.path.join(Q, 'b/_ledger/_audit/bars.csv')\ndst = os.path.join(Q, 'b/_ledger/bars.csv')\nshutil.copyfile(tape, dst)\ntry:\n    r = subprocess.run([sys.executable, 'scripts/probes/p16_dev_input_isolation.py'],\n                       capture_output=True, text=True, encoding='utf-8', errors='replace')\n    out = r.stdout + r.stderr\n    verdict = [l for l in out.splitlines() if '\"verdict\"' in l]\n    actual = [l for l in out.splitlines() if '\"actual\"' in l]\n    print('注入后 verdict:', verdict[0].strip() if verdict else '?')\n    print('注入后 actual :', actual[0].strip()[:140] if actual else '?')\n    print('注入后 exit   :', r.returncode)\nfinally:\n    os.unlink(dst)\n    print('已还原 removed=', not os.path.exists(dst))\n",
+     "exit": 0,
+     "out": "注入后 verdict: \"verdict\": \"RED\",\n注入后 actual : \"actual\": \"不满足：研发出目录仍有越界行情 csv：bars.csv×693（最晚 2026-11-13）\",\n注入后 exit   : 1\n已还原 removed= True"
+    }
+   ]
+  },
+  {
+   "id": "CUTOVER-SINGLE-TRUTH",
+   "card_id": "CUTOVER-SINGLE-TRUTH",
+   "verdict": "closed",
+   "queue_item": "T1",
+   "evidence": [
+    {
+     "id": "CUTOVER-TRIO",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import sys;sys.path.insert(0,'.')\nfrom d import data_root as dr\nfrom engine import panel as EP, pool as EPOOL\nt={'data_root':dr.cutover_date(),'panel.TRAIN_END':str(EP.TRAIN_END.date()),'pool.OUT_END':str(EPOOL.OUT_END.date())}\nprint('三处切分点:',t)\nprint('同源:',len(set(t.values()))==1)\nprint('来源:',dr.cutover_source().get('source'))",
+     "exit": 0,
+     "out": "三处切分点: {'data_root': '2023-12-29', 'panel.TRAIN_END': '2023-12-29', 'pool.OUT_END': '2023-12-29'}\n同源: True\n来源: yaml"
+    }
+   ]
+  },
+  {
+   "id": "BOARD-FAILREG",
+   "card_id": "BOARD-FAILREG",
+   "verdict": "closed",
+   "queue_item": "T2",
+   "evidence": [
+    {
+     "id": "BOARD-JOBHIST-SELFTEST",
+     "cmd": "node scripts/selftest_job_history.mjs",
+     "exit": 0,
+     "out": "PASS 5a 无记录 → status=none\nPASS 5b 无记录 → tone=t3\nPASS 5c 无记录 → 年龄文本「从未运行」\nPASS 5d 无记录 → note 明说从未运行过\nPASS 5e 只有无记录时不算 open\nPASS 6a 陈旧失败排第一\nPASS 6b 新鲜失败排第二\nPASS 6c rejected 排第三（排在真故障之后）\nPASS 6d 成功排最后\nPASS 6e 有失败时 details 默认展开\nPASS 7a 坏时间 → age_hours=null（不编 0）\nPASS 7b 坏时间 → 不判 stale（无法证明它旧）\n\n全部通过"
+    },
+    {
+     "id": "BOARD-LASTBYACTION",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import sys,json;sys.path.insert(0,'ui');sys.path.insert(0,'.')\nfrom api import jobs\nd=jobs.last_by_action()\nprint('actions',len(d))\nfor a in ('a/run','b/package'):\n    r=d.get(a) or {}\n    print(a,r.get('status_effective'),'fail_count',r.get('fail_count'),'last_ok',r.get('last_success_at'))",
+     "exit": 0,
+     "out": "actions 13\na/run rejected fail_count 1 last_ok 2026-12-01T07:55:03\nb/package failed fail_count 6 last_ok 2026-12-01T01:25:34"
+    },
+    {
+     "id": "BOARD-ONE-TRUTH",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c import sys;sys.path.insert(0,'scripts');sys.path.insert(0,'.')\nimport verify_board as vb\njobs,_=vb.job_status()\nreg=vb.failed_action_details()\na=[k for k,v in jobs.items() if v=='failed']\nb=sorted(reg)\nprint('job_status 判 failed:',a)\nprint('failure_register   :',b)\nprint('两处一致:',a==b)\nprint('a/run 最近一次:',jobs.get('a/run'))\nfor k,v in sorted(reg.items()):\n    print(' register',k,'age_h=%.1f'%(v.get('age_hours') or -1),'stale',v.get('stale'))",
+     "exit": 0,
+     "out": "job_status 判 failed: ['b/package']\nfailure_register   : ['b/package']\n两处一致: True\na/run 最近一次: rejected\n register b/package age_h=13.4 stale False"
+    },
+    {
+     "id": "BOARD-VERIFY",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/verify_board.py --round 47",
+     "exit": 0,
+     "out": "      b/verify       success\n      b/package      failed\n      c/mode         success\n      c/answer       success\n      c/draft        success\n      c/finalize     success\n      d/liquidate    success\n  动作真接线 : 通过（8/8）\n  空态词频   : 48 处\n  截图       : 9 / 9  -> E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_shots\\round47\n\n无硬失败：可进入审核方六维评分（美学/布局/易用/信息清晰度/简单易学/参数说明）\n\n产物： E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\board_verify\\round47.json"
+    }
+   ]
+  },
+  {
+   "id": "LOG-NO-SILENT",
+   "card_id": "LOG-NO-SILENT",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "id": "CUTOVER-FALLBACK",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/selftest_cutover_fallback.py",
+     "exit": 0,
+     "out": "PASS 1a 正常 yaml → 返回 yaml 里的值\nPASS 1b 正常 yaml → stderr 无「回退兜底」告警（不是常喊）\nPASS 2a 缺 yaml → 返回兜底值 DEV_MAX_DATE\nPASS 2b 缺 yaml → stderr 必须出现「已回退兜底值」\nPASS 2c 缺 yaml → 告警里带出兜底值本身\nPASS 2d 缺 yaml → 告警里说明「切分点不来自配置」\nPASS 3a 格式不对 → 返回兜底值\nPASS 3b 格式不对 → stderr 报出实际值 '2023-12'\nPASS 3c 格式不对 → stderr 说明期望格式 YYYY-MM-DD\nPASS 4a cutover_source() 在正常路径报 source=yaml\n\n全部通过"
+    },
+    {
+     "id": "LOG-NO-SILENT",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe -c \nimport io, os, sys, contextlib, tempfile\nfrom datetime import datetime\nfrom pathlib import Path\nsys.path.insert(0, '.')\nfrom d.sources import base\ntmp = Path(tempfile.mkdtemp(prefix='rl_'))\n# _record_limit 写的是 RATE_DIR/<YYYY-MM-DD>.jsonl，把这个文件名做成目录 → open 必抛\nvictim = tmp / (datetime.now().strftime('%Y-%m-%d') + '.jsonl')\nvictim.mkdir()\norig = base.RATE_DIR\nbase._LOG_WRITE_WARNED = False\nerr = io.StringIO()\ntry:\n    base.RATE_DIR = tmp\n    with contextlib.redirect_stderr(err):\n        base._record_limit('simx', {'gap_actual': 1.0}, 0.5, 0.1)\n        # 第二次：不能再喊（只喊一次）\n        base._record_limit('simx', {'gap_actual': 1.0}, 0.5, 0.1)\nfinally:\n    base.RATE_DIR = orig\nmsg = err.getvalue()\nprint('stderr 有告警 :', '限流登记写入失败' in msg)\nprint('只喊一次标记  :', base._LOG_WRITE_WARNED)\nprint('告警次数(应为1):', msg.count('限流登记写入失败'))\nprint('告警首行      :', msg.strip().splitlines()[0][:170] if msg.strip() else '(空)')\n",
+     "exit": 0,
+     "out": "stderr 有告警 : True\n只喊一次标记  : True\n告警次数(应为1): 1\n告警首行      : ⚠ d.sources.base: 限流登记写入失败（PermissionError: [Errno 13] Permission denied: 'C:\\\\Users\\\\14997\\\\AppData\\\\Roaming\\\\WorkDaddy\\\\client-tmp\\\\workbuddy-cn\\\\rl_mhsi5ag1\\\\2026-12-0"
+    }
+   ]
+  },
+  {
+   "id": "FULL-SWEEP-42",
+   "card_id": "FULL-SWEEP-42",
+   "verdict": "closed",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "id": "FULL-CHECK-42",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe accept/check.py --all",
+     "exit": 0,
+     "out": "PASS  | F3   | F3 8 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\nPASS  | F4   | F4 10 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\nPASS  | F5   | F5 12 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）\n\n== 汇总（A–F）==\n  A: 11 条 → PASS 11 / WARN 0 / FAIL 0 / BLOCKED 0\n  B: 9 条 → PASS 9 / WARN 0 / FAIL 0 / BLOCKED 0\n  C: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  D: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  E: 6 条 → PASS 6 / WARN 0 / FAIL 0 / BLOCKED 0\n  F: 5 条 → PASS 5 / WARN 0 / FAIL 0 / BLOCKED 0\n  合计 42 条 → {'PASS': 42, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}\n耗时 46.4s\n结果 → accept/_last_check.json"
+    },
+    {
+     "id": "FULL-PROBES",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/run_probes.py --round 47",
+     "exit": 1,
+     "out": "[GREEN  ] P04                          四本账闭环数一致且 probe.red 集合一致\n[GREEN  ] P05                          交易日历覆盖最新行情日\n[GREEN  ] P06                          日更九步 state 历史完整性\n[GREEN  ] P07                          采集端限速审计（实际间隔 ≥ min_interval）\n[GREEN  ] P08                          f_daily 覆盖最新已收盘交易日\n[GREEN  ] P09                          emit_kh 出包 8 键 G 门块\n[GREEN  ] P10                          裁定诚实性（待老板却 applied=true）\n[GREEN  ] P12                          must_carry 接线完整性（str 形态不被静默忽略）\n[GREEN  ] P13                          参数 decision_ref 可回搜（登记簿 BOM 假红修复 +\n[GREEN  ] P14                          看板今日盈亏与真账一致\n[GREEN  ] P15                          F 步已产出当日因子\n[GREEN  ] P16                          研发输入的切分点隔离\n==============================================================================\n合计 16 条：RED/BROKEN 1 / BLOCKED 0 / GREEN 15"
+    },
+    {
+     "id": "FULL-LOST",
+     "cmd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe scripts/check_lost_issues.py",
+     "exit": 0,
+     "out": "当前轮 round=47 | issues 快照 46 份 | 历史 id 559 个\n  已收口 375 / 仍活跃 184 / **失联 0**\n\n没有失联条目。"
+    }
+   ]
+  },
+  {
+   "id": "PROBE-P11",
+   "card_id": "PROBE-P11",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/probes/p11_f_dry_expiry.py",
+     "out": "转正需老板书面批 + 升协议版本（HR-65/HR-75），开发方不得自行改 f_dry_run；本轮未动判据，探针红条如实保留"
+    }
+   ],
+   "reason": "转正需老板书面批 + 升协议版本（HR-65/HR-75），开发方不得自行改 f_dry_run；本轮未动判据，探针红条如实保留"
+  },
+  {
+   "id": "PT-运行追踪最小闭环",
+   "card_id": "PT-运行追踪最小闭环",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "TU-调优前置体检",
+   "card_id": "TU-调优前置体检",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF87-HR-87",
+   "card_id": "NF87-HR-87",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF89-HR-89",
+   "card_id": "NF89-HR-89",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF91-HR-91",
+   "card_id": "NF91-HR-91",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF92-HR-92",
+   "card_id": "NF92-HR-92",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF95-HR-95",
+   "card_id": "NF95-HR-95",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF66-HR-66",
+   "card_id": "NF66-HR-66",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF67-HR-67",
+   "card_id": "NF67-HR-67",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF69-HR-69",
+   "card_id": "NF69-HR-69",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF72-HR-72",
+   "card_id": "NF72-HR-72",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF74-HR-74",
+   "card_id": "NF74-HR-74",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF78-HR-78",
+   "card_id": "NF78-HR-78",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "NF81-HR-81",
+   "card_id": "NF81-HR-81",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-PT-运行追踪最小闭环",
+   "card_id": "FIX-PT-运行追踪最小闭环",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-TU-调优前置体检",
+   "card_id": "FIX-TU-调优前置体检",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-NF87-HR-87",
+   "card_id": "FIX-NF87-HR-87",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-NF89-HR-89",
+   "card_id": "FIX-NF89-HR-89",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-PROBE-P14",
+   "card_id": "FIX-PROBE-P14",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FIX-HR-89-NF89",
+   "card_id": "FIX-HR-89-NF89",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "UNFREEZE-R16-02",
+   "card_id": "UNFREEZE-R16-02",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "UNFREEZE-R16-03",
+   "card_id": "UNFREEZE-R16-03",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA1",
+   "card_id": "PKG-SHA1",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA2",
+   "card_id": "PKG-SHA2",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA3",
+   "card_id": "PKG-SHA3",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA4",
+   "card_id": "PKG-SHA4",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA5",
+   "card_id": "PKG-SHA5",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA6",
+   "card_id": "PKG-SHA6",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA7",
+   "card_id": "PKG-SHA7",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA8",
+   "card_id": "PKG-SHA8",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA9",
+   "card_id": "PKG-SHA9",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA10",
+   "card_id": "PKG-SHA10",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA11",
+   "card_id": "PKG-SHA11",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "PKG-SHA12",
+   "card_id": "PKG-SHA12",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-01",
+   "card_id": "FUNC-01",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-02",
+   "card_id": "FUNC-02",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-03",
+   "card_id": "FUNC-03",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-04",
+   "card_id": "FUNC-04",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-05",
+   "card_id": "FUNC-05",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-06",
+   "card_id": "FUNC-06",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-07",
+   "card_id": "FUNC-07",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-08",
+   "card_id": "FUNC-08",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "FUNC-09",
+   "card_id": "FUNC-09",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "MC-C3-LEAK",
+   "card_id": "MC-C3-LEAK",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "MC-P11-OBS",
+   "card_id": "MC-P11-OBS",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "MC-PKG-POOL",
+   "card_id": "MC-PKG-POOL",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  },
+  {
+   "id": "BOARD-STALE-FAILREG",
+   "card_id": "BOARD-STALE-FAILREG",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {
+     "cmd": "python scripts/build_task_card.py --round 47",
+     "out": "本轮未取得可复核证据（卡条仍在队列），按 still_open 计"
+    }
+   ],
+   "reason": "本轮未取得可复核证据（不判闭环，也不删条）"
+  }
+ ],
+ "summary": {
+  "items_total": 54,
+  "closed": 6,
+  "still_open": 48,
+  "unverifiable": 0
+ },
+ "corrections": []
+}

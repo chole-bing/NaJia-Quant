@@ -1,0 +1,48 @@
+[BASELINE] round=33 exit=1 PASS=19 WARN=4 FAIL=6 | 闸门条数=29
+
+==============================================================================
+[  ok  ] M3   元性质   同一 fixture 连跑两次判定序列一致
+[  ok  ] M1   元性质   29 条判定全部带 detail
+[  ok  ] M2   元性质   verdict 全部合法
+[  ok  ] C01  -     缺 issues 产物 → 必须退 2，不许当通过 | 期望 exit=2 实际=2
+[  ok  ] C02  G00   issues JSON 语法坏 → G00 必须报 | G00 期望 FAIL 实际 FAIL | JSON 解析失败：Expecting value: line 1 column 13 (char 12)
+[  ok  ] C03  G01   id 用逗号合并两条 → G01 必须报 | G01 期望 FAIL 实际 FAIL | 发现合并写法：['R30-01,R32-B1']
+[  ok  ] C04  G02   issue 无任何归宿 → G02 必须报静默丢弃 | G02 期望 FAIL 实际 FAIL | 共 12 条题目，只有 11 条有归宿；静默丢弃 1 条（既不在 result 四集合、也不是 terminal/deferred、也没被复核）：['R99-01']
+[  ok  ] C05  G02   该 issue 已被复核 → G02 必须绿（验不误报） | G02 期望 PASS 实际 PASS | 12 条全覆盖（result 1 / terminal 1 / deferred 0 / recheck 12）
+[  ok  ] C06  G11   本轮自封 closed_by_dev 而前轮无史证 → G11 必须报 | G11 期望 FAIL 实际 FAIL | 本轮自封闭环、前轮无任何记录：['R99-02']
+[  ok  ] C07  G12   复核判 still_open 却不进熔断计数 → G12 必须报 | G12 期望 FAIL 实际 FAIL | 复核判仍开但没进熔断计数：['R30-01', 'R32-B1', 'R32-B4', 'R99-03']
+[  ok  ] C08  G13   heartbeat 写成未来 → G13 必须报 | G13 期望 FAIL 实际 FAIL | 未来时间戳：['heartbeat_at=2026-12-04T14:19:19+08:00（超前 120 分钟）']
+[  ok  ] C09  G16   审核报告缺一层 → G16 必须报 | G16 期望 FAIL 实际 FAIL | 未触达：['L7']（report_33-audit.md 里找不到该层的任何条目；即使没时间查，也要写一行「未触达」并进 result.not_reached）
+[  ok  ] C10  G17   must_carry 条目从 issues 消失 → G17 必须报 | G17 期望 FAIL 实际 FAIL | 被丢掉：['R30-01']（这些条目必须原样带回 issues_33.json，status 保持原样；只有本轮真做完的才允许从 must_carry 移除）
+[  ok  ] C11  G17   must_carry 全部带回 → G17 必须绿（验不误报） | G17 期望 PASS 实际 PASS | 2 条全部带回或本轮已闭环
+[  ok  ] C12  G18   一条红条被拆成两个队列键 → G18 必须报 | G18 期望 FAIL 实际 FAIL | 主表红条 1 条：['ZZ9']；已认领 1 条；一条红条被拆成两个队列键：["ZZ9:['R98-01', 'R98-02']"]
+[  ok  ] C13  G18   accept_item 指向不存在的条目 → 只能 WARN，不许 FAIL（一个笔误不许否决整轮） | G18 期望 WARN 实际 WARN | 主表红条 0 条：[]；已认领 0 条；**accept_item 指向不存在的条目** ['R32-MOD-E0:accept_item=MOD-E0', 'R32-MOD-UI3:accept_item=R23-07', 'R98-03
+[  ok  ] C14  G19   报告比真源旧 1 小时 → G19 必须报 | G19 期望 FAIL 实际 FAIL | md mtime 2026-12-04T11:19:22 早于 json mtime 2026-12-04T12:19:22（差 -3600s，超过 60s 容差）→ 报告比真源旧，跑 accept/render_last_report.p
+[  ok  ] C15  G10   issue 缺 escalate → G10 必须报 | G10 期望 FAIL 实际 FAIL | 缺失/非法：['R30-01']
+[  ok  ] C16  G20   探针 RED 无人立账 → G20 必须报 | G20 期望 FAIL 实际 FAIL | probe_report_34.json 共 1 条待处理（RED 1），**无人认领** ['P99'] → 要么在 task_card_34 里出 `PROBE-<编号>` 条目，要么在 result.not_in_scope 写清为什
+[  ok  ] C17  G20   探针 RED 已立账 → G20 必须绿（验不误报） | G20 期望 PASS 实际 PASS | probe_report_34.json：1 条待处理（RED 1：['P99']）已全部立账。⚠ 立账≠修好，收敛看里程碑
+[  ok  ] C18  G03   result 出现 issues 里没有的幽灵 id → G03 必须报 | G03 期望 FAIL 实际 FAIL | 幽灵 id：['R97-99']
+[  ok  ] C19  G04   L2 条目伪装成 deferred 挂起 → G04 必须报 | G04 期望 FAIL 实际 FAIL | L2 伪装成 deferred：['R30-01']
+[  ok  ] C20  G06   ask 写「由开发方定」→ G06 必须报放弃出题权 | G06 期望 FAIL 实际 FAIL | 放弃出题权：['R30-01']
+[  ok  ] C21  G07   baseline 自洽被破坏 → G07 必须报 | G07 期望 FAIL 实际 FAIL | 288+0=288 vs total=289；分组求和 288 ≠ total 289（自相矛盾）
+[  ok  ] C22  G08   open 条目未被复核 → G08 必须报 | G08 期望 FAIL 实际 FAIL | 未被复核（按 still_open 计）：['R30-01', 'R32-04', 'R32-B1', 'R32-B4', 'R32-B5', 'R32-MOD-UI3', 'R33-01', 'R33-02', 'R33-03', 'R3
+[  ok  ] C23  G15   status 写成不存在的枚举 → G15 必须报 | G15 期望 FAIL 实际 FAIL | 不合规：["R30-01: status='open_ish' 不在枚举 ['closed_by_dev', 'deferred', 'doing', 'open']（00 §2.1）"]
+[  ok  ] C24  G05   裁定 choose 不在 options 里 → G05 必须报 | G05 期望 FAIL 实际 FAIL | R30-01: choose='Z' 不在 options ['A', 'B']
+[  ok  ] C25  G14   给不在台账上的条目开熔断豁免 → G14 必须报 | G14 期望 FAIL 实际 FAIL | 不合规豁免：['R99-99（escalate=空，只有 L2 可转人工豁免）']
+[  ok  ] C26  G09   同一裁定连续 2 轮未执行 → G09 必须报（v2.8.16 新增） | G09 期望 FAIL 实际 FAIL | 裁定连续 ≥2 轮未执行：['Q-selftest'] → 「executed=false」已经挂了不止一轮，不是「留给下一轮」而是「忘了执行」。要么真去执行并回写 executed=true，要么显式改判 defer_to_human 说
+[  ok  ] C27  G09   裁定当轮首次未执行 → 只能 WARN，不许当轮卡死 | G09 期望 WARN 实际 WARN | 有可执行裁定 ['Q-selftest'] 但 executed=false（当轮首次出现，允许下一轮补执行；若再过 2 轮仍未执行将判 FAIL）
+[  ok  ] C28  G24   工时写 10 分钟 → G24 必须报 underload（M4 补证伪） | G24 期望 FAIL 实际 FAIL | 缺 underload 字段或非 bool（实际=None）——HR-91 强制三字段，缺字段不许当绿；缺 underload_proof（HR-91 强制三键：backlog_unfrozen / hr_unapplied / probe
+[  ok  ] C29  G22   min_per_close=0.6 → G22 必须报刷碎活（M4 补证伪） | G22 期望 FAIL 实际 FAIL | min_per_close=0.60（elapsed=20.0′ / distinct=33 条，即平均 36 秒一条）：低于 1.5 判「刷碎活」——一条闭环平均不到 90 秒，闭环数是用把一件活拆成极小动作凑出来的。报告首段必须写清为什
+[  ok  ] C30  G23   equivalent_closed=5 → G23 必须报（唯一推进门槛） | G23 期望 FAIL 实际 FAIL | equivalent_closed=5 < 12。门槛随时间盒同步上调（60→105 分钟，9→12）。若认为队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数并由
+[  ok  ] C31  G27   说明类 MC- 条目塞进 closed → G27 必须报 | G27 期望 FAIL 实际 FAIL | ② 非交付前缀进 closed ['MC-SELFTEST-FAKE-MIRROR']。非交付条目应记 milestone/evidence，不进 closed；确需保留的按 state/loop/gate_whitelist.json 显
+[  ok  ] C33  G28   gate_passed_at 早于产物 → G28 必须报 PASS 验的是旧快照 | G28 期望 FAIL 实际 FAIL | 闸门通过于 2026-01-01T00:00:00+08:00，之后又改了 ['selftest 注入']，且 gate_33.json 无任何 regate 记录 → PASS 验的是已不存在的快照
+[  ok  ] C34  G29   声称闭环 EXPOSURE-* 但无档位实数 → G29 必须报 | G29 期望 FAIL 实际 FAIL | closed 含 ['EXPOSURE-SELFTEST-CLAIM']，但 d/gate/limits.py 无按比例削减函数（现只有 cap_weight 整笔拒单）→ 这就是「减 10% 变减 50%」的机械原因
+[  ok  ] C35  G25   上一轮收工后 5 分钟就起新一轮 → G25 必须报碎片化连跑 | G25 期望 WARN 实际 WARN | 距上一轮收工仅 5.0 分钟 → 碎片化连跑：每轮都要重跑 preflight、重读协议、重生成卡片、重跑闸门、重写报告。这些固定开销被摊了多遍，而时间盒内的实质工作只有 36.0 分钟。正确做法是把这几轮合并成一整轮跑满 105 分钟。
+[  ok  ] C36  G26   卡上 blocker 未闭环但工时已 100 分钟 → G26 必须报挑软柿子 | G26 期望 FAIL 实际 FAIL | 时间已用 100 分钟（≥70），但卡上还有 1 条 blocker 没闭环：['R99-BLK']。这不是「时间不够」也不是「队列真空」——是挑软柿子。剩余 1 条必须下一轮原样带回（队列稳定，不经轮转），且优先级高于一切 major。
+[  ok  ] C37  G24   工时 72 分钟且声明与实测一致 → G24 必须绿（反恒红对照） | G24 期望 PASS 实际 PASS | elapsed=72.0 分钟 / 时间盒 105 = 利用率 69%；backlog 未解冻=1 / HR 未 applied=1 / 探针 RED+BLOCKED=1（三数阈值：均须=0 才算队列真空）；underload 声明=Fal
+[  ok  ] C38  G24   工时 10 分钟却声明 underload=false → G24 必须报两套判据 | G24 期望 FAIL 实际 FAIL | underload 声明=False 与闸门实测=True 不一致（闸门实测 backlog 未解冻=1 / HR 未 applied=1 / 探针 RED+BLOCKED=1）——同一事实两套判据，以闸门实测为准；round_elapse
+[  ok  ] C39  G26   card_closure_map 指向不存在的证物 → G26 不许认 | G26 期望 FAIL 实际 FAIL | 时间已用 100 分钟（≥70），但卡上还有 1 条 blocker 没闭环：['R99-BLK2']。这不是「时间不够」也不是「队列真空」——是挑软柿子。剩余 1 条必须下一轮原样带回（队列稳定，不经轮转），且优先级高于一切 major。
+[ FAIL ] M4   元性质   2 条闸门**从未被证伪过**（没有用例能让它红）：['G30', 'G31'] → 它们现在是绿是红都不可信。至少给最易假红的那几条补 `该红必红` 用例
+[  ok  ] M5   元性质   判据文件较新，但已在 protocol_changelog.md 登记 v2.8.33，程序合规
+==============================================================================
+SELFTEST RESULT: FAIL  fail=1 blocked=0 total=43

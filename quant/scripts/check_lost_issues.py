@@ -67,9 +67,25 @@ def load(p, default=None):
         raise DataError(f"{p.name} 损坏（JSON 解析失败: {type(e).__name__}: {e}）")
 
 
-def ids_of(items):
+def ids_of(items, where=""):
+    """从 id 数组提取集合。
+
+    HR-60③：结构不符必须报错并**定位到具体字段**，不许静默回退。
+
+    2026-12-04（r57 实测事故）：`recheck_*.json` 的 `closed` 字段写的是**计数整数**
+    （recheck_56=17 / recheck_57=8），真 id 在姊妹字段 `closed_ids` 里。
+    此前 `ids_of` 直接 `for it in 17` 抛 TypeError，裸 traceback 的退出码**也是 1**，
+    与「真有失联条目」不可区分 —— 等于整支失联检测静默失效，而报告里「失联 0」
+    照旧被采信。这与 2026-12-01 修的「recheck 扁平 list 崩掉」是同一类病（崩=绿）。
+    """
+    if items is None:
+        return set()
+    if not isinstance(items, (list, tuple)):
+        raise DataError(
+            f"{where or 'ids_of'}: 期望 id 数组或 null，实得 "
+            f"{type(items).__name__}({items!r:.40})")
     out = set()
-    for it in items or []:
+    for it in items:
         if isinstance(it, str):
             out.add(it.strip())
         elif isinstance(it, dict):
@@ -93,16 +109,19 @@ def _main() -> int:
     ap.add_argument("--json", dest="json_out", default=None)
     ap.add_argument("--write-must-carry", action="store_true",
                     help="把失联项写进 loop_state.must_carry（不改其它字段）")
+    ap.add_argument("--state-dir", default=None,
+                    help="覆盖 state/loop 目录（控制组测试用，默认按脚本位置推）")
     args = ap.parse_args()
+    sd = Path(args.state_dir) if args.state_dir else SD
 
-    state = load(SD / "loop_state.json")
+    state = load(sd / "loop_state.json")
     if not state:
         print("[FATAL] 读不到 loop_state.json")
         return 2
 
     cur_round = int(state.get("round") or 0)
     files = []
-    for p in SD.glob("issues_*.json"):
+    for p in sd.glob("issues_*.json"):
         m = re.fullmatch(r"issues_(\d+)\.json", p.name)
         if m:
             files.append((int(m.group(1)), p))
@@ -110,6 +129,17 @@ def _main() -> int:
         print("[FATAL] 没有任何 issues_<NN>.json")
         return 2
     files.sort()
+
+    # HR-124（2026-12-04 · r57 实测）：`loop_state.round` 是「已过闸门」的轮次，可能**滞后**
+    # 于已落盘的快照（r57 实例：state.round=56，而 issues_57 / result_57 已存在）。
+    # 拿滞后值当「当前轮」，会让最新一轮 issues 里的活跃条目**全部**被算成失联
+    # —— r57 实测报 175 条，其中绝大多数是这个假象，噪声足以淹没真失联。
+    # 口径：以已落盘快照的最大编号为准，只在它比 state.round 更大时上调。
+    for p in sd.glob("result_*.json"):
+        m = re.fullmatch(r"result_(\d+)\.json", p.name)
+        if m:
+            cur_round = max(cur_round, int(m.group(1)))
+    cur_round = max(cur_round, files[-1][0])
 
     # 1) 建立每个 id 的轨迹
     trail = {}   # id -> [(round, status)]
@@ -127,7 +157,7 @@ def _main() -> int:
 
     # 2) 已收口集合：来自所有 result / recheck
     closed = set()
-    for p in list(SD.glob("result_*.json")) + list(SD.glob("recheck_*.json")):
+    for p in list(sd.glob("result_*.json")) + list(sd.glob("recheck_*.json")):
         d = load(p, {}) or {}
         if not isinstance(d, (dict, list)):
             raise DataError(f"{p.name} 结构不符（期望 dict 或 list，实得 {type(d).__name__}）")
@@ -144,9 +174,29 @@ def _main() -> int:
                         closed.add(str(v).strip())
             continue
         for key in ("closed", "terminal", "closed_by_dev"):
-            closed |= ids_of(d.get(key))
+            val = d.get(key)
+            if isinstance(val, int) and not isinstance(val, bool):
+                # 兼容 recheck 的「计数 + <key>_ids」双栏位格式（r56/r57 实际写法）。
+                # 只认姊妹字段；没有就报错，**不许**把计数当 0 条悄悄放过。
+                alt_key = f"{key}_ids"
+                alt = d.get(alt_key)
+                if isinstance(alt, (list, tuple)):
+                    closed |= ids_of(alt, f"{p.name}:{alt_key}")
+                else:
+                    raise DataError(
+                        f"{p.name}: 字段 {key} 是整数 {val}（计数而非 id 数组），"
+                        f"且缺少 {alt_key} 列表 → 无法确定闭环 id")
+            else:
+                closed |= ids_of(val, f"{p.name}:{key}")
         for key in ("items", "verdicts"):
-            for it in (d.get(key) or []):
+            val = d.get(key)
+            if val is None:
+                continue
+            if not isinstance(val, (list, tuple)):
+                raise DataError(
+                    f"{p.name}: 字段 {key} 期望数组，实得 "
+                    f"{type(val).__name__}({val!r:.40})")
+            for it in val:
                 if isinstance(it, dict) and str(it.get("verdict") or "").lower() == "closed":
                     v = it.get("id") or it.get("issue_id")
                     if v:
@@ -154,10 +204,10 @@ def _main() -> int:
 
     # 3) 仍活跃集合
     active = set()
-    cur_issues = load(SD / f"issues_{cur_round}.json", {}) or {}
+    cur_issues = load(sd / f"issues_{cur_round}.json", {}) or {}
     active |= ids_of(cur_issues.get("issues"))
     active |= set((state.get("consecutive_open") or {}).keys())
-    hr = load(SD / "human_rulings.json", {}) or {}
+    hr = load(sd / "human_rulings.json", {}) or {}
     for r in hr.get("rulings") or []:
         for k in ("issue_ref", "q_ref"):
             v = r.get(k)
@@ -179,7 +229,7 @@ def _main() -> int:
     # 这是「新集合上线必须登记到所有消费者」那条教训的落实——G18 认它、这里也必须认，
     # 否则账本一改，失联检测立刻报「丢了 N 条」。
     # 注意：这里**不做 try/except 兜底**。读不到就让它报错，不许悄悄当成「没有登记」。
-    _sm = load(SD / "supersede_map.json", {}) or {}
+    _sm = load(sd / "supersede_map.json", {}) or {}
     if not isinstance(_sm, dict):
         print("[FATAL] supersede_map.json 不是 dict")
         return 2

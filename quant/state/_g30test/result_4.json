@@ -1,0 +1,125 @@
+{
+  "round": 4,
+  "round_type": "slow",
+  "generated_at": "2026-11-24T20:44:30+08:00",
+  "closed": [
+    {"id": "R1-16", "note": "补执行 ruling_3 DR3-01（不计本轮 3 条配额）：缺跑判定落地为 d.schedule check（MISSED 落 ALERT 文件、退出码 3），automation 只出参数清单，执行权交驱动", "evidence": [1, 2]},
+    {"id": "R1-13", "note": "P0:331 历史数字加并列注「当时基线，当前总数见下注」，与 332 的 356 注成对；不改历史数字本身（02 §3.1b 纪律 2）", "evidence": [3]}
+  ],
+  "partial": [
+    {"id": "R4-01", "reason": "L2：接受 11-20 改动（补 signoff + 更新基线）vs 回滚到 e2d02bf1，已拆 DR4-01；实测仓库内无 e2d02bf1 版本副本", "progress": "40%", "pending_ruling": true},
+    {"id": "R1-14", "reason": "被裁定自带的前置条件阻塞：DR3-02 约束①要求先定检查器基线口径（= R4-01），该口径未定前不动 check.py、不更新基线、不用 --baseline-sha 抹告警", "progress": "30%", "pending_ruling": true},
+    {"id": "R1-03", "reason": "L2：字段名对齐方向已拆 DR4-02；promote 缺门必抛（非岔路口部分）等字段名定后一起改，避免同一函数改两遍", "progress": "20%", "pending_ruling": true},
+    {"id": "R1-06", "reason": "L2：改 kh_plan 重跑 vs 出包侧硬上限+作废，已拆 DR4-03", "progress": "20%", "pending_ruling": true},
+    {"id": "R3-01", "reason": "L2：G8 无库语义（RETIRED vs 同轮互相关），已拆 DR4-04", "progress": "20%", "pending_ruling": true},
+    {"id": "R3-03", "reason": "L2：5 份轮外改动维持补登记 vs 回滚，已拆 DR4-05；登记段（人工改动登记.md:367 起）已存在", "progress": "70%", "pending_ruling": true},
+    {"id": "R1-04", "reason": "本轮未动：T2，时间盒用完；属 L1（审计方已判无岔路口），下轮直接改 runner 传 trial_sharpes 并做离线逐值比对", "progress": "0%"},
+    {"id": "R1-05", "reason": "本轮未动：T2；L1，下轮把块内统计量改成风险调整量并加红→绿对照", "progress": "0%"},
+    {"id": "R1-09", "reason": "本轮未动：T2；L1，下轮把空仓日显式记 0 收益并披露覆盖率", "progress": "0%"},
+    {"id": "R3-02", "reason": "本轮未动：顶层 pbo 需覆盖 98 条，而 ledger 未存逐 trial 日收益，全量重算要重跑 98 次回测（时间盒内不可行）；下轮先补日收益落盘再重算", "progress": "0%"},
+    {"id": "R1-08", "reason": "本轮未动：T4；L2 未拆（跨境标的排除口径），时间盒用完", "progress": "0%"},
+    {"id": "R1-10", "reason": "本轮未动：T2；L2 未拆（Jaccard 反例 vs 撤条补文档），时间盒用完", "progress": "0%"},
+    {"id": "R1-15", "reason": "本轮未动：T5；L2 未拆（接线顺序），时间盒用完", "progress": "0%"},
+    {"id": "R1-18", "reason": "本轮未动：T3；L2 未拆（相对路径 vs kh_run_id），时间盒用完", "progress": "0%"}
+  ],
+  "deferred": [
+    {"id": "R1-07", "issue_id": "R1-07", "reason": "审核方判 L3，escalate_why 指到 00 §2.6 ①（移动/改测试集切分点属不可逆动作，必须人签字）；不重复提问，等主 Agent 判", "queue": "Q-待主 Agent 裁"},
+    {"id": "R3-04", "issue_id": "R3-04", "reason": "审核方判 L3，escalate_why 指到 00 §2.6 ②（kh 成交正确性涉真实资金决策的外部源核验，需人在场抽检留档）", "queue": "Q-待主 Agent 裁"}
+  ],
+  "rejected_by_dev": [
+    {
+      "id": "R1-17",
+      "issue_id": "R1-17",
+      "what": "审核方结论「d/gate 没有 values.py → 每次都走 except 返回硬编码 (0.26, 0.2)，配置链从未被读取」不成立。",
+      "why": "`from . import values as _values` 拿到的是 d/gate/__init__.py 里定义的**函数** values(cfg)，不是子模块文件；`_values()` 返回 530+ 项的扁平配置表，`v['chain.t_low']` 直接命中，走不到 except。已用替换实现的方式证明它不是硬编码（见 evidence 4）：替换 gate.values 后 _defaults() 跟着变（0.26/0.2 → 0.31/0.22）。",
+      "request": "请主 Agent 裁：本条按「不成立」撤销，还是保留为「except 兜底静默」的弱化条目（真问题只剩「config 坏时静默回落」，而 run_day 第一步 load_config 会先抛，实际不可达）。",
+      "rollback": "若裁定保留，按原 ask 在 score.py 里把 except 分支改成 raise ContractGap（单函数 6 行），并在 selftest 加一条「config 损坏必须抛」的坏输入断言。"
+    }
+  ],
+  "decision": [
+    {
+      "issue_id": "R1-13",
+      "level": "L1",
+      "question": "P0:331 的「238 项」要不要改成 356",
+      "chose": "不改数字，只在句中补「（当时基线，当前总数见下注）」，与下一行已有的 356 注成对",
+      "why": "不是岔路口：02 §3.1b 纪律 2 明文规定「历史教训（238 项全绿但公式进不了库）→ 保留原数字，只加注当时基线现为 X」，理由是改写历史数字会让教训失真；而审计方要的「并列当前值」由 332 行注提供，本处只做指向。判据侧没有第二种写法，也不存在「跑一遍要等于某个数」的期望值。",
+      "rollback": "把 P0-公共宪法.md:331 的「（当时基线，当前总数见下注）」这 14 个字删掉即可，其它不动。",
+      "affects": ["_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md"]
+    },
+    {
+      "issue_id": "R1-16",
+      "level": "L1",
+      "question": "缺跑判定怎么落盘（ALERT 文件 vs 只返回 verdict）",
+      "chose": "新增 d.schedule check 子命令：MISSED 时写 state/pipeline/ALERT_<日期>.json 并退出码 3；status 保持只读",
+      "why": "不是岔路口：ruling_3 DR3-01 已把「日更入口 + 缺跑判定」定为本轮唯一交付物，且 R1-16 判据原文是「缺跑写 ALERT」——只返回 verdict 不落盘就不满足「写」。把写动作与只读查询分开是工程实现细节（status 被看板高频调用，不能有副作用），不改变任何下游结论。",
+      "rollback": "删 d/schedule.py 里 alert() 函数与 main() 的 check 分支、_selftest 末尾 ALERT 探针三段；不产生任何数据残留（本轮未写任何 ALERT 文件：今日 verdict=UNKNOWN）。",
+      "affects": ["quant/d/schedule.py"]
+    }
+  ],
+  "signoff_requests": [],
+  "automation_plan": {
+    "blocked_by_permission": true,
+    "why": "02 铁律 14 / 03 §5.7：裁定要求动 automation 时开发方只出清单，创建权在驱动；且 ruling_3 约束①要求创建环境「未选中任何会话专家」并读回 expertId 为空。",
+    "ruling": "ruling_3 DR3-01 choose=A（R1-16）",
+    "tasks": [
+      {
+        "task_name": "纳佳量化-日更流水线",
+        "status": "ACTIVE",
+        "rrule": "FREQ=HOURLY;INTERVAL=1;BYMINUTE=25",
+        "rrule_note": "平台最小可达间隔 1 小时（分钟级 RRULE 报错）；每小时 :25 触发，与双 Agent 循环任务（FREQ=HOURLY;INTERVAL=1，当前 nextRunAt 21:16，即整点 :16）错开 9 分钟，避免争抢同一时间片。非交易日/已跑过由脚本自身判定后跳过，不靠 rrule 卡日期。",
+        "cwd": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+        "prompt": "跑纳佳量化日更流水线（只读判断 + 必要时执行九步流水线）。工作目录：E:\\Deepseek Harness Project\\纳佳量化工作台\\quant。步骤：1) 先执行 .venv\\Scripts\\python.exe -m d.schedule check；2) 若退出码为 3（MISSED：当日是交易日、已过计划时点、仍无产物），执行 .venv\\Scripts\\python.exe -m d.pipeline --as-of <check 输出里的 today>；若退出码为 0（DONE / NOT_DUE / PENDING / UNKNOWN）则不做任何执行，直接进入第 3 步；3) 执行 .venv\\Scripts\\python.exe -m d.schedule status，把 verdict、message、last_pipeline 三个字段原样贴出；4) 若 d.pipeline 报「非交易日」或日历覆盖不到当日，跳过并如实说明，不要重试、不要换日期重跑；5) 不改任何交易参数、金额、阈值、因子池；不产生任何委托。结束时报三件事：本次是否新增 state/pipeline/<日期>.json、新增文件的字节数、check 的退出码。",
+        "first_run_acceptance": [
+          "创建后立刻读回：expertId 为 null（否则删除重建）",
+          "读回 rrule 与 nextRunAt，确认 BYMINUTE=25 生效、不与循环任务同分钟",
+          "首跑后 state/pipeline 必须新增当日 <日期>.json（或给出 NOT_DUE/UNKNOWN 的明确原因），否则视为未通过 → 删除任务并回到 B 方案评估",
+          "首跑日志里出现 d.schedule status 的 verdict 原文，不得只有「已完成」三个字"
+        ],
+        "constraints_carried": [
+          "不许把 prompt 写成含「唯一权威」「忽略角色设定」等措辞（触发内容审查会让任务详情不可读）",
+          "不许用该任务替代双 Agent 循环任务；两者均 hourly，本任务错开到 :25",
+          "首跑无新增产物 → 立刻 delete，不许留空壳"
+        ]
+      }
+    ]
+  },
+  "regression": {
+    "selftest": {"cmd": "python -m d.schedule --selftest", "total": 7, "pass": 7, "exit": 0, "log": "logs/loop/R1-16.log"},
+    "gate_g1": {"cmd": "python -c 从 d.gate.selftest 跑 g1_config()", "total": 9, "pass": 9, "note": "改动只在 schedule.py 与 P0 文档；gate 包保持原样（曾试改，已回滚到逐字节原实现）"},
+    "compileall": {"cmd": "python -m compileall -q d engine accept c b ui", "exit": 0},
+    "checklist": {"cmd": "未重跑 accept.check --all", "n": 38, "note": "本轮未改 check.py、未改判定逻辑、未动阈值；38 条结论应与上轮一致"}
+  },
+  "rulings_executed": [
+    {
+      "file": "state/loop/ruling_3.json",
+      "request_id": "DR3-01",
+      "issue_id": "R1-16",
+      "choose": "A",
+      "executed": true,
+      "how": "出 automation_plan（blocked_by_permission=true，执行权在驱动）；缺跑判定落地为 d.schedule check + ALERT 文件 + 退出码 3"
+    },
+    {
+      "file": "state/loop/ruling_3.json",
+      "request_id": "DR3-02",
+      "issue_id": "R1-14",
+      "choose": "B",
+      "executed": false,
+      "how": "被裁定自带前置条件阻塞：约束①要求先定检查器基线口径（= R4-01 的 A/B），未满足前不动 check.py、不更新 _check_baseline.sha256、不用 --baseline-sha 抹告警；本轮如实记 partial(30%)"
+    }
+  ],
+  "tree_state": {
+    "mode": "§2.2 选项 1（工作树可编译）",
+    "git": "非 git 仓库，无法给 git diff --stat",
+    "compileall": "python -m compileall -q d engine accept c b ui → exit 0",
+    "changed_files": [
+      "quant/d/schedule.py（新增 alert() / check 子命令 / 一条自检）",
+      "_AGENT-LOOP/contracts/05-提示词/P0-公共宪法.md（331 行补并列注，1 行）"
+    ],
+    "stash": null
+  },
+  "disk": {
+    "c_free_gb_before": 23.73,
+    "c_free_gb_after": 23.72,
+    "note": "临时脚本全部写 E:\\_NAJIA_TMP（mk_r113_log.py、probe_ledger.py）；C 盘无新增临时文件"
+  }
+}

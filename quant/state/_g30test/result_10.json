@@ -1,0 +1,108 @@
+{
+  "round": 10,
+  "round_type": "slow",
+  "generated_at": "2026-11-25T05:03:00+08:00",
+  "closed": [
+    {
+      "id": "R6-01",
+      "note": "按 ruling_8 DR8-01=C 原样施工（未重拆方案）：G8 首因子落 null（status=RETIRED/passed=null/value=null），批次收尾 ≥2 因子时用真实 Spearman 重算并回写。",
+      "evidence": "evidence_10.json#1",
+      "log": "quant/logs/loop/R6-01.log"
+    },
+    {
+      "id": "R1-13",
+      "note": "字面数字清零：360/22 组改为引用 quant/state/loop/baseline.json 的 selftest.total / group_count；issue repro 正则命中 41（按行）/60（按出现）→ 0。",
+      "evidence": "evidence_10.json#2",
+      "log": "quant/logs/loop/R1-13.log"
+    },
+    {
+      "id": "R10-01",
+      "note": "issues_10 三条豁免已带 issue_ref=Q06（审核方本轮补齐）；新增 scripts/validate_issues.py 作为写盘/读入断言，issues_9 的 9 条无 issue_ref 的 deferred 会被它拦下。issues_9 是审核方不可变快照（00 §2.8），不回改。",
+      "evidence": "evidence_10.json#3",
+      "log": "quant/logs/loop/R10-01.log"
+    }
+  ],
+  "partial": [],
+  "deferred": [
+    {
+      "id": "R1-07",
+      "reason": "L3（Q08）：测试集物理移除不可逆 / 或 kh 链外挂 deny 只靠包装层，两选项各违反一条硬约束，等人选 A/B。开发方本轮未动手，bars.csv 未改，_LOCK.json 未改。",
+      "escalate": "L3",
+      "escalate_why": "命中 00 §2.6 ①（删数据/改测试集切分点不可逆）与 ③（两方案各违反一条硬约束）。",
+      "issue_ref": "Q08",
+      "progress": "0%"
+    },
+    {
+      "id": "R3-04",
+      "reason": "L3（Q03）：kh 成交明细人工对图，机器无法替代，需人在场执行。本轮未产出 reports/ 下的核对记录。",
+      "escalate": "L3",
+      "escalate_why": "命中 00 §2.6 ②（涉及真实资金可用性判断，且必须由人执行）。",
+      "issue_ref": "Q03",
+      "progress": "0%"
+    }
+  ],
+  "rejected_by_dev": [],
+  "decision": [
+    {
+      "issue_id": "R6-01",
+      "level": "L1",
+      "question": "G8 回填口径 A（收尾一次性按全部 trial 重算）还是 B（逐 trial 增量）",
+      "chose": "按 ruling_8 DR8-01=C 执行：首因子落 null，批次收尾对本批 ≥2 个因子补算真实 Spearman（others 排除自身）",
+      "why": "不构成岔路口——主 Agent 已在 ruling_8 裁过（choose=C，decided_at=2026-11-25T02:28:18），本轮是照裁施工，无权另立方案",
+      "rollback": "把 E:\\_NAJIA_ARCHIVE\\round8_g8\\{gates,ledger,runner}.py 三份拷回 quant\\engine\\，再跑 scripts\\round10_g8_backfill.py --dry-run 确认账本不再被改写",
+      "affects": ["quant/engine/gates.py", "quant/engine/ledger.py", "quant/engine/runner.py", "quant/ledger.duckdb"],
+      "affects_conclusions": "是（G8 由恒真装饰门变为可判门；历史 102 行由 (True,0.0) 改为 RETIRED/null）"
+    },
+    {
+      "issue_id": "R1-13",
+      "level": "L1",
+      "question": "A 只替换字面值（360→368）还是 B 删数字改引用 baseline.json",
+      "chose": "B：删掉字面数字，统一改为引用 quant/state/loop/baseline.json 的 selftest.total / group_count；238 等历史教训数字原样保留",
+      "why": "① 判据本身可执行且唯一（repro 命中数=0），审核方本轮已把口径写死，不存在第二种同样合法的做法；② ruling_8 DR8-03 已裁 A（数字类改动），本轮把范围扩到 _AGENT-LOOP/交付包 是同一口径的继续，不是新岔路口；③ 属 02 §3.1b「文档描述性数字」，改完不影响任何一条检查的红绿（改后 _selftest_all 仍 368/368、exit=0）",
+      "rollback": "把 E:\\_NAJIA_ARCHIVE\\round10_md360\\ 下 18 份备份按 <父目录名>__<文件名> 拷回对应目录，整份还原",
+      "affects": ["_AGENT-LOOP/", "交付包/"],
+      "affects_conclusions": "否（只改文档字面量，不动判据、阈值、断言集）"
+    },
+    {
+      "issue_id": "R10-01",
+      "level": "L1",
+      "question": "deferred 条目缺 issue_ref 怎么办",
+      "chose": "issues_10 现状（三条均带 issue_ref=Q06）作为合规样本；新增 quant/scripts/validate_issues.py 作断言器，任何人写下一份 issues 前必须先过它",
+      "why": "00 §2.1 / 01 §9.2.3 已明文规定 deferred 必带 issue_ref，G14 也按此判，无第二选项，属照做；issues_9 是审核方不可变快照（00 §2.8），开发方不回改历史文件",
+      "rollback": "删掉 quant/scripts/validate_issues.py 即回到原状（它不被任何判定链引用，纯独立断言器）",
+      "affects": ["quant/scripts/validate_issues.py", "quant/logs/loop/R10-01.log"],
+      "affects_conclusions": "否（新增独立校验脚本，不改 accept/check.py 与 scripts/audit/* 的判定逻辑）"
+    }
+  ],
+  "signoff_requests": [],
+  "regression": {
+    "selftest_all": "exit=0，末行「合计 368/368 全部通过」（文档改写后复跑，见 E:\\_NAJIA_TMP\\r10_selftest2.log）",
+    "compileall": "python -m compileall -q engine scripts → exit=0",
+    "gates_selftest": "exit=0，G8 三条断言全 PASS（有库给真实 rho / 与自身比 rho≈1 必须红 / 无库 RETIRED 且 passed=None）",
+    "ledger_g8": "G8 104 行 = RETIRED/null 102 + ACTIVE 真实 rho 2；同 trial 两条 G8 = 0",
+    "ledger_trials_delta": "trials 104 → 106（+2 条 R10G8-* 探针，见 report 第 7 节清理 SQL）",
+    "c_disk_free_gib": 30.57
+  },
+  "tree_state": {
+    "compilable": true,
+    "compileall_exit": 0,
+    "git": "工作根不是 git 仓库，无 git diff --stat；改动清单见 report_10-dev.md",
+    "note": "工作树可编译，下一轮可正常审计 quant/"
+  },
+  "ruling_executed": {
+    "file": "quant/state/loop/ruling_8.json",
+    "request_id": "DR8-01",
+    "issue_id": "R6-01",
+    "choose": "C",
+    "executed": true,
+    "executed_note_appended": true
+  },
+  "automation_plan": null,
+  "blocked_by_permission": false,
+  "followups": [
+    {
+      "about": "R1-13",
+      "note": "重要（本轮实测）：交付包/ 是 交付包\\_工具-重建脚本.py 从「E:\\workbuddy—project\\2026-11-15-07-57-29\\因子工厂\\05-提示词」生成的副本。我本轮跑了一次该脚本（想用 --verify 只校验），它实际执行了重建、把交付包 11 份文件刷回旧数字（命中从 0 回到 21），我又重跑了数字改写才回到 0 —— 这条现象已实测，不是推测。因子工厂/05-提示词 按 02 §1 是只读契约原件，里面仍有 29 处「360 项 / 22 组」，本轮未授权改它。结果是：交付包 与 因子工厂源现在不一致，任何人再跑一次重建脚本就会让 R1-13 重新变红。请主 Agent 裁：① 授权改 因子工厂/05-提示词（与 _AGENT-LOOP 双写），② 或改重建脚本的源指到 _AGENT-LOOP，③ 或在重建后自动跑一次数字改写。未裁前我不动那份只读原件。"
+    }
+  ]
+}

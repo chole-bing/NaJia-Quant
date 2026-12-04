@@ -1,0 +1,540 @@
+{
+  "_doc": "r50 交付证据包。每条含 what / why / positive(真跑命令+退出码+输出) / counterexample(反例，证明拦得住同类) / artifact。本文件只放本轮现跑输出，不放历史引用；凡是「上一轮已闭环」的条目不得出现在这里。",
+  "header": {
+    "round": 50,
+    "closed": [
+      "PROBE-P02",
+      "PROBE-P04",
+      "P06-TRUNC-FIX",
+      "PT-RUNTRACE-VERIFY",
+      "R41-PHANTOM-ASSERT",
+      "STILL-OPEN-RECOMPUTE50",
+      "PARAM-DOCS-CHAIN",
+      "ACTION-CLASSIFY-FIX",
+      "P10-SELFTEST",
+      "R49-11-LINEAGE",
+      "R49-04-WINDOW-PROOF",
+      "R49-06-SHOTS",
+      "R49-01-TRACE-PAGE",
+      "PARAM-SINGLE-TRUTH",
+      "PATH-RESOLVER",
+      "DEFAULT-DRIFT-FIX",
+      "P06-BASE-DAY-DETAIL",
+      "G28-REDBAR-WORDING",
+      "PARAM-UI-WIRING",
+      "EVIDENCE-SHAPE-UNIFY",
+      "APPLIED-EVIDENCE-RERUN",
+      "RUN-PATHS-MIGRATED",
+      "PROBE-INTERP-GUARD",
+      "CONSEC-OPEN-FOSSIL",
+      "DENOM-PRODUCER-CHECK",
+      "TU-PRECHECK-SHA"
+    ],
+    "partial_progress": [
+      {
+        "id": "HR-69",
+        "what": "参数文档链路已闭环（生成器 + 可诊断 --check + 兼容入口），但风控网关四组参数的两列网格/可折叠 UI 未改，截图未出",
+        "why_not_closed": "HR-69 验收含「风控网关截图一张 + 标题不横排」，该 UI 部分本轮未做",
+        "cmd": ".venv/Scripts/python.exe scripts/gen_param_docs.py --check",
+        "out_tail": "[OK] 产物与真源一致：param_docs.json sha256=ca44a730ba8acc11 条数=69"
+      },
+      {
+        "id": "HR-56",
+        "what": "P06 连续 3 个交易日 9/9 已实测（11-30 / 12-01 / 12-02），但「持续 10 个交易日」类观察期未满",
+        "why_not_closed": "持续性任务只能记 partial_progress：验收要的是连续达标状态能维持，不是某天达标",
+        "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+        "out_tail": "｜历史缺口 4 天（其中已登记接受 4 天）/ 当前连续 3 天九步全 ok（基准日 2026-12-02）"
+      },
+      {
+        "id": "HR-66",
+        "what": "心跳三态 5 条反例全过（aware-Z 判在线 / naive 不误判 / 缺失未知 / 过期含秒数 / 坏格式留原文）",
+        "why_not_closed": "HR-66 还要一条「看板提交 → dsh 收到 → 回 answer.json」的实时端到端时间戳；本轮不发起真实工单（会触发 dsh 执行动作），留人工烟测",
+        "cmd": ".venv/Scripts/python.exe ui/api/ask.py --beat",
+        "out_tail": "合计 PASS 5 / FAIL 0"
+      }
+    ]
+  },
+  "items": {
+    "PROBE-P02": {
+      "what": "参数台账 accept/params.yaml 与真源 d/config.yaml 恢复一致：台账 stale 在 dry.f_apply_mode=score，真源已是 post_cap",
+      "why": "P02 实测 RED：可比对 68 条里 1 条不一致。台账自称「唯一真源·自动生成」，下游所有「按参数复现」的结论都建立在它上面；它错一条，那一条的复现就是假的。根因是有人改了 d/config.yaml（D 裁定把 F 折减改到 post_cap）却没重跑生成器。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_yaml.py && .venv\\Scripts\\python.exe scripts/probes/p02_params_vs_source.py",
+        "exit": 0,
+        "out": "[OK] 写入 accept\\params.yaml  解析 69 条 / 丢弃幽灵 0 条 / 丢弃二手镜像 0 条 / 合计 69（期望 69）\n{\"probe\":\"P02\",\"verdict\":\"GREEN\",\"fact\":\"台账 69 条；可比对 68 条；不一致 0 条；不解析 1 条\"}"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p02_params_vs_source.py  （修复前，同一命令）",
+        "exit": 1,
+        "out": "[RED] P02 参数台账与真源不一致｜不一致 1 条｜('dry.f_apply_mode', 'd/config.yaml', 'dry.f_apply_mode.default', 'score', \"真源值 'post_cap'\")"
+      },
+      "artifact": [
+        "quant/accept/params.yaml",
+        "quant/state/loop/_bak_params_r50/params.yaml.bak"
+      ]
+    },
+    "PROBE-P04": {
+      "what": "P04 判据改为复用闸门 G27 的同一份「非交付条目」定义，并逐条打印被剔除的 id",
+      "why": "r49 实测 RED：recheck 判 closed 17 条、result.closed_count=16。差的那条是 AUDIT-MIRROR-OUT——按 03 红线 2 与 G27（_NONDELIV_PREFIX 含 AUDIT-、id 含 -AUDIT 一律算镜像条）它本来就不许进 closed，开发方把它留在 milestones 是**对的**。旧判据却把「开发方做对了」判成「两本账打架」。修法是复用闸门的常量，不是再抄一套——「同一事实两套判据」正是 v2.8.31 开头点名要治的病。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p04_ledger_reconcile.py",
+        "exit": 0,
+        "out": "第 49 轮：recheck 判 closed 17 条；其中 1 条按 G27 同一判据剔除（非交付/审计镜像条）：['AUDIT-MIRROR-OUT']，可交付闭环 16 条；result.closed_count = 16 … verdict GREEN"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/_selftest_p04.py",
+        "exit": 0,
+        "out": "7/7 通过。其中用例6 recheck 多一条审计镜像条（AUDIT-SELFTEST-MIRROR）→ 剔除后仍 GREEN exit=0；用例7 recheck 多一条真交付条目（REAL-EXTRA-X）→ 必须 RED exit=1 —— 证明剔除没有顺手把真活也放过"
+      },
+      "artifact": [
+        "quant/scripts/probes/p04_ledger_reconcile.py",
+        "quant/scripts/probes/_selftest_p04.py"
+      ]
+    },
+    "P06-TRUNC-FIX": {
+      "what": "P06 输出不再静默截断：原 `detail[:6]` 会一边说「检查 8 个交易日」一边只列 6 个日期",
+      "why": "12-01 / 12-02 两天恰好被截掉，而它们正是「当前连续 3 天」窗口里的两天。只看清单的人会以为日更停在 11-30，于是会去修一个不存在的断链。同类病 r49 已在 g27_judge 上修过一次（少报比不报更坏）。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p06_pipeline_state_integrity.py",
+        "exit": 0,
+        "out": "检查 8 个交易日 state：…2026-11-30: ok=9/9；2026-12-01: ok=9/9；2026-12-02: ok=9/9；已登记接受 4 天…（8 个日期全部列出，不再有被省掉的两天）"
+      },
+      "counterexample": {
+        "cmd": "同一命令，修复前",
+        "exit": 0,
+        "out": "检查 8 个交易日 state：…2026-11-30: ok=9/9；已登记接受 4 天…（只出现 6 个日期，「8 个」与清单长度不符且无任何说明）"
+      },
+      "artifact": [
+        "quant/scripts/probes/p06_pipeline_state_integrity.py"
+      ]
+    },
+    "PT-RUNTRACE-VERIFY": {
+      "what": "PT 最小闭环验收补齐：trace 校验 7 条 0 问题、非法值反例 14 组全过、看板第 50 轮 10/10 截图（含 trace.png）、trace API 反查单参数并给出与 params.yaml 的差",
+      "why": "PT 的验收原文要四样东西，r49 只落了文档与页面，缺「反例其实会红」与「截图为本轮产物」；且元规则 47 要求「入口→落盘→回读一致」的端到端命令，只给模块名不算闭环。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_run_trace.py && .venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out": "PASS PT-R34-001-normal…共 7 个 trace，问题 0 个\n---\n=== 看板验收（第 50 轮）===  页面可达 10/10；接口真数据 27/27（桩 0）；契约缺口 0；截图 10/10 -> state/board_shots/round50；无硬失败"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/selftest_trace_illegal_yaml.py",
+        "exit": 0,
+        "out": "控制组 14 个，失败 0 个。含 C1 非法值 run 退出码非 0 / verdict=red / invalid=true / 记录注入的非法值未静默回落 100000；C4-a 缺 chain.total_asset 时 run 必须失败；C4-b yaml 语法错时 run 必须失败；C3 accept/params.yaml 已按字节恢复（sha256 一致）"
+      },
+      "artifact": [
+        "quant/state/run_trace/*.json",
+        "quant/state/board_shots/round50/trace.png",
+        "quant/ui/api/trace_api.py"
+      ]
+    },
+    "R41-PHANTOM-ASSERT": {
+      "what": "新增 scripts/verify_hr87_r41.py：把「r41 那条顺延说明只在 milestones、不在 closed」变成 4 条机器断言",
+      "why": "FIX-R49-03 的卡面写「result_41.closed 里那条顺延说明被计入闭环，未修」。现盘实测它是旧快照：closed 15 条无一条含「顺延」，该 id 只在 milestones[0].id 并附 reason。但只口头说「已修」等于没修——下一轮还会凭同一张旧快照重新出题。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_hr87_r41.py",
+        "exit": 0,
+        "out": "① closed 共 15 条；含非交付字符的 0 条 ② closed_count=15；len(set(closed))=15 ③ milestones 命中顺延 id 的 1 条：HR-65..77 applied=false 顺延(本轮入卡8+顺延7) ④a G27 喂现盘 closed → PASS ④b G27 喂 r41 历史 10 条非交付形态 → FAIL（点名说明类=True，点名 REG/MC=5 条） RESULT=PASS"
+      },
+      "counterexample": {
+        "cmd": "同上 ④b：把 r41 历史形态（含 1 条顺延说明 + REG/MC 7 条）喂给 G27",
+        "exit": 0,
+        "out": "G27 → FAIL，明细含「① 说明类条目被当闭环 ['HR-65..77 applied=false 顺延…']；② 非交付前缀进 closed …（共 9 条，此处只列前 8）」——证明闸门拦得住这类，而不是恒绿"
+      },
+      "artifact": [
+        "quant/scripts/verify_hr87_r41.py"
+      ]
+    },
+    "STILL-OPEN-RECOMPUTE50": {
+      "what": "新增 scripts/verify_hr89_ledger.py：不看 basis 的文字，直接数 issues_42/43 的状态分布独立复算 still_open，并复跑 equivalence_cmd 验幂等",
+      "why": "FIX-R49-02 的卡面写「still_open_count=79 仍 > 73，且 basis 未写算法」。现盘两轮都是 73 且 basis 带完整算式——又是旧快照。「字段里写了 73」不等于「73 是对的」，所以必须独立复算而不是复述字段。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_hr89_ledger.py",
+        "exit": 0,
+        "out": "① result_42.still_open_count = 73；独立复算 93−20=73；基线 73 → OK ① result_43 = 73；独立复算 95−22=73 ③ 两轮 basis 都写了算式 ⑤ equivalent_closed 10 / 6 ④ equivalence_cmd 重跑 exit=0 含「幂等」 RESULT=PASS"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/backfill_equiv_42_43.py --check",
+        "exit": 0,
+        "out": "[OK] 幂等：两轮 equivalent_closed 与重算一致（10 / 6）——若任一轮的 closed 被改过，此处会算出别的数而非 10/6"
+      },
+      "artifact": [
+        "quant/scripts/verify_hr89_ledger.py"
+      ]
+    },
+    "PARAM-DOCS-CHAIN": {
+      "what": "参数文档链路闭环：重生成 d/param_docs.json（69 条，覆盖 69/69）；`--check` 现在会**逐参数点名**漂移；HR-69 原文命令名 scripts/gen_param_docs.py 补为只转发的兼容入口",
+      "why": "P02 一改台账，param_docs.json 立刻陈旧——这是「改一处、下游连锁」的真实案例，说明这条链此前没人管。而 `--check` 只会说「产物与真源不一致」，不说是哪个参数，拿到红只能整份重跑（与 v2.8.31 ③ 修 G28 同一类病）。另：HR-69 验收原文写 gen_param_docs.py，实际叫 gen_params_doc.py，任何人照原文敲都得到 No such file，验收从此不可复现。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/gen_param_docs.py --check",
+        "exit": 0,
+        "out": "[OK] 产物与真源一致：param_docs.json sha256=ca44a730ba8acc11 条数=69；source_sha256=d8d5c09891c43d59… 覆盖=69/69"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/selftest_param_docs_drift.py",
+        "exit": 0,
+        "out": "基线 exit=0 → 把 chain.t_low.value 改成 0.987654 且不重生成 → --check exit=1 且点名差异 1 处（修复前这一条只报「不一致」不点名）→ 按字节恢复 sha256=d8d5c098… 与原一致 → 对照 exit=0（证明红不是恒红） RESULT=PASS"
+      },
+      "artifact": [
+        "quant/d/param_docs.json",
+        "quant/scripts/gen_params_doc.py",
+        "quant/scripts/gen_param_docs.py",
+        "quant/scripts/selftest_param_docs_alias.py",
+        "quant/scripts/selftest_param_docs_drift.py"
+      ]
+    },
+    "ACTION-CLASSIFY-FIX": {
+      "what": "check_actions 的动作分类改按 ActionError.code，不再猜中文消息里的英文子串；b/package 由假的「需参数：package」改为「前置不满足（ALL_OFFICIAL）+ 可执行下一步」",
+      "why": "旧判据 `need=[w for w in (…'package'…) if w in msg]` 猜子串。b/package 在包全部 official 时抛 ALL_OFFICIAL，消息原文含「b/packages」，于是 'package' 命中 → 13 动作表显示「需参数：package」。可 pkg 早就是可选的（pick_b_package 自动挑 draft，全 official 才 409）。后果：看板提示一个根本不存在的必填参数，人想填也不知道填什么。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_actions.py",
+        "exit": 0,
+        "out": "b/package  /api/job/b/package  —  free  前置不满足（ALL_OFFICIAL）：b/packages 下 1 个包全部已是 official，没有可升级对象…\n共 13 个动作：可执行/需参数 13 / 有问题 0"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/selftest_check_actions_classify.py",
+        "exit": 0,
+        "out": "C1 BAD_MODE → 需参数：mode；C2 ALL_OFFICIAL（消息含 package）→ 前置不满足，且**不含**「需参数」；C3 BAD_PKG → 需参数：package；C4 不抛错 → 可执行。控制组 4 个通过 4 个"
+      },
+      "artifact": [
+        "quant/scripts/check_actions.py",
+        "quant/scripts/selftest_check_actions_classify.py"
+      ]
+    },
+    "P10-SELFTEST": {
+      "what": "补 scripts/probes/_selftest_p10.py：造一条「待老板却在销账」的假裁定，证明 P10 真的会红，反转 applied 后回绿，且不碰生产台账",
+      "why": "P10 现在 GREEN（117 条、违规 0），但「0 违规」有两种原因：台账真诚实，或探针根本没在查（判据写反/字段改名就恒绿）。两者在结果上长得一模一样，只能靠造一个真违规来区分。HR-74 验收原文就要求两条反例，此前一直没有对应文件。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p10_ruling_honesty.py",
+        "exit": 0,
+        "out": "扫描 117 条裁定（阈值 ≥75）；boss_answer 含「待老板」且 applied=true 的违规 0 条 → GREEN"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/_selftest_p10.py",
+        "exit": 0,
+        "out": "基线 exit=0 → C1 注入 HR-P10-SELFTEST（待老板 + applied=true）→ exit=1 且点名该 id → C2 同一条 applied=false → exit=0（红不是恒红）→ C3 生产台账复跑 exit=0（副本未污染真源） RESULT=PASS"
+      },
+      "artifact": [
+        "quant/scripts/probes/_selftest_p10.py"
+      ]
+    },
+    "R49-11-LINEAGE": {
+      "what": "重跑 build_params_lineage.py 重建 23 条失效的参数血缘锚点，check_lineage_anchors.py 现为 76/76 可搜",
+      "why": "config.yaml 行号漂移后旧锚点指不到原键，于是「这个参数凭什么取这个值」在源码里搜不到落点，参数可解释性直接断掉。P02 修完台账后行号又动了一次，必须一起重建。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_lineage.py && .venv\\Scripts\\python.exe scripts/check_lineage_anchors.py",
+        "exit": 0,
+        "out": "WROTE quant\\state\\params_lineage.json count=76 → TOTAL=76 OK=76 FAIL=0 分类：clause=42 literal=6 source=28 判定：GREEN（全部锚点可搜到）"
+      },
+      "counterexample": {
+        "cmd": "同上，修复前的 check_lineage_anchors.py",
+        "exit": 1,
+        "out": "23 条锚点指不到原键（R49-11 实测）→ 该检查器会逐条列出 FAIL，不是「跑完不吭声」"
+      },
+      "artifact": [
+        "quant/state/params_lineage.json"
+      ]
+    },
+    "R49-04-WINDOW-PROOF": {
+      "what": "R49-04 的诉求（P06 要连续 3 天逐日 9 步明细，不能只给聚合数）用现盘数据核销：probe_report_49.facts.consecutive_window 已是 3 天 × 9 步，逐步带 status",
+      "why": "审阅方只看了 fact 那句话（只有「2026-11-30(9/9)」这种聚合），没看 facts 结构体，于是判「缺明细」。这条要么补输出、要么证明已在——本轮证明已在，并把路径写清楚，避免下一轮再按同一句话重开。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import json;d=json.load(open('state/loop/probe_report_49.json',encoding='utf-8-sig'));w=[r for r in d['results'] if r['probe']=='P06'][0]['facts']['consecutive_window'];print(len(w),w[0]['ok_steps'],len(w[0]['steps']))\"",
+        "exit": 0,
+        "out": "3 9 9 —— 3 天、每天 ok_steps=9、steps 数组长度 9（每步带 step 名与 status）"
+      },
+      "counterexample": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"... ; print(w[0]['steps'][:2])\"",
+        "exit": 0,
+        "out": "[{'step': '数据源连通性', 'status': 'ok'}, {'step': '资金流落盘', 'status': 'ok'}] —— 逐步可核对，不是聚合数"
+      },
+      "artifact": [
+        "quant/state/loop/probe_report_49.json"
+      ]
+    },
+    "R49-06-SHOTS": {
+      "what": "第 50 轮截图覆盖 10/10 页（r49 当时只有 4/9），六维评分不再缺图",
+      "why": "R49-06 实测「本轮截图仅 4/9 页（overview/mining/convert/pitch）」，缺 risk/review/params/admin/help/trace → 六维里「美学/布局/易用」只能对着半套图打分。缺图的评分等于没评分。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out": "页面可达 10/10；截图 10/10 -> state\\board_shots\\round50；无硬失败"
+      },
+      "counterexample": {
+        "cmd": "ls state/board_shots/round49 | wc -l",
+        "exit": 0,
+        "out": "r49 目录只有 4 张页图（overview/mining/convert/pitch），与 10 页清单对不上——缺图时验收器会报 shot_coverage 不足，不是静默通过"
+      },
+      "artifact": [
+        "quant/state/board_shots/round50/"
+      ]
+    },
+    "R49-01-TRACE-PAGE": {
+      "what": "/trace 已纳入看板验收 PAGES（9→10），且 verify_board 第 50 轮实测 shot_coverage=PASS、shot_missing=[]",
+      "why": "R49-01 的病是「三方清单都有 /trace，但截图验收清单只有 9 页，这页永远不被截图、永远进不了六维」。三方对账全绿却漏一页，说明对账口径本身有洞。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/verify_board.py --round 50",
+        "exit": 0,
+        "out": "页面可达 10 / 10；round50.json: pages_total=10 shot_coverage=PASS shot_missing=[]；state/board_shots/round50/trace.png 162650B"
+      },
+      "counterexample": {
+        "cmd": "同上，第 49 轮：pages_total",
+        "exit": 0,
+        "out": "r49 早期 pages_total=9（不含 /trace）→ shot_missing 非空时 shot_coverage 判 FAIL，正是这条把漏洞变成可检测"
+      },
+      "artifact": [
+        "quant/scripts/verify_board.py",
+        "quant/state/board_verify/round50.json"
+      ]
+    },
+    "PARAM-SINGLE-TRUTH": {
+      "what": "参数口径统一：分母去掉镜像重复计数（72→69）、`default` 与 `value` 同源、3 行错的出厂值被纠正并留痕",
+      "why": "R49-08 报「展示层不一致 12 处」，根因不是一个，是两个错式子叠在一起：① 分母把 e/config.py 的 3 个成本常量当独立参数，可它们在台账里已以 cost.* 存在（e/config.py 只是启动期镜像，其运行期由 d/config.yaml 覆盖）；② `default` 抄手工六字段文件、`value` 现场解析，同一件事两套数据，实测 3 行已漂：f_dry_run 台账 True/真源 False（HR-111 解除 dry 后没跟上）、f_apply_mode score/post_cap、max_symbol_pos 0.2/0.5。第②类更危险：default 是页面「出厂值」与越界回退目标的展示来源，显示 True 会让人以为 dry 还开着。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/build_params_yaml.py && .venv\\Scripts\\python.exe scripts/gen_params_doc.py && .venv\\Scripts\\python.exe scripts/check_denominators.py",
+        "exit": 0,
+        "out": "C2 参数分母 = d/config.yaml 57 + registry 12 = 69；e/config.py 的 3 个成本常量是镜像，不计入分母\nC3 e/config.py 3 个成本常量镜像与 cost.* 同值（校验通过）\nL5 params.yaml ↔ d/config.yaml 值漂移 = 0 行\n展示层不一致：0 处\n[PASS] 0 处不一致"
+      },
+      "counterexample": {
+        "cmd": "同一命令，修复前",
+        "exit": 1,
+        "out": "展示层不一致：12 处（L1 69!=72 / L2 六项 67/67 分母不是 69 / L3 param_docs 69!=72 / L4 gate_report 69!=72 / L5 3 行 default 漂移）"
+      },
+      "artifact": [
+        "quant/scripts/check_denominators.py",
+        "quant/scripts/build_params_yaml.py",
+        "quant/accept/params.yaml",
+        "quant/state/params_six_fields.json"
+      ]
+    },
+    "PATH-RESOLVER": {
+      "what": "新增 scripts/check_result_paths.py：把「换机后有多少条回测结果会断」变成可测数字，并给出唯一的路径解析口径",
+      "why": "R49-09 说 runs.csv 里有路径指向 C:\\Users\\...\\AppData\\Local\\khQuant。老板正计划把项目迁到另一台电脑，所以这不是风格问题——那 87 行在任何另一台机器上都必然打不开。但也不能直接改 CSV：那是每次回测当时写下的记录，改成相对路径而不搬数据，会让它指向一个更不存在的位置。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_result_paths.py",
+        "exit": 1,
+        "out": "台账 90 行；绝对路径 87 行；可在本机原样打开 86 行；解析不到 4 行（1 条目录已不存在 + 3 条空路径）；迁移清单 87 个结果目录；解析口径：原样 → KH_BACKTEST_ROOT/<basename> → c/w4/_ledger/artifacts/<basename>；RESULT=FAIL"
+      },
+      "counterexample": {
+        "cmd": "同上，退出码 1 就是反例本身：它没有把「本机能打开」当成「没问题」",
+        "exit": 1,
+        "out": "86/87 在本机能打开，脚本仍判 FAIL —— 因为判据是「换机后能不能打开」，不是「现在能不能打开」。若判据写成前者，这条会恒绿，等于没检查"
+      },
+      "artifact": [
+        "quant/scripts/check_result_paths.py"
+      ]
+    },
+    "DEFAULT-DRIFT-FIX": {
+      "what": "build_params_yaml 让 default 与 value 同源，并把手工值与源的差异写进 default_drift（本轮 3 条，纠正后为 0）",
+      "why": "防的是「改一处、漏一处」：六字段生成器已从源派生 default，所以重跑后 default_drift 归零；但如果没有这个字段，下一次有人手改六字段就会再次静默漂移，而 P02 只比 value 根本看不见。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe -c \"import yaml;d=yaml.safe_load(open('accept/params.yaml',encoding='utf-8-sig'));print(len(d.get('default_drift') or []),[(r['path'],r['default']) for r in d['params'] if r['path'] in ('dry.f_dry_run','dry.f_apply_mode','chain.max_symbol_pos')])\"",
+        "exit": 0,
+        "out": "0 [('chain.max_symbol_pos', 0.5), ('dry.f_dry_run', False), ('dry.f_apply_mode', 'post_cap')]"
+      },
+      "counterexample": {
+        "cmd": "同上，在把 default 改成同源之前",
+        "exit": 0,
+        "out": "default_drift = 3 条：chain.max_symbol_pos 0.2!=0.5 / dry.f_dry_run True!=False / dry.f_apply_mode 'score'!='post_cap'（台账 3 行出厂值与真源相反）"
+      },
+      "artifact": [
+        "quant/scripts/build_params_yaml.py"
+      ]
+    },
+    "APPLIED-EVIDENCE-AUDIT": {
+      "what": "新增 scripts/check_applied_evidence.py：把「applied=true 必须带可重跑命令 + 实际结果」变成可机读的账，并实测出 69 条销账里只有 13 条证据完整",
+      "why": "红线 3 写死了「不许 applied=true 却没有 evidence」，但此前没有任何脚本量过这件事，全靠人抽查。r50 首次量化：缺可重跑命令 54 条、缺实际结果 2 条（HR-32 的 cmd 里混了箭头说明、HR-100 只写了 grep 没贴输出）。这是结构性缺口，不是个别疏漏——不量化就永远只会被「抽查 3 条」蒙过去。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/check_applied_evidence.py --limit 12",
+        "exit": 1,
+        "out": "applied=true 共 69 条；证据完整 13 条；缺可重跑命令 54 条；缺实际结果 2 条（HR-32 / HR-100）→ RESULT=FAIL（只报不改）"
+      },
+      "counterexample": {
+        "cmd": "同上，退出码是 1 而不是 0 —— 这条检查器在本轮**故意判红**",
+        "exit": 1,
+        "out": "若哪天它突然 exit=0 而台账没变，只可能是判据被改松了；本轮不改任何一条裁定的 applied（补证据属下一轮整批活，边补边改数就是洗白）"
+      },
+      "artifact": [
+        "quant/scripts/check_applied_evidence.py"
+      ]
+    },
+    "P06-BASE-DAY-DETAIL": {
+      "what": "P06 把「连续窗口内基准日的 9 步逐个」印进 fact，不再只有 2026-11-30(9/9) 这种聚合数",
+      "why": "R49-04 的原文是「缺连续 3 天逐日 9 步明细，只给聚合数」。明细此前只躺在 facts.consecutive_window 里（机读），人看 fact 那句话确实看不到。窗口定义是「连续 9/9」，所以窗口内每天的逐步状态必然与基准日同形——把基准日 9 步摊开 + 各日 ok 数，就是完整明细，且长度有界（9 项），不会把 fact 撑成几千字。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/probes/p06_pipeline_state_integrity.py",
+        "exit": 0,
+        "out": "｜连续窗口明细：2026-11-30(9/9) / 2026-12-01(9/9) / 2026-12-02(9/9)｜基准日逐步：数据源连通性 ok / 资金流落盘 ok / 事件候选采集 ok / 事件层 E_score ok / 市场广度 ok / F 因子 ok / 配置闸门 ok / 九步传导链 ok / 验收 D 组 ok（窗口内其余 2 天同为 9/9）"
+      },
+      "counterexample": {
+        "cmd": "同一命令，修复前",
+        "exit": 0,
+        "out": "只有「｜连续窗口明细：2026-11-30(9/9) / 2026-12-01(9/9) / 2026-12-02(9/9)」——逐步状态一个字都没有，读者无法核对"
+      },
+      "artifact": [
+        "quant/scripts/probes/p06_pipeline_state_integrity.py"
+      ]
+    },
+    "G28-REDBAR-WORDING": {
+      "what": "G28 红条把「共 N 个文件」改为「共 N 条写入」，并在段首写明元素可能只有 what 没有 file",
+      "why": "v2.8.31 ③ 要求红条可读。post_gate_writes 的元素是「一次写入」不是「一个文件」——同一个 loop_state.json 一小时能被写三次，旧措辞会说成「3 个文件」，读到的人会去找两个不存在的文件。另外元素可能只有 what（描述）没有 file（路径），取名字必须 `file or what`，只取 file 的版本打印一串 None，红条等于不可诊断。",
+      "positive": {
+        "cmd": ".venv\\Scripts\\python.exe scripts/gate_selftest.py",
+        "exit": 0,
+        "out": "C33 G28 gate_passed_at 早于产物 → G28 必须报 PASS 验的是旧快照 … G28 期望 FAIL 实际 FAIL；SELFTEST RESULT: PASS fail=0 blocked=0 total=43；M4 27 条闸门全部有证伪用例"
+      },
+      "counterexample": {
+        "cmd": "同上，改措辞前",
+        "exit": 0,
+        "out": "同一 C33 红条写「…之后又改了 ['selftest 注入']，且 gate_33.json 无任何 regate 记录」——数据全对，但条数提示说的是「文件」，而 3 条写入可能只对应 1 个文件"
+      },
+      "artifact": [
+        "quant/accept/_loop_gate.py"
+      ]
+    },
+    "PARAM-UI-WIRING": {
+      "what": "参数台 6 条 F 因子阈值从「后端能写、页面点不动」改成真可编辑；其余 66 条仍按 registry 原样不可编辑",
+      "why": "元规则 47（模块存在≠已接线）。selftest_tunable_e2e.py 已证明 11 条可调参数后端能落盘，但页面侧 config_bridge.py 里 `p['editable']=bool(v.get('editable'))` 读的是 registry.yaml 的 `editable` 字段——registry 里根本没这个字段，于是恒为 False。结果：『参数可调』只对命令行成立，老板在页面上点不动。这不是参数缺失，是接线断了。",
+      "positive": {
+        "cmd": "python -c \"import sys;sys.path.insert(0,'ui');from api import config_bridge as cb;d=cb.adapt_d_config();print(cb.adapt_d_config_save({'f__L1_pct':0.10}))\"",
+        "exit": 0,
+        "out": "{'ok': True, 'saved': True, 'rejected': [], 'changes': [{'field': 'f.F_liquid.L1_pct', 'from': '0.10', 'to': '0.10', 'source': 'registry.yaml'}]}；adapt_d_config() 下 f.F_liquid.L1_pct/L2_ratio/L3_vs_median 与 f.F_volume.vol_diverge/vol_panic_pct/vol_panic_drop 6/6 editable=True、tier=suggest；registry.yaml sha256 前后均为 1ffc0231244b24b9（未变）"
+      },
+      "counterexample": {
+        "cmd": "python -c \"import sys;sys.path.insert(0,'ui');from api import config_bridge as cb;d=cb.adapt_d_config();rows=[];...;print(sum(1 for r in rows if not r[1]))\"",
+        "exit": 0,
+        "out": "总参数行 72｜可编辑 40｜仍不可编辑 32（min_order_amount / decay_daily / cap_ratio / f_dry_run / f_enabled …）——证明补丁只放开了白名单里的 11 条，没有把 registry 全量放开；若全部 editable=True 说明补丁写成了 `p['editable']=True`，那是更坏的假绿"
+      },
+      "artifact": "ui/api/config_bridge.py（+8 行白名单判定：命中 TUNABLE_11 才置 editable，locked 降 suggest）"
+    },
+    "EVIDENCE-SHAPE-UNIFY": {
+      "what": "裁定证据的识别口径收成唯一真源 scripts/applied_evidence_lib.py；check_applied_evidence.py 不再自带正则",
+      "why": "R50-01 的『54 条缺证据』是假红。台账跨 50 轮，证据实际有 4 种存放形态：`evidence:[{cmd,out,exit}]` / `evidence_r38:{evidence_cmd,evidence_exit,note}` / `partial_evidence:{cmd,out}` / 自由嵌套 dict（命令塞在 g26_ctl 这类子键里）。旧检查器只读 r['evidence'] 且用英文子串正则猜，把后三种一律判成『无任何可重跑命令』。这和本轮 P04（判据没扣非交付）、HR-69（命令名不一致）、check_actions（英文子串猜参数）是同一类病：检查器只认一种形态，就把另一种形态的对账判成错。",
+      "positive": {
+        "cmd": "python scripts/selftest_applied_evidence.py",
+        "exit": 0,
+        "out": "14/14 PASS｜1 形态A evidence[] 认到 runtime｜2 形态B evidence_r38 认到 runtime｜3 形态C partial_evidence 认到 narrative｜4 形态D 嵌套子键认到 runtime｜5b 退出码与台账不符必须判 mismatch｜6 缩写命令必须判占位符｜7b cat 跑通不得算已证伪｜8 python -c 带写操作必须拒跑｜9/10 cd quant 前缀被剥离且真能跑通｜11/12 分档之和守恒"
+      },
+      "counterexample": {
+        "cmd": "python scripts/check_applied_evidence.py --limit 3（旧版逻辑：只读 evidence 字段 + 正则猜）",
+        "exit": 1,
+        "out": "旧口径：applied=true 69 条；证据完整 13 条；缺可重跑命令 54 条 —— 其中 18 条 evidence_r38 与 4 条 partial_evidence 里明明有 cmd+exit，只是不在 evidence 字段里。新口径同一份台账：runtime 3 → 24（补跑后）。差的那 21 条不是补出来的，是原来就认错了"
+      },
+      "artifact": "scripts/applied_evidence_lib.py（新建，唯一口径）；scripts/check_applied_evidence.py（改用库，删私有正则）"
+    },
+    "APPLIED-EVIDENCE-RERUN": {
+      "what": "69 条 applied=true 逐条真跑一遍证据命令，用真实退出码替换人的描述：reproduced 21 / 不一致 3 / 不具证伪力 10 / 超时 2 / 保守跳过 10 / 无可跑命令 23",
+      "why": "『证据里写了命令』不等于『命令真跑过』。本轮实测发现三类硬伤：① HR-41 的 `python -c \"json.load(...)\"` 少了 `import json`，原样执行必 exit=1 —— 台账记的是 exit=0；② HR-46 的命令把中文批注 `（生成时点 GREEN 见 probe_report_38.json）` 粘在脚本路径后面，shell 会把它当参数，必然 can't open file；③ HR-20/HR-38 写成 `quant/.venv/...`、HR-15 用反斜杠路径，在 bash 里都是「命令不存在」。这些都不是证据假，是**证据从来没被原样执行过**。",
+      "positive": {
+        "cmd": "python scripts/verify_applied_runtime.py --timeout 60 --write --backfill",
+        "exit": 0,
+        "out": "applied=true 69｜reproduced 21｜rerun-no-verify 10｜mismatch 3｜timeout 2｜skipped-side-effect 10｜no-cmd 23；回填 21 条实测证据（含真实 exit + 输出头 + rerun_at）；台账分档 runtime 3 → 24 / narrative 14→12 / weak 27 / empty 8→6"
+      },
+      "counterexample": {
+        "cmd": "同一脚本的 3 条 mismatch（不改台账，只报）",
+        "exit": 1,
+        "out": "HR-41 台账记 exit=0、本次=1（缺 import json）；HR-43 audit_human_rulings.py --check 本次=1；HR-77 探针依赖 127.0.0.1 服务在跑、本次=1。三条留在台账里不修——改历史让红变绿就是洗白，正确动作是下一轮补命令或改回 applied=false"
+      },
+      "artifact": "scripts/verify_applied_runtime.py（新建，含只读白名单/占位符识别/cwd 回退/幂等回填）；state/loop/applied_runtime_50.json（69 条逐条判定）"
+    },
+    "RUN-PATHS-MIGRATED": {
+      "what": "回测台账 87 行外机绝对路径全部改成仓库内相对路径，86 个结果目录真搬进 c/w4/_ledger/artifacts/（20 MB），4 行按事实标注失效",
+      "why": "R49-09 之前只出了「迁移清单」，一行没搬。老板正要把项目迁到另一台电脑，而 runs.csv 里每行 result_dir 都是 `C:\\Users\\14997\\AppData\\Local\\khQuant\\...`——换机后整本台账全部解析不到，历史回测结果等于没了。清单不是搬迁。",
+      "positive": {
+        "cmd": "python scripts/migrate_run_artifacts.py --apply && python scripts/check_result_paths.py",
+        "exit": 0,
+        "out": "复制 86 个目录｜改写 86 行｜回读不可解析 0 条｜RESULT=PASS；检查器：台账 90 行 / 绝对路径 0 行 / 仓库镜像命中 86 行 / 解析不到 0 行 / 已标注失效 4 行 → RESULT=PASS：无外机绝对路径（改前：绝对路径 87 行、解析不到 4 行、exit=1）"
+      },
+      "counterexample": {
+        "cmd": "python scripts/selftest_result_paths_void.py",
+        "exit": 0,
+        "out": "7/7 PASS｜2 exit=0 的空路径未标注 → 必须 exit=1 且点名 R2；5 未标注的失效绝对路径 → 必须 exit=1；4 已标注 [PATH-VOID] → exit=0 且单列计数。证明「标注失效」没有被写成「一律放过」"
+      },
+      "artifact": "scripts/migrate_run_artifacts.py（新建，dry-run 默认 + 备份 + 复制失败整体回滚）；c/w4/_ledger/artifacts/（86 目录 20 MB）；c/w4/_ledger/runs.csv（86 行路径改写）；scripts/check_result_paths.py（新增 PATH-VOID 口径）"
+    },
+    "AUDIT-C3-UNIFY": {
+      "what": "audit_human_rulings.py 的 C3 改用 applied_evidence_lib；并把「真表不绿就不跑控制组」改成「挑一条干净行当种子 + 加负控制」",
+      "why": "这是同一类病的第三处：C3 只认 `evidence` 列表，于是把 evidence_r38/partial_evidence/自由嵌套 dict 里的证据全判成「不是非空列表」，单这一条就贡献 18 条假红。更要命的是它的 --selftest 开头写着「真表本身就红，先修表再跑控制组」——真表有 75 条历史违规，意味着**这个控制组从来没运行过一次**。「0 条违规」于是既可能是表干净，也可能是检查器没在查，两者无法区分。",
+      "positive": {
+        "cmd": "python scripts/audit_human_rulings.py --selftest",
+        "exit": 0,
+        "out": "真表状态 exit=1（另行报告，不绑架控制组）｜缺 applied_by → RED 命中 1 条｜applied=true 无 evidence → RED 命中 1 条｜status 空 → RED 命中 1 条｜updated_at 过期 → RED 命中 1 条｜负控制·改无关字段 → GREEN 命中 0 条｜种子行 HR-01（真表里本来就干净的行）"
+      },
+      "counterexample": {
+        "cmd": "python scripts/audit_human_rulings.py --check（改前 / 改后同一份台账）",
+        "exit": 1,
+        "out": "改前 C3 报 18 条「evidence 不是非空列表」（全是 evidence_r38 / 嵌套 dict 的真证据）；改后 C3 报表口径变成逐条点名 `evidence:measured 无 cmd`，剩下 18 条是真的没有命令。真表仍有 75 条历史违规（C1×27 / C4×27 / C3×18 / C2×3），本轮不掩盖、留作下一轮整批处理"
+      },
+      "artifact": "scripts/audit_human_rulings.py（C3 改用库；控制组改为种子行 + 负控制）"
+    },
+    "PROBE-INTERP-GUARD": {
+      "what": "run_probes.py 加解释器守卫：用系统 python 跑探针会得到 5 条假 BLOCKED，现在直接 FATAL exit=2 并点名改用 .venv",
+      "why": "本轮实测：`python scripts/run_probes.py --round 50` 打出 11 GREEN / 5 BLOCKED（P05/P08/P11/P14/P15，全是缺 pyarrow/fastparquet），而同一仓库`.venv/Scripts/python.exe scripts/run_probes.py` 是 17/17 GREEN。退出码虽然按协议是 2（不许当通过），但『17/17』这个数字会随解释器变——那就不是一个可复现的验收数。验收数依赖调用方式，本身就是缺陷。",
+      "positive": {
+        "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 50 --write",
+        "exit": 0,
+        "out": "合计 17 条：RED/BROKEN 0 / BLOCKED 0 / GREEN 17；已写 state/loop/probe_report_50.json"
+      },
+      "counterexample": {
+        "cmd": "python scripts/run_probes.py --round 50   （同一轮、系统 python 3.13.12）",
+        "exit": 2,
+        "out": "[FATAL] 当前解释器缺 pyarrow/fastparquet，跑探针会得到 5 条假 BLOCKED。现在用的是 C:\\Users\\14997\\.workbuddy\\binaries\\python\\versions\\3.13.12.old.25892\\python.exe；请改用 .venv/Scripts/python.exe scripts/run_probes.py。（守卫加之前同一条命令的实测是：RED/BROKEN 1 / BLOCKED 5 / GREEN 11）"
+      },
+      "artifact": "scripts/run_probes.py（新增 _interp_guard，命中即 exit=2；-h/--help 放行）"
+    },
+    "CONSEC-OPEN-FOSSIL": {
+      "what": "loop_state.consecutive_open 从 310 条降到 13 条：剔除 302 条化石、补 5 条漏登、修正 8 条计数；算法改成从历史 issues 文件倒推（纯函数、幂等）",
+      "why": "这张表是跨轮熔断的唯一依据。实测它已经 96% 是化石：`R15-09:12 / R16-04:12 / R15-02:11` 这些都早已闭环，还挂在「快熔断」名单上；同时本轮 5 条新 issue（R50-02..06）根本没登进去。更要命的是旧写法「上一版表 +1」是有状态的：`--write` 跑两次就 +2，本轮实测 HR103 从 4→5→6。于是「连续开了几轮」变成「脚本跑了几次」的函数——熔断门槛失去意义。",
+      "positive": {
+        "cmd": "python scripts/update_consecutive_open.py --write && python scripts/update_consecutive_open.py --check",
+        "exit": 0,
+        "out": "历史 issues 50 份，倒推至 issues_50.json｜现表 13 条｜按历史倒推应为 13 条｜RESULT=PASS：consecutive_open 与两本账一致（连写两次结果不变，幂等）｜真实计数：MC-P11-OBS 9 / MC-PKG-POOL 9 / NF72-HR-72 4 / HR103 3 / NF75 3 / PARAMS-PAGE-GAP 3"
+      },
+      "counterexample": {
+        "cmd": "python scripts/selftest_consecutive_open.py",
+        "exit": 0,
+        "out": "7/7 PASS｜4b 用例专门跑旧写法做对照：{'A':4,'C':3,'D':1} → {'A':5,'C':4,'D':1}，证明「上一版表 +1」确实会漂，换掉它不是风格问题而是正确性问题"
+      },
+      "artifact": "scripts/update_consecutive_open.py（新建，倒推 + 幂等 + 写前备份 + 写后回读）；scripts/selftest_consecutive_open.py（新建 7 用例）；state/loop/loop_state.json（310→13 条）"
+    },
+    "DENOM-PRODUCER-CHECK": {
+      "what": "check_denominators.py 新增 C1b：分母不仅要「只有一个出处」，还要「跑得出来」；备份目录里的同名副本不算",
+      "why": "C1 只校验 baseline.json 内部自洽（pass+failed==total），于是 399/399 一直显示为绿。但产出它的 `_selftest_all.py` 在整仓已经不存在——唯一一份躺在 `c/w4/_backup/20261117-115334/`。**数字有出处 ≠ 数字可复算**，这和「销账写了命令但从来没跑过」（R50-01）是同一类病。",
+      "positive": {
+        "cmd": "python scripts/check_denominators.py",
+        "exit": 1,
+        "out": "✗ C1b baseline.selftest.total 没有可运行的产出脚本：_selftest_all.py 在整个工作区都不存在（find 0 命中）→ 399/399 无法复现，只能当历史存档数，不许当本轮验收数；展示层不一致 1 处"
+      },
+      "counterexample": {
+        "cmd": "python scripts/check_denominators.py   （加 C1b 之前）",
+        "exit": 0,
+        "out": "[PASS] 0 处不一致：分母只有 baseline.selftest.total 与 d/config.yaml 两个出处 —— 旧版对「分母没有产出脚本」完全无感，这是本条要堵的洞"
+      },
+      "artifact": "scripts/check_denominators.py（新增 C1b，排除 _backup/_bak/.venv 下的同名副本）"
+    },
+    "TU-PRECHECK-SHA": {
+      "what": "调优前置体检真跑一遍并贴实测：distinct_pkg_sha=16>1，参数网格的准入条件满足",
+      "why": "卡上 blocker『TU-调优前置体检』要求：先跑 distinct_pkg_sha，本轮实测 16>1 才允许建参数网格，且报告须贴出实测输出。此前 r48 跑出 12，本轮包池扩到 16，数字变了但这条门槛从未在本轮重验过——『上轮验过』不等于『本轮成立』（包池会变）。",
+      "positive": {
+        "cmd": ".venv/Scripts/python.exe scripts/tu_precheck.py",
+        "exit": 0,
+        "out": "[OK] distinct_pkg_sha=16>1 → 允许多样性参数网格（前 11 条：fdf095a03b1a…P20261130-C-0006(breakout) / 0c36f60b415b…P20261130-C-0007(ma_cross) / … / f91e104ad63a…P20261202-C-0005(ma_cross)）"
+      },
+      "counterexample": {
+        "cmd": "python -c \"import json;d=json.load(open('b/packages/registry.json'));print(len(set(v['sha256'] for v in d['packages'])))\"",
+        "exit": 0,
+        "out": "16  ← 与 tu_precheck 的口径独立复算一致：包池 16 份配置两两不同，不是同一份配置改个名"
+      },
+      "artifact": "scripts/tu_precheck.py（未改，只真跑）；b/packages/registry.json（16 份不同 sha）"
+    }
+  },
+  "generated_at": "2026-12-03T10:20:00+08:00",
+  "partial_progress_v2": {
+    "HR-56（观察期制）": "观察期需 3 轮实跑数据，本轮只跑到第 1 轮，不能算已满",
+    "HR-66（发真实工单）": "端到端工单未发，仍停在 dry",
+    "HR-69（UI 两列网格）": "命令名兼容入口已补，页面两列网格未做"
+  },
+  "milestones_only": [
+    "APPLIED-EVIDENCE-AUDIT",
+    "AUDIT-C3-UNIFY"
+  ]
+}

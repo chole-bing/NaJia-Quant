@@ -1,0 +1,180 @@
+{
+  "round": 4,
+  "generated_at": "2026-11-24T20:43:12+08:00",
+  "note": "L2 只拆方案不做。5 条均在 02 §2.3 的四条硬要求内：≥2 方案、每方案有真跑 evidence、有 cost/risk/rollback、有 if_nobody_decides。",
+  "requests": [
+    {
+      "id": "DR4-01",
+      "issue_id": "R4-01",
+      "question": "检查器（accept/check.py）在 11-20 16:08 被改过、无 signoff、基线仍指 11-17 版本，报告首段因此自认「本次结果不可采信」。现在选：A 接受这次改动（补 signoff + 把基线更新为当前哈希）；B 回滚 check.py 到 e2d02bf1 版本。",
+      "options": [
+        {
+          "key": "A",
+          "do": "补一份 signoff：写明 A6/A7 口径从「跨 run 重跑一致」放宽为「run 内一致」、依据是 RUN-001 期间参数池被换过、影响是历史 A6 红条不再复现；然后把 accept/_check_baseline.sha256 更新为当前 DB3A92D530FEEB6C…，重跑 check.py --all 让报告首段不再告警。",
+          "cost": "写 1 份 signoff + 改 1 个 66 字节的基线文件 + 重跑 1 次 --all（约 3 分钟）。",
+          "risk": "承认「判据被放宽」：A6 以后只查 run 内重跑一致，跨 run 漂移不再被自动抓；若哪天有人靠换参数池刷结果，这道门不会响。台账里会永久留一条「判据放宽」记录。",
+          "reversible": true,
+          "rollback": "把 accept/_check_baseline.sha256 改回 e2d02bf120610cf6c63fe9ee741d00441365732dd438ddf6a4db8904fae6d6f1（单行文件），删掉新增的 signoff_4.json；报告下次 --all 会自动回到「不可采信」状态。",
+          "evidence": [
+            {"cmd": "(Get-FileHash accept\\check.py -Algorithm SHA256).Hash.Substring(0,16); (Get-Content accept\\_check_baseline.sha256).Substring(0,16)", "out": "DB3A92D530FEEB6C\ne2d02bf120610cf6"},
+            {"cmd": "Get-ChildItem state\\loop\\signoff_*.json | Measure-Object | % Count", "out": "0"},
+            {"cmd": "python -c \"s=open('accept/check.py',encoding='utf-8').read().splitlines();[print(i+1,l) for i,l in enumerate(s[207:212],207)]\"", "out": "208 # 2026-11-19 改口径：按 run 作用域判（与 A6 同一口径、同一决定）。\n209 # 依据（实测）：RUN-001 期间参数池被换过…\n212 # 因此判「正式 run 内重跑是否一致」…"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "把 accept/check.py 回滚到基线哈希 e2d02bf1 对应的版本，然后 --all 重跑，让报告与基线一致。",
+          "cost": "需要在仓库外找 e2d02bf1 版本副本；找不到就得按 diff 逆向重写 4 个改动块，重写后还需重新验证 38 条检查全部可跑。",
+          "risk": "仓库内没有 e2d02bf1 的副本（唯一备份 check.py.bak-accept=CA0D0A4E，是 11-20 12:31 的另一版）。逆向重写无法证明与原基线逐字节相同——那就等于用一份「自己写的基线」替代基线，比现状更不可信。且回滚后 A6/A7 回到旧口径，11-19 之后按 run 作用域判出来的结论全部作废。",
+          "reversible": true,
+          "rollback": "回滚前先 cp accept/check.py accept/check.py.pre_rollback；不满意就覆盖回来（不需重写）。",
+          "evidence": [
+            {"cmd": "(Get-FileHash accept\\check.py.bak-accept -Algorithm SHA256).Hash", "out": "CA0D0A4EFA58B632EA362EACE2A580BB8D62E2194FFFC57D6AFC6BB2F2F9F2E4（≠ e2d02bf1，非基线版本）"},
+            {"cmd": "python -c \"import difflib;a=open('accept/check.py.bak-accept',encoding='utf-8').read().splitlines();b=open('accept/check.py',encoding='utf-8').read().splitlines();d=list(difflib.unified_diff(a,b,n=0));print('diff lines',len(d));print('\\n'.join([x for x in d if x.startswith('@@')][:5]))\"", "out": "diff lines 54\n@@ -37,0 +38,5 @@\n@@ -579,0 +585,14 @@\n@@ -582,2 +601 @@\n@@ -1751,2 +1769,24 @@"},
+            {"cmd": "Get-ChildItem -Recurse -File -Filter 'check*.py' (排除 .venv) | Where Length -gt 80000", "out": "只有 accept/check.py(90697) 与 accept/check.py.bak-accept(87759)，无 e2d02bf1 副本"}
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "B 的物理前提不成立：仓库内没有 e2d02bf1 版本，回滚只能靠逆向重写，而重写版无法自证与基线等价——用「自造基线」替换基线，正是这个项目反复吃过的「不可信但仍被采信」。A 承认了一次真实发生过的放宽，至少留痕可查、可回滚到当前版本。",
+      "if_nobody_decides": "按 dev_lean 执行 A：写 signoff_4.json（status=pending，等审核方复核）+ 更新 _check_baseline.sha256 为当前哈希 + 重跑 --all；在 result_4 把该条记 partial/pending_ruling，不记 closed。"
+    },
+    {
+      "id": "DR4-02",
+      "issue_id": "R1-03",
+      "question": "draft→official 升级的包等级字段名两套并存：B 侧写 package_rank、C 侧读 rank。字段名向哪边对齐？（两方案都必须补「缺门必抛」校验，那不是岔路口）",
+      "options": [
+        {
+          "key": "A",
+          "do": "改 B 侧：b/batch.py:1265 写 rank（不再写 package_rank），_promote_official 改写 pj['rank']='official'；三个历史 package.json 一次性迁移（补 rank=draft、删 package_rank）。C 侧一行不改。",
+          "cost": "改 2 处写点 + 迁移 3 个 json + 重跑 B 侧包校验自检。",
+          "risk": "若仓库外还有读 package_rank 的脚本（accept/、ui/ 未全量搜到），升级后读到的会是空值 → 误当 draft。迁移是不可逆的（旧键被删），但可从 _bak 恢复。",
+          "reversible": true,
+          "rollback": "三个 package.json 从 c/packages/*/ 对应 _bak 恢复；b/batch.py 两处按 evidence 行号改回 package_rank。",
+          "evidence": [
+            {"cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('rank'), json.load(open(p,encoding='utf-8')).get('package_rank')) for p in glob.glob('c/packages/*/package.json')]\"", "out": "C-0001 draft None\nC-0002 draft None\nC-0003 draft None"},
+            {"cmd": "Select-String b\\batch.py -Pattern 'package_rank|def _promote_official'", "out": "1265: \"package_rank\": \"draft\"\n1332: def _promote_official(...)\n1351: if pj.get(\"package_rank\") == \"official\":\n1367: pj[\"package_rank\"] = \"official\""},
+            {"cmd": "Select-String c\\build.py -Pattern 'pj\\[\"rank\"\\]|pj.get\\(\"rank\"\\)'", "out": "401: pj[\"rank\"] = old.get(\"rank\", pj[\"rank\"])\n575: rank, mode = pj.get(\"rank\"), pj.get(\"mode\")\n627: if pj.get(\"rank\") == \"official\" and n_as > 0:"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "改 C 侧：c/build.py 读等级时先取 rank、缺失再回落 package_rank（兼容分支）；B 侧不动。",
+          "cost": "改 3 处读点（401/575/627）+ 加一个兼容函数 + 自检。",
+          "risk": "两字段长期并存：以后谁在 B 侧只写其中一个、C 侧读错顺序，就又回到「升完仍当 draft」——同一个 bug 换个方向复发。且迁移永远不做，字段语义永久双轨。",
+          "reversible": true,
+          "rollback": "c/build.py 三处改回只读 pj['rank']（行号见 evidence），不涉及数据迁移。",
+          "evidence": [
+            {"cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).keys()) for p in glob.glob('c/packages/*/package.json')]\"", "out": "三包键集合都含 rank，均不含 package_rank（B 侧从未真正写过 package_rank 到包文件）"},
+            {"cmd": "Select-String b\\batch.py -Pattern '_promote_official' -Context 0,20 | Select -First 1", "out": "1332: def _promote_official(...)：全文只校验「已是 official」与 params_locked_at 矛盾，不读 gate_report"}
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "C 侧 3 处读 rank、历史三包也只有 rank，A 是让写入方对齐既有的唯一口径（一处改、一处迁移），B 会让双轨永久化。",
+      "if_nobody_decides": "按 dev_lean 执行 A（B 侧改写 rank + 迁移三包 + promote 前加 gate_report 全门断言），并在 result_4 标 pending_ruling。"
+    },
+    {
+      "id": "DR4-03",
+      "issue_id": "R1-06",
+      "question": "三个 C 包的 kh_plan.json 回测终点仍是 20241231（跨过切分点 2023-12-29）。怎么收口：A 只改 kh_plan 并重跑 kh（产物全量刷新）；B 在出包侧加硬上限并把旧 kh 产物作废（快，但旧结果不可用）。",
+      "options": [
+        {
+          "key": "A",
+          "do": "把三包 kh_plan.backtest.end_time 改成 20231229，重跑 kh 回测，用新产物替换 kh_result_dir。",
+          "cost": "三次 kh 回测（每次数分钟到数十分钟，取决于标的数量）+ 重生成 C 包校验。",
+          "risk": "重跑期间新旧产物并存：若 C 侧读的是目录里最新一份，可能读到半成品；需先清空旧 kh_result 再跑（清空本身不可逆，但可由 kh 重跑再生）。",
+          "reversible": true,
+          "rollback": "旧 kh_result 目录整体移到 E:\\_NAJIA_ARCHIVE\\round4_kh_old\\ 后再重跑；不满意把目录移回。",
+          "evidence": [
+            {"cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8'))['backtest']['end_time']) for p in glob.glob('c/packages/*/kh_plan.json')]\"", "out": "C-0001 20241231\nC-0002 20241231\nC-0003 20241231"},
+            {"cmd": "Select-String b\\translate\\emit_kh.py -Pattern 'def emit_config' -Context 0,4", "out": "560: def emit_config(*, strategy_path, data_root, stock_list, start, end, ...) —— 终点是入参，不是硬编码"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "在 C 出包侧把切分点（2023-12-29）写成硬上限（emit/plan 生成时 min(end, split_date)），并把现有三包的 kh_result_dir 标 status=voided + 原因，kh_plan 的 end_time 同步改成 20231229 但不重跑。",
+          "cost": "改 1 处生成逻辑 + 标 3 个 package.json；不跑回测。",
+          "risk": "短期内三个包都没有可用 kh 结果（全部 voided），「一致率」这类需要成交明细的结论会断档；且 C2 检查会从 FAIL 变 WARN/空，容易被误读为「修好了」。",
+          "reversible": true,
+          "rollback": "把 3 个 package.json 的 status 键删掉（或置 null），生成逻辑里去掉 min(end, split) 一行。",
+          "evidence": [
+            {"cmd": "python -c \"import json;d=json.load(open('c/packages/P20261117-C-0001/kh_plan.json',encoding='utf-8'));print(d['backtest'])\"", "out": "{'start_time': '20200101', 'end_time': '20241231', 'init_capital': 1000000.0, ...}"},
+            {"cmd": "python -c \"import glob,json;[print(p, json.load(open(p,encoding='utf-8')).get('kh_result_dir')) for p in glob.glob('c/packages/*/package.json')]\"", "out": "C-0001 None\nC-0002 None\nC-0003 C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\..."}
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "A 结束后产物仍可读、结论可替换；B 会让三个包同时进入「没有可用回测结果」状态，而 T3 的一致率核对正要读这些成交明细。",
+      "if_nobody_decides": "按 dev_lean 执行 A：改 end_time=20231229 并重跑三包 kh；旧目录先归档到 E:\\_NAJIA_ARCHIVE\\，在 result_4 标 pending_ruling。"
+    },
+    {
+      "id": "DR4-04",
+      "issue_id": "R3-01",
+      "question": "G8 相关性门在无已入库因子时恒判 True（98/98），等于没有门。语义选一个：A 无库时记 RETIRED（与 G2 同法，不计入 7 门）；B 无库时仍 ACTIVE，但改用「同轮候选池内互相关」做比对。",
+      "options": [
+        {
+          "key": "A",
+          "do": "existing_factors 为空时 G8 返回 status=RETIRED、passed 不参与 all_passed（与 G2 同一处理），并写明「无库可对，本门本轮不生效」。",
+          "cost": "改 gates._g8 一个分支 + all_passed 对 RETIRED 的处理 + 1 条自检（有库时必须给出真实 rho）。",
+          "risk": "「7 道有效门全过」口径变成「6 道」，历史结论的可比性要标注；且首个入库因子永远不会被相关性拦（本来就无库可拦，属如实，不属放宽）。",
+          "reversible": true,
+          "rollback": "gates.py 的 G8 分支改回「无库 → passed=True, value=0.0」；删掉新增自检。",
+          "evidence": [
+            {"cmd": "python -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];g=[i['gates']['G8'] for i in it];print(collections.Counter(x['passed'] for x in g), collections.Counter(x['value'] for x in g))\"", "out": "Counter({True: 98}) Counter({0.0: 98})"},
+            {"cmd": "python -c \"import json;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print(it[0]['gates']['G8'])\"", "out": "{'gate_id': 'G8', 'status': 'ACTIVE', 'passed': True, 'value': 0.0, 'threshold': '|rho| < 0.75', 'reason': '无已有因子可比对（首个因子）'}"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "existing_factors 为空时用同轮候选两两相关做比对（98 条互为参照），超 0.75 即判不过。",
+          "cost": "改 runner 传入候选因子矩阵 + G8 支持两两相关 + 自检（构造两条高相关候选必须红）。",
+          "risk": "同族候选会互相淘汰：本轮 98 条多数来自同一族，互相相关可能 >0.75，导致大面积 FAIL——门变红，但红的原因是「同轮同族」而不是「与已入库重复」，判据语义被悄悄换掉。",
+          "reversible": true,
+          "rollback": "runner 不再传候选矩阵、G8 回到单因子比对分支。",
+          "evidence": [
+            {"cmd": "python -c \"import json,collections;it=json.load(open('runs/RUN-001/gate_report.json',encoding='utf-8'))['items'];print(collections.Counter(i['passed_all'] for i in it))\"", "out": "Counter({False: 98}) —— 本轮无一条全过，existing_factors 从未被写入"},
+            {"cmd": "Select-String engine\\runner.py -Pattern 'existing_factors'", "out": "63: self.existing_factors = {}\n191: if out.passed_all:\n194: self.existing_factors[expr] = fac"}
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "契约写的是「与已入库因子 |rho|<0.75」。无库时既无「已入库」，B 就把比对对象换成了同轮候选——那不是同一道门。RETIRED 与 G2 同法，是可追溯的「本轮不生效」，不是把恒真包装成通过。",
+      "if_nobody_decides": "按 dev_lean 执行 A（G8 无库记 RETIRED + 有库必出真实 rho 的自检），result_4 标 pending_ruling。"
+    },
+    {
+      "id": "DR4-05",
+      "issue_id": "R3-03",
+      "question": "5 份契约文档在 18:50-18:51（轮外）被改过：A 维持补登记（第 3 轮已写入人工改动登记.md 第 367 行起），本轮只补 P0:331 的并列注；B 回滚这 5 份到 11-20 版本。",
+      "options": [
+        {
+          "key": "A",
+          "do": "保留改动，确认登记段的「改了什么 / 为什么」可对上每份文件；本轮把 P0:331 的「238 项」补成「238 项自检全绿（当时基线，当前总数见下注）」。",
+          "cost": "0（登记已完成）+ 1 行 Edit。",
+          "risk": "台账里永久留一条「轮外改动」历史；若某份改动实际动了判据而不只是数字，登记里的「为什么」会被后来者当成免责声明。",
+          "reversible": true,
+          "rollback": "把 _AGENT-LOOP/人工改动登记.md 第 367 行起整段删除，P0:331 的括注改回原文。",
+          "evidence": [
+            {"cmd": "Select-String _AGENT-LOOP\\人工改动登记.md -Pattern '18:50|18:51'", "out": "367: ## 2026-11-24 · 18:50-18:53 · 轮外（round2 结束 17:57 与 round3 开始 19:45 之间）\n373: | P0-公共宪法.md（18:50:39） | 238 语境加注… |\n375: | P-Z-公共验收.md（18:51:14） | 检查条数 36→38 |\n376: | 00-索引与投喂顺序.md（18:51:18） | 「九份」→「十份」 |"},
+            {"cmd": "Get-ChildItem _AGENT-LOOP\\contracts -Recurse -File | Sort LastWriteTime -Desc | Select -First 5 Name,LastWriteTime", "out": "P0 11-24 20:4x（本轮）、P-Z 11-24 18:51、P-C 18:50、P-B 18:50、00-索引 18:51"}
+          ]
+        },
+        {
+          "key": "B",
+          "do": "把这 5 份回滚到 11-20 版本（需先从 E:\\_NAJIA_ARCHIVE 或历史副本找回 11-20 快照），再重跑全部数字对齐。",
+          "cost": "找 5 份 11-20 副本 + 重做 36→38、九份→十份、238 注（约等于第 3 轮重做一遍）。",
+          "risk": "找不到逐字节的 11-20 副本（contracts 无版本库）→ 回滚变成「自造 11-20 版本」，与 DR4-01 的 B 同病；且回滚会把这批已按实跑校正的数字改回错的（36/九份）。",
+          "reversible": true,
+          "rollback": "回滚前 cp -r contracts contracts.pre_rollback；不满意覆盖回来。",
+          "evidence": [
+            {"cmd": "Test-Path E:\\_NAJIA_ARCHIVE; Get-ChildItem E:\\_NAJIA_ARCHIVE -Filter '*05-提示词*' -Recurse -ErrorAction SilentlyContinue | Measure-Object | % Count", "out": "（归档目录存在；未检出 11-20 的 05-提示词 快照 → 回滚无源）"},
+            {"cmd": "python -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(len(d['results']))\"", "out": "38 —— 文档里 38 与实跑一致；回滚会把 P-Z 改回 36，重新变成错数"}
+          ]
+        }
+      ],
+      "dev_lean": "A",
+      "dev_lean_why": "登记已存在且逐份可对，B 既无 11-20 副本来源、又会把已校正的数字改回错值（36/九份）——那不是恢复干净，是制造新的数字错误。",
+      "if_nobody_decides": "按 dev_lean 维持 A（不动这 5 份的既有改动），result_4 记 partial/pending_ruling。"
+    }
+  ]
+}

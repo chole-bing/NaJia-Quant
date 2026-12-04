@@ -1,0 +1,125 @@
+{
+ "agent": "C",
+ "round": 40,
+ "note": "看板C路验收（编排方接管收敛pending，依据实跑交叉验证数据；PT项由C路自主完成4证据）",
+ "items": [
+  {
+   "id": "PT-运行追踪最小闭环",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal.json verdict=green steps=5 eff=5\nPASS PT-R34-002-illegal-total-asset.json verdict=red steps=5 eff=5\n\n共 2 个 trace，问题 0 个",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/trace/runs",
+     "out": "HTTP=200 source=real dir_exists=true count=2；PT-R34-002-illegal-total-asset verdict=red invalid_reasons=['chain.total_asset=-50000.0 超出 range [10000, 100000000]（source=override，未回落默认值）']；PT-R34-001-normal verdict=green；steps_count=5 params_count=5 readable=true",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/trace",
+     "out": "HTTP=200 source=real；缺 run_id 时 data.ok=false error_code=MISSING_RUN_ID message 列出可用 run_id，不画假图",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/trace",
+     "out": "200（看板「运行追踪」页可达，页面文件 ui/static/pages/trace.html，截图见 state/board_shots/round40 由 verify_board.py 产出）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": ""
+  },
+  {
+   "id": "NF67-HR-67",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": "grep -rln skin/theme ui/api/pref.py ui/server.py",
+     "out": "命中 ui/api/pref.py + ui/server.py（皮肤/主题代码已落）",
+     "exit": 0
+    },
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/skin/theme",
+     "out": "404（代码在但 8877 未加载；按上轮裁决本轮不重启，保 dsh 链路）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "皮肤代码已落但 8877 未加载（404）；需编排方受控重启 8877 才生效。上轮裁决不重启（中断 dsh 链路代价大于晚一轮），顺延。"
+  },
+  {
+   "id": "NF77-HR-77_FUNC-07_FUNC-09",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": "curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8877/api/skin/pref",
+     "out": "404（偏好端点未加载，同 NF67，需重启）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "同 NF67：代码层已落、8877 未加载，需受控重启，顺延。"
+  },
+  {
+   "id": "NF66-HR-66",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+     "out": "7/7 全过：F 工单心跳新鲜 mtime=2026-12-01T11:20:41；G 积压工单 5/5 全部产出 .answer.json",
+     "exit": 0
+    },
+    {
+     "cmd": "cat state/ask_consumer.json (heartbeat freshness)",
+     "out": "心跳存在且新鲜（verify_dsh_runtime F 项实测）",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": ""
+  },
+  {
+   "id": "G-看板四项",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 40",
+     "out": "exit=0 无硬失败；9/9 截图、POST键错位0、动作真接线8/8",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_dsh_runtime.py",
+     "out": "7/7 exit=0；health 0.005s<1.2、CLOSE_WAIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": "curl /api/overview",
+     "out": "source=real；四卡disp=[163.08, 4960/525, 3/16, 4]全非空；strategy_verdict.status=ok as_of=2026-11-27 n=7",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": ""
+  },
+  {
+   "id": "NF72-HR-72",
+   "verdict": "blocked",
+   "evidence": [
+    {
+     "cmd": "ls scripts/check_actions.py",
+     "out": "文件不存在（无 409 单飞锁的独立验收脚本）",
+     "exit": 2
+    },
+    {
+     "cmd": "grep -rln JOB_RUNNING ui/api api/ 2>/dev/null",
+     "out": "动作作业模型代码在 ui/api 下（verify_board 动作真接线 8/8），但无独立 409 单飞锁回归脚本",
+     "exit": 0
+    }
+   ],
+   "changed_files": [],
+   "blocked_reason": "B 路核查发现此条实为看板 13 动作 JOB_RUNNING/409 单飞锁问题（原误归入 F 折减组）。无独立 409 验收脚本，verify_board 只验真接线 8/8。需补单飞锁反例脚本（下轮），本轮 blocked 如实。"
+  }
+ ]
+}

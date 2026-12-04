@@ -1,0 +1,109 @@
+{
+  "route": "B",
+  "round": 39,
+  "protocol": "v2.8.20",
+  "mode": "sweep",
+  "finished_at": "2026-12-01T09:55:20+08:00",
+  "file_domain": "quant/d/** (含 d/gate/**), quant/engine/**",
+  "summary": {
+    "closed": 2,
+    "blocked": 1,
+    "readonly_checks": 1,
+    "new_bugs": 2,
+    "probe_requests": 1,
+    "note": "R30-01/P06 早盘如实 blocked（12-01 15:30 盘后包未发布，chain 仍 404），未伪造盘中/盘后数据、未改 P06 判据、未改 accept/check.py。数据侧做了 2 个 d/** 真功能闭环（d.schedule 两处假绿 bug），均带反例与可复现命令。"
+  },
+  "items": [
+    {
+      "id": "R30-01 / PROBE-P06",
+      "claim": "R30-01：12-01 15:30 盘后包发布后重跑当日九步（chain 404 唯一堵点），跑完 P06 预期回 GREEN。早盘如实 blocked：当前 ok=7/9，chain failed，accept skipped。",
+      "status": "blocked",
+      "reason": "12-01 15:30 盘后包未发布（现在 09:5x），s_tdx.fetch_day('20261201') 取包 status=404，chain 无法真跑完",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m d.pipeline --as-of 2026-12-01 --resume",
+      "out": "[1/9..7/9] 跳过（resume：上次 ok）\n[8/9] chain 九步传导链 failed 9.4s rows=None  ← RuntimeError: 盘后包 20261201 不可用：status=404\n[9/9] accept 验收 D 组 跳过（依赖 chain 未 ok）\n合计 ok=7 failed=1 skipped=1  耗时 9.4s  → state\\pipeline\\2026-12-01.json",
+      "exit": 1,
+      "p06_cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+      "p06_out": "verdict=RED；actual=未达标 2026-12-01.json: ok=7<9，failed=['chain']，skipped=['accept']；已登记接受 4 天（11-20/26/27/28）",
+      "p06_exit": 1,
+      "root_cause_chain": "d.pipeline._step_chain → d.gate.run_day → d.gate._ensure_day (d/gate/__init__.py:589) → d.sources.s_tdx.fetch_day (d/sources/s_tdx.py:102-104) → HTTP GET PKG_URL(20261201) status=404 → raise RuntimeError（按设计：404 直接抛、绝不静默回退到最近一日）",
+      "reason_evidence": "当前时间 2026-12-01T09:49+08:00，unaffected by any action；15:30 收盘包尚未发布，非工程可解，属外部时序依赖",
+      "honesty": "未伪造盘后数据、未拷贝旧文件冒充当日产物、未改 P06 判据、未改 accept/check.py",
+      "反例": "若此刻盘后包已发布，同一命令 chain 应转 ok、ok 应变 9/9；实测仍 404 → 证明确为 blocked 而非已修复",
+      "files_changed": []
+    },
+    {
+      "id": "R30-01-SkipStep-audit",
+      "claim": "只读核对 d/pipeline 的 SkipStep 机制对历史日 flow/ingest 实时步的处理是否按设计",
+      "status": "done_readonly",
+      "cmd": ".venv/Scripts/python.exe -c \"读 state/pipeline/<date>.json 的 flow/ingest/chain/accept 记录\"",
+      "out": "2026-11-20/26/28: flow=skipped ingest=skipped（SkipStep: 采集步只服务当日：as_of≠今天，资金流/财联社快讯是实时抓取无历史快照）chain=ok accept=failed；2026-11-27: flow/ingest skipped chain=ok accept=ok",
+      "exit": 0,
+      "conclusion": "符合设计。d/pipeline.py:154-161 SkipStep 定义、:164-197 _step_flow/_step_ingest 的 as_of != today 主动拒绝、:498-500 捕获取 skipped 而非 failed、_guard_backfill(:538-566) 拦非 resume 补跑清空——历史日 flow/ingest 记为 skipped 是设计预期，不是缺陷。P06 把这些天记作 ok=6/9 或 7/9 是判据『9 步真 ok』的如实反映，非 pipeline bug。",
+      "反例": "若历史日 flow/ingest 被记成 ok，则违反『实时步无历史快照』设计、会把当日数据记到历史日期名下（更危险）；实测均为 skipped → 证明按设计",
+      "files_changed": []
+    },
+    {
+      "id": "BUG-001 schedule._latest_pipeline 登记账本冒充最新流水线",
+      "claim": "d.schedule._latest_pipeline() 只排除 *.acceptD.json，把 _integrity.json 登记账本当成最新流水线产物，status().last_pipeline.as_of 对外报 '_integrity'（不存在的日期），看板/告警据此显示假数据",
+      "status": "closed",
+      "severity": "major",
+      "source": "B 路 r39 新发现（人/探针未抓到）",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m d.schedule status",
+      "out_BEFORE": "\"last_pipeline\": {\"as_of\": \"_integrity\", \"updated_at\": \"\"}  （latest=('_integrity',''), BUG? as_of 不是日期 = True）",
+      "out_AFTER": "\"last_pipeline\": {\"as_of\": \"2026-12-01\", \"updated_at\": \"2026-12-01T09:50:05\"}",
+      "exit": 0,
+      "fix": "d/schedule.py:_latest_pipeline() 用 ^\\d{4}-\\d{2}-\\d{2}\\.json$ 正则只认日期命名的九步 state，排除 _integrity.json / ALERT_*.json / *.acceptD.json（与 P06 同口径）；新增 import re",
+      "反例": "python -m d.test_schedule_status 反例1：临时目录放 _integrity.json + ALERT_9999-01-01.json + 2026-01-04.json → latest 必须=('2026-01-04','T')，旧版报 _integrity → 修复前 FAIL/修复后 PASS（实测 3/3 PASS）",
+      "files_changed": ["quant/d/schedule.py"]
+    },
+    {
+      "id": "BUG-002 schedule.status 有产物即 DONE（与 P06 同类假绿）",
+      "claim": "d.schedule.status() 只要 state 文件存在就报 verdict=DONE，哪怕九步里 chain=failed、accept=skipped。实测 12-01 ok=7/9 chain failed 时看板状态却是『2026-12-01 已跑（文件存在）』——与 P06 探针同一类『有产物=绿』病",
+      "status": "closed",
+      "severity": "major",
+      "source": "B 路 r39 新发现（人/探针未抓到）",
+      "cmd": "cd quant && PYTHONIOENCODING=utf-8 PYTHONUTF8=1 TEMP/TMP/TMPDIR=E:/_NAJIA_TMP .venv/Scripts/python.exe -m d.schedule status",
+      "out_BEFORE": "\"verdict\": \"DONE\", \"message\": \"2026-12-01 已跑（2026-12-01.json 存在）\"",
+      "out_AFTER": "\"verdict\": \"INCOMPLETE\", \"message\": \"2026-12-01 有产物但九步未全 ok：ok=7/9 failed=1 skipped=1（2026-12-01.json，不是 DONE）\", \"step_health\": {\"ok\":7,\"failed\":1,\"skipped\":1,\"total\":9,\"readable\":true}",
+      "exit": 0,
+      "fix": "d/schedule.py 新增 _state_health() 读 steps[] 计 ok/failed/skipped；status() 仅在 ok>=9 且 failed=0 时记 DONE，否则记新枚举 INCOMPLETE 并带 step_health；VERDICTS 增加 INCOMPLETE；selftest 加 2 条回归断言",
+      "decision": {
+        "level": "L1",
+        "why": "纯 bug 修复（假绿报真）+ 收紧判据，不放宽任何阈值；d.schedule.py 属 d/** 文件域、非 accept/check.py 非探针非协议；改完只影响 status() 展示与新增 INCOMPLETE 枚举，不改闸门 G1-G8、不改 P06 判据、不改下游资金/券商",
+        "rollback": "git 无 repo，回退方式：删 d/test_schedule_status.py；d/schedule.py 移除 import re / EXPECTED_STEPS / INCOMPLETE / _state_health，_latest_pipeline 恢复为 glob 过滤 acceptD，status 恢复 f 存在即 DONE"
+      },
+      "反例": "python -m d.test_schedule_status 反例2：临时 state 注入 ok=7+failed+skipped → verdict 必须 INCOMPLETE 且 failed=1（旧版报 DONE）；正例注入 9×ok → 必须 DONE（防误伤绿叶）；实测 3/3 PASS",
+      "files_changed": ["quant/d/schedule.py", "quant/d/test_schedule_status.py"]
+    },
+    {
+      "id": "VERIFY d/engine 全量自测 + 编译",
+      "claim": "修复未引入回归：d/engine 相关自测与全量编译通过",
+      "status": "done",
+      "cmd": "cd quant && .venv/Scripts/python.exe -m compileall -q d engine ; for m in d.schedule d.test_schedule_status d.test_backfill_guard engine._selftest engine.gates_selftest; do .venv/Scripts/python.exe -m $m; done",
+      "out": "compileall exit=0；d.schedule --selftest 9/9 PASS（exit=0）；d.test_schedule_status 3/3 PASS（exit=0）；d.test_backfill_guard 4/4 PASS（exit=0）；engine._selftest 8/8 + 审计 2/2 PASS（exit=0）；engine.gates_selftest 全 PASS（exit=0）",
+      "exit": 0,
+      "反例": "任一自测 FAIL 即证明引入回归；实测全部 exit=0 → 无回归",
+      "files_changed": []
+    }
+  ],
+  "probe_requests": [
+    {
+      "id": "PROBE-REQ-B39-01",
+      "target": "D 路写探针文件（B 路只提需求，不写探针）",
+      "title": "建议新增 P11：九步调度状态真实性（status verdict 不得假绿）",
+      "why": "元规则 35：BUG-001/BUG-002 属『真 bug 无人/探针抓到』，若不固化，下次还会静默复发；P06 只查 state 文件完整性、不查 status() 对外 verdict，覆盖不到这两处",
+      "probe_logic": "① 扫 state/pipeline/*.json，凡 last_pipeline.as_of 不是 YYYY-MM-DD → RED（防 BUG-001）；② 对每个交易日 state，若 ok<9 或 failed>0，而 d.schedule.status(now=该日16:00)['verdict']=='DONE' → RED（防 BUG-002）；③ 反例控制组：临时注入 9×ok 必须 GREEN、注入 failed 必须 RED",
+      "repro_that_must_be_embedded": "python -m d.test_schedule_status（B 路已写反例测试，D 路可直接复用其 _run 逻辑固化为探针）",
+      "files_changed_by_B": []
+    }
+  ],
+  "files_changed": [
+    "quant/d/schedule.py",
+    "quant/d/test_schedule_status.py",
+    "quant/state/loop/evidence_r39_agentB.json"
+  ],
+  "files_not_touched": [
+    "quant/state/pipeline/2026-12-01.json（仅由 mandated pipeline re-run 自然重写 updated_at，B 路未手工编辑；内容仍 ok=7/chain failed/accept skipped）",
+    "e.db 真源 / accept/check.py / HR-64 / 协议 / 闸门 / 探针文件 / c/** / e/** / ui/** / api/** / web/**"
+  ]
+}

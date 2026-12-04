@@ -1,0 +1,205 @@
+{
+ "route": "A",
+ "round": 35,
+ "task": "TU-sweep-r35",
+ "precondition": {
+  "check": "distinct config_sha256 of c/packages/P*/package.json",
+  "value": 12,
+  "threshold": ">1",
+  "measured_at": "2026-12-01"
+ },
+ "cmd": "cd quant && .venv/Scripts/python.exe c/sweep_params_r35.py",
+ "dimension_note": "r35 新维度：退出语义（死叉/吊灯）+ 均线类型（EMA）；r34/r34b 已扫的 MA 窗口与 HHV 窗口×跌破退出不再重复",
+ "score_rule": "cagr - abs(mdd)（run_kh_c.metrics 口径）",
+ "n_runs": 9,
+ "n_ok": 9,
+ "runs": [
+  {
+   "pkg": "P20261130-C-0001",
+   "strategy_type": "ma_cross",
+   "params": "fast5_slow20_BASE",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 77722.39790999993,
+    "cagr": -0.0634,
+    "mdd": 0.3632,
+    "n_trades": 59,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "strategy_type": "ma_cross",
+   "params": "ma10_20_death10_20",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 84764.37072000002,
+    "cagr": -0.042,
+    "mdd": 0.2922,
+    "n_trades": 58,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "strategy_type": "ma_cross",
+   "params": "ma10_30_death10_30",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 108557.26875999996,
+    "cagr": 0.0216,
+    "mdd": 0.2048,
+    "n_trades": 32,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "strategy_type": "ma_cross",
+   "params": "ema5_20",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 72819.40957999993,
+    "cagr": -0.0791,
+    "mdd": 0.2854,
+    "n_trades": 66,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0001",
+   "strategy_type": "ma_cross",
+   "params": "ema10_30",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 69525.99483999997,
+    "cagr": -0.0901,
+    "mdd": 0.3047,
+    "n_trades": 38,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0003",
+   "strategy_type": "breakout",
+   "params": "hhv20_death5_10",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 116073.08104,
+    "cagr": 0.0395,
+    "mdd": 0.1748,
+    "n_trades": 36,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0003",
+   "strategy_type": "breakout",
+   "params": "hhv20_chandelier10",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 70842.67471999994,
+    "cagr": -0.0857,
+    "mdd": 0.3461,
+    "n_trades": 50,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0003",
+   "strategy_type": "breakout",
+   "params": "hhv20_chandelier20",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 80028.92200999997,
+    "cagr": -0.0562,
+    "mdd": 0.328,
+    "n_trades": 34,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  },
+  {
+   "pkg": "P20261130-C-0003",
+   "strategy_type": "breakout",
+   "params": "hhv30_chandelier10",
+   "exit_code": 0,
+   "metrics": {
+    "n_days": 970,
+    "equity_start": 100000.0,
+    "equity_end": 85650.63635999995,
+    "cagr": -0.0394,
+    "mdd": 0.2403,
+    "n_trades": 36,
+    "daily_csv": "daily_stats.csv",
+    "trades_csv": "trades.csv"
+   }
+  }
+ ],
+ "best": {
+  "pkg": "P20261130-C-0003",
+  "strategy_type": "breakout",
+  "params": "hhv20_death5_10",
+  "metrics": {
+   "n_days": 970,
+   "equity_start": 100000.0,
+   "equity_end": 116073.08104,
+   "cagr": 0.0395,
+   "mdd": 0.1748,
+   "n_trades": 36,
+   "daily_csv": "daily_stats.csv",
+   "trades_csv": "trades.csv"
+  },
+  "result_dir": "C:\\Users\\14997\\AppData\\Local\\khQuant\\backtest_results\\strategy_c0089e65-4118a874_20200101_20231229_20261201_030724",
+  "score": -0.1353
+ },
+ "baseline": {
+  "pkg": "P20261130-C-0001",
+  "params": "fast5_slow20_BASE",
+  "metrics": {
+   "n_days": 970,
+   "equity_start": 100000.0,
+   "equity_end": 77722.39790999993,
+   "cagr": -0.0634,
+   "mdd": 0.3632,
+   "n_trades": 59,
+   "daily_csv": "daily_stats.csv",
+   "trades_csv": "trades.csv"
+  },
+  "score": -0.42660000000000003
+ },
+ "best_vs_baseline": {
+  "score_best": -0.1353,
+  "score_baseline": -0.4266,
+  "delta_score": 0.2913,
+  "delta_cagr": 0.1029,
+  "delta_mdd": -0.1884
+ },
+ "conclusion": "r35 最优参数组 = breakout hhv20 入场 + 死叉退出 CROSS(MA(CLOSE,5),MA(CLOSE,10))：cagr=+0.0395、mdd=0.1748、trades=36，score(cagr-|mdd|)=-0.1353；对出包原参数 ma_cross 5/20（cagr=-0.0634、mdd=0.3632，score=-0.4266）Δ=+0.2913（cagr +0.1029、回撤改善 18.84 个百分点）。新维度结论：① 死叉退出普遍优于跌破退出（ma_cross 10/30 死叉版 cagr=+0.0216/mdd=0.2048，对比 r34 跌破版 cagr=-0.0196/mdd=0.1641，互有胜负但收益端转正）；② EMA 替代 MA 全面更差（ema10_30 cagr=-0.0901 vs ma10_30 死叉 +0.0216）；③ 吊灯（LLV 跟踪）退出在该标的该窗口表现差（mdd 0.24-0.35）。注：同一窗口 510500.SH（C-0003）整体优于 510300.SH（C-0001）；本结论是相对调优结论，不是盈利承诺。",
+ "artifact": "quant/c/out/sweep_r35.json",
+ "written_at": "2026-12-01T03:07:48",
+ "written_by": "dev-A-r35"
+}

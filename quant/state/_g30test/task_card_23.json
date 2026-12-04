@@ -1,0 +1,239 @@
+{
+  "round": 23,
+  "created_at": "2026-11-26T08:12:00+08:00",
+  "mode": "backbone",
+  "milestone": "M2 打回 partial（整改 1 半修）+ 整改 2 收尾",
+  "rule": "排序规则：整改单（04-回馈与整改单-20261126）优先于 issues，整改 1、2 为 blocker 必须排最前；其余按『离钱近』——真实资金/账本 > 风控门 > 产物真伪 > 验收体系 > 看板表达。整改 3/4/5 本轮实测已闭（HR-40 boss_words 已补、updated_at 与 mtime 同秒、skip_log 有 reason=started 行），不进本卡；整改 6 未闭，见 R23-13。R1-15 已复核为真闭环，已从卡内移除。",
+  "t_summary": [
+    {"t": "T0", "state": "pass", "note": "C 31.42GB / E 124.83GB；kh 根与 kh.exe True；SH 3280 / SZ 3706 / BJ 0；KH_DATA_ROOT 三级全空；temp=E:/_NAJIA_TMP；py 3.12.10；⚠ 正常"},
+    {"t": "T1", "state": "5 项", "note": "R23-03 e2e 死组、R23-04 baseline 写入器崩、R23-06 验收假红、R23-12 血缘表路径基准、R23-13 整改 6、R23-14 整改单事实错误"},
+    {"t": "T2", "state": "2 项", "note": "R23-01 风控门半修（分配路径仍 78%）、R23-05 D→E 清算指令缺 trade_date"},
+    {"t": "T3", "state": "0 项", "note": "测试集隔离需人在场，本轮不碰；b/batch 窗口 cap 已验有效"},
+    {"t": "T4", "state": "2 项", "note": "R23-02 order_id 标记不落库、R23-10 demo 覆盖真产物"},
+    {"t": "T5", "state": "3 项", "note": "R23-07 前端三条红线、R23-09 出包按钮必败、R23-11 参数总数三口径"},
+    {"t": "T6", "state": "0 项", "note": "本轮无新增；R23-15（kh 验证边界）归 T2 记档待老板拍板"}
+  ],
+  "items": [
+    {
+      "rank": 1,
+      "id": "R23-01",
+      "severity": "blocker",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "整改1",
+      "area": "d/gate/__init__.py:839（调用方）+ d/gate/limits.py:99-160",
+      "why_now": "最大一条：M2『组合限额与持仓风控』被判 done 不成立。撮合路径已改全局累计，但分配路径仍传本桶权重，实测两桶各 39% 合计 78% 全放行——下单前的分配才是真正决定仓位的那一步。04 整改单明确要求整改后第二只必须被拦。",
+      "do": [
+        "1. 先定口径（ask 的 A/B 二选一，写进 ruling_23，不许代码注释口头引用不存在的 DR）",
+        "2. 若选 A：d/gate/__init__.py:839 改 industry_used=total_used；若选 B：保留分桶但把 M2 done 打回 partial 并在参数说明写清『不构成行业分散』",
+        "3. 补反例测试：两个不同 category 的宽基 ETF 各 39%，必须至少一只被拦（撮合与分配两条路径都要跑）",
+        "4. 在 M2 的 evidence 里标注 max_total_pos(1.0) 在 A 方案下已成不可达门"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe -c \"...分配路径调用...\" 输出合计权重 <0.78，且第二只返回 gate=max_industry_pos"
+    },
+    {
+      "rank": 2,
+      "id": "R23-02",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T4",
+      "role": "整改2",
+      "area": "e/store.py:18-23 + e/order_contract.py:247-263",
+      "why_now": "整改 2 的 dry-run 与控制组都做了（235 行真实账本、15/15 控制组），但『逐笔标记』没落地：trades 无 order_id 列、guard 返回的 marked 只有 channel/record 标签、upsert 时额外键被静默丢弃。真实账户一旦接入，事后查不出哪笔缺 order_id。",
+      "do": [
+        "1. 选落库方式（ask 的 A/B），写进 decision",
+        "2. A：trades 加 order_id / order_id_source 两列 + 235 行历史迁移（NULL 表示 2026-11-26 前）；B：写旁表 order_id_gaps 并在读账本处 join",
+        "3. 把标记写回 record（现在 guard 只返回标签，不改 records）",
+        "4. 保留现有 dry-run 脚本与控制组，纳入本轮 evidence"
+      ],
+      "accept": "缺 order_id 的一笔 csv_export 成交写库后，能通过 SQL 查出来（A：select order_id_source；B：join 旁表），而不是只在 guard_new_trades.json 里有个计数"
+    },
+    {
+      "rank": 3,
+      "id": "R23-05",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T2",
+      "role": "接缝",
+      "area": "d/out/orders_*_liquidate.csv + e/ingest/paper.py:109",
+      "why_now": "清仓是唯一直接动真金白银的动作，D 侧已产出 14 笔待发单（emitted=1×14），但 E 侧因为缺 trade_date 直接 ValueError——指令表进不了账本，等于清算做完不留痕。",
+      "do": [
+        "1. 定 trade_date 语义（ask A/B）",
+        "2. D 产物补该列并同步 08~13 契约的六字段定义",
+        "3. e.selftest 回到 11/11"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -3 → 11/11 PASS"
+    },
+    {
+      "rank": 4,
+      "id": "R23-10",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T4",
+      "role": "产物真伪",
+      "area": "e/run_daily.py:483-494 + e/out/daily_review.md",
+      "why_now": "老板打开顶层 e/out 看到的是 2026-11-16 的 fixtures 构造跑（constructed_demo=true），正文只写『paper=11 csv=3 ocr=3』；与真账本差 6 笔 / 29.54 元。真假数据一眼分不出，属 §4.1 明文缺陷。",
+      "do": [
+        "1. mirror 前判 constructed_demo，true 时写 e/out/_demo/ 子目录，不覆盖顶层",
+        "2. daily_review.md 首行加醒目标注（演示数据 / 非真实成交）",
+        "3. 顶层保留最后一次非 demo 跑的产物，并写它的 date"
+      ],
+      "accept": "跑一次 demo 后 head -3 e/out/daily_review.md 出现『演示数据』字样，且 e/out/ 顶层 date 不再变成 2026-11-16"
+    },
+    {
+      "rank": 5,
+      "id": "R23-03",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "验收体系",
+      "area": "b/_e2e_w3.py:82-95 + _selftest_all.py:38",
+      "why_now": "W3 端到端整组 ERROR 0/0，约 27 项接缝用例长期不跑，而合计仍显示 351/352（分母不含它）。这就是队列里挂了 6 轮的 R16-10，本轮首测仍是红。",
+      "do": [
+        "1. 夹具改调 scripts/make_bars_train.py（或把日期全放到切分点之前）",
+        "2. _selftest_all 对 0 用例组判红并计入分母",
+        "3. 修完把 R16-10 正式判 closed"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe -m b._e2e_w3 ; echo exit=$? → exit=0 且打印项数 >0；_selftest_all 的合计分母包含该组"
+    },
+    {
+      "rank": 6,
+      "id": "R23-08",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "治理",
+      "area": "d/gate/limits.py + state/loop/human_rulings.json + e/out/",
+      "why_now": "审核窗口内（07:48/07:50/07:52）源码、裁定总账、产物三处被并发改动且零留痕；风控口径变更注释引用『DR23-01』，但 decision_request_23.json / ruling_23.json 都不存在。整改单写明『不许自己拍』。",
+      "do": [
+        "1. 补 decision_request_23.json + ruling_23.json（写清相对 DR20-01 的增量），或回滚 07:48 的改动等 ruling",
+        "2. 定审核期写权限（ask A/B）并落进协议",
+        "3. 任何在审核窗口内的改动，必须先写 evidence_23.json 再动文件"
+      ],
+      "accept": "ls state/loop/decision_request_23.json state/loop/ruling_23.json 两个文件都存在，且 ruling_23 的 evidence_checked 能重跑对上"
+    },
+    {
+      "rank": 7,
+      "id": "R23-06",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "验收体系",
+      "area": "accept/check.py:1584-1588",
+      "why_now": "验收器把 14/14 已发单报成『已发单 0 行』。假红比不查更坏：它会让真红（如 R23-05）混在同一批 FAIL 里被当成同一类噪声忽略——这正是 S-3『长期报红、多数是误报』的复发。",
+      "do": [
+        "1. 判据改读 emitted 列",
+        "2. 若仍要 suppressed_reason，先在契约里改字段名并给迁移",
+        "3. 补一条控制组：产物只有 emitted 列时必须判 PASS"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe accept/check.py --groups MOD 2>&1 | grep MOD-D6 → PASS 且写『已发单 14 行』"
+    },
+    {
+      "rank": 8,
+      "id": "R23-04",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "验收体系",
+      "area": "scripts/write_baseline.py:60-63",
+      "why_now": "baseline 的唯一写入器在自检有红时必崩（json.loads 解析 Python repr）。结果：红基线永远无法定版，只剩『全绿才写』一种可能，§2.2 的分母变化判据失去输入。",
+      "do": [
+        "1. 用 ast.literal_eval 解析『失败组：[...]』",
+        "2. 允许写红基线，并在文件里标 status=red",
+        "3. 补一条自检：造一个假失败组喂给它，必须不崩"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe scripts/write_baseline.py --check ; echo exit=$? → 不再抛 JSONDecodeError"
+    },
+    {
+      "rank": 9,
+      "id": "R23-09",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "看板动作",
+      "area": "ui/api/jobs.py（b/package argv）",
+      "why_now": "13 个动作里唯一稳定失败的一个：argv 把 --pkg 指向包根目录 b/packages，promote-official 要单个含 package.json 的包目录 → 必 exit=3。按钮存在但永远干不成活。",
+      "do": [
+        "1. 按钮先 GET 包列表（含 --check 结果），再 POST 选中包名",
+        "2. 无包时置灰并提示『先在 B 页发包』"
+      ],
+      "accept": "点一次 b/package，state/jobs 最新记录 status=success 或给出『无包可选』的可读提示（不是 exit=3 契约冲突）"
+    },
+    {
+      "rank": 10,
+      "id": "R23-07",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "看板表达",
+      "area": "ui/static/pages/lab.html:152 / lab2.html:310-311 / overview.html",
+      "why_now": "lab.html 一个 /api/ 引用都没有（纯静态壳却挂在导航里）；overview 首屏有 1 个 input/button（问 A 框）；4 处硬编码色值。三条都是验收红，且 lab 页会让新人以为功能已上线。",
+      "do": [
+        "1. lab.html 未完成就从导航摘掉或标『未上线』",
+        "2. overview 的问 A 框：按 ask 定留/移",
+        "3. 硬编码色值改 CSS 变量；params.html fetch 补 .catch"
+      ],
+      "accept": "cd quant && .venv/Scripts/python.exe accept/check.py --groups MOD 2>&1 | grep -E \"MOD-UI[23478]\" → 无 FAIL"
+    },
+    {
+      "rank": 11,
+      "id": "R23-13",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "整改6",
+      "area": "accept/_loop_gate.py（缺 G18）",
+      "why_now": "DR22 把已 executed 的 R21-01 又当新题问了一遍，承诺的 G18 从未实现 → 下一轮还会复发，审核预算继续被同一题吃掉。",
+      "do": [
+        "1. 实现 G18：DR 里出现 ruling_<k> 已 executed 的 issue_id 且无 increment 字段 → 红",
+        "2. 须主 Agent 会签（改判定逻辑属 L4）"
+      ],
+      "accept": "造一个重复 issue_id 的 DR 喂 G18 → 红；补 increment 字段 → 绿"
+    },
+    {
+      "rank": 12,
+      "id": "R23-14",
+      "severity": "major",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "整改单更正",
+      "area": "_AGENT-LOOP/04-回馈与整改单-20261126.md:29",
+      "why_now": "整改单说 index_name 1433 行全 NaN，实测 451 行有值、982 行 NaN；结论（其他桶 969 行不可细分）仍成立，但依据错会误导后续决策（比如有人以为整列没救）。",
+      "do": [
+        "1. 把该段改成实测数字，注明复核时间",
+        "2. 保留『其他桶 index_name/index_code 全 NaN』这个真正支撑结论的事实"
+      ],
+      "accept": "grep 『1433 行全为 NaN』整改单 → 0 命中"
+    },
+    {
+      "rank": 13,
+      "id": "R23-12",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T1",
+      "role": "路径",
+      "area": "state/params_lineage.json",
+      "why_now": "source_file 全是 quant/ 前缀，只有以项目根为 cwd 才解析得到；按 quant 基准 0/69 全断。看板若换启动方式，参数血缘会集体失效。",
+      "do": ["1. 顶层加 path_base 声明，或统一改存相对 quant 的路径", "2. 加一条自检：切换 cwd 后仍能解析"],
+      "accept": "cd quant && 解析 69/69 成功；cd 项目根 && 也 69/69"
+    },
+    {
+      "rank": 14,
+      "id": "R23-11",
+      "severity": "minor",
+      "status": "open",
+      "queue_item": "T5",
+      "role": "口径",
+      "area": "ui/static/pages/params.html + state/params_lineage.json",
+      "why_now": "参数总数 63（页头）/ 69（血缘表）/ 50（a/form），三个数并存且无解释，用户不知道『到底有多少参数可调』。",
+      "do": ["1. 定口径（ask A/B）", "2. 页面头写清分子分母"],
+      "accept": "params 页头一行能自解释三个数字的关系"
+    }
+  ],
+  "not_in_scope": [
+    "R23-15（kh 复权边界）不进本卡：L3，须老板或指定人手工抽验一次，开发方无权限自决",
+    "R16-03 / R16-04 / R15-12（id 撞车未合并）本轮未动，仍在队列",
+    "T3 测试集隔离（C 三包重跑、bars 重导）需人在场，本轮不开工",
+    "整改 3/4/5 本轮实测已闭，不进卡（详见 report_23-audit.md 逐条结论）"
+  ]
+}

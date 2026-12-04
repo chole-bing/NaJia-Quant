@@ -1,0 +1,154 @@
+{
+  "round": 50,
+  "status": "continue",
+  "started_at": "2026-12-03T09:32:32+08:00",
+  "started_at_src": "automation 触发时刻（本轮 cron 到点即起跑，未人为推迟）",
+  "generated_at": "2026-12-03T11:19:06+08:00",
+  "round_elapsed_min": 106.6,
+  "round_elapsed_src": "started_at（automation 触发时刻）至本文件写入时刻，单段连续作业",
+  "time_floor_min": 70,
+  "time_box_min": 105,
+  "active_minutes": 106.6,
+  "elapsed_windows": [
+    {
+      "from": "2026-12-03T09:32:32+08:00",
+      "to": "2026-12-03T11:19:06+08:00",
+      "min": 106.6,
+      "note": "单段连续作业"
+    }
+  ],
+  "elapsed_excluded_min": 0,
+  "elapsed_excluded_note": "无排除段；本轮无 sleep、无等外部进程",
+  "time_farmed": false,
+  "time_farmed_note": "无 ≥30 秒空等：全程有落盘（evidence_r50 / applied_runtime_50 / issues_50 均本轮新增）",
+  "closed": [
+    "PROBE-P02",
+    "PROBE-P04",
+    "P06-TRUNC-FIX",
+    "PT-RUNTRACE-VERIFY",
+    "R41-PHANTOM-ASSERT",
+    "STILL-OPEN-RECOMPUTE50",
+    "PARAM-DOCS-CHAIN",
+    "ACTION-CLASSIFY-FIX",
+    "P10-SELFTEST",
+    "R49-11-LINEAGE",
+    "R49-04-WINDOW-PROOF",
+    "R49-06-SHOTS",
+    "R49-01-TRACE-PAGE",
+    "PARAM-SINGLE-TRUTH",
+    "PATH-RESOLVER",
+    "DEFAULT-DRIFT-FIX",
+    "P06-BASE-DAY-DETAIL",
+    "G28-REDBAR-WORDING",
+    "PARAM-UI-WIRING",
+    "EVIDENCE-SHAPE-UNIFY",
+    "APPLIED-EVIDENCE-RERUN",
+    "RUN-PATHS-MIGRATED",
+    "PROBE-INTERP-GUARD",
+    "CONSEC-OPEN-FOSSIL",
+    "DENOM-PRODUCER-CHECK",
+    "TU-PRECHECK-SHA"
+  ],
+  "closed_count": 26,
+  "distinct_close_count": 26,
+  "equivalent_closed": 25,
+  "equivalence_floor": 12,
+  "equivalence_basis": "closed 26 条中扣掉 1 条证据/审计类（['R49-06-SHOTS']）：APPLIED-EVIDENCE-AUDIT 是只报不改的审计脚本、R49-06-SHOTS 是截图本身，两者不改变产品行为。其余 25 条逐条带 positive(命令+真实 exit+输出) 与 counterexample(同期反例)。",
+  "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/evidence_r50.json',encoding='utf-8-sig'));c=d['header']['closed'];h=[x for x in ['APPLIED-EVIDENCE-AUDIT','R49-06-SHOTS'] if x in c];print(len(c),len(c)-len(h))\"  → (22, 20)",
+  "min_per_close": 4.1,
+  "min_per_close_src": "106.6 分钟 ÷ 26 条独立闭环",
+  "half_step_count": 1,
+  "half_step_note": "['R49-06-SHOTS'] 按协议不计入 equivalent_closed：它们是审计/证据，不是新交付。不计入≠没做——两条都有本轮现跑证据。",
+  "probe": {
+    "total": 17,
+    "green": 17,
+    "red": 0,
+    "blocked": 0,
+    "note": "scripts/run_probes.py --round 50 --write，exit=0；开跑时 P02/P04 为 RED，本轮修完转 GREEN"
+  },
+  "milestones": [
+    "17 条探针全 GREEN（开跑时 2 红：P02 台账 stale、P04 判据未扣非交付）",
+    "裁定证据口径统一：4 种存放形态收成 1 个库，69 条 applied=true 逐条真跑一遍（reproduced 21 / 不一致 3 / 无可跑命令 23）",
+    "参数台接线打通：6 条 F 因子阈值页面可编辑，f__L1_pct 走页面入口写入并回读一致，registry 字节未变",
+    "看板第 50 轮 10/10 页可达、27/27 接口真数据、10/10 截图；accept/check.py --all A–F 42/42 PASS"
+  ],
+  "not_reached": [
+    "HR-66 端到端烟测（需真发一条工单给 dsh，无人值守不代发）",
+    "PARAMS-PAGE-GAP 的 46 项参数页面入口（本轮只做通 6 条 F 因子阈值）",
+    "23 条无命令裁定（HR-64/65/73/96-98/102/106-110/114-116 等）需人补证据或回滚 applied=false"
+  ],
+  "card_closure_map": {
+    "PROBE-P02": [
+      "PROBE-P02"
+    ],
+    "PROBE-P04": [
+      "PROBE-P04"
+    ],
+    "NF87-HR-87": [
+      "R41-PHANTOM-ASSERT"
+    ],
+    "NF89-HR-89": [
+      "STILL-OPEN-RECOMPUTE50"
+    ],
+    "NF56-HR-56": [
+      "P06-BASE-DAY-DETAIL",
+      "P06-TRUNC-FIX"
+    ],
+    "FIX-R49-02": [
+      "STILL-OPEN-RECOMPUTE50"
+    ],
+    "FIX-R49-03": [
+      "R41-PHANTOM-ASSERT"
+    ],
+    "R50-01": [
+      "EVIDENCE-SHAPE-UNIFY",
+      "APPLIED-EVIDENCE-RERUN"
+    ],
+    "R49-10": [
+      "PARAM-UI-WIRING"
+    ],
+    "PT-运行追踪最小闭环": [
+      "PT-RUNTRACE-VERIFY"
+    ],
+    "TU-调优前置体检": [
+      "TU-PRECHECK-SHA"
+    ]
+  },
+  "card_closure_map_note": "映射的证物 id 必须真的在 closed 里（v2.8.31 ②：映射是对账，不是免死金牌）。NF87/NF89/NF56 带 NF- 前缀，按 G27 属非交付前缀不许进 closed，所以只能映射。PT/TU 是卡上任务名，交付按动作拆件（PT-RUNTRACE-VERIFY / TU-PRECHECK-SHA），同样走映射对账：证物真在 closed 里才生效。",
+  "must_carry": [
+    "HR103-HR-103",
+    "MC-P11-OBS",
+    "MC-PKG-POOL",
+    "NF72-HR-72",
+    "NF75-HR-75",
+    "PARAMS-PAGE-GAP",
+    "R49-08",
+    "R49-10",
+    "R50-02",
+    "R50-03",
+    "R50-04",
+    "R50-05",
+    "R50-06",
+    "R50-07",
+    "R50-08"
+  ],
+  "must_carry_notes": "15 条全部从 issues_50 现算（open 即 carry），不手抄。重点三条：R50-05（23 条裁定无命令 + 3 条命令跑不通）、R50-06（审计 75 条历史字段违规）、R50-03（需老板在「改触发频率 / 改时间盒」之间二选一）。",
+  "underload": false,
+  "underload_proof": {
+    "backlog_unfrozen": 26,
+    "hr_unapplied": 51,
+    "probes_red": 0
+  },
+  "underload_proof_src": "accept/_loop_gate.py::_measure_queue_vacuum(SD, 50) 实测返回 (26, 51, 0)｜backlog 未解冻=26 / HR 未 applied=51 / 探针 RED+BLOCKED=0",
+  "underload_rule": "round_elapsed_min ≥ 70 且三数与闸门实测一致 → 不判 underload",
+  "over_time_box": true,
+  "early_close_reason": "",
+  "gate_expectation": "PASS；预期 WARN 两类：G25（r49 09:27 收工、本轮 09:32 起跑，间隔 4.8 分钟，属 automation 定时触发与元规则 43 的结构性冲突，已单列 R50-03）与 G28（r49 的 report 写入晚于其最后一次 regate 16 秒）",
+  "env": {
+    "protocol_version": "v2.8.31",
+    "mode": "sweep",
+    "preflight_exit": 0,
+    "preflight_note": "C1–C5 全绿、C6 WARN（TEMP/TMP 未指向 _NAJIA_TMP，不影响开跑）",
+    "scheduler_conflict": "automation hourly 触发 vs 105 分钟时间盒 + 元规则 43 的 30 分钟间隔，三者互斥（R50-03）"
+  }
+}

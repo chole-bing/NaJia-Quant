@@ -1,0 +1,220 @@
+{
+  "round": 33,
+  "round_type": "recheck",
+  "recheck_at": "2026-11-30T19:11:00+08:00",
+  "items": [
+    {
+      "id": "R30-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json,glob,os,collections,datetime;[print(os.path.basename(f),len(d:=json.load(open(f,encoding='utf-8')).get('steps') or []),dict(collections.Counter(s.get('status') for s in d.get('steps') or []))) for f in sorted(glob.glob('state/pipeline/2026-11-*.json'))]\"",
+        "out: 2026-11-26.json n=1 {'running':1} | 2026-11-27.json n=9 {'ok':7,'skipped':2}(flow/ingest skipped) | 2026-11-28.json n=1 {'ok':1}(周六，非交易日) | 2026-11-30.json n=9 {'ok':9}；11-18.json n=9 9/9 ok（两周前）",
+        "note: 连续三个交易日 9/9 仍为 0 天。11-26 仅 1 步 running、11-27 有 2 步 skipped、11-30 首次 9/9。另：issues_33 把 11-28 当成交易日统计有误，2026-11-28 是周六，其 1 步不构成缺口，但结论不变。"
+      ],
+      "note": "判据未达成；11-27 的 skipped 未说明是 data_missing 还是链路异常。"
+    },
+    {
+      "id": "R32-B1",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json,glob,os;ps=sorted(glob.glob('c/packages/P*/package.json'));print(len(ps),[(os.path.basename(os.path.dirname(p)),json.load(open(p,encoding='utf-8')).get('rank')) for p in ps])\"",
+        "out: 12 [('P20261117-C-0001','draft'),('P20261117-C-0002','draft'),('P20261117-C-0003','draft'),('P20261126-C-0001','draft'),...('P20261126-C-0009','draft')]；official_count 0",
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print([(r['id'],r['status']) for r in d['results'] if r['group']=='B'])\"",
+        "out: [('B1','FAIL'),('B2','PASS'),('B3','PASS'),('B4','FAIL'),('B5','PASS'),('B6','PASS'),('B7','WARN'),('B8','PASS')]"
+      ],
+      "note": "12/12 rank=draft，0 official；主表 B1 仍 FAIL。B5 已转 PASS。"
+    },
+    {
+      "id": "R32-B5",
+      "queue_item": "T2",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('accept/_last_check.json',encoding='utf-8'));print(d['summary']['B']);print([(r['id'],r['status'],r['evidence'][:60]) for r in d['results'] if r['id']=='B5'])\"",
+        "out: {'PASS':5,'WARN':1,'FAIL':2,'BLOCKED':0} / [('B5','PASS','12 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致')]；_last_check.json mtime 2026-11-30 19:02:36",
+        "cmd: 负例控制组——把真实包 P20261126-C-0001 复制到 E:/_NAJIA_TMP/q11neg 并删掉 gate_extra.Q11.sha_b，按 check.py B5 同款表达式评估",
+        "out: REAL -> PASS | NOSHAB -> FAIL(weak: 缺 sha_a/sha_b 或 C6 未过) | Q11全无 -> FAIL(weak) | sha不一致 -> FAIL(不一致)；b/batch._gate_dual_sha 对缺 sha_b 抛 ContractGap『缺 Q11.sha_b（gate_extra.Q11 与 gates.Q11、顶层 sha256/sha256_b 三处均无），不许升 official』",
+        "note: 读点已改为 gate_extra.Q11 优先、gates 兜底（accept/check.py:647），但 B5 判定仍要求 sha_a 与 sha_b 双非空且相等（check.py:846-848），真缺失不会被放过 → 门没被放宽。"
+      ],
+      "note": "字段读取位置修正，判据未放宽；真缺 sha_b 仍 FAIL。"
+    },
+    {
+      "id": "R32-B4",
+      "queue_item": "T2",
+      "severity": "major",
+      "verdict": "still_open",
+      "evidence": [
+        "cmd: cd quant && ls b/packages | wc -l && ls b/packages/*/package.json 2>/dev/null | wc -l",
+        "out: 0 / 0",
+        "cmd: cd quant && ls state/jobs/b-package-*.json && .venv/Scripts/python.exe -c \"import json,glob;[print(f,json.load(open(f,encoding='utf-8')).get('status')) for f in sorted(glob.glob('state/jobs/b-package-*.json'))]\"",
+        "out: 4 条（11-26 三条 + b-package-20261129-220109-f70e），全部 status=failed；无 11-30 成功出包记录"
+      ],
+      "note": "B 线出包目录仍为空，主表 B4 仍 FAIL。"
+    },
+    {
+      "id": "R33-01",
+      "queue_item": "T4",
+      "severity": "blocker",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && ls -d d/ingest scripts/auto_ingest.py state/ingest_runs && ls state/ingest_runs",
+        "out: d/ingest  scripts/auto_ingest.py  state/ingest_runs 均存在；台账 2026-11-29.json(913B) / 2026-11-30.json(2385B)；wc -l d/ingest/scheduler.py=700、scripts/auto_ingest.py=100",
+        "cmd: cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --selftest; echo EXIT=$?",
+        "out: == auto_ingest 自检 20 PASS / 0 FAIL ==  EXIT=0（20 项覆盖 T1 非交易日、T2 覆盖率闸门红、T3 幂等 sha 不变、T4 续抓 to_fetch=3/原存 30、T5 429 用尽后连抛两次退避 1s/2s、T6 台账 14 字段齐）",
+        "cmd: cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --check-due; echo EXIT=$?",
+        "out: {\"today\": \"2026-11-30\", \"is_trade\": true, \"can_trigger\": true, \"next_window\": null, \"basis\": \"as_of=2026-11-30=今天，trade_cal 判 is_trade=True，当前 19:03 ≥ 15:00\"}  EXIT=0",
+        "cmd: SHA_BEFORE=$(sha256sum d/data/daily_ext/2026-11-30.parquet) && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --replay-limit-error --force --limit 12; echo REPLAY_EXIT=$? && SHA_AFTER=$(sha256sum ...)",
+        "out: SHA_BEFORE=a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5；[gate] 成功 4/12 覆盖率=33.33% 阈值=95% 失败=8；[gate] REJECT：不写盘、不覆盖 2026-11-30.parquet（tmp 已清理）；[done] verdict=failed action=rejected_by_coverage_gate coverage=0.3333 exit=3；REPLAY_EXIT=3；SHA_AFTER=a70e4e54c59d8567bbb884de0e84942257780913fb5823c4bc6c22606d9d97e5（SAME）；台账 verdict=failed、backoff_attempts=16、出口 exit_code=3、target_sha256_before==after",
+        "cmd: cd quant && cmd //c \"dir state\\loop | findstr ingest_runs\"",
+        "out: <JUNCTION> ingest_runs [E:\\...\\quant\\state\\ingest_runs]（2026-11-30 18:54 建立）；os.path.realpath 指向 state/ingest_runs，两路径同一份台账",
+        "note: 七项均有真实实现（scheduler.py 内 trade_cal×5 / 15:00×5 / idempot×8 / coverage×14 / backoff×25 / resume×12 / frontier×11 / pipeline×16 / ingest_runs×3）。路径检查之所以从『目录不存在』转为通过，是因为 18:54 在 state/loop 下建了 junction 指向真台账 state/ingest_runs——同一份数据、非假数据，但属『给路径检查开了一条等价入口』，需登记；D2-6 仅以 --postprocess-dry-run 证明接线，未在真实数据上端到端跑完整链路。"
+      ],
+      "note": "七项实测达标；state/loop/ingest_runs 为 18:54 新建的 junction，非假数据但属等价路径入口，需登记；D2-6 仅 dry-run 证明接线。"
+    },
+    {
+      "id": "R33-02",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d={r['id']:r for r in json.load(open('state/loop/human_rulings.json',encoding='utf-8'))['rulings']};ids=[...21 条...];print([(i,d[i]['status'],d[i]['applied_by'],d[i]['updated_at']) for i in ids])\"",
+        "out: 21/21 齐备，status 分布 Counter({'partial':13,'not_done':7,'done':1})；applied_by 全为 devB33；updated_at 全为 2026-11-30T18:49:01+08:00；MISSING_IDS=[]、BAD=[]",
+        "cmd: cd quant && .venv/Scripts/python.exe scripts/audit_human_rulings.py --check; echo EXIT=$?",
+        "out: [audit] PASS：0 条违规  EXIT=0",
+        "cmd: cd quant && .venv/Scripts/python.exe scripts/audit_human_rulings.py --selftest; echo SELFTEST_EXIT=$?",
+        "out: 缺 applied_by -> RED(exit1)（HR-01）；applied=true 无 evidence -> RED(exit1)；status 空 -> RED(exit1)；updated_at 过期 -> RED(exit1)；还原后 exit=0；SELFTEST_EXIT=0（控制组真会红）",
+        "cmd: 抽查：HR-31 .venv/Scripts/python.exe -c \"...params_six_fields.json group 键计数\" / HR-23 grep celery+rq / HR-12 find *fingerprint* / HR-29 六字段 stat",
+        "out: HR-31 rows=69 group_keys=0（与 not_done 一致）；HR-23 项目内 celery/rq 0 命中（与 partial 一致）；HR-12 find *fingerprint* 空输出（与 not_done 一致）；HR-29 stat basis 69/69 range 66/69 unit 56/69（与 partial 一致）"
+      ],
+      "note": "结构与控制组都合格。两处瑕疵写进 note 而不判 open：①21 条 updated_at 全部等于同一秒 18:49:01，属批量回填，不能当作逐条『真实更新时间』；②HR-42 标 not_done，但 d/ingest/scheduler.py(18:48)、scripts/auto_ingest.py(18:54) 现已存在且 20/0 自检通过，销账结果与实际相反（under-report）。"
+    },
+    {
+      "id": "R33-03",
+      "queue_item": "T0",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/loop_state.json',encoding='utf-8'));print({k:d.get(k) for k in ('status','round','next_run_at','last_run_at','heartbeat_at','started_at')})\"",
+        "out: {'status':'running','round':32,'next_run_at':'2026-11-30T20:05:04+08:00','last_run_at':'2026-11-30T19:05:04+08:00','heartbeat_at':'2026-11-30T19:05:04+08:00','started_at':'2026-11-30T18:45:53+08:00'}（loop_state.json mtime 19:05）",
+        "cmd: cd quant && grep -rn \"next_run_at\" --include=*.py accept/ scripts/ *.py 2>/dev/null | head",
+        "out: 0 命中（仓库内无写入点，值为平台/驱动外部写入）"
+      ],
+      "note": "两字段已非 null 且自洽（next_run_at = last_run_at + 1h）。但仓库内无写入代码、也无『now-last_run > 2×周期』的看门狗断言；skip_log 仍停在 17:49（round33 未收口，属正常）。属现象消除、机制未落进仓库。"
+    },
+    {
+      "id": "R33-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && ls state/jobs/b-package-*.json",
+        "out: 4 条：20261126-054220-c25c / 20261126-054746-9eed / 20261126-055042-56ce / 20261129-220109-f70e（全部 status=failed）",
+        "cmd: 读 state/board_shots/round33 作业历史截图（state/board_shots/round33/params_after.png，实际内容为管理页作业表）",
+        "out: b/package 行：状态 failed、开始 2026-11-29T22:01:09、job id b-package-20261129-220109-f70e —— 与 state/jobs 台账 1:1 对得上；上一轮那条不存在的 b-package-20261130-221009-f0ba 已消失"
+      ],
+      "note": "界面作业表与 state/jobs 已一致。附带问题：该截图文件名为 params_after.png 但内容是管理页（见 report 的『假修』一节）。"
+    },
+    {
+      "id": "R32-04",
+      "queue_item": "T5",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && curl -s --max-time 10 http://127.0.0.1:8877/api/d/config -o E:/_NAJIA_TMP/dcfg.json && .venv/Scripts/python.exe -c \"统计 data.groups 下 params 的 decision_ref\"",
+        "out: source=real；params=70 with_decision_ref=68；MISSING=[('f.__enabled__',None),('',None)]；basis_kind=Counter({'default_undeclared':42,'contract_only':20,'decision':6,None:2})",
+        "cmd: cd quant && .venv/Scripts/python.exe scripts/check_param_decision_basis.py; echo POS_EXIT=$?",
+        "out: 参数总数 73；decision=11 contract_only=19 default_undeclared=43；PASS：73/73 条参数都有 decision_ref，basis_kind 合法，decision 类引文可在裁定原文逐字搜到；POS_EXIT=0",
+        "cmd: 负例——把一条 basis_kind=decision 的 decision_ref 改成 HR-99，写 E:/_NAJIA_TMP/pctl/params_lineage_neg.json 后跑 --file",
+        "out: FAIL 1 条：✗ anomaly.sources_registry: decision_ref=HR-99 在 human_rulings/ruling_*/契约定夺里找不到（疑似编造）；NEG_EXIT=1",
+        "cmd: 抽 3 条 decision 类回查真源：grep -rn '定夺（W-1）' _AGENT-LOOP/contracts/ ; .venv/Scripts/python.exe 读 human_rulings.json 的 HR-15",
+        "out: W-1 命中 contracts/05-提示词/P-D-风控网关.md:239『# 定夺（W-1）：t_low 是准入门槛，H 是连续折减，职责不同』（该文件非今日改动）；HR-15 真实存在，boss_words=『修成真开关（推荐）』，被 6 条参数引用；契约文件今日仅 P-UI-七屏.md 被改（18:49）",
+        "note: 68/70 复现，非编造（W-1 有契约原文、HR-15 有裁定条目）；缺的 2 项是页面开关 f.__enabled__ 与 force_liquidate_requires_confirm，血缘表本就没有。"
+      ],
+      "note": "68/70 与 API 实测一致；负例 exit=1。"
+    },
+    {
+      "id": "R32-MOD-UI3",
+      "queue_item": "T5",
+      "severity": "minor",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && grep -rnE \"#[0-9a-fA-F]{6}\" ui/static --include=*.js --include=*.html | wc -l",
+        "out: 0",
+        "cmd: cd quant && grep -rnE \"#[0-9a-fA-F]{6}\" ui --include=*.js --include=*.html | grep -v tokens.css | head",
+        "out: 仅剩 ui/_start_failed.html:10/18/20（内联 token 定义处）+ ui/_设计交接包-2026-11-17/基线/lab*.html（历史设计稿，非页面）",
+        "cmd: grep -rn '豁免' _AGENT-LOOP/contracts/05-提示词/P-UI-七屏.md",
+        "out: P-UI-七屏.md:239『## 硬编码色值豁免登记（R33 / MOD-UI3）』:243『| quant/ui/_start_failed.html | 允许内联 #RRGGBB | 服务未启动时的兜底页…必须自包含 |』（文件 mtime 2026-11-30 18:49）"
+      ],
+      "note": "ui/static 已 0 处；剩余 ui/_start_failed.html 在契约里有登记豁免。但该豁免段是今日 18:49 新写进契约的（开发方同期给自己开的口子），虽被 issues_33 的 fix_hint 授权、且 grep 范围本就是 ui/static 不改变任何自动检查结果，仍需登记在案。"
+    },
+    {
+      "id": "R32-MOD-E0",
+      "queue_item": "T1",
+      "severity": "major",
+      "verdict": "closed",
+      "evidence": [
+        "cmd: cd quant && .venv/Scripts/python.exe -m e.selftest > /tmp/e0.log 2>&1; echo REAL_EXIT=$?; tail -2 /tmp/e0.log",
+        "out: REAL_EXIT=0 / 11/11 PASS",
+        "cmd: cd quant && .venv/Scripts/python.exe -m e.selftest 2>&1 | tail -5",
+        "out: [PASS] 护栏：冷却/额度/快照/未验证不许 verified；[PASS] P0 §4.3-22 真实输入语义级自证（sh510300 2023-12-28 发单→2023-12-29 成交 3.489，与 parquet 差 0.0000%）；11/11 PASS"
+      ],
+      "note": "自行重跑 11/11、真实退出码 0，与开发方自述一致（本轮唯一一条自述与实测完全吻合的 terminal）。"
+    }
+  ],
+  "coverage": [
+    {
+      "item": "L5 流程：auto-ingest 七项（触发/幂等/闸门/退避/续抓/后处理/台账）",
+      "method": "亲跑 --selftest、--check-due、真实事故回放 --replay-limit-error --limit 12，并 grep scheduler.py 实现痕迹",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/auto_ingest.py --selftest && .venv/Scripts/python.exe scripts/auto_ingest.py --check-due && .venv/Scripts/python.exe scripts/auto_ingest.py --as-of 2026-11-30 --replay-limit-error --force --limit 12",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "L2 门是否真在拦：Q11 双哈希门负例控制组",
+      "method": "复制真实包到临时目录删掉 sha_b，按 check.py B5 同款表达式与 b/batch._gate_dual_sha 双路评估",
+      "cmd": "cp -r c/packages/P20261126-C-0001 E:/_NAJIA_TMP/q11neg/ 后删 sha_b，跑 _gate_dual_sha 与 B5 表达式",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "L6 契约一致性：HR 销账 21 条 + 参数 decision_ref 是否编造",
+      "method": "逐条读 human_rulings.json、跑 audit_human_rulings --check/--selftest、抽 5 条独立复核、回查 W-1/HR-15 原文",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/audit_human_rulings.py --check && .venv/Scripts/python.exe scripts/audit_human_rulings.py --selftest",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "L7 看板：verify_board 硬判项 + 六维重打分",
+      "method": "实跑 verify_board --round 33（exit=0），逐张看 round33 截图",
+      "cmd": "cd quant && .venv/Scripts/python.exe scripts/verify_board.py --round 33",
+      "result": "PASS",
+      "kind": "deepen"
+    },
+    {
+      "item": "L4 数据与产物：pipeline 连续三日 9/9",
+      "method": "逐日统计 steps 状态并核对星期",
+      "cmd": "cd quant && .venv/Scripts/python.exe -c \"统计 state/pipeline/2026-11-*.json 的 steps 状态\"",
+      "result": "REJECT",
+      "kind": "routine"
+    },
+    {
+      "item": "L1 统计正确性：/api/d/config 70 项 decision_ref 覆盖",
+      "method": "curl 取真接口后逐项统计（不采信 lineage 文件）",
+      "cmd": "cd quant && curl -s http://127.0.0.1:8877/api/d/config | .venv/Scripts/python.exe -c \"统计\"",
+      "result": "PASS",
+      "kind": "first"
+    },
+    {
+      "item": "L3 测试集隔离：主流程是否出现 data/_test",
+      "method": "本轮预算内未触达（复核轮以重跑 11 条为主）",
+      "cmd": "-",
+      "result": "BLOCKED",
+      "kind": "first"
+    }
+  ],
+  "new_findings_count": 3
+}

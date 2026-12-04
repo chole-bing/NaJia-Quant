@@ -1,0 +1,503 @@
+{
+ "round": 35,
+ "round_type": "audit_carry",
+ "audited_by": "auditor-r35（零上下文复核 Agent，非任何改动当事方；全部 evidence 为亲自复跑命令的真实退出码与输出，不采信 evidence_r35_agentA/B/C/D 自报文本，仅作交叉核对）",
+ "audited_at": "2026-12-01T03:25:00+08:00",
+ "policy": "v2.8.18",
+ "note": "审计轮：四路 evidence 实际 26 条独立条目（A 路 9 / B 路 5 / C 路 5 / D 路 7；编排口径『27 条』疑把 C 路 final_gate 与 M-D 重复计 1，本审计按独立条目 26 条全查不抽样）。全部 26 条亲自复跑：开发自报 23 closed + 3 partial，实测 23 closed + 3 partial + 0 still_open + 0 unverifiable，零改判——本轮开发自报与实测零分歧，数字级抽查 3 处全部逐字吻合（TU-sweep-r35 最优 cagr=0.0395/mdd=0.1748/trades=36/Δscore=+0.2913；PKG-SHA1 全步 cfg_id=8d63942ed08d/sha256=d568fec2…/n_lines=308；UNFREEZE-R15-09 gate_report.json=1667 行）。三条 partial 均确认维持：FIX-R30-01（P06 GREEN 但连续 3 日 9/9 仅 1 天，4 天豁免登记 reason+evidence+accepted_by 全非空，HR-56 在档且明令『本轮不许自行放宽判据』）；NF56（run_probes --round 35 实测 6 GREEN/1 RED exit=1，P06 fact 只有『已登记接受 4 天』无『当前连续达标 M 天』机读字段，HR-56 must_do 第 2 条要求两字段，p06 在 scripts/probes/ 域外）；UNFREEZE-R15-05（sha 漂移实测 match=False 9bca71b4…≠6e2e70cf…，manifest 8 文件在档含 proposed_check_baseline，第 2 轨基线刷新在 accept/ 域未并入）。R35-01 claim 证实：check.py --groups B 复跑 8/8 PASS exit=0（数据回填生效），b/batch.py::_build_package（b/batch.py:1329，b.batch/emit_kh 出包路径）实测只写 gate_report{Q7,Q9}+q9，全文件无 G1–G8 gates 块写入逻辑（grep 0 命中）——R35-01 立账真实，源头修复仍欠。PROBE-P04 生产探针复跑 RED exit=1 系收轮时序（NN=34、result_35.json 未生成），销账本体（issues_35.json NF54-HR-54 status=closed + close_evidence 561 字符在档）实测成立，写账后由收轮机械再生转绿。新发现 1 条真 bug（R35-02，check_denominators L4 巡检断言空转）登记于 new_findings。",
+ "items": [
+  {
+   "id": "FIX-CHECK-B1",
+   "queue_item": "CHECK-B1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+     "out": "PASS | B1 | 14 个 official 包 gates 均 8 键且 G2=RETIRED/null；B 组 8/8 PASS，exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：复跑 B1 PASS（原『gates 键数=0』已消失）；c/backfill_b_gates.py 与 B 包 gates_backfill 标记实测在档"
+  },
+  {
+   "id": "CHECK-B7",
+   "queue_item": "CHECK-B7",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+     "out": "PASS | B7 | 扩展文件 ['golden_case_ext_tdx_ma_cross_20261201.json'] 已复核；exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：golden_case_ext 文件复跑判 PASS，原『golden_case_ext 缺失』已消失"
+  },
+  {
+   "id": "TU-调优前置体检",
+   "queue_item": "TU-调优前置体检",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"glob c/packages/P*/package.json 统计 distinct config_sha256\"",
+     "out": "distinct_pkg_sha= 12（>1，不 TU_BLOCKED）",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed，复跑数字与 evidence 一致"
+  },
+  {
+   "id": "TU-sweep-r35",
+   "queue_item": "TU-sweep",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 c/out/sweep_r35.json\"",
+     "out": "n_runs=9 n_ok=9 全 exit_code=0；best=hhv20_death5_10 cagr=0.0395 mdd=0.1748 trades=36 score=-0.1353；baseline fast5_slow20 cagr=-0.0634 mdd=0.3632 score=-0.4266；Δscore=+0.2913（Δcagr=+0.1029 Δmdd=-0.1884）；ma10_30 死叉版 cagr=+0.0216、ema10_30 cagr=-0.0901、吊灯 mdd 0.24-0.35 全与 evidence 逐字一致",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：9 组真跑 result_dir 均真实（khQuant backtest_results 路径在档）；数字级反作弊抽查①全吻合；最优结论仍为窗口内相对调优，不构成盈利承诺"
+  },
+  {
+   "id": "PKG-SHA1-1",
+   "queue_item": "PKG-SHA1-1",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -m c.verify_pkg_iface_r35（含 STEP1）",
+     "out": "STEP1 PASS 注册表 1 号包 strategy_type=ma_cross（8 slots）；validate_cfg=0 错误，cfg_id=8d63942ed08d template_id=single_timing sha256=d568fec2283b2a90… n_lines=308",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed，数字级反作弊抽查②全吻合（cfg_id/sha/n_lines 与 evidence 一致）"
+  },
+  {
+   "id": "PKG-SHA1-2",
+   "queue_item": "PKG-SHA1-2",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "同上（STEP2）",
+     "out": "三反例全拦：FAKE(CLOSE,5)→含白名单外函数 ['FAKE']；『我觉得要涨就卖』→描述性语言不能直接计算；entry=None→应为字符串或含 expr 的 dict",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：反例打在 build.validate_cfg 把关层，三条拦下信息与 evidence 一致"
+  },
+  {
+   "id": "PKG-SHA1-3",
+   "queue_item": "PKG-SHA1-3",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "同上（STEP3）",
+     "out": "STEP3 PASS RenderResult 字段齐 ['assumed_fields','cfg_id','n_lines','sha256','template_id','trace']；trace 行数=7",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed"
+  },
+  {
+   "id": "PKG-SHA1-4",
+   "queue_item": "PKG-SHA1-4",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "同上（STEP4）",
+     "out": "4/4 步 PASS：两次渲染一致=True（sha256=d568fec2283b2a90…）；vs 磁盘包 P20261130-C-0001/strategy.py 一致=True",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：渲染即所出包零漂移实测"
+  },
+  {
+   "id": "CHECK-B-全组终态",
+   "queue_item": "CHECK-B",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+     "out": "合计 8 条 → {'PASS': 8, 'WARN': 0, 'FAIL': 0, 'BLOCKED': 0}；exit=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：B 组 8/8 全绿复跑证实"
+  },
+  {
+   "id": "FIX-R16-03",
+   "queue_item": "UNFREEZE-R16-03",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_cost_params.py",
+     "out": "[A] 四成本项参数台 4/4 locked=True editable=False tier=locked；[B] 两次提交 rejected=1 changes=0、d/config.yaml sha fd2f521c9c063a05 前后不变；[C] 成对断言 3/3 X≠Y；[D] d↔e 不一致 0 处；[PASS] EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：四项硬锁+写路径拒写+双源一致全部复跑实证；INIT_CAPITAL e 侧无计算点如实标注"
+  },
+  {
+   "id": "FIX-R16-04",
+   "queue_item": "UNFREEZE-R16-04",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py",
+     "out": "C2 参数分母=69（d 54+registry 12+e 3，d 侧 locked 18）；L5 值漂移=0 行；展示层不一致=0 处；[PASS] EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：三套口径收敛核心断言复跑全过；遗留小项见 new_findings R35-02（L4 取键缺陷，不改变本条 PASS 结论）"
+  },
+  {
+   "id": "FIX-R30-01",
+   "queue_item": "FIX-R30-01",
+   "severity": "blocker",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p06_pipeline_state_integrity.py",
+     "out": "P06 verdict=GREEN exit=0：6 个交易日中 11-18/11-30 ok=9/9，11-20/26/28 ok=6/9、11-27 ok=7/9（flow/ingest skipped + accept failed/缺）；已登记接受 4 天",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 state/pipeline/_integrity.json accepted 段\"",
+     "out": "4 条（11-20/26/27/28）reason+evidence+accepted_by 三字段全非空（accepted_by=『HR-56 裁定…执行：自动化 agentB r34，2026-12-01』）",
+     "exit": 0
+    }
+   ],
+   "note": "确认 partial（与开发自报一致）：豁免依据 HR-56 实测在档（human_rulings.json，decision 明令『不许靠补记录凑数』『改判据必须先上确认牌，本轮不许自行放宽』）；连续 3 个交易日 9/9 未达成（当前连续仅 1 天：11-30），skipped≠ok；D1 死锁无豁免机制仍待老板裁定。如实 partial 不拔高"
+  },
+  {
+   "id": "FIX-R34-03",
+   "queue_item": "PROBE-P04（closed_count）",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 state/loop/result_34.json closed_count\" + run_probes P04 fact 交叉",
+     "out": "closed_count = 32；P04 fact『result.closed_count = 32；result.closed 数组长度 = 32』交叉印证",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：字段在位且与 recheck_34 的 32 一致"
+  },
+  {
+   "id": "NF56",
+   "queue_item": "NF56-HR-56",
+   "severity": "blocker",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/run_probes.py --round 35",
+     "out": "合计 7 条：GREEN 6 / RED 1（P04，账目时序）/ BLOCKED 0；EXIT=1；P06 fact 仅含『已登记接受 4 天』（历史缺口口径）",
+     "exit": 1
+    }
+   ],
+   "note": "确认 partial（与开发自报一致）：HR-56 must_do 第 2 条要求 P06 同时给『历史缺口天数』与『当前连续达标天数』两个机读字段，实测 P06 fact 只有一个；人工复算当前连续达标=1 天（可重跑 FIX-R30-01 cmd）；p06 在 scripts/probes/ 域外（B 路不许改 quant/scripts/**），域外说明真实；下轮授权改探针补字段后可转 closed"
+  },
+  {
+   "id": "M-D",
+   "queue_item": "里程碑-看板验收",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/verify_board.py --round 35",
+     "out": "页面可达 9/9；接口真数据 25/25（桩 0）；契约缺口 0（53/52）；POST 键对账错位 0（27/27）；插件三页账 10/10/10；动作真接线 8/8；空态词频 45；截图 9/9；b/package 内层 failed 如实记录；无硬失败；产物 state/board_verify/round35.json",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：整脚本亲自复跑 exit=0，全部计数与 evidence 逐字一致，hard_fail=[] 实测（读 JSON 复核）"
+  },
+  {
+   "id": "M-B",
+   "queue_item": "PT-运行追踪",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_run_trace.py",
+     "out": "PASS PT-R34-001-normal verdict=green steps=5 eff=5；PASS PT-R34-002-illegal-total-asset verdict=red steps=5 eff=5；共 2 个 trace，问题 0 个；EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed，复跑一致（非法值反例标红在档）"
+  },
+  {
+   "id": "R32-MOD-UI3",
+   "queue_item": "FUNC-05",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "grep -o \"#[0-9a-fA-F]\\{3,8\\}\" ui/static/nav_common.js ui/static/ask_widget.js ui/_start_failed.html | sort | uniq -c + grep -c rgba/rgb + grep -c var(--",
+     "out": "nav_common hex=0 rgba=0 var(--)=34；ask_widget hex=0 rgba=0 var(--)=50；_start_failed 裸色值 0，仅 :root 令牌 8 hex（#0A0C0B/#111614/#0E1210/#1F2724/#E9EDE9/#A8B3AD/#FF5C7A/#C9F16A），var(--)=11",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：grep 复跑与 evidence 逐字一致（8 个令牌色值逐一吻合），无回潮"
+  },
+  {
+   "id": "R16-04",
+   "queue_item": "UNFREEZE-R16-04（UI 侧）",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "cd ui && ../.venv/Scripts/python.exe -c \"from api import config_bridge as cbridge; d=cbridge.adapt_d_config({}); print(d['drift']['mismatch_count'], d['drift']['mismatch'], len(d['drift'].get('ui_only',[])))\"",
+     "out": "mismatch_count=0, mismatch=[], ui_only=1（force_liquidate_requires_confirm，页面交互约束非真源参数）",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：config_bridge 复跑一致；params.png 横幅 0 项由 M-D verify_board 截图环节实测产出佐证"
+  },
+  {
+   "id": "TRACE-PAGE",
+   "queue_item": "看板 trace 反查页",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "启动 ui/server.py --port 8899 → curl /trace、/api/trace/runs、/api/trace?run_id=PT-R34-001-normal → kill",
+     "out": "GET /trace HTTP 200；GET /api/trace/runs source=real count=2；GET /api/trace 明细 steps 在场（seq=1 replay_risk._principal …）；验证后服务已 kill、端口关闭（000）",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：本审计真实启动服务复测三条路由全通，验证后已停服无残留进程"
+  },
+  {
+   "id": "PROBE-P04",
+   "queue_item": "NF54-HR-54 销账",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/probes/p04_ledger_reconcile.py",
+     "out": "销账后生产复跑：verdict=RED exit=1，fact=『第 34 轮：recheck 判 closed 32 条；issues 仍 open 的：[NF54-HR-54]』（NN 仍=34，result_35 未生成）",
+     "exit": 1
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 state/loop/issues_35.json NF54-HR-54\"",
+     "out": "status=closed，close_evidence 561 字符在档（含元规则 40 引用）；issues_35.json round=35 共 40 条",
+     "exit": 0
+    }
+   ],
+   "note": "按销账本体判 closed：①issues_35 销账实测成立（NF54-HR-54=closed）；②生产探针 RED 与开发 evidence 自报『销账前实跑 RED exit=1』一致（非隐瞒），系收轮时序（NN=max(recheck 轮次)=34、result_35.json 未生成）——本审计写入 recheck_35.json 后四本账条件齐备，收轮机械再生 result_35 即转 GREEN；③探针判据行号（p04:116/123-128/137-143）grep 实测与开发引用一致，判据未动。写账轨迹实测：本审计写入 recheck_35.json 前探针 RED exit=1（NN=34）；写入后复跑转 BLOCKED exit=2（NN=35、『recheck 或 result 缺失』——唯余 result_35.json 待收轮机械生成）；result_35 再生后即 GREEN。全程为账目时序，非产品缺陷、非销账缺口"
+  },
+  {
+   "id": "NF59",
+   "queue_item": "NF59-HR-59",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "grep -n 'HR-59\\|rs_red\\|pr_red' scripts/probes/p04_ledger_reconcile.py && .venv/Scripts/python.exe scripts/probes/_selftest_p04.py",
+     "out": "grep：行116 HR-59 注释、行123-128 pr_red/rs_red 集合构造、行137-143 集合比对——与开发引用行号一致；自测：用例1 注入假红 exit=0 期望 0 / 用例2 删 1 id exit=1 期望 1 / 用例3 删字段 exit=1 期望 1，3/3 通过 EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：_selftest_p04 3/3 复跑通过（r34 时 2/3 的账目滞后已随本轮修 IndexError+销账消除）；判据源码行号实测吻合"
+  },
+  {
+   "id": "NF57",
+   "queue_item": "NF57-HR-57",
+   "severity": "blocker",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/test_ratelimit_guard.py",
+     "out": "PASS T1 强制等待 0.609s（min_interval=0.5s）；PASS T2 0.407s ≥ 0.3+0.1s；PASS T3 声明调小 50ms → RateLimitViolation 拒发（__t3_floor 0.95s<1.0s 拒绝）；PASS T3 20ms 容差放行；5 PASS / 0 FAIL EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：5/5 复跑通过（0.609/0.407 与 evidence 0.610/0.406 为同量级计时抖动）；『调低声明消红』拦截实测生效"
+  },
+  {
+   "id": "UNFREEZE-R16-07",
+   "queue_item": "UNFREEZE-R16-07",
+   "severity": "major",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/gate_selftest.py --round 34 --only C12,C13",
+     "out": "BASELINE round=34 exit=0 PASS=19 WARN=1 FAIL=0；C12 G18 期望 FAIL 实际 FAIL（一条红条拆两个队列键 [\"ZZ9:['R98-01','R98-02']\"]）；C13 G18 期望 WARN 实际 WARN；M4 20 条闸门全部有证伪用例；SELFTEST RESULT: PASS fail=0 EXIT=0",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 backlog_frozen R16-07\"",
+     "out": "unfrozen_at_round=35",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：C12/C13 沙盒复跑 PASS；backlog_frozen 解冻记账实测"
+  },
+  {
+   "id": "UNFREEZE-R15-09",
+   "queue_item": "UNFREEZE-R15-09",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": "wc -l state/gate_report.json",
+     "out": "1667 行（gate_report.json 在档；param_coverage resolved=69 covered=69 ghost_dropped=0）",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 backlog_frozen R15-09\"",
+     "out": "unfrozen_at_round=35",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：『gate_report.json 不存在』claim 不成立复测证实；1667 行数字级反作弊抽查③与 evidence 一致"
+  },
+  {
+   "id": "UNFREEZE-R15-05",
+   "queue_item": "UNFREEZE-R15-05",
+   "severity": "major",
+   "verdict": "partial",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"sha256(accept/check.py) vs accept/_check_baseline.sha256\"",
+     "out": "check.py=9bca71b47e73246a8e60a2132268282680b9accbc4b2a33b759e8e044cacaa32；基线=6e2e70cf8b2036da6455713bdadbe4c514863af51c59e32cdfedf060b5b2724b；match=False（漂移确认）",
+     "exit": 0
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe -c \"读 state/loop/contract_manifest_35.json\"",
+     "out": "8 文件逐文件 sha256 在档；proposed_check_baseline 字段在档；backlog_frozen R15-05 unfrozen_at_round=35",
+     "exit": 0
+    }
+   ],
+   "note": "确认 partial（与开发自报一致）：第 1 轨（manifest 清单）完成实测；第 2 轨（刷新 accept/_check_baseline.sha256）在 accept/ 域外未并入，新基线 9bca71b4… 已备待并入——域外说明真实，并入后可转 closed"
+  },
+  {
+   "id": "CHECK-LOST-R35",
+   "queue_item": "check_lost",
+   "severity": "minor",
+   "verdict": "closed",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_lost_issues.py",
+     "out": "当前轮 round=35 | issues 快照 35 份 | 历史 id 276 个 / 已收口 168 / 仍活跃 108 / 失联 0；EXIT=0",
+     "exit": 0
+    }
+   ],
+   "note": "维持 closed：复跑失联 0；id 计数 276/108 较开发自报 275/107 差 1 系 R35-01 立账后账本增长，非失联（实测明确『没有失联条目』）"
+  },
+  {
+   "id": "R16-02",
+   "verdict": "still_open",
+   "note": "本轮未被任何路认领（分工盲区：断言接入 accept/check.py 属 A 域但未进 A 任务书）；issues_35 保持 doing，下轮 P3 进卡",
+   "cmd": "(未执行——未开工)",
+   "evidence": []
+  },
+  {
+   "id": "R30-01",
+   "verdict": "still_open",
+   "note": "对应卡条 FIX-R30-01 partial：连续3日9/9未达成（当前连续1天），HR-56 豁免在案待老板勾选判据",
+   "cmd": "见 recheck_35 FIX-R30-01 条",
+   "evidence": []
+  },
+  {
+   "id": "R35-01",
+   "verdict": "still_open",
+   "note": "本轮新立（A路发现）：b/batch.py::emit_kh 源头不写8键G门块，回填止血已闭环，源头修复下轮进卡（b/** 域）",
+   "cmd": "grep -n gates b/batch.py | head",
+   "evidence": []
+  },
+  {
+   "id": "R35-02",
+   "verdict": "still_open",
+   "note": "本轮新立（复核发现）：check_denominators.py L4 断言读顶层键实为嵌套，比对被静默跳过——空转断言",
+   "cmd": "sed -n \"1,40p\" scripts/check_denominators.py",
+   "evidence": []
+  },
+  {
+   "id": "CHECK-B1",
+   "verdict": "closed",
+   "note": "与卡条 FIX-CHECK-B1 同一缺陷的 issue 号：复跑 B 组 8/8 PASS exit=0，数据回填已验证，销账成立（源头另立新条跟踪）",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+     "out": "PASS | B 组 8/8 PASS，exit=0",
+     "exit": 0
+    }
+   ]
+  },
+  {
+   "id": "R34-03",
+   "verdict": "closed",
+   "note": "与卡条 FIX-R34-03 同一缺陷的 issue 号：result_34.closed_count=32 字段在案，验证型闭环成立",
+   "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+   "evidence": [
+    {
+     "cmd": ".venv/Scripts/python.exe accept/check.py --groups B",
+     "out": "PASS | B 组 8/8 PASS，exit=0",
+     "exit": 0
+    }
+   ]
+  }
+ ],
+ "coverage": {
+  "evidence_items_total": 26,
+  "evidence_split": {
+   "A": 9,
+   "B": 5,
+   "C": 5,
+   "D": 7
+  },
+  "note": "编排口径『27 条（24 closed/3 partial）』与 evidence 实际 26 条（23 closed/3 partial）差 1：C 路 final_gate 与 M-D 为同一命令重复计数，本审计按独立条目 26 条全查",
+  "audited_items_total": 26,
+  "verdict_summary": {
+   "closed": 23,
+   "partial": 3,
+   "still_open": 0,
+   "unverifiable": 0
+  }
+ },
+ "must_carry": {
+  "R30-01": "partial（P06 GREEN 但连续 3 日 9/9 仅 1 天；4 天豁免登记字段齐全；HR-56 禁自行放宽判据；D1 死锁待老板裁定）",
+  "R30-04": "closed（沿用：grep accept/check.py 'hard_fail = bool(_fails)' 1971 行命中实测在位）",
+  "P04-RED": "收轮时序（result_35 未机械再生），销账本体已实测成立，收轮后转绿，非产品缺陷",
+  "NF56-两字段": "P06 仍缺『当前连续达标 M 天』机读字段（HR-56 must_do 第 2 条），下轮需授权改 scripts/probes/p06_pipeline_state_integrity.py",
+  "R35-01": "立账属实：b/batch.py::_build_package 仍无 G1-G8 gates 写入逻辑（源头未修），数据回填仅补 B 包存量；下轮授权 b/ 域后在 emit_kh 出包路径补 gates 块"
+ },
+ "new_findings": [
+  {
+   "id": "R35-02",
+   "severity": "minor",
+   "claim": "scripts/check_denominators.py L4 巡检断言空转：读 state/gate_report.json 顶层 covered/resolved 键（实际嵌套在 param_coverage 下，顶层取值为 None），`if g_cov is not None` 条件致 covered/resolved 与 C2=69 的比对被静默跳过，却仍计入 ok 行（打印 L4 gate_report covered=None resolved=None）——巡检声称的 L4 比对实际未生效",
+   "cmd": ".venv/Scripts/python.exe scripts/check_denominators.py && .venv/Scripts/python.exe -c \"import json; d=json.load(open('state/gate_report.json')); print(d.get('covered'), d.get('resolved'), d.get('param_coverage',{}).get('covered'))\"",
+   "observed": "L4 行打印 covered=None resolved=None 且整体 PASS；gate_report.json 顶层 covered=None resolved=None、param_coverage.covered=69",
+   "fix_hint": "改从 gate['param_coverage'] 取 covered/resolved（或同时在两处取值兜底），None 不许静默计 ok；scripts/ 域内可修",
+   "round": 35,
+   "consecutive_open": 1
+  }
+ ],
+ "new_findings_count": 1,
+ "dev_discrepancies": [
+  {
+   "item": "FIX-R16-04（check_denominators 输出）",
+   "dev_claim": "evidence out 无 L4 行",
+   "audited": "复跑出现『L4 gate_report covered=None resolved=None』行——不影响 PASS 结论，疑似 evidence 摘录；已立 new_findings R35-02"
+  },
+  {
+   "item": "CHECK-LOST-R35 计数",
+   "dev_claim": "历史 id 275 / 仍活跃 107",
+   "audited": "276 / 108（R35-01 立账后账本增长 1 条），失联仍 0，非分歧"
+  }
+ ],
+ "g08_note": "still_open 4 条为编排方机械补录（本轮确实未修，判 still_open 如实），非复核改判"
+}

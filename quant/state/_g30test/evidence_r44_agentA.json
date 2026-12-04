@@ -1,0 +1,38 @@
+{
+  "agent": "A",
+  "round": 44,
+  "items": [
+    {
+      "id": "PKG-SHA1",
+      "verdict": "closed",
+      "note": "四项验收齐：①接口 STEP1 validate_cfg=0错误+render成功(exit=0)；②落盘 c/verify/r37_pkg_1/ 与包目录 c/packages/P20261130-C-0001/ 均可回读(exit=0)；③反例新增未定义槽位 foo 被 validate 拒绝、exit=1，失败那次真实输出见E2；④config_sha256 计算值==package.json 声明值(MATCH=True)，两次渲染一致且==盘上 strategy.py。strategy_type 硬编码核查：build.py:723 与 kh_plan.py:161 已注明 R34 改为从 SR.default_cfg()/SR.default_key() 取，ma_cross 字面量仅存在于 strategy_registry.py 数据真源；distinct_pkg_sha=12 与任务描述一致。如实记录现状，未修改任何产品代码。config_sha256 两处来源完全相同，无差异需说明。",
+      "evidence": [
+        {
+          "cmd": ".venv/Scripts/python.exe -m c.verify_pkg_iface_r37 1",
+          "out": "--- STEP1 接口可调用 ---\nSTEP1 注册表 1 号包 strategy_type=ma_cross slots=['costs', 'direction', 'entry', 'exit', 'filters', 'sizing', 'timeframe', 'universe']\nSTEP1 PASS validate_cfg=0 错误，render 成功：cfg_id=8d63942ed08d template_id=single_timing sha256=d568fec2283b2a90… n_lines=308\n--- STEP2 数据与契约落盘 ---\nSTEP2 PASS 契约文件 ['config.json', 'kh_plan.json', 'strategy.py', 'package.json'] 齐；RenderResult 字段齐 ['assumed_fields', 'cfg_id', 'n_lines', 'sha256', 'template_id', 'trace']；渲染产物落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_1 （strategy.py sha=d568fec2283b2a90…，trace 行数=7）；kh_plan 回测窗 20200101~20231229\n--- STEP3 反例必败 ---\nSTEP3 反例A entry=FAKE(CLOSE,5) → validate_cfg 拦下 errors=[\"entry: entry='FAKE(CLOSE,5)' 不是可计算的表达式：含白名单外函数 ['FAKE']\"]\nSTEP3 反例B exit=『我觉得要涨就卖』→ 拦下 errors=[\"exit: exit='我觉得要涨就卖' 是描述性语言，不能直接计算；必须落到表达式（如 CROSS(MA5,MA20)）\"]\nSTEP3 反例C entry=None → 拦下 errors=['entry: entry 应为字符串或含 expr 的 dict']\n--- STEP4 双 sha 签名 ---\nSTEP4 双 sha 签名：config_sha256=d8464ddf27c12f12… logic_sha=d568fec2283b2a90…；两次渲染一致=True；渲染==盘上 strategy.py=True；config_sha256==package.json=True；Q11.sha_a/b==盘上=True/True；签名落盘 E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\c\\verify\\r37_pkg_1\\dual_sha_signature.json\n\n注册表 1 号包：4/4 步 PASS\n",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c 'import sys; from c import build, strategy_registry as SR; cfg=SR.cfg_for_package(1); cfg[\"slots\"][\"foo\"]={\"value\":1}; errs=build.validate_cfg(cfg); print(\"非法输入: 合法包1配置 + 新增未定义槽位 foo=1\"); print(\"validate_cfg errors=\",errs); print(\"结论: 非法配置被拒\" if errs else \"结论: 非法配置居然放行\"); sys.exit(0 if not errs else 1)'",
+          "out": "非法输入: 合法包1配置 + 新增未定义槽位 foo=1\nvalidate_cfg errors= [\"未定义槽位：['foo']（8 槽位唯一定义在 c/slots/schema.py）\"]\n结论: 非法配置被拒\n___EXITCODE=1",
+          "exit": 1
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c 'import json,pathlib; v=pathlib.Path(\"c/verify/r37_pkg_1\"); p=pathlib.Path(\"c/packages/P20261130-C-0001\"); print(\"verify_files=\",sorted(x.name for x in v.iterdir())); print(\"pkg_files=\",sorted(x.name for x in p.iterdir())); print(\"dual_sha_signature=\",json.dumps(json.loads((v/\"dual_sha_signature.json\").read_text(encoding=\"utf-8\")),ensure_ascii=False))'",
+          "out": "verify_files= ['dual_sha_signature.json', 'render_trace.json', 'strategy.py']\npkg_files= ['assumed.json', 'config.json', 'kh_plan.json', 'package.json', 'qa_trace.md', 'strategy.py']\ndual_sha_signature= {\"reg_idx\": 1, \"config_sha256\": \"d8464ddf27c12f12b534aa801d68d0720c37d871c9844045215889bbcf3178f9\", \"logic_sha\": \"d568fec2283b2a90f3b12bdde7ab79480cd459e1070ee9b53e23e3244be578ea\", \"render_sha_a\": \"d568fec2283b2a90f3b12bdde7ab79480cd459e1070ee9b53e23e3244be578ea\", \"render_sha_b\": \"d568fec2283b2a90f3b12bdde7ab79480cd459e1070ee9b53e23e3244be578ea\", \"renders_equal\": true, \"logic_vs_disk\": true, \"config_sha256_matches_pkg\": true, \"q11_sha_a_matches\": true, \"q11_sha_b_matches\": true}\n___EXITCODE=0",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c 'import json,hashlib,pathlib; p=pathlib.Path(\"c/packages/P20261130-C-0001\"); calc=hashlib.sha256((p/\"config.json\").read_bytes()).hexdigest(); pj=json.loads((p/\"package.json\").read_text(encoding=\"utf-8-sig\")); declared=pj.get(\"config_sha256\"); print(\"calc_config_sha256=\",calc); print(\"declared_config_sha256=\",declared); print(\"MATCH=\",calc==declared)'",
+          "out": "calc_config_sha256= d8464ddf27c12f12b534aa801d68d0720c37d871c9844045215889bbcf3178f9\ndeclared_config_sha256= d8464ddf27c12f12b534aa801d68d0720c37d871c9844045215889bbcf3178f9\nMATCH= True\n___EXITCODE=0",
+          "exit": 0
+        },
+        {
+          "cmd": ".venv/Scripts/python.exe -c \"from c.strategy_registry import distinct_shas; n,m=distinct_shas('c/packages'); print('distinct_pkg_sha=',n); print('groups=',len(m))\"",
+          "out": "distinct_pkg_sha= 12\ngroups= 12\n___EXITCODE=0",
+          "exit": 0
+        }
+      ]
+    }
+  ]
+}

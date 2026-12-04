@@ -1,0 +1,76 @@
+{
+  "agent": "A",
+  "round": 34,
+  "items": [
+    {
+      "id": "R32-B1",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -m c.build --check c/packages/P20261130-C-0001 && .venv/Scripts/python.exe -m c.migrate_pkg_rank --selftest && .venv/Scripts/python.exe -m c.migrate_pkg_rank --pkg c/packages/P20261130-C-0001 --by team-lead-r34 --note 'task_card_34 R32-B1'",
+      "out": "check 14/14 PASS(exit0)；推进自检 8/8 PASS(6条反例+1自签+正例)；真实推进成功后复核 check 仍 14/14 PASS，rank=official，promotion 记录含双sha",
+      "exit": 0,
+      "files": [
+        "c/migrate_pkg_rank.py(新增:推进判据脚本,M1-M5判据+7条反例)",
+        "c/packages/P20261130-C-0001/package.json(rank draft→official+promotion记录)"
+      ]
+    },
+    {
+      "id": "R32-B4",
+      "status": "closed",
+      "cmd": "NJQUANT_BARS_SOURCE=kh .venv/Scripts/python.exe -m b.batch ingest --from b/inbox && ... run --to S2 && 填 B1=BUY/S1=SELL && apply-map --token F811800D && run --from S3 --to S7 && .venv/Scripts/python.exe -m b.check_pkg --pkg b/packages/P20261130-B-0001",
+      "out": "B线建包链路真实走通 S0→S7：新公式(趋势带-MA20双穿)摄取→人工闸(gate-token)→翻译→kh回测(20200102-20231229,970根,全历史kh档)→对拍(Q9 一致率1.0 recall1.0 verdict=OFFICIAL)→出包 P20261130-B-0001；check_pkg 11/11 PASS exit0；b_upgrade._packages() 能识别该包。反例：缺producer字段→check FAIL；篡改06_signals.csv→C5 FAIL；非交易公式(:=写法无输出信号)→X9 exit1",
+      "exit": 0,
+      "files": [
+        "b/inbox/趋势带-MA20双穿.txt(新公式源)",
+        "b/packages/P20261130-B-0001/(整包,含package.json)",
+        "b/batch.py(_build_package 增配 config_sha256/strategy_type 字段)",
+        "b/work/54b6c15c7959/(工作项产物)"
+      ]
+    },
+    {
+      "id": "PKG-SHA1-1",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -m c.build --cfg c/work/_pkgsha1_cfg.json --package  (cfg=注册表1号 ma_cross 5/20/510300.SH)",
+      "out": "后端接口可调用：渲染完成 cfg_id=8d63942ed08d sha256=d568fec2283b，出包 P20261130-C-0013 exit0；反例：删 entry 槽位的非法cfg → exit1 拒绝渲染",
+      "exit": 0,
+      "files": [
+        "c/work/_pkgsha1_cfg.json",
+        "c/work/_pkgsha1_bad_cfg.json",
+        "c/packages/P20261130-C-0013/"
+      ]
+    },
+    {
+      "id": "PKG-SHA1-2",
+      "status": "closed",
+      "cmd": "ls c/packages/P20261130-C-0013 && .venv/Scripts/python.exe -m c.build --verify-trace c/packages/P20261130-C-0013 && .venv/Scripts/python.exe -m c.build --check c/packages/P20261130-C-0013",
+      "out": "五个契约文件齐(config/strategy/assumed/qa_trace/kh_plan)+package.json；verify-trace 逐字节一致 exit0；check 14/14 PASS exit0；反例：篡改qa_trace.md副本 → verify-trace FAIL exit1",
+      "exit": 0,
+      "files": [
+        "c/packages/P20261130-C-0013/package.json"
+      ]
+    },
+    {
+      "id": "PKG-SHA1-3",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -m c.test_pkg_sha1",
+      "out": "反例测试 4/4 PASS exit0：CE1缺槽位cfg被拒/CE2篡改回溯表被verify-trace拦下/CE3篡改strategy.py被C5拦下/CE4谎报config_sha256被C4拦下",
+      "exit": 0,
+      "files": [
+        "c/test_pkg_sha1.py(新增)"
+      ]
+    },
+    {
+      "id": "PKG-SHA1-4",
+      "status": "closed",
+      "cmd": ".venv/Scripts/python.exe -c \"对 P20261130-C-0013 校验 config_sha256/strategy_sha256/gate_extra.Q11 sha_a==sha_b，并与0001(复现一致)/0003(breakout,不同)对比\"",
+      "out": "双sha签名齐：config_sha256=d8464ddf…7f8f9, strategy_sha256=d568fec2…78ea, Q11 sha_a==sha_b(n_renders=2)；与0001同cfg可复现一致；与0003(breakout) sha不同(配置区分度)；DUAL_SHA_OK exit0",
+      "exit": 0,
+      "files": [
+        "c/packages/P20261130-C-0013/package.json"
+      ]
+    }
+  ],
+  "notes": [
+    "B线人工闸 B1=BUY/S1=SELL 由执行方按 task_card_34 R32-B4 指令代填(语义=CLOSE上穿/下穿MA20)，confirmed_by=user(gate-token) 机制照常留痕，待用户追认；KDJ 公式经全历史窗口重跑仍 X3(27触发<30门槛且回召0.37，公式本身信号过稀，未改判据)",
+    "c/packages 现 rank 分布：P20261130-C-0001=official，其余 12 个 draft；新增 P20261130-C-0013(draft,与0001同配置确定性复现)"
+  ]
+}

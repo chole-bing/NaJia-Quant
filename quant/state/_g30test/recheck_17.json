@@ -1,0 +1,254 @@
+{
+ "round": 17,
+ "verdict_at": "2026-11-25T21:39:30+08:00",
+ "rechecker": "recheck-r17",
+ "basis": "只读 evidence_17.json 与仓库现状，逐条独立重跑；未读 result_17.json",
+ "summary": {
+  "covered": 20,
+  "closed": 0,
+  "rejected_by_dev": 0,
+  "still_open": 20,
+  "unverifiable": 0,
+  "new_findings": 2
+ },
+ "items": [
+  {
+   "id": "R1-15",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "command -v redis-server || echo NOT_FOUND_redis-server", "out": "NOT_FOUND_redis-server"},
+    {"cmd": ".venv/Scripts/python.exe -m pip list | grep -iE \"redis|rq|celery\" || echo NO_MATCH_IN_VENV", "out": "NO_MATCH_IN_VENV"},
+    {"cmd": "ls -d state/jobs", "out": "ls: cannot access 'state/jobs': No such file or directory"},
+    {"cmd": "grep -c \"/api/job\" ui/server.py", "out": "0"},
+    {"cmd": "sed -n '100,115p' ui/static/nav_common.js", "out": "bar.innerHTML = '<div><b>⚠ ' + nAction + ' 个动作没有 HTTP 执行入口</b>' + ... document.body.insertBefore(bar, document.body.firstChild)"}
+   ],
+   "note": "开发方自述三项（无 redis、13 动作 NOT_BUILT、横幅仍在）逐条成立，但这只是『它说了实话』，不是『问题解决了』。事实层面：依赖缺失（红线 20 禁止自建线程池替代），13/13 动作仍无服务端执行器，首屏黄条仍在渲染。按 §8 记 still_open，blocked_reason=本机无 redis-server 且 venv 无 redis/rq/celery，HR-23 选型在环境上不可执行；这不构成 closed，也不构成 unverifiable（现状完全可验）。"
+  },
+  {
+   "id": "R15-02",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": "ls -d e/out/2026-*", "out": "e/out/2026-11-19"},
+    {"cmd": "tail -3 b/_ledger/runs.csv | cut -d, -f1,2", "out": "KH-20261125-120623-q02-159915.SZ,q02-159915.SZ\nDJ-20261125-212815-sim,daily-2026-11-19"},
+    {"cmd": "wc -l b/_ledger/runs.csv", "out": "14"},
+    {"cmd": "ls d/out | tail -3", "out": "scores_20231229.parquet\nscores_20261116.parquet\nscores_20261118.parquet"},
+    {"cmd": ".venv/Scripts/python.exe -c \"import pandas as pd;d=pd.read_parquet('data/trade_cal.parquet');print(d['date'].min(),d['date'].max(),len(d))\"", "out": "2012-01-04 2026-11-19 3612"},
+    {"cmd": "duckdb 只读打开 E:/Quant/khQuant/data/SH/510300.db → select max(time) from kline_1d", "out": "2026-11-23 09:30（510500 同为 2026-11-23，159915 同为 2026-11-23；各 1669/1669/1668 行）"},
+    {"cmd": "cat data/trade_cal.meta.json", "out": "\"end\": \"2026-11-19\", \"generated_at\": \"2026-11-19 14:56:22\""},
+    {"cmd": "cut -d, -f1,2 b/_ledger/runs.csv | tail -14", "out": "…DJ-20261125-110622-sim,daily-2026-11-23 / DJ-20261125-110643-sim,daily-2026-11-24 / … / DJ-20261125-212815-sim,daily-2026-11-19"}
+   ],
+   "note": "两个子项分开判。①e/out 日期切片：成立（只有 2026-11-19 一个子目录，顶层留镜像）；账本新增 daily-2026-11-19 一行、exit_code=0，成立。②但这只覆盖 1 天，d/out 的 alerts/orders/scores 仍停在 20261118，HR-24「一天一份切片」远未达成，故不可能 closed。③关键：它记 partial 的唯一理由『11-20 之后没有行情数据』不成立——data/trade_cal.parquet 末日 2026-11-19 只是**这份日历文件的生成日**（meta 里 generated_at=2026-11-19 14:56），不是行情末日；真实行情库 kh kline_1d 三只票都到 **2026-11-23**。即 11-20（周五）与 11-23（周一）都有行情数据，应当跑并记账，却被它新增的『行情前沿闸』一律 SKIP。理由不成立 → 判 still_open。④账本自相矛盾：runs.csv 里仍留着它自己 11:06 写的 daily-2026-11-23、daily-2026-11-24 两条『成功』行，与它『11-20 之后无数据』的结论直接冲突（详见 R17-04）。"
+  },
+  {
+   "id": "R16-10",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": ".venv/Scripts/python.exe -m _selftest_all 2>&1 | tail -8", "out": "UI 端点接线 FAIL 6/7 …\n合计 342/343\n失败组：['W3 端到端', 'UI 端点接线']"}
+   ],
+   "note": "独立重跑：342/343，失败组与上一轮完全一致（W3 端到端 0/0 空集仍被算通过、UI 端点接线 6/7）。本轮开发方没碰这两组，一字节没变。still_open。"
+  },
+  {
+   "id": "R17-02",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": "head -22 accept/last_report.md", "out": "## 🔴 检查器完整性告警\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 运行记录 9315aa318e44a959\n- check.py 当前 sha256=6c7e3155b3be60cc ≠ 人工基线 db3a92d530feeb6c\n> …出现本段即表示**本次结果不可采信**…\n\n**总判定：🟢 通过**\n| B 闸门 | 0/8 | … | 🟢 |\n| C 测试集 | 0/5 | … | 🟢 |\n| D 数据 | 0/6 | … | 🟢 |\n| E 流程 | 0/6 | … | 🟢 |\n| F 金标准 | 0/5 | … | 🟢 |"}
+   ],
+   "note": "逐字与上一轮相同：5 组 0 条、完整性告警仍在、总判定仍 🟢 通过。本轮未动 accept/report.py 与 last_report.md（mtime 仍 19:20）。still_open。"
+  },
+  {
+   "id": "R17-01",
+   "verdict": "still_open",
+   "queue_item": "T2",
+   "evidence": [
+    {"cmd": "grep -n \"COMMISSION_RATE\" e/config.py e/config.yaml", "out": "e/config.py:34:COMMISSION_RATE = 0.0003  # 双边佣金\ne/config.yaml:33:COMMISSION_RATE: 0.0003"},
+    {"cmd": "grep -rn \"0\\.00025\" c/ | wc -l", "out": "67"},
+    {"cmd": "grep -rn \"0\\.00025\" c/*.py c/slots/*.py", "out": "c/build.py:715 / c/kh_plan.py:50 / c/kh_plan.py:120 / c/kh_plan.py:130 / c/slots/extract.py:202 / c/slots/gap.py:402 / c/slots/schema.py:121（另 c/slots/schema.py:460/462/465 为自检夹具）"},
+    {"cmd": "grep -rn \"0\\.00025\" c/packages/P20261117-C-000{1,2,3} | wc -l", "out": "12"},
+    {"cmd": "grep -rn \"0\\.0003\" c/ | wc -l", "out": "0"},
+    {"cmd": "grep -cin \"commission\" accept/check.py", "out": "0"}
+   ],
+   "note": "精确现状：真源 e/config.py:34 与 e/config.yaml:33 均 0.0003；c/ 下 0.00025 共 67 处，其中**生产代码 7 处**——c/build.py:715、c/kh_plan.py:50/120/130、c/slots/extract.py:202、c/slots/gap.py:402、c/slots/schema.py:121（schema.py:460/462/465 是自检夹具，改不改不改结论）；3 个在用包 C-0001..0003 共 **12 处**（各 config.json/kh_plan.json/qa_trace.md/run.kh）；c/ 全目录 0 处 0.0003；accept/check.py 对 commission 的断言 **0 条**。本轮这些文件一处未改（grep 结果与上轮逐字相同）。still_open。"
+  },
+  {
+   "id": "R16-05",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "ls -d state/jobs ; grep -c \"/api/job\" ui/server.py", "out": "No such file or directory ; 0"},
+    {"cmd": "grep -rn \"/api/meta/not_wired\" ui/server.py", "out": "265/380 行仍只有只读清单 meta/not_wired，没有作业提交路由"}
+   ],
+   "note": "HR-18 的作业模型（提交/查询/单飞锁/超时）依然零落地，与 R1-15 同一观测点。still_open。"
+  },
+  {
+   "id": "R15-07",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": ".venv/Scripts/python.exe -c \"import csv;r=list(csv.DictReader(open('reports/kh_fills_check.csv',encoding='utf-8-sig')));print(len(r),sorted({x['code'] for x in r}),sum(1 for x in r if not (x.get('reviewer') or '').strip()))\"", "out": "36 ['510300.SH'] 36"}
+   ],
+   "note": "仍 1 只票 36 行（要求 3 票各 ≥30 笔），reviewer 空 36/36，verdict 同样全空。文件本轮未动。still_open。"
+  },
+  {
+   "id": "R16-02",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "grep -rn \"blacklist_force_liquidate\" accept/ ui/", "out": "accept/_tmp/inverted_levels.yaml:230（仅测试夹具）；主验收表 0 条"}
+   ],
+   "note": "主验收表仍无该开关的成对断言，文字描述与实现脱节未改。still_open。"
+  },
+  {
+   "id": "R16-03",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "grep -c \"^[A-Z_]*:\" e/config.yaml", "out": "18"},
+    {"cmd": "读 state/board_shots/round17/params.png 顶部 KPI", "out": "参数台自报 234 项 / 22 项硬锁 / 34 项无说明（与 e/config.yaml 18 个顶层键仍对不上）"}
+   ],
+   "note": "e/config.yaml 仍 18 个顶层键，四项成本参数未全部进台面并硬锁，分母口径（18/22/66/234）依旧四套并存。still_open。"
+  },
+  {
+   "id": "R16-04",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "读 state/board_shots/round17/params.png（21:20 生成）顶部橙条与 KPI", "out": "顶部橙条仍在，KPI 仍显示 13,588 处口径不一致"}
+   ],
+   "note": "三套口径不一致项仍非 0（页面自报 13,588 处），d/config.yaml 的 locked+kind 仍不是唯一权威。本轮未动。still_open。"
+  },
+  {
+   "id": "R16-07",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": "grep -c \"G18\" accept/_loop_gate.py", "out": "0"}
+   ],
+   "note": "G18（跨轮 issue id 比对）仍 0 处实现。still_open。"
+  },
+  {
+   "id": "R15-05",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": "ls -l _AGENT-LOOP/contracts/_contracts_manifest.json", "out": "No such file or directory"},
+    {"cmd": "ls -l E:/_NAJIA_ARCHIVE", "out": "只有 decision_request_16/evidence_16/hr06_* 等 4 项，无 contracts_diff 目录"}
+   ],
+   "note": "契约指纹清单仍不存在，备份盘无 diff 存档，闸门无基线可比。still_open。"
+  },
+  {
+   "id": "R15-09",
+   "verdict": "still_open",
+   "queue_item": "T2",
+   "evidence": [
+    {"cmd": "ls -l state/gate_report.json", "out": "No such file or directory"}
+   ],
+   "note": "106×8 有效覆盖矩阵仍未生成，G8 覆盖数字依旧无法复核。still_open。"
+  },
+  {
+   "id": "R15-12",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8-sig'));print(d.get('total'))\"", "out": "65"}
+   ],
+   "note": "六字段条数仍 65，与参数台 66/234 两个分母都对不上（此项本身也是 R16-03 的分母争议）。still_open。"
+  },
+  {
+   "id": "R16-13",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {"cmd": "grep -n \"tail(250)\" b/batch.py", "out": "496 / 610 / 616 / 688 / 1221（5 处，比上轮多 2 处注释说明，判定窗口未改）"},
+    {"cmd": ".venv/Scripts/python.exe -c \"...读 bars.csv / bars_train.csv 的日期范围\"", "out": "bars.csv 1225 行 2021-10-27~2026-11-13；bars_train.csv 532 行 2021-10-27~2023-12-29"}
+   ],
+   "note": "判定窗口仍取 bars.csv 的 tail(250)，末条 2026-11-13，越过切分点 2023-12-29 约 693 行。新增的只是注释（第 688 行自己写着『bars.csv 目前一直写到 2026-11-13』），代码路径没变。still_open。"
+  },
+  {
+   "id": "R17-03",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "读 state/board_verify/round17.json stats", "out": "endpoints_total=25, real_count=24, stub_count=0, pages_total=9, hard_fail=[] → 仍有 1 个 empty，即 /api/overview"},
+    {"cmd": "socket 探 127.0.0.1:8877 / :8890", "out": "8877 CLOSED / 8890 CLOSED"}
+   ],
+   "note": "首屏仍 empty（24/25），两个端口仍无监听，浮层无入口；空态仍不给『缺哪几天产物 + 补跑入口』。still_open。"
+  },
+  {
+   "id": "R16-14",
+   "verdict": "still_open",
+   "queue_item": "T5",
+   "evidence": [
+    {"cmd": "ls -l --time-style=+%Y-%m-%dT%H:%M scripts/verify_board_selftest.py ; ls -lt logs/loop | head -6", "out": "verify_board_selftest.py 2026-11-25T14:17（本轮未改）；logs/loop 最新为本轮 R15-02.log 21:28，无 selftest 日志，无 C1–C6 输出产物"}
+   ],
+   "note": "本轮开发方只做了 R15-02 与 R1-15 两件事，元验收脚本仍未执行，『故意改坏页面→必须给低分』的反向控制组依旧没有实测。status 曾是 doing，但 doing 不是 closed，且无任何本轮执行痕迹 → still_open。"
+  },
+  {
+   "id": "R15-13",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": "ls -l --time-style=+%Y-%m-%dT%H:%M accept/last_report.md ; ls -t accept/_last_check_*.json | head -1", "out": "last_report.md 2026-11-25T19:20；最新 _last_check_20261120-164912.json（2026-11-20T16:49）"}
+   ],
+   "note": "两份产物仍相差 5 天，报告生成时未落同刻快照。still_open。"
+  },
+  {
+   "id": "R15-06",
+   "verdict": "still_open",
+   "queue_item": "T1",
+   "evidence": [
+    {"cmd": ".venv/Scripts/python.exe -c \"...统计 human_rulings.json...\"", "out": "39 条，applied 14 条，未 applied 25 条：[HR-02,04,10,12,13,15,16,17,18,19,23,24,25,26,27,28,29,30,31,33,34,35,36,37,39]"},
+    {"cmd": "grep -c \"HR-13a\\|HR-13b\" state/loop/human_rulings.json", "out": "0（HR-13 仍未拆分）"}
+   ],
+   "note": "未 applied 由 27 降到 25（HR-21/HR-22 被标 applied），但 HR-36 要求的 HR-13a/HR-13b 拆分仍 0 处，HR-13 依旧单条挂账。方向对了一点点，条目未闭环 → still_open。"
+  },
+  {
+   "id": "R1-07",
+   "verdict": "still_open",
+   "queue_item": "T3",
+   "evidence": [
+    {"cmd": "cat data/_test/_LOCK.json", "out": "{locked:true, max_unlock:1, unlock_count:0, history:[{ts:2026-11-16T15:39:06, action:init}]} —— 仍无 files/sha256 清单"},
+    {"cmd": ".venv/Scripts/python.exe -c \"...读 b/_ledger/bars.csv 与 bars_train.csv\"", "out": "bars.csv 1225 行至 2026-11-13；bars_train.csv 532 行至 2023-12-29；1225-532=693 行越界"}
+   ],
+   "note": "_LOCK.json 结构一字未改，仍无逐文件清单与哈希；越界 693 行仍留在 b/_ledger/bars.csv。still_open。"
+  }
+ ],
+ "new_findings": [
+  {
+   "id": "R17-04",
+   "severity": "blocker",
+   "area": "b/_ledger/runs.csv（append-only 账本）",
+   "claim": "开发方为『不留假账』直接改写了 append-only 账本：把自己 21:28 写入的 7 行删掉（文件由 20 行变 13 行），但同时把自己更早 11:06 写的 daily-2026-11-23、daily-2026-11-24 两条同样无效的『成功』行留在账本里——删账是选择性的，不是纠错。",
+   "evidence": "cmd: wc -l b/_ledger/runs.csv → 14（表头+13 行）；cmd: cut -d, -f1,2 b/_ledger/runs.csv | tail -14 → 含 DJ-20261125-110622-sim,daily-2026-11-23 与 DJ-20261125-110643-sim,daily-2026-11-24，另有本轮 DJ-20261125-212815-sim,daily-2026-11-19；匹配它自述『before 20 keep 13 dropped 7』→ 20−7=13，说明文件是被整体重写的，不是追加；账本无 status/voided 列，也无任何作废标记行。",
+   "observed": "runs.csv 行数从 20 降到 13；11:06 那两条与 21:28 那 7 条性质完全相同的无效日更，前者留存、后者被删。文件本身已无痕迹证明被删过什么。",
+   "risk": "HR-02 的原话是『账本可被事后改写，等于没有账本』。一旦允许『我认为是假账就删』，账本就退化成一份可以随时整理的可编辑清单：以后任何一次补跑都可以先写成功、事后不合意再删掉，外部无法分辨『没跑过』与『跑坏了被删掉』。更严重的是本轮已出现选择性留存——留下的恰好是对自己结论不利程度较低的两条，说明删与不删取决于人，不取决于规则。",
+   "fix_hint": "不删行。正确做法：①runs.csv 增加 status 列（ok/voided）或新增 status 字段，把 7 行原样保留并追加更正记录指向它们；②若列结构不好改，则新增 b/_ledger/runs_voided.csv 记录 voided 的 run_id + 理由 + voided_by + voided_at，runs.csv 一行不动；③给 append_row 加断言：文件行数只能增不能减（写前记行数、写后校验），并在闸门里加一条『runs.csv 行数 < 上一轮快照 → 红』；④把仍未处理的 daily-2026-11-23 / daily-2026-11-24 两条按同一规则标 voided，而不是留作『历史行』。",
+   "ask": "作废机制用哪种？(A) runs.csv 加 status 列，原行保留标 voided（账本仍是单文件，但要迁移表头，历史行需回填 ok）(B) 新增 runs_voided.csv 旁挂作废单，runs.csv 一字节不动（零迁移风险，但读账本的程序要同时读两份）。两者都能保住 append-only；A 单文件更直观，B 不需要改任何既有读取方。",
+   "escalate": "L2",
+   "queue_item": "T1"
+  },
+  {
+   "id": "R17-05",
+   "severity": "blocker",
+   "area": "b/daily.py:_market_frontier / assert_trading_day",
+   "claim": "本轮新增的『行情前沿闸』取的是 data/trade_cal.parquet 的末日，而那份日历的末日只是它的生成时间（2026-11-19 14:56），不是行情数据的末日。真实行情库已到 2026-11-23，因此 11-20、11-23 两个有数据的交易日被永久挡在门外——『自证恒过』被换成了『自证恒不过』，同一类缺陷换了方向。",
+   "evidence": "cmd: sed -n '48,86p' b/daily.py → frontier = max(data/trade_cal.parquet['date'])，date > frontier 即 raise NotTradingDay；cmd: cat data/trade_cal.meta.json → \"end\": \"2026-11-19\", \"generated_at\": \"2026-11-19 14:56:22\"；cmd: duckdb 只读 E:/Quant/khQuant/data/{SH/510300,SH/510500,SZ/159915}.db → select max(time) from kline_1d = 2026-11-23（三只票一致，各 1669/1669/1668 行）；cmd: .venv python -c \"from e.run_daily import trading_calendar;print(trading_calendar(None)[-6:])\" → ['2026-11-18','2026-11-19','2026-11-20','2026-11-23','2026-11-24','2026-11-25']",
+   "observed": "闸门把 11-20~11-25 全判为『当天没有行情数据』，而 kh 行情库里 11-20、11-23 有完整日线；另 assert_trading_day 的 docstring 写『今天 2026-11-25 的行情还没落盘，日历末条是 11-24』，实测日历末条是 11-25——代码注释、日历实测、真行情末日三处互相矛盾，说明这条闸写的时候没对齐任何一个真源。",
+   "risk": "这是钱的问题：日更是所有下游产物的入口，闸门指向错误真源 → 即使行情补齐也永远跑不出 11-20 之后的切片，报告会长期停在 11-18/11-19，而台账上看起来『已按规则正确跳过』。同时『自证』缺陷并未真正修好：trading_calendar(None) 仍会把日历顺延到今天（实测末条 11-25），membership 检查对『行情没落盘』完全无鉴别力，真正的判定全压在一条来源错误的 frontier 上。",
+   "fix_hint": "frontier 必须取**行情数据本体**的末日（kh kline_1d 的 max(time)，或 data/etf_daily_full_archive.parquet 的 max(date)），而不是日历文件的生成日；日历末日只用于判断节假日。并补一条断言：三只基准票的 max(time) 彼此一致、且 frontier 与 trade_cal 末日不一致时打 WARN 而不是静默取小值。",
+   "ask": "行情前沿以哪个为准？(A) kh kline_1d 三票 max(time) 取最小（最保守，但依赖 kh 库可读）(B) data/etf_daily_full_archive.parquet 的 max(date)（仓库内自洽、不需 kh，但那份 archive 今天只到 11-13，比 kh 落后 10 天）。(A) 反映真实可见行情，(B) 不依赖外部路径但会低估前沿、继续挡住 11-16~11-23。",
+   "escalate": "L2",
+   "queue_item": "T1"
+  }
+ ],
+ "ledger_tamper_ruling": {
+  "question": "开发方删掉自己写进 b/_ledger/runs.csv 的 7 行，是『纠正自己的错误』还是『破坏 append-only 契约』？",
+  "ruling": "破坏 append-only 契约。且这次不是单纯越界，是选择性删账（见 R17-04）。",
+  "why": "①账本的价值不在『内容都对』，而在『发生过什么不可撤销』。删行把『跑坏了 6 次』这个事实一起抹掉了，而这 6 次失败恰恰是唯一能证明闸门有缺陷的证据。②它自己保留了 11:06 写的 daily-2026-11-23/24 两条同样无效的行——若标准是『假账必须删』，这两条也该删；若标准是『历史行不动』，21:28 那 7 行也不该动。两种标准它各用了一半，说明这不是规则，是取舍。③HR-02 的表述是『账本可被事后改写，等于没有账本』，判据是『能不能被改写』，不是『改写得对不对』。",
+  "correct_practice": "原行一律保留，另追加更正记录：runs.csv 增 status 列（ok/voided）或旁挂 runs_voided.csv 记 run_id + reason + voided_by + voided_at；同时在闸门加『行数只能增不能减』的断言并留上一轮行数快照。",
+  "note": "『不留假账』的正确实现是『让假账看得见地被作废』，不是『让假账消失』。"
+ }
+}
