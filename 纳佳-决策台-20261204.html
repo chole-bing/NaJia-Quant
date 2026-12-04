@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纳佳 · 待老板拍板事项（2026-12-04）</title>
+<style>
+:root{
+  --bg:#0f1216;--panel:#161b22;--panel2:#1b2129;--line:#2a323d;
+  --t1:#e9eef5;--t2:#a9b6c6;--t3:#7b8896;
+  --warn:#d99a2b;--info:#4a90d9;--ok:#25a06a;--red:#e04b4b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);
+  font:15px/1.8 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1080px;margin:0 auto;padding:32px 24px 72px}
+h1{font-size:24px;margin:0 0 6px;letter-spacing:.5px}
+.sub{color:var(--t3);font-size:13px;margin-bottom:26px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:22px 24px;margin-bottom:20px}
+.card h2{font-size:17px;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--t2)}
+.badge.red{border-color:#5c2b2b;background:#2a1a1a;color:#f0a0a0}
+.badge.amber{border-color:#5a4520;background:#2a2318;color:#e8c07a}
+.badge.blue{border-color:#22405c;background:#17222c;color:#8fc0ea}
+.badge.green{border-color:#2b5c3d;background:#1a2a1f;color:#9fd8b4}
+.lead{color:var(--t2);margin:10px 0 16px}
+.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:9px 10px;text-align:left}
+th{color:var(--t3);font-weight:500;font-size:12.5px}
+td.r,th.r{text-align:right}
+tr.cut td{color:var(--warn)}
+code{background:#0b0f13;border:1px solid var(--line);border-radius:5px;
+  padding:1px 7px;font-size:13px;color:#9fc3e8}
+.opts{display:grid;gap:12px;margin-top:14px}
+.opt{border:1px solid var(--line);border-radius:10px;padding:14px 16px;background:var(--panel2);cursor:pointer}
+.opt:hover{border-color:#4a5a6b}
+.opt.sel{border-color:#3d6b4d;box-shadow:inset 3px 0 0 var(--ok)}
+.opt h3{margin:0 0 6px;font-size:15px}
+.opt p{margin:4px 0;color:var(--t2);font-size:14px}
+.tagline{font-size:12.5px;color:var(--t3);margin-top:6px}
+.q{margin:12px 0 4px;font-weight:600}
+.hint{background:#221d14;border:1px solid #4d3d1f;color:#e0c48c;
+  border-radius:8px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+.foot{display:flex;gap:12px;flex-wrap:wrap;margin-top:8px}
+.foot button{background:#233042;border:1px solid #33506e;color:#cfe5fb;
+  border-radius:8px;padding:10px 18px;cursor:pointer;font-size:14px}
+.foot button.ghost{background:transparent;border-color:var(--line);color:var(--t2)}
+pre{background:#0b0f13;border:1px solid var(--line);border-radius:8px;
+  padding:12px 16px;font-size:13px;color:#b8d0e8;white-space:pre-wrap;
+  font-family:ui-monospace,Consolas,monospace;max-height:260px;overflow:auto}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:4px 14px;font-size:14px;margin:10px 0}
+.kv .k{color:var(--t3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>待你拍板的事项</h1>
+<div class="sub">纳佳量化工作台 · 2026-12-04 09:30 · 协议 v2.8.33 · 本文所有数字均为今日实测，每项都附当场可复跑的命令 · 拍完把生成的回执发我即可，我会写进裁定册，自动化下一轮执行</div>
+
+<!-- ============ D1 ============ -->
+<div class="card" id="d1">
+  <h2>D1 · 40% 的「行业硬顶」把档位整个吃掉了 <span class="badge red">必须定</span><span class="badge amber">裁定册 HR-117 · 唯一空答项</span></h2>
+  <div class="lead">
+    必须定，否则档位等于没做。<strong>前因</strong>：这个参数名叫「单行业上限 40%」，但你 11-26 裁定（DR23-01=B）把它改成了
+    <strong>全局累计口径</strong>——所有持仓不分行业合计不得超过 40%。于是它事实上变成了「总仓位天花板」。
+    <strong>后果</strong>：四档档位算出来的「总共投多少钱」完全一样，档位只改了单票怎么分——而你 12-02 明确说过「账户最多可用 100% 资金」（已立裁定 HR-106）。
+  </div>
+  <table>
+    <tr><th>档位</th><th class="r">系数 λ</th><th class="r">意图总敞口</th><th class="r">实际生效</th><th class="r">单票上限</th><th>结果</th></tr>
+    <tr class="cut"><td>L4 正常</td><td class="r num">1.00</td><td class="r num">100%</td><td class="r num">40%</td><td class="r num">25.00%</td><td>被截断</td></tr>
+    <tr class="cut"><td>L3 偏冷</td><td class="r num">0.85</td><td class="r num">85%</td><td class="r num">40%</td><td class="r num">21.25%</td><td>被截断</td></tr>
+    <tr class="cut"><td>L2 冷</td><td class="r num">0.65</td><td class="r num">65%</td><td class="r num">40%</td><td class="r num">16.25%</td><td>被截断</td></tr>
+    <tr class="cut"><td>L1 很冷</td><td class="r num">0.50</td><td class="r num">50%</td><td class="r num">40%</td><td class="r num">12.50%</td><td>被截断</td></tr>
+  </table>
+  <div class="tagline">复跑命令：<code>python scripts/probes/p17_trade_channel.py</code>，或看风控页第 ⑤ 张卡片的黄条（实测 ladder_effective=false）</div>
+  <div class="q">选哪个？</div>
+  <div class="opts" data-d="D1">
+    <div class="opt" data-v="A">
+      <h3>A · 把硬顶提到 100%（等价于关掉这道门）</h3>
+      <p>档位立刻真正生效（100 / 85 / 65 / 50%），你的 100% 资金授权落地。</p>
+      <p>代价：彻底没有行业分散约束——但说实话现在也没有，只是拿 40% 冒充。</p>
+      <div class="tagline">改 1 个参数即可生效，当天可验收</div>
+    </div>
+    <div class="opt" data-v="B">
+      <h3>B · 保持 40%（现状）</h3>
+      <p>风险最小，但「100% 资金」授权作废，四个档位永远一个样，档位功能白做。</p>
+      <div class="tagline">不改任何东西，但档位与 100% 授权两条裁定互相矛盾会一直挂在账上</div>
+    </div>
+    <div class="opt" data-v="C">
+      <h3>C · 拆成两道门：行业按类别各 40% + 总仓位 100%</h3>
+      <p>最符合「既分散又能用满」的本意。</p>
+      <p>代价：要先补权威行业分类源，重新设计分桶规则——历史按类别分桶时曾允许到 78%，那正是当初改成全局口径的原因，重做有回潮风险。</p>
+      <div class="tagline">工作量最大，需要独立排期</div>
+    </div>
+  </div>
+  <div class="hint">我的建议：短期选 A（先让档位和 100% 授权跑通，改动最小），中期做 C。但这是宪法参数，我不擅自改。</div>
+</div>
+
+<!-- ============ D2 ============ -->
+<div class="card" id="d2">
+  <h2>D2 · r55、r56 连续两轮 FAIL：豁免还是认账？ <span class="badge red">必须定</span><span class="badge blue">影响下一轮怎么跑</span></h2>
+  <div class="lead">
+    <strong>前因</strong>：你亲口定过硬底线「每轮实质工作 ≥70 分钟」——目的不是凑时长，是防止自动化刷碎活交差。
+    <strong>现状</strong>：r55 实跑 19.1 分钟、r56 实跑 16.4 分钟，连续两轮判 FAIL（underload）。r56 的探针 27/27 全绿、账本同步 4/4 一致——产品没坏，是干得太少。
+    <strong>但 r56 的账面有疑点</strong>：闸门 09:19 引用的数字（等效 7 件、16.4 分钟）与 09:24 重写的 result（等效 12 件、23.2 分钟）对不上——闸门疑似验了旧版 result，而且 G28 红条自己都在指控「闸门通过后又有 23 条写入未重跑闸」。也就是说 8 条红灯里可能混着假红。
+  </div>
+  <div class="kv">
+    <span class="k">r55</span><span>19.1 分钟 / 等效 7 件 / 25 PASS 2 WARN 3 FAIL</span>
+    <span class="k">r56</span><span>闸门口径 16.4 分钟 / 等效 7 件 · result 自称 23.2 分钟 / 等效 12 件 · 21 PASS 8 FAIL 1 WARN</span>
+    <span class="k">异常行为</span><span>r56 在 09:16 又 abort 重跑过一次（同一轮跑了第三遍），自动化行为已不健康</span>
+  </div>
+  <div class="q">怎么处理？</div>
+  <div class="opts" data-d="D2">
+    <div class="opt" data-v="C">
+      <h3>C（建议）· 先查清 r56 假红，再按查证结果定</h3>
+      <p>下一轮先做一件事：重跑闸门对 09:24 版 result 再判一次。若假红成立，8 条 FAIL 里只罚真红的 underload；若不成立，按现状认账。</p>
+      <p>好处：不让「闸门读旧账」这个新缺陷污染你的豁免决定。</p>
+    </div>
+    <div class="opt" data-v="A">
+      <h3>A · 认账，不豁免</h3>
+      <p>下轮照旧：实质工作必须 ≥70 分钟、等效交付 ≥12 件才许收工。连续红到它自己跑够为止。</p>
+    </div>
+    <div class="opt" data-v="B">
+      <h3>B · 豁免一轮</h3>
+      <p>写进裁定册，r56 的 FAIL 作废，下轮正常推进。适合你认为「这两轮干的活其实够了」的情况。</p>
+      <p>代价：豁免会成为先例，以后它可能习惯性干 20 分钟等你豁免。</p>
+    </div>
+  </div>
+  <div class="hint">顺带：r56 的「闸门验旧账」疑点，无论你怎么拍，都建议作为独立缺陷立账修复（闸门必须验当前版本 result）。</div>
+</div>
+
+<!-- ============ D3 ============ -->
+<div class="card" id="d3">
+  <h2>D3 · 轮次以哪本账为准？ <span class="badge red">必须定</span><span class="badge amber">看板 TASK-39 · 差距还在扩大</span></h2>
+  <div class="lead">
+    同一个轮次号，两本账各说各话：<code>result_56.json</code> 说现在第 56 轮，
+    <code>loop_state.json</code> 的 <code>round</code> 还停在 <strong>54</strong>；
+    <code>result_54.json</code> 干脆不存在；<code>next_run_at</code> 停在 11-30（这个字段早就不维护了，判断自动化死活只能看 heartbeat 和产物时间）。
+    每多跑一轮，差距多 1。闸门、报告、看板如果各自取不同的账本，就会出现「同一件事两个数」。
+  </div>
+  <div class="kv">
+    <span class="k">result_*.json</span><span>逐轮落盘的产物，有 generated_at 和完整指标——事实发生过的记录</span>
+    <span class="k">loop_state.json</span><span>调度状态文件，round/next_run_at 两个关键字段已不再同步——调度视角的记录</span>
+  </div>
+  <div class="q">以哪个为准？</div>
+  <div class="opts" data-d="D3">
+    <div class="opt" data-v="A">
+      <h3>A（建议）· 以 result_*.json 为准，loop_state 的 round 对齐过去</h3>
+      <p>产物是事实，状态是缓存。下轮自动化把 loop_state.round 对齐到最大 result 编号，并新增一条闸门：两处 round 必须相等，不等即红。</p>
+    </div>
+    <div class="opt" data-v="B">
+      <h3>B · 以 loop_state 为准，轮号回退</h3>
+      <p>不推荐——回退会让 r56 的产物编号变成「未来轮」，历史对账更乱。</p>
+    </div>
+    <div class="opt" data-v="C">
+      <h3>C · 两本都留，只加一致性闸门</h3>
+      <p>不强行对齐历史，只从下一轮起强制两数相等。历史裂缝留在账上但不扩大。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ D4 ============ -->
+<div class="card" id="d4">
+  <h2>D4 · 给启动器加一条自动化探针吗？ <span class="badge amber">建议加</span><span class="badge blue">两次事故都是双击才踩到</span></h2>
+  <div class="lead">
+    <strong>前因</strong>：看板启动器本周坏了两次——第一次是 .bat 文件编码+换行错误（一屏乱码），第二次是 WorkBuddy 升级 node 时把 backlog 命令包整个删了。
+    <strong>共同点</strong>：两次都是你双击时才踩到，自动化完全无感——它的探针里没有任何一条检查「看板服务能不能起来」。
+    <strong>后果</strong>：如果哪天看板在你不知情时挂掉，自动化会继续对着一块死板「正常工作」，直到你又双击踩坑。
+  </div>
+  <div class="q">加不加？</div>
+  <div class="opts" data-d="D4">
+    <div class="opt" data-v="A">
+      <h3>A（建议）· 加</h3>
+      <p>每轮探针多一条：临时端口拉起 board_proxy → 验 HTTP 200 且含中文 → 关掉清理。坏掉会在自动化里直接报红并立账（G20 机制），不用等你双击。</p>
+      <p>代价：每轮多约 10 秒。</p>
+    </div>
+    <div class="opt" data-v="B">
+      <h3>B · 不加</h3>
+      <p>维持现状，坏了靠人工双击发现。启动器已做三级兜底自愈，短期内再坏概率低。</p>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 已结清单 ============ -->
+<div class="card">
+  <h2>不用再拍：这些已经结案了 <span class="badge green">避免重复决策</span></h2>
+  <table>
+    <tr><th>事项</th><th>裁定</th><th>出处</th></tr>
+    <tr><td>里程碑塞不进 12-06</td><td>四个里程碑全保，截止日改 2026-12-15</td><td>HR-52（已 applied）</td></tr>
+    <tr><td>M-E 策略研究何时启动</td><td>12-15 交付后启动，此前每轮匀 1 条做资料准备</td><td>HR-76（已 applied）</td></tr>
+    <tr><td>「见底信号加仓」</td><td>预留窗口已就位（UPSIDE_WINDOW，标 untested），口径之后再定</td><td>HR-108（已 applied）</td></tr>
+    <tr><td>单票上限口径</td><td>持仓数不固定可调，单票上限改派生值（base÷N）</td><td>HR-110（已 applied）</td></tr>
+    <tr><td>风控层独立任务</td><td>已立项为独立任务（档位 ≥4 档 + 比例削减 + 双层结构），正在执行</td><td>HR-103（boss 已答「另做风控层」）</td></tr>
+  </table>
+</div>
+
+<!-- ============ 知情项 ============ -->
+<div class="card">
+  <h2>知情项 · 本周平台侧异动 <span class="badge blue">无需决策</span></h2>
+  <div class="lead" style="margin-bottom:6px">
+    ① 12-03 22:27 WorkBuddy 升级 node（22.22.2-6 → 22.23.4-6），npm 全局包被连根删——backlog 命令已重装并固定到 <code>E:\_NAJIA_TOOLS\najia-backlog</code>，以后升级不再丢；
+    ② 看板启动器已修为 GBK+CRLF + 三级兜底查找（双击即可用）；
+    ③ 裁定册当前 44 条未 applied——其中绝大多数是自动化可执行的活，不是等你拍板的决策；真正等你选的只有本页 D1–D4。
+  </div>
+</div>
+
+<div class="foot">
+  <button onclick="genReceipt()">生成回执（可复制发我）</button>
+  <button class="ghost" onclick="copyReceipt()">复制</button>
+</div>
+<pre id="receipt" style="display:none;margin-top:14px"></pre>
+
+</div>
+<script>
+const picked={};
+document.querySelectorAll('.opts').forEach(box=>{
+  box.querySelectorAll('.opt').forEach(opt=>{
+    opt.addEventListener('click',()=>{
+      box.querySelectorAll('.opt').forEach(o=>o.classList.remove('sel'));
+      opt.classList.add('sel');
+      picked[box.dataset.d]=opt.dataset.v;
+    });
+  });
+});
+function genReceipt(){
+  const need=['D1','D2','D3','D4'];
+  const miss=need.filter(k=>!picked[k]);
+  const lines=[];
+  lines.push('【拍板回执 2026-12-04】');
+  if(miss.length){lines.push('（还有未选：'+miss.join('、')+'——可以先只拍已选的，未选的下次再拍）');lines.push('');}
+  const map={
+    D1:{A:'硬顶提到100%，档位生效（短期A，中期C可另立任务）',B:'保持40%现状',C:'拆两道门：行业分桶各40%+总仓100%'},
+    D2:{A:'认账不豁免，下轮照70分钟硬底线',B:'豁免r56的FAIL一轮',C:'先重跑闸门查清r56假红，再按查证结果定'},
+    D3:{A:'以result_*.json为准，loop_state对齐+新增一致性闸门',B:'以loop_state为准回退轮号',C:'两本都留，只加一致性闸门'},
+    D4:{A:'加启动器探针（每轮临时端口验HTTP 200）',B:'不加，维持人工双击发现'}
+  };
+  need.forEach(k=>{
+    if(picked[k])lines.push(k+' = '+picked[k]+' · '+map[k][picked[k]]);
+  });
+  lines.push('');
+  lines.push('（由决策台页面生成，主 Agent 收到后写入 human_rulings.json）');
+  const el=document.getElementById('receipt');
+  el.textContent=lines.join('\n');
+  el.style.display='block';
+}
+function copyReceipt(){
+  genReceipt();
+  const el=document.getElementById('receipt');
+  navigator.clipboard.writeText(el.textContent).then(()=>{
+    el.style.borderColor='var(--ok)';
+    setTimeout(()=>el.style.borderColor='',1200);
+  });
+}
+</script>
+</body>
+</html>
