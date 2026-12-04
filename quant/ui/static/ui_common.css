@@ -402,3 +402,25 @@ details.tree .tree-body { margin: 8px 0 2px; padding-left: 12px; border-left: 1p
   .grid--4, .grid--2, .grid--3 { grid-template-columns: minmax(0, 1fr); }
   .nav__meta { display: none; }
 }
+
+/* ============================================================================
+   DSH 壳「幽灵标题栏」防线（2026-12-04 · 老板反馈「DSH 里显示不全」）
+   ----------------------------------------------------------------------------
+   现象：在 DSH 浮层里开看板，页面顶上多出一条 36px 的同名标题栏
+        （图标 + Deepseek Harness EAC + vX + 最小化/最大化/关闭），
+        并把本页最顶 36px 盖住——总览屏就是「只读屏 · 三十秒内知道今天要不要动手」那行。
+
+   根因在壳侧，不是本页样式：EAC 壳的 document-start 脚本 sidecar/bridge.js
+   会被注入到**每一个 frame**，其中 injectChrome() 只有
+   `if (document.getElementById(BAR_ID)) return` 的同文档去重，**没有**
+   `window.top === window` 守卫。于是本页作为 iframe（壳用 <iframe> 装 8877）
+   也被塞进一条 `<div id="__dsh_desktop_chrome__" data-region="top-sidebar">`，
+   它 position:fixed + height:36px + inset:0 0 auto + z-index:2147483000，
+   钉在本页视口顶端，既遮挡又吃掉这 36px 的点击。
+
+   本页能碰到的只有「被塞进本页的那一条」：壳自己的标题栏在壳文档里，不受本规则影响。
+   standalone（浏览器直开 127.0.0.1:8877）时本页不存在该 id，规则空转，零影响。
+   正确修法在壳：bridge.js 的 IIFE 开头加 `if (window.top !== window) return;`，
+   或在注入时只对主 frame 生效。等壳修好，本规则可整段删除（不修也不碍事）。
+   ============================================================================ */
+#__dsh_desktop_chrome__ { display: none !important; }
