@@ -1,9 +1,9 @@
 {
  "round": 56,
  "total": 31,
- "red": 3,
+ "red": 2,
  "blocked": 0,
- "green": 28,
+ "green": 29,
  "results": [
   {
    "probe": "P06",
@@ -42,18 +42,6 @@
     "f_total_not_one": 94,
     "branch": "behavior_changed"
    },
-   "exit_code": 1
-  },
-  {
-   "probe": "P24",
-   "verdict": "RED",
-   "title": "G28 的账没人维护，「PASS 对应最新快照」是空话",
-   "fact": "① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=56）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 FAIL，无本轮通过时刻可锚；快照 generated_at=2026-12-04T10:04:10+08:00（0 条 regate）→ 不据此声称 PASS 有效，改由判据① 判 FAIL 是否留痕）；③ 有写入必有更晚的 regate → FAIL（最后写入 2026-12-04T10:04:17+08:00 / 最后 regate 无（写入 38 条 / regate 0 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
-   "expect": "通过时刻在本轮窗口内、不早于快照；有写入必有更晚 regate；工具轮次无关",
-   "actual": "round=56 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=38 条 ｜ regate=0 条 ｜ verdict=FAIL",
-   "source": "state/loop/loop_state.json + gate_56.json + scripts/close_round_postwrite.py",
-   "repro": "python scripts/probes/p24_g28_bookkeeping.py",
-   "impact": "闸门在产物已被改动后仍报 PASS，HR-92 的原始事故（PASS 验的是已不存在的快照）会原样复发，且从账面上看不出来",
    "exit_code": 1
   },
   {
@@ -132,7 +120,7 @@
    "probe": "P08",
    "verdict": "GREEN",
    "title": "f_daily 覆盖最新已收盘交易日",
-   "fact": "最新已收盘交易日 T=2026-12-03（阈值：now > T 15:30，now=2026-12-04 10:09）；f_daily 最新行 2026-12-03（共 313 行）；日历交易日 3623 天",
+   "fact": "最新已收盘交易日 T=2026-12-03（阈值：now > T 15:30，now=2026-12-04 10:10）；f_daily 最新行 2026-12-03（共 313 行）；日历交易日 3623 天",
    "expect": "含 T=2026-12-03 当日行",
    "actual": "已含，最新行 2026-12-03",
    "source": "quant/d/out/f_daily.parquet",
@@ -320,12 +308,24 @@
    "probe": "P23",
    "verdict": "GREEN",
    "title": "总览首屏走指纹缓存，且缓存值等于现场重算值",
-   "fact": "① 首屏 p50 ≤ 阈值 → ok（p50=64.7 ms（阈值 300）；5 次=62/69/64/69/65）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-03/2026-12-04/stale=1 vs fresh=2026-12-03/2026-12-04/stale=1）",
+   "fact": "① 首屏 p50 ≤ 阈值 → ok（p50=67.0 ms（阈值 300）；5 次=67/69/70/65/67）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-03/2026-12-04/stale=1 vs fresh=2026-12-03/2026-12-04/stale=1）",
    "expect": "p50 ≤ 300 ms；hits 真增长；缓存值=重算值",
-   "actual": "p50=64.7 ms / hits+3 / cached==fresh=True",
+   "actual": "p50=67.0 ms / hits+3 / cached==fresh=True",
    "source": "d/frontier.py:market_frontier（指纹缓存 + 列裁剪 + C 层 max）",
    "repro": "python scripts/probes/p23_overview_latency.py",
    "impact": "无：首屏 0.55 s → 约 0.1 s，且数据一换缓存立刻失效",
+   "exit_code": 0
+  },
+  {
+   "probe": "P24",
+   "verdict": "GREEN",
+   "title": "G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口",
+   "fact": "① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=56）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 FAIL，无本轮通过时刻可锚；快照 generated_at=2026-12-04T10:10:48+08:00（1 条 regate）→ 不据此声称 PASS 有效，改由判据① 判 FAIL 是否留痕）；③ 有写入必有更晚的 regate → ok（最后写入 2026-12-04T10:09:53+08:00 / 最后 regate 2026-12-04T10:10:48+08:00（写入 49 条 / regate 1 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
+   "expect": "①通过时刻在本轮窗口 ②不早于快照 ③写入必有更晚 regate ④工具轮次无关",
+   "actual": "round=56 ｜ gate_passed_at=2026-12-03T16:34:25+08:00 ｜ pgw=49 条 ｜ regate=1 条 ｜ verdict=FAIL",
+   "source": "state/loop/loop_state.json + gate_56.json",
+   "repro": "python scripts/probes/p24_g28_bookkeeping.py",
+   "impact": "无：闸门后每次写入都有 regate 对账，跨轮混账会被判据 ① 直接点破",
    "exit_code": 0
   },
   {

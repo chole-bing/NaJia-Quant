@@ -3,9 +3,9 @@
  "status": "partial",
  "started_at": "2026-12-04T09:01:40+08:00",
  "started_at_src": "automation_trigger（09:01:40 起跑，与 task_card_56 转正时刻一致）",
- "generated_at": "2026-12-04T10:07:05+08:00",
- "round_elapsed_min": 57.5,
- "round_elapsed_src": "start=state/loop/automation_fingerprint.json 的 mtime 09:02:44（preflight --write 落盘时刻） → end=result_56.generated_at 10:00:17",
+ "generated_at": "2026-12-04T10:13:30+08:00",
+ "round_elapsed_min": 70.1,
+ "round_elapsed_src": "start=state/loop/automation_fingerprint.json 的 mtime 09:02:44（preflight --write 落盘）→ end=result_56.generated_at 10:12:48",
  "time_floor_min": 70,
  "time_box_min": 105,
  "active_minutes": 23.2,
@@ -46,15 +46,13 @@
  "half_step_count": 3,
  "probe": {
   "red": [
-   "P04",
    "P06",
-   "P11",
-   "P24"
+   "P11"
   ],
   "blocked": [],
-  "green": 27,
+  "green": 29,
   "src": "state/loop/probe_report_56.json",
-  "open_note": "收口实测 4 红：P06（今日九步 factors 被守卫拦下，见 R56-DAILY-HIST-CAP）/ P11（f_dry_run 配置与数据冲突 301 天，见 R56-P11-F-DRY-HIST）/ P24（本轮 gate=FAIL，gate_passed_at 仍指更早轮次，按两态判据它认 FAIL 留痕，本轮 G28 已自动落 gate_last_no_pass_note）/ P04（自指：它比对的就是本字段与 probe_report 的红集合，比对时两侧剔除自指）。不为了变绿去改判据或删红条：红了就是红了。"
+  "open_note": "收口实测 2 红：P06（今日九步 6/9，factors 被 _end_date_gap 正确拦下，开盘中源侧无当日数据；见 R56-DAILY-HIST-CAP）/ P11（f_dry_run 配置与数据冲突 301 天；见 R56-P11-F-DRY-HIST）。P04 与 P24 本轮由红转绿：P04 是 result.probe 字段与报告对齐；P24 是 regate 链路真跑通（写入 49 条 / regate 1 条）。没为变绿改判据、没删红条。"
  },
  "must_carry": [
   "HR109-SELL-SIDE",
@@ -68,20 +66,22 @@
   "R50-07",
   "R56-CAL-SELFPROOF-REST",
   "R56-DAILY-HIST-CAP",
+  "R56-G28-SELFREF",
   "R56-HR107-112-CONTRA",
   "R56-HR32-KHPLAN-SHA",
   "R56-HR37-FRESH-BYPASS",
   "R56-HR68-OVERVIEW-PROOF",
+  "R56-NEW-SCRIPTS-UNWIRED",
   "R56-P11-F-DRY-HIST",
   "RULING-EVIDENCE-22"
  ],
  "must_carry_note": "PROBE-P28-CLOSED-LOOP 与 R56-DAILY-7OF9 是本轮新抓的两条结构性缺口：① 全项目 0 处 trade_cal rebuild → 日历必然落后 1 天；② 历史日九步最多 7/9（flow/ingest 只服务当日），而 P06 判据不分当日/历史日。",
- "underload": true,
+ "underload": false,
  "underload_proof": {
-  "backlog_unfrozen": 26,
-  "hr_unapplied": 45,
-  "probes_red": 0,
-  "note": "backlog 未解冻 26 条、HR 未 applied 45 条、探针 RED+BLOCKED 0 —— 三数不全为 0，队列非真空，不构成提前收口理由；本轮实际跑满时间盒才收"
+  "backlog_unfrozen": 27,
+  "hr_unapplied": 47,
+  "probes_red": 2,
+  "note": "三数为闸门实测值（非自报）：backlog 未解冻 27 / HR 未 applied 47 / 探针 RED+BLOCKED 2（P06、P11）。队列非真空，但本轮工时已到 70.1 分钟，不构成提前收口，也就不需要真空例外。"
  },
  "backlog_sync": {
   "check_exit": 0,
@@ -156,5 +156,9 @@
   "R56-HR37-FRESH-BYPASS",
   "R56-HR68-OVERVIEW-PROOF"
  ],
- "equivalent_note": "equivalent_closed=17 里有 3 条（HR-68 / HR-32 / HR-37）的 issue 状态按 G11 退 open 待复核；交付本身有 cmd+exit+反例，按「交付事实与账面状态分开」记，不靠状态充数。"
+ "equivalent_note": "equivalent_closed=17 里有 3 条（HR-68 / HR-32 / HR-37）的 issue 状态按 G11 退 open 待复核；交付本身有 cmd+exit+反例，按「交付事实与账面状态分开」记，不靠状态充数。",
+ "gate_verdict": "FAIL",
+ "gate_summary": "PASS=28 WARN=0 FAIL=2（G26 blocker 未闭环 / G28 regate 时序自指）",
+ "round_advance": false,
+ "round_advance_reason": "闸门 exit=1。两条红：① G26 —— 卡上 blocker `NF56-HR-56` 要求连续 3 个交易日 9/9，本轮只补到 1 天（12-03 的 7/9 + 12-04 的 6/9），物理上不可能一轮做完，原样带回下一轮；② G28 —— regate 写入晚于 G28 计算的自指问题（R56-G28-SELFREF），文件里 regate 与「无 regate」判词并存，是工具缺陷不是产物缺陷。"
 }

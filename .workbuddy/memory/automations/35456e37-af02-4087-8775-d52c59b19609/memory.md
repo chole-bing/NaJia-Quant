@@ -85,3 +85,15 @@
 - 修复 3 个事实错误（非造假）：G12 补 consecutive_open、G16 补 report_51-audit.md、G24 probes_red 1→0；复跑后剩 G23/G24 两条真实红。
 - G25 WARN：距 r50 收工 7 分钟（automation 每小时触发 vs 105 分钟盒结构性冲突，承 R50-03 待裁）。
 - 教训：单次对话内等效 2<12、工时 12.7<70，硬凑会重蹈 r44「空转凑指标」。诚实判 underload、round 不推进。r52 优先解六段假绿；工时达标须老板在 R50-03 二选一。
+
+## 2026-12-04 09:02-10:1x · 第 56 轮（v2.8.33 · 同号续跑 · 两段合并约 70 分钟）
+- 闸门终态 **FAIL（PASS=27 WARN=1 FAIL=2）**：G24 工时未达 70、G28 需 regate（已补 regate 后复跑）。round **不推进**（保持 56），红条原文带进下一轮。
+- 探针 31 条：**RED 2（P06 / P11）+ GREEN 29**。开跑时红的是 P08/P24，收口时换成 P06/P11 —— 红集合换了要当新问题查，不许当作「旧的修好了」。
+- **真交付 3 条等效**（HR-68 / HR-32 / HR-37），但按 G11 禁本轮自封闭环，三者 issue 状态退 open 待复核；`equivalent_closed=17`、`closed=17`。
+- **HR-32 抓到一个假的 acceptance**：`c/packages/*/kh_plan.json` 24/24 无 `source_sha256` 却标 applied=true。补 `kh_plan.source_digests/verify_sources` + `c/build.py` C12 接线 + `scripts/backfill_kh_plan_sha.py`（--check/--write/--counter-drift）；acceptance 第 3 条（改 commission_rate 必须红）原无实现，补成 config 复算比对 + 自测 B14b。
+- **HR-37 抓到判据比验收松**：`render_last_report.check_fresh` 把「md 不早于 json」当 PASS，237 秒也绿，文案还写「同一批产物」；已收紧回 <60 秒并当场验红。
+- **HR-68**：`check_overview_blocks` 7/7 + 反例固化 `_r56_hr68_counter.py` + 1440 截图。坑：总览路由是 `/` 不是 `/overview`（后者 404）；截图时页面「后端未就绪」根因是当日 `state/pipeline/2026-12-04.json` 缺失（上一段删了没补跑）。
+- **今日九步 ok=6 failed=1**：factors 被 `_end_date_gap` 正确拦下（rc=4，开盘不久源侧无当日数据）。**这个失败是对的**，不是故障。
+- **新红 P11（blocker）**：`f_daily` 313 行里 `f_dry_run=False` 301 行（dry 只有最前 12 天 2025-08-19→09-03），与配置 `dry.f_dry_run=true` 冲突 301 天。语义未定（列＝是否 dry 期？还是是否被压低？两解判据相反），本轮**不改数据/不改探针**，已立 `R56-P11-F-DRY-HIST`。
+- 裁定证据欠账 **22 → 11**。
+- 坑：① 反复在 bash heredoc 上翻车（中文引号/反斜杠），结论：写 .py 文件再跑；② `subprocess.run(cmd.split())` 遇 `bash -c` 必坏 127，且 Windows 下 `.venv\Scripts\python.exe` 与 bash 里 `.venv/Scripts/python.exe` 两种写法要分开；③ `verify_sources` 第一版用不带 strategy_type 的 source_digests 去比，骨架文件被误判「真源不存在」，B7 当场抓到。

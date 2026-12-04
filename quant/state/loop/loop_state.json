@@ -17,10 +17,12 @@
   "R50-07": 6,
   "R56-CAL-SELFPROOF-REST": 1,
   "R56-DAILY-HIST-CAP": 1,
+  "R56-G28-SELFREF": 1,
   "R56-HR107-112-CONTRA": 1,
   "R56-HR32-KHPLAN-SHA": 1,
   "R56-HR37-FRESH-BYPASS": 1,
   "R56-HR68-OVERVIEW-PROOF": 1,
+  "R56-NEW-SCRIPTS-UNWIRED": 1,
   "R56-P11-F-DRY-HIST": 1,
   "RULING-EVIDENCE-22": 2
  },
@@ -1342,16 +1344,25 @@
   ]
  },
  "must_carry": [
-  "R56-DAILY-HIST-CAP",
-  "NF56-HR-56",
-  "BOARD-B-PACKAGE-FAILED",
-  "RULING-EVIDENCE-22",
-  "HR43-C3-NOEVID",
   "HR109-SELL-SIDE",
+  "HR43-C3-NOEVID",
+  "HR69-EVIDENCE-RUNTIME",
   "LEDGER-C2-INVERSION",
+  "LEDGER-P04-NONDELIV",
   "MC-P11-OBS",
+  "NF56-HR-56",
   "R50-06",
-  "R50-07"
+  "R50-07",
+  "R56-CAL-SELFPROOF-REST",
+  "R56-DAILY-HIST-CAP",
+  "R56-G28-SELFREF",
+  "R56-HR107-112-CONTRA",
+  "R56-HR32-KHPLAN-SHA",
+  "R56-HR37-FRESH-BYPASS",
+  "R56-HR68-OVERVIEW-PROOF",
+  "R56-NEW-SCRIPTS-UNWIRED",
+  "R56-P11-F-DRY-HIST",
+  "RULING-EVIDENCE-22"
  ],
  "protocol_version": "v2.8.29",
  "protocol_v280": {
@@ -3261,8 +3272,8 @@
   "elapsed": 10.0,
   "time_farmed": false
  },
- "updated_at": "2026-12-04T09:24:52+08:00",
- "must_carry_notes": "R56-DAILY-HIST-CAP：flow/ingest 只服务当日，历史日最多 7/9，P06 是否分层判待老板裁定；NF56-HR-56：需连续 3 个交易日 9/9，本轮只补到 1 天。",
+ "updated_at": "2026-12-04T10:13:30+08:00",
+ "must_carry_notes": "第 56 轮 must_carry 全量 19 条；最重的是 blocker NF56-HR-56（连续 3 个交易日 9/9，需真实交易日推进，不能一轮造）。",
  "must_carry_fix": {
   "at": "2026-12-01T16:30:34+0800",
   "by": "主Agent-修复(HR-93)",
@@ -3656,6 +3667,60 @@
    "round": 56,
    "file": "accept/last_report.md",
    "what": "闸门通过后的收口写入（accept/last_report.md）"
+  },
+  {
+   "at": "2026-12-04T10:11:55+08:00",
+   "round": 56,
+   "file": "state/loop/result_56.json",
+   "what": "闸门通过后的收口写入（state/loop/result_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:11:55+08:00",
+   "round": 56,
+   "file": "state/loop/issues_56.json",
+   "what": "闸门通过后的收口写入（state/loop/issues_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:11:55+08:00",
+   "round": 56,
+   "file": "state/loop/recheck_56.json",
+   "what": "闸门通过后的收口写入（state/loop/recheck_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:11:55+08:00",
+   "round": 56,
+   "file": "state/loop/probe_report_56.json",
+   "what": "闸门通过后的收口写入（state/loop/probe_report_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:11:55+08:00",
+   "round": 56,
+   "file": "state/loop/gate_56.json",
+   "what": "闸门通过后的收口写入（state/loop/gate_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:13:37+08:00",
+   "round": 56,
+   "file": "state/loop/issues_56.json",
+   "what": "闸门通过后的收口写入（state/loop/issues_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:13:37+08:00",
+   "round": 56,
+   "file": "state/loop/result_56.json",
+   "what": "闸门通过后的收口写入（state/loop/result_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:13:37+08:00",
+   "round": 56,
+   "file": "state/loop/recheck_56.json",
+   "what": "闸门通过后的收口写入（state/loop/recheck_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:13:37+08:00",
+   "round": 56,
+   "file": "state/loop/loop_state.json",
+   "what": "闸门通过后的收口写入（state/loop/loop_state.json）"
   }
  ],
  "round48_note": "r48c：第三次尝试。G24 三数闸门自测、P11 按 HR-102 改判并升 v2.8.28、HR-103 第一层与容差带、主题对比度、全站皮肤、作业锁三修、参数送审页、九步 9/9、三本账自纠。闸门 PASS 27/2/0 exit0；2 WARN 为 G23（closed 与 equivalent 差 13，系历史销账类）与本条写入后复跑。",
@@ -3703,7 +3768,7 @@
   "round_elapsed_min": 70.2,
   "note": "闸门 PASS 后才推进 round；依据 .venv/Scripts/python.exe accept/_loop_gate.py --round 49 的 exit code=0"
  },
- "consecutive_open_src": "scripts/update_consecutive_open.py --write 现算：issues_55.json(open 6) → issues_56.json(open 17)；化石 0 条已剔除",
+ "consecutive_open_src": "scripts/update_consecutive_open.py --write 现算：issues_55.json(open 6) → issues_56.json(open 19)；化石 0 条已剔除",
  "round50_silent_dropped": [
   "HR103-HR-103",
   "MC-P11-OBS",
@@ -3823,7 +3888,28 @@
  "gate_last_round": 56,
  "gate_last_verdict": "FAIL",
  "gate_last_exit": null,
- "gate_last_at": "2026-12-04T10:04:10.364172+08:00",
+ "gate_last_at": "2026-12-04T10:13:53.328729+08:00",
  "gate_last_no_pass_note": "第 56 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
- "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。"
+ "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。",
+ "round56_final": {
+  "at": "2026-12-04T10:13:30+08:00",
+  "gate": "FAIL PASS=28 WARN=0 FAIL=2 exit=1",
+  "round_advance": false,
+  "next_round": 56,
+  "red": [
+   "G26: 卡上 blocker NF56-HR-56 未闭环（需连续 3 交易日 9/9）",
+   "G28: regate 写入晚于计算的自指（R56-G28-SELFREF，已有 1 条 regate @10:12:59）"
+  ],
+  "probes": "31 条：RED 2（P06 今日 6/9 因开盘中源侧无数据 / P11 f_dry_run 配置与数据冲突 301 天）+ GREEN 29",
+  "equivalent_closed": 17,
+  "closed": 17,
+  "elapsed_min": 70.1,
+  "must_carry_total": 19,
+  "first_priority_next": [
+   "NF56-HR-56（blocker，最高优先）",
+   "R56-P11-F-DRY-HIST（先定 f_dry_run 列语义）",
+   "R56-G28-SELFREF（工具自指）",
+   "R56-HR107-112-CONTRA（6 条自述待施，要么做要么撤）"
+  ]
+ }
 }

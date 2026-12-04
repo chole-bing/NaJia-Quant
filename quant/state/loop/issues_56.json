@@ -437,6 +437,32 @@
    "status": "open",
    "escalate": "L1",
    "note": "按 G11 禁本轮自封闭环，本轮新建不本轮结。备份：d/verify/_bak_streak_*.py、E:/_NAJIA_ARCHIVE/_bak_compute_090526.py（第一版）。残留未处理：ui/api/adapt_overview.py:448 与 ui/api/freshness.py:117 仍是裸 load —— 它们是只读展示，且改了会动首屏口径，留给下一轮单独做。"
+  },
+  {
+   "id": "R56-NEW-SCRIPTS-UNWIRED",
+   "severity": "major",
+   "area": "工程 · 元规则 47 接线",
+   "claim": "本轮新增/固化的脚本只有人工在跑：scripts/backfill_kh_plan_sha.py、scripts/check_ladder_limits.py、scripts/_r56_hr68_counter.py、scripts/_r56_record_evidence.py。它们不在 run_probes（31 条探针）里，也不在 accept/check.py 的 A–F 组里 —— 按元规则 47「模块存在 ≠ 已接线」，等于判据写好了但没人会再跑它，下个月就烂。",
+   "evidence": "grep 全仓：以上文件除被本轮 _r56_* 一次性脚本调用外，无任何周期性入口引用；accept/_test_manifest.json 是文件哈希清单，不是测试套件，接不进去。",
+   "criterion": "每个新判据必须有周期性入口：要么进 run_probes（给 P32/P33 编号），要么进 accept/check.py 某组。仅有「人工记得跑」不算接线。",
+   "repro": "grep -rn check_ladder_limits scripts/ accept/ --include=*.py",
+   "cmd_exit": 1,
+   "status": "open",
+   "escalate": "L1",
+   "note": "kh_plan 一项略好：C12 已在 c/build.py 里对每个出包调用 verify_sources，算有入口；其余三项确实裸奔。"
+  },
+  {
+   "id": "R56-G28-SELFREF",
+   "severity": "major",
+   "area": "闸门 · G28 与 regate 写入顺序",
+   "claim": "G28 的判据是「有写入必有更晚的 regate」，但 regate 是由 close_round_postwrite.py 在**跑完闸门之后**追加进 gate_56.json 的。于是出现自指：判 G28 的那一次运行里 regate 还不存在 → 必然判红；等脚本把 regate 写进去，判词已经定型。实测证据：gate_56.json 现在 regate 有 1 条（at=2026-12-04T10:12:59，exit_code=1），而文件内的 G28 判词写的是「无任何 regate 记录」。同一份文件自己打自己。另一个副作用：`_loop_gate.py --json gate_56.json` 每次运行都整文件覆盖，把上一轮追加的 regate 记录冲掉 —— 所以 regate 历史永远只有 0 或 1 条。",
+   "evidence": "gate_56.json: regate=1 条 @10:12:59 / G28.detail=『gate_56.json 无任何 regate 记录』；连续三次运行序列 10:10:48 regate → 10:12:48 闸门（regate 被冲掉，G28 红）→ 10:12:59 regate 重新追加（1 条）→ 现在文件里就有 1 条。",
+   "criterion": "G28 不许自指：要么 regate 记录落进 loop_state（不被 gate_*.json 覆盖），要么把「regate 写入」放在闸门计算之前（先登记本轮复跑意图再评估），要么 G28 判词明确区分「无 regate」与「regate 早于最后一次写入」。修完必须给控制组：有 regate 且晚于写 → PASS / 有 regate 但早于写 → FAIL / 无 regate → FAIL。",
+   "repro": ".venv\\Scripts\\python.exe scripts/close_round_postwrite.py --round 56 --regate; .venv\\Scripts\\python.exe accept/_loop_gate.py --round 56 --json state/loop/gate_56.json",
+   "cmd_exit": 1,
+   "status": "open",
+   "escalate": "L1",
+   "note": "本轮**不**为了把 G28 变绿而重跑闸门：重跑会冲掉刚写进去的 regate，等于用「抹掉证据」换绿灯（宪法第 7 条精神）。当前 gate_56.json 保留 1 条 regate + G28 判词，两者并存正是这条 issue 的证据。"
   }
  ],
  "verify_only": [
@@ -494,5 +520,5 @@
   "R50-07",
   "R56-DAILY-HIST-CAP"
  ],
- "updated_at": "2026-12-04T10:07:44+08:00"
+ "updated_at": "2026-12-04T10:13:30+08:00"
 }
