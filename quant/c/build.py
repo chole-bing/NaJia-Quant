@@ -637,6 +637,26 @@ def check_pkg(pkg: Path) -> dict:
     if (pkg / "kh_plan.json").exists():
         plan = json.loads((pkg / "kh_plan.json").read_text(encoding="utf-8"))
     gaps: list[str] = []
+    # HR-32：手抄副本必须能被真源复核。漂移 → C12 红 → 拒绝出包，不降级放行。
+    if plan is not None:
+        try:
+            KP.verify_sources(plan)
+        except KP.SourceDriftError as e:
+            gaps.append(f"kh_plan 真源校验不过：{e}")
+        # HR-32 反例要求：把 kh_plan 的 commission_rate 改成 0.00025，闸门必须红。
+        # 做法是从 config 现算一份再逐键比 —— 真源没变但副本被改，只有复算能抓到
+        # （source_sha256 抓的是另一端：真源变了而副本没跟上）。
+        try:
+            _expect = KP.from_slots(cfg)
+        except Exception as e:  # noqa: BLE001
+            gaps.append(f"kh_plan 无法从 config 复算，无从判断副本是否被改："
+                        f"{type(e).__name__}: {e}")
+        else:
+            for _k in ("trade_cost", "stock_list", "kline_period"):
+                _got, _want = plan.get(_k), _expect.get(_k)
+                if _got != _want:
+                    gaps.append(f"kh_plan.{_k} 与 config 复算不一致（副本被改过？"
+                                f" 期望 {_want!r} 实际 {_got!r}）")
     for key, row in cov.items():
         if row["carrier"] == "code":
             if row["reads"] < 1:
@@ -878,6 +898,22 @@ def _selftest() -> list[tuple[str, bool, str]]:
             check("B14 没有 kh_plan.json → C12 点名 .kh 槽位无承载者",
                   d6["C12"]["ok"] is False and "kh_plan" in d6["C12"]["detail"],
                   d6["C12"]["detail"])
+
+            # B14b HR-32 反例原案：把 kh_plan 的 commission_rate 改成 0.00025，闸门必须红。
+            # 这是「真源没变、副本被人改过」的形态，只有从 config 复算能抓到。
+            pkg2b = tmp / "packages" / "tampered-plan"
+            shutil.copytree(pkg, pkg2b)
+            pj3b = json.loads((pkg2b / "package.json").read_text(encoding="utf-8"))
+            pj3b.update(rank="draft", mode="guided", review_status="PENDING_SECOND_PARTY")
+            write_text(pkg2b / "package.json", json.dumps(pj3b, ensure_ascii=False, indent=2) + "\n")
+            _pl = json.loads((pkg2b / "kh_plan.json").read_text(encoding="utf-8"))
+            _orig_cr = _pl["trade_cost"]["commission_rate"]
+            _pl["trade_cost"]["commission_rate"] = 0.00025
+            write_text(pkg2b / "kh_plan.json", json.dumps(_pl, ensure_ascii=False, indent=2) + "\n")
+            d6b = {r["id"]: r for r in check_pkg(pkg2b)["detail"]}
+            check("B14b 改 kh_plan 的 commission_rate → C12 必须红且点名 trade_cost",
+                  d6b["C12"]["ok"] is False and "trade_cost" in d6b["C12"]["detail"],
+                  f"原值 {_orig_cr} → 0.00025；{d6b['C12']['detail']}")
 
             # B15 C13：official + 未核对 assumed → FAIL；代签被判不信；用户核对后 → PASS
             cfg_asm = json.loads(json.dumps(cfg))

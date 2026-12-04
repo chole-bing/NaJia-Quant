@@ -101,10 +101,26 @@ def check_due(as_of: Optional[str] = None, now: Optional[datetime] = None) -> Di
     """
     from d import trade_cal
 
-    cal = trade_cal.load()
     now = now or datetime.now()
     today_real = now.strftime("%Y-%m-%d")
     target = as_of or today_real
+
+    # 先自证日历有效，再判「今天是不是交易日」。
+    # 2026-12-04 实测：日历停在 12-03 时 `is_trade_day('2026-12-04')` 返回 False，
+    # 于是这里给出 can_trigger=False + 一句「今天不是交易日」——**理由看着完全正常**，
+    # 但 12-04 明明是交易日。2026-12-03 的日更整天没触发，就是这条链。
+    # 判定失败一律 fail-closed 且写明是「日历无效」而不是「非交易日」，两者不许混。
+    try:
+        cal, cal_note = trade_cal.ensure_fresh(now.date())
+    except Exception as exc:                                    # noqa: BLE001
+        return {
+            "today": target,
+            "is_trade": None,
+            "can_trigger": False,
+            "next_window": None,
+            "basis": (f"交易日历无效（{type(exc).__name__}: {exc}）→ 拒绝判定，"
+                      f"不许把「日历过期」当成「今天不是交易日」"),
+        }
 
     is_trade = bool(cal.is_trade_day(target))
 
@@ -136,7 +152,8 @@ def check_due(as_of: Optional[str] = None, now: Optional[datetime] = None) -> Di
         "is_trade": is_trade,
         "can_trigger": can,
         "next_window": next_window,
-        "basis": basis,
+        "basis": f"{basis}；日历 {cal_note}",
+        "calendar": cal_note,
     }
 
 

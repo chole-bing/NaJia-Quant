@@ -1,3 +1,24 @@
+## 2026-12-03 17:35–18:05 · 第 55 轮（sweep · 裁定执行真伪，闸门 FAIL：G22/G23/G24）
+
+**结果**：探针 **27 条全绿 exit=0**（新增 P26/P27）；看板 `verify_board --round 55` exit=0；dsh 7/7；闸门 **exit=1 / PASS=25 WARN=2 FAIL=3**（G22 碎活 1.36 分/条、G23 eq=7<12、G24 19′<70）→ `round` 不推进（保持 54），`status=gate_failed_wait_next`。提交 `aff810e`。
+
+**本轮真产出（下轮不要重做）**
+- `scripts/ruling_evidence_audit.py`：把 applied=true 76 条按证据分五档（runtime 26 / declared 28 / no_cmd 12 / no_evidence 4 / contradicted 6），`--annotate` 写 `applied_scope`（implemented 26 / decision_only 50），**不改 applied 布尔**；selftest 5/5。
+- 探针 **P26**（声明不许越过证据 + 欠账必须机读在册）、**P27**（页面供给数字不许写死，控制组 4 组）。
+- `scripts/tu_preflight.py`：24 包 / 20 sha / 3 类策略 / 注册表覆盖 3 类 / 硬编码 0 行 → TU_READY，反例 TU_BLOCKED exit=2。
+- `/api/loop/quality` + 总览「质量闸门」卡 + 三数同框改接口注入（原写死“已开发 2 套”，真值 3）；控制组 3 组。
+- risk.html 接六段懒加载（`bindSix`，0→3 处引用）；方法论 5→7（elliott_wave / chan_theory，均标“仅参考未回测”），loader 7/7。
+
+**三处必须记住**
+1. **`applied=true` 一直在冒充“代码已实现”**：HR-109 证据自述“完全没有”、HR-106 写“待施”，却都挂 applied=true。分类器第一版把 `current_state` 字段名当自述词表 → 误伤 HR-106，被 P26 自己抓到。**字段名不是语义**。
+2. **新端点漏登 ADAPTERS 会让整个看板验收判硬失败**（69/70 → 硬失败 1 项）。改 `ui/server.py` 加路由必须同时检查 `ADAPTERS`，这一条是 R46 同型第 2 次。
+3. **对外卡写死数字**（三数同框“2 套” vs 真值 3）只有 P27 这类“页面 vs 接口”对撞才抓得到；闸门全程是绿的。
+
+**下轮开工先核**：`loop_state.round=54 / status=gate_failed_wait_next`；跑 `run_probes --round 56`（应 27 绿）；22 条裁定证据欠账在 `state/loop/ruling_evidence_55.json` 的 bad_ids。
+**下轮必做**：① 吃卡上 7 条 blocker（HR119/HR120/PT/TU/NF87/NF89/NF56 多数已复核，注意别重做）；② 22 条证据欠账逐条补 cmd+out 或降 applied；③ G22/G23/G24 只能靠“单轮真做 70 分钟 + ≥12 个完整批”解决，复核型半步不算。
+
+---
+
 ## 2026-12-03 17:06 · 第 54 轮维护（人工要求「检查上一轮并修 bug」）
 
 **结果**：25 条探针全绿 exit=0；账本四项 PASS；审计违规 75→25；首屏 p50 0.138s；提交 `29029c4`/`08b4e5a`。

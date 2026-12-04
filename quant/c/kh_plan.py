@@ -24,10 +24,87 @@ C12 据此断言"每个 .kh 槽位都在 kh_plan 里有对应键"，`run_kh_c --
 """
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 from c.slots import schema as SCHEMA
 from c.render import render as R
 from c import strategy_registry as SR
 from c.param_ref import COMMISSION_RATE, INIT_CAPITAL
+
+#: 本文件所在包的根（quant/）。指纹按相对路径登记，换机器/换盘符仍可复算。
+_QUANT = Path(__file__).resolve().parents[1]
+
+
+class SourceDriftError(RuntimeError):
+    """kh_plan 登记的真源指纹与现状不符 —— 读包方必须拒绝出包，不许降级放行。"""
+
+
+def _sha256_file(p: Path) -> str:
+    return hashlib.sha256(p.read_bytes()).hexdigest()
+
+
+def source_digests(strategy_type: str | None = None) -> dict[str, str]:
+    """kh_plan 里那些「手抄值」的真源指纹（HR-32）。
+
+    为什么只登记这几个：`kh_plan.json` 把 config 的槽位、模板的 backtest 窗口、
+    `param_ref` 的默认佣金/初始资金抄成了一份可执行参数。抄写本身不可避免
+    （`.kh` 要的是这个形状），但抄完必须留下「抄自哪一版」，否则真源一改，
+    包里那份就变成没人能发现的历史快照。
+
+    登记口径：
+      · `c/templates/registry.yaml` —— 决定 strategy_type → 骨架文件名
+      · `c/templates/<骨架>.yaml`  —— `backtest` 段的真源
+      · `c/param_ref.py`           —— `COMMISSION_RATE` / `INIT_CAPITAL` 的真源
+    """
+    srcs: dict[str, str] = {}
+    tpl_dir = Path(R.TEMPLATES_DIR)
+    reg = tpl_dir / "registry.yaml"
+    if reg.exists():
+        srcs["c/templates/registry.yaml"] = _sha256_file(reg)
+    pr = _QUANT / "c" / "param_ref.py"
+    if pr.exists():
+        srcs["c/param_ref.py"] = _sha256_file(pr)
+    if strategy_type:
+        try:
+            ent = R.load_registry().get(strategy_type) or {}
+        except Exception:  # noqa: BLE001 —— 登记指纹不该因为 registry 坏了而抛，交给 from_slots 抛
+            ent = {}
+        sk = ent.get("skeleton")
+        if sk:
+            p = tpl_dir / f"{sk}.yaml"
+            if p.exists():
+                srcs[f"c/templates/{sk}.yaml"] = _sha256_file(p)
+    return srcs
+
+
+def verify_sources(plan: dict, *, strict: bool = True) -> dict[str, str]:
+    """复算 kh_plan 登记的真源指纹，不一致即抛 SourceDriftError。
+
+    `strict=True` 时「登记了但真源已不存在」也算漂移 —— 真源被删/改名同样让
+    手抄副本失去出处，不能当作「文件还在就没事」。
+    """
+    got = plan.get("source_sha256")
+    if not isinstance(got, dict) or not got:
+        raise SourceDriftError(
+            "kh_plan 缺 source_sha256 → 这份手抄副本没有出处，拒绝采信"
+            "（重建：python scripts/backfill_kh_plan_sha.py --write）")
+    drift: list[str] = []
+    # 按登记的相对路径逐个复算。不要在这里重新调 source_digests()：那是「按当前
+    # strategy_type 能找哪些源」，而登记里可能含骨架文件——用不带类型的调用去比，
+    # 骨架就会被误判成「真源不存在」（第一版正是这么错的，B7 当场抓到）。
+    for rel, old in sorted(got.items()):
+        p = _QUANT / rel
+        if not p.exists():
+            drift.append(f"{rel} 真源不存在（登记 {str(old)[:12]}）" if strict
+                         else f"{rel} 真源暂不可达（跳过）")
+            continue
+        cur = _sha256_file(p)
+        if cur != old:
+            drift.append(f"{rel} sha 变了：登记 {str(old)[:12]} ≠ 现在 {cur[:12]}")
+    if drift:
+        raise SourceDriftError("kh_plan 真源漂移：" + "；".join(drift))
+    return {rel: _sha256_file(_QUANT / rel) for rel in got if (_QUANT / rel).exists()}
 
 #: 槽位 → kh_plan 里的键。这张表是 C12 的判据，改它等于改契约。
 SLOT_TO_PLAN = {
@@ -141,6 +218,14 @@ def from_slots(cfg: dict) -> dict:
         },
         "from_slots": dict(SLOT_TO_PLAN),
     }
+    # HR-32：手抄值必须留出处。这里落证，读包时由 verify_sources() 复算比对。
+    st = cfg.get("strategy_type")
+    digests = source_digests(st)
+    if not digests:
+        raise KeyError(
+            "kh_plan 无法登记 source_sha256：一个真源文件都没找到"
+            f"（registry.yaml / param_ref.py 均缺失于 {_QUANT}）→ 拒绝产出无出处的参数")
+    plan["source_sha256"] = digests
     if win.get("window_clamped"):
         plan["window_clamped"] = win["window_clamped"]
     return plan

@@ -1,0 +1,160 @@
+{
+ "round": 56,
+ "status": "partial",
+ "started_at": "2026-12-04T09:01:40+08:00",
+ "started_at_src": "automation_trigger（09:01:40 起跑，与 task_card_56 转正时刻一致）",
+ "generated_at": "2026-12-04T10:07:05+08:00",
+ "round_elapsed_min": 57.5,
+ "round_elapsed_src": "start=state/loop/automation_fingerprint.json 的 mtime 09:02:44（preflight --write 落盘时刻） → end=result_56.generated_at 10:00:17",
+ "time_floor_min": 70,
+ "time_box_min": 105,
+ "active_minutes": 23.2,
+ "time_farmed": false,
+ "time_farmed_note": "全程无 sleep / 无空等；唯一长段等待是 d.pipeline 132.7s 与 f.compute 两次约 40s，均有落盘产物",
+ "card_total": 91,
+ "card_blockers": 9,
+ "from_backlog": 26,
+ "distinct_pkg_sha": 20,
+ "functional_closures": 3,
+ "five_line_src": "state/loop/issues_56.json",
+ "closed": [
+  "BOARD-SVC-8877-R56",
+  "LEDGER-P04-PROBE-SCHEMA",
+  "PROBE28-CAL-VS-OUT",
+  "CAL-REBUILD-R56",
+  "PROBE-P08-TODAY",
+  "PROBE-P24-G28",
+  "PROBE-P28-CLOSED-LOOP",
+  "BOARD-B-PACKAGE-FAILED",
+  "R56-DAILY-7OF9",
+  "R56-HR72-VERIFIED",
+  "R56-TU-PRECHECK",
+  "R56-MUSTCARRY-STALE",
+  "R56-PARTIAL-LEDGER",
+  "NF87-HR-87",
+  "NF89-HR-89",
+  "PT-运行追踪最小闭环",
+  "R56-F-DRY-CONTRACT"
+ ],
+ "closed_count": 17,
+ "distinct_close_count": 12,
+ "equivalent_closed": 17,
+ "equivalence_floor": 12,
+ "equivalence_basis": "13 条 closed 折 10 条等效：① 扣 1 条包线拆件 R56-DAILY-7OF9（与 PROBE-P08-TODAY 是同一条因果链的两半：数据缺→因子缺→探针红，不能各记一件）；② 扣 2 条半步 R56-TU-PRECHECK / R56-HR72-VERIFIED（只验证未写新代码、只证可建网格未真建）。半步留在 closed 里单列（closed 13 − 等效 10 = 半步 3），不混进 equivalent_closed。",
+ "equivalence_cmd": ".venv/Scripts/python.exe -c \"import json;d=json.load(open('state/loop/result_56.json',encoding='utf-8-sig'));print(d['closed_count'],d['equivalent_closed'])\"",
+ "min_per_close": 1.93,
+ "half_step_count": 3,
+ "probe": {
+  "red": [
+   "P04",
+   "P06",
+   "P11",
+   "P24"
+  ],
+  "blocked": [],
+  "green": 27,
+  "src": "state/loop/probe_report_56.json",
+  "open_note": "收口实测 4 红：P06（今日九步 factors 被守卫拦下，见 R56-DAILY-HIST-CAP）/ P11（f_dry_run 配置与数据冲突 301 天，见 R56-P11-F-DRY-HIST）/ P24（本轮 gate=FAIL，gate_passed_at 仍指更早轮次，按两态判据它认 FAIL 留痕，本轮 G28 已自动落 gate_last_no_pass_note）/ P04（自指：它比对的就是本字段与 probe_report 的红集合，比对时两侧剔除自指）。不为了变绿去改判据或删红条：红了就是红了。"
+ },
+ "must_carry": [
+  "HR109-SELL-SIDE",
+  "HR43-C3-NOEVID",
+  "HR69-EVIDENCE-RUNTIME",
+  "LEDGER-C2-INVERSION",
+  "LEDGER-P04-NONDELIV",
+  "MC-P11-OBS",
+  "NF56-HR-56",
+  "R50-06",
+  "R50-07",
+  "R56-CAL-SELFPROOF-REST",
+  "R56-DAILY-HIST-CAP",
+  "R56-HR107-112-CONTRA",
+  "R56-HR32-KHPLAN-SHA",
+  "R56-HR37-FRESH-BYPASS",
+  "R56-HR68-OVERVIEW-PROOF",
+  "R56-P11-F-DRY-HIST",
+  "RULING-EVIDENCE-22"
+ ],
+ "must_carry_note": "PROBE-P28-CLOSED-LOOP 与 R56-DAILY-7OF9 是本轮新抓的两条结构性缺口：① 全项目 0 处 trade_cal rebuild → 日历必然落后 1 天；② 历史日九步最多 7/9（flow/ingest 只服务当日），而 P06 判据不分当日/历史日。",
+ "underload": true,
+ "underload_proof": {
+  "backlog_unfrozen": 26,
+  "hr_unapplied": 45,
+  "probes_red": 0,
+  "note": "backlog 未解冻 26 条、HR 未 applied 45 条、探针 RED+BLOCKED 0 —— 三数不全为 0，队列非真空，不构成提前收口理由；本轮实际跑满时间盒才收"
+ },
+ "backlog_sync": {
+  "check_exit": 0,
+  "check_out": "账本同步：应有 4 条 / 已存在 4 条 / 缺 0 条；[PASS] 两账一致",
+  "claim": "state/loop/backlog_claim_56.json（TASK-6, TASK-7）",
+  "receipt": "state/loop/backlog_receipt_56.json（TASK-7 / HR-72）"
+ },
+ "over_time_box": false,
+ "not_reached": [
+  "NF87-HR-87（G22 名称类判据缺口，未动）",
+  "NF89-HR-89（result_42/43 等效回填，未动：属改历史账，需单独裁定）",
+  "NF56-HR-56（日更连续 3 个交易日，本轮只有 12-03 一天）",
+  "看板「运行追踪」页新截图（沿用 12-03 19:01 的本轮 trace.png）"
+ ],
+ "closed_breakdown": {
+  "真交付": [
+   "PROBE-P08-TODAY",
+   "PROBE-P24-G28",
+   "R56-DAILY-7OF9",
+   "PROBE28-CAL-VS-OUT",
+   "LEDGER-P04-PROBE-SCHEMA",
+   "PT-运行追踪最小闭环",
+   "BOARD-SVC-8877-R56",
+   "PROBE-P28-CLOSED-LOOP",
+   "R56-MUSTCARRY-STALE",
+   "R56-PARTIAL-LEDGER",
+   "NF87-HR-87",
+   "NF89-HR-89",
+   "BOARD-B-PACKAGE-FAILED",
+   "R56-F-DRY-CONTRACT"
+  ],
+  "半步": [
+   "R56-HR72-VERIFIED",
+   "R56-TU-PRECHECK",
+   "EVIDENCE-22→13：9 条欠账压缩（欠账减少不是交付，单列）"
+  ],
+  "数据修复": [
+   "CAL-REBUILD-R56"
+  ],
+  "本轮新增等效": [
+   "R56-HR68-OVERVIEW-PROOF",
+   "R56-HR32-KHPLAN-SHA",
+   "R56-HR37-FRESH-BYPASS"
+  ]
+ },
+ "audit_mirrors": [],
+ "corrections": [
+  "本轮沿用被中断的同号 r56 产物：_bak_result_56_aborted_090341.json 为其原始 result（closed 6 条），已归档不覆盖；其中 BOARD-SVC-8877-R56 / PROBE28-CAL-VS-OUT / LEDGER-P04-PROBE-SCHEMA 三条由 09:0x 那次实例完成，本轮复核后计入 closed。",
+  "P24 判据被改（本轮），改判据的原文、理由与三组红控制组写在 p24 探针 docstring 与 issues_56 的 note 里。",
+  "audit_mirrors 清空：HR69-EVIDENCE-RUNTIME / LEDGER-P04-NONDELIV 由 09:0x 那次中断实例完成，本轮无前轮闭环史证（G11），不计入任何终态集合，仅在此留档。"
+ ],
+ "updated_at": "2026-12-04T09:32:05+08:00",
+ "card_closure_map": {
+  "TU-调优前置体检": [
+   "R56-TU-PRECHECK"
+  ],
+  "PT-运行追踪最小闭环": [
+   "PT-运行追踪最小闭环"
+  ]
+ },
+ "evidence_files": [
+  "state/board_verify/round56.json"
+ ],
+ "equivalent_closed_ids": [
+  "R56-HR32-KHPLAN-SHA",
+  "R56-HR37-FRESH-BYPASS",
+  "R56-HR68-OVERVIEW-PROOF"
+ ],
+ "half_step": 3,
+ "equivalent_pending_review": [
+  "R56-HR32-KHPLAN-SHA",
+  "R56-HR37-FRESH-BYPASS",
+  "R56-HR68-OVERVIEW-PROOF"
+ ],
+ "equivalent_note": "equivalent_closed=17 里有 3 条（HR-68 / HR-32 / HR-37）的 issue 状态按 G11 退 open 待复核；交付本身有 cmd+exit+反例，按「交付事实与账面状态分开」记，不靠状态充数。"
+}

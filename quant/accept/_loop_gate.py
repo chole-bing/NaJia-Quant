@@ -1415,6 +1415,28 @@ def main():
                                        encoding="utf-8")
         print(f"JSON -> {args.json_out}")
 
+    # ---------- G28 账本接线（v2.8.33 · r56 补，元规则 47）----------
+    # 为什么放在闸门里而不是「让驱动记得跑脚本」：
+    # 2026-12-03 实测，scripts/r49_close_round.py 把轮次写死在 49，第 50 轮起永远跑不了，
+    # 于是 loop_state.post_gate_writes 恒为空、G28 永远读到「之后无写入 → PASS 有效」。
+    # r56 新写的 scripts/g28_bookkeeping.py 如果也只靠人工调用，就是同一个坑的第二遍：
+    # 模块存在 ≠ 已接线。**谁写 gate_<NN>.json，谁就必须顺手把账本刷新**，
+    # 这样「本轮的闸门结论」和「账本知道的结论」不会再分家。
+    # 落账失败只 WARN，不改闸门 verdict —— 但它会立刻被 P24 抓红，不会静默。
+    try:
+        _sd = Path(sd)
+        _gj = _sd / f"gate_{NN}.json"
+        if not (args.json_out and Path(args.json_out).resolve() == _gj.resolve()):
+            _gj.write_text(json.dumps(out, ensure_ascii=False, indent=2), encoding="utf-8")
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+        import g28_bookkeeping
+        _rc = g28_bookkeeping.main(["--round", str(NN), "--state-dir", str(_sd)])
+        print(f"[G28 账本] 已落账 round={NN} verdict={verdict}（g28_bookkeeping exit={_rc}）")
+    except SystemExit as _exc:
+        print(f"[WARN] G28 账本落账被中止：exit={_exc.code}（P24 会判红）")
+    except Exception as _exc:                                   # noqa: BLE001
+        print(f"[WARN] G28 账本落账失败：{type(_exc).__name__}: {_exc}（P24 会判红）")
+
     return 1 if n_fail else 0
 
 

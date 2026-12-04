@@ -17,20 +17,28 @@ G28 的判据：闸门通过后若再改产物，必须复跑闸门并写 regate
 
 判据（四条，全绿才 GREEN）
 --------------------------
-  1. `gate_passed_at` 必须落在**本轮窗口内**（>= result_<NN>.started_at）——
-     早于本轮起跑就是拿上一轮的账对账；
-  2. `gate_passed_at` 不得早于 `gate_<NN>.json.generated_at`（超过 120s 容差）——
+  0. 本轮闸门结果必须**落账**（v2.8.33 r56 升级）：`loop_state.gate_last_round` 必须等于本轮。
+     2026-12-03 r55 实测：闸门 FAIL 的那一轮在账本上毫无痕迹，`gate_passed_at` 仍指上一轮 →
+     读账的人分不出「没跑闸门」和「跑了没过」。落账脚本 `scripts/g28_bookkeeping.py`
+     （轮次无关，`--round` 传入，写盘走 write_json_safe）。
+     两态判定：
+       · 本轮 PASS/WARN → `gate_passed_at` 必须 >= `result_<NN>.started_at`，且 `gate_passed_round == NN`；
+       · 本轮 FAIL      → `gate_last_round == NN` 且 `gate_passed_at` 只能来自更早轮次
+                          （FAIL 还把通过时刻记在本轮窗口内 = 真混账）。
+  1. `gate_passed_at` 不得早于 `gate_<NN>.json.generated_at`（超过 120s 容差）——
      否则「通过」这个时刻早于它验的那份快照，等于没验；
-  3. 有 `post_gate_writes` 就必须有更晚的 `regate`——登记了写入却没复跑，PASS 已作废；
-  4. 收口工具必须**轮次无关**：存在 `scripts/close_round_postwrite.py` 且其源码里
+  2. 有 `post_gate_writes` 就必须有更晚的 `regate`——登记了写入却没复跑，PASS 已作废；
+  3. 收口工具必须**轮次无关**：存在 `scripts/close_round_postwrite.py` 且其源码里
      `--round` 与 gate 路径都是算出来的，不许出现 `gate_49` 这种写死。
 
-控制组
+控制组（2026-12-04 实测三红，均 exit=1）
 ------
   NAJIA_GATE_STATE=<副本>  用改过的 loop_state 验红（不动生产状态文件）
   NAJIA_GATE_JSON=<副本>   用改过的 gate_<NN>.json 验红
-红控制组两条：把 gate_passed_at 改成上一轮的 → 判据 1 红；
-post_gate_writes 塞一条晚于 regate 的写入 → 判据 3 红。
+  · `gate_last_round` 改成上一轮 → 判据 0 红（"跨轮混账"）；
+  · 声称本轮 PASS 但 `gate_passed_at` 在本轮起跑前 → 判据 0 红（"早于本轮起跑"）；
+  · post_gate_writes 塞一条晚于 regate 的写入 → 判据 2 独立红
+    （最后写入 18:30 vs 最后 regate 17:55）。
 """
 from __future__ import annotations
 
@@ -133,18 +141,52 @@ def main() -> int:
 
     checks = []
 
-    # 判据 1：通过时刻必须在本轮窗口内
+    # 判据 1：本轮的闸门结果必须落账，且 PASS 必须落在本轮窗口内
+    # ------------------------------------------------------------------
+    # 2026-12-03 r55 实测：第一版判据只问「gate_passed_at 是否 >= 本轮起跑」，
+    # 而 r55 的闸门是 FAIL（3 条门槛没过）——压根不存在「本轮的通过时刻」，
+    # 于是拿 r54 的 16:34 去对 r55 的 17:35，判「跨轮混账」。
+    # 这个红抓到的是**一半真话**：账本确实混账，但混账的原因不是「时间抄错」，
+    # 而是 loop_state 里压根没有 `gate_last_round` / `gate_last_verdict` ——
+    # FAIL 的那一轮在账本上等于没跑过，读账的人分不清「没跑」和「没通过」。
+    # 所以判据改成两态（由 scripts/g28_bookkeeping.py 落账）：
+    #   · 本轮 PASS/WARN → gate_passed_at 必须在本轮窗口内，且 gate_passed_round == NN；
+    #   · 本轮 FAIL      → 账本必须**记着这次 FAIL**，且通过时刻只能来自更早的轮次
+    #                      （FAIL 还敢声称本轮有通过时刻，才是真混账）。
+    last_r = st.get("gate_last_round")
+    last_v = str(st.get("gate_last_verdict") or "").upper()
+    passed_r = st.get("gate_passed_round")
+    gv = str(gate.get("verdict") or "").upper()
     if gp is None or started is None:
         checks.append(("① 通过时刻落在本轮窗口内", False,
                        "gate_passed_at=%r / result.started_at=%r 解析不出时间"
                        % (st.get("gate_passed_at"), res.get("started_at"))))
-    else:
-        ok1 = gp >= started
+    elif last_r is None:
+        checks.append(("① 本轮闸门结果已落账", False,
+                       "loop_state 缺 gate_last_round：第 %d 轮的闸门结果没人落账 → "
+                       "G28 只能拿上一轮的账对账（跑 scripts/g28_bookkeeping.py --round %d）"
+                       % (nn, nn)))
+    elif int(last_r) != nn:
+        checks.append(("① 本轮闸门结果已落账", False,
+                       "gate_last_round=%s ≠ 本轮 %d：本轮闸门（verdict=%s）没落账 → 跨轮混账"
+                       % (last_r, nn, gv or "?")))
+    elif last_v in ("PASS", "WARN"):
+        ok1 = gp >= started and (passed_r is None or int(passed_r) == nn)
         checks.append(("① 通过时刻落在本轮窗口内", ok1,
-                       "gate_passed_at=%s vs 本轮起跑 %s → %s"
-                       % (gp.isoformat(timespec="seconds"),
+                       "账本记本轮 %s；gate_passed_at=%s vs 本轮起跑 %s → %s"
+                       % (last_v, gp.isoformat(timespec="seconds"),
                           started.isoformat(timespec="seconds"),
                           "本轮内" if ok1 else "早于本轮起跑（跨轮混账）")))
+    else:
+        # 本轮没通过：通过时刻必须来自更早的轮次，不许冒充本轮
+        ok1 = (passed_r is not None and int(passed_r) < nn and gp < started) or \
+              (passed_r is None and gp < started)
+        checks.append(("① 本轮闸门结果已落账（未通过也必须留痕）", ok1,
+                       "账本记本轮 %s（gate_last_round=%s）；gate_passed_at=%s 来自第 %s 轮 → %s"
+                       % (last_v or "?", last_r, gp.isoformat(timespec="seconds"),
+                          passed_r if passed_r is not None else "?",
+                          "FAIL 已留痕，通过时刻属更早轮次" if ok1
+                          else "FAIL 却把通过时刻记在本轮窗口内（真混账）")))
 
     # 判据 2：快照必须被某个「通过时刻」锚住（gate_passed_at 或某条 regate 都算）
     # 第一版写成「gate_passed_at 必须 >= generated_at」，实测立刻打红：regate 会重跑闸门、
@@ -152,7 +194,17 @@ def main() -> int:
     # 正确行为**，却被判成「通过早于快照」。所以锚点应取 max(通过, 最后 regate)。
     reg_at = [x for x in reg if isinstance(x, dict) and _dt(x.get("at"))]
     anchor = max([x for x in (gp, *(_dt(x["at"]) for x in reg_at)) if x], default=None)
-    if anchor is None or gen is None:
+    if last_v not in ("PASS", "WARN"):
+        # 本轮闸门没通过 → 不存在「本轮的通过时刻」，拿上一轮的 gate_passed_at 去和
+        # 本轮的快照比对，比的不是同一件事。判据①已经要求「FAIL 必须留痕且通过时刻
+        # 属更早轮次」；这里只校验本轮快照本身可解析（有 generated_at），
+        # 不再要求「锚点不早于快照」——那对 FAIL 轮结构性必红，是假红。
+        checks.append(("② 快照被通过时刻锚住", gen is not None,
+                       "本轮 %s，无本轮通过时刻可锚；快照 generated_at=%s（%d 条 regate）→ "
+                       "不据此声称 PASS 有效，改由判据① 判 FAIL 是否留痕"
+                       % (last_v or "?", gen.isoformat(timespec="seconds") if gen else "缺",
+                          len(reg_at))))
+    elif anchor is None or gen is None:
         checks.append(("② 快照被通过时刻锚住", False,
                        "gate_%d.json 缺 generated_at（或时间解析失败）" % nn))
     else:

@@ -383,6 +383,49 @@ def load(rebuild: bool = False) -> Calendar:
     return cal
 
 
+def ensure_fresh(today: Optional[object] = None, rebuild: bool = True) -> Tuple[Calendar, str]:
+    """日历必须是「今天构建的」，否则现场重建；重建后仍不是今天 → 抛错（不许降级）。
+
+    为什么需要这一条（2026-12-04 实测，第 56 轮）
+    --------------------------------------------
+    日历停在 2026-12-03，于是 `is_trade_day('2026-12-04')` 返回 **False** ——
+    「日历里没有」被所有调用方当成了「这一天不是交易日」。后果是两条静默：
+      · `d/ingest/scheduler.check_due()` 判 `can_trigger=False` → **日更根本不触发**，
+        而且它给出的是一个看起来很正常的「今天不是交易日」理由；
+      · `d/f/compute --end <今天>` 认为不需要那天的行 → 少行也 exit 0。
+    2026-12-03 的日更九步整天没跑、f_daily 停在 12-02，就是这条链的结果。
+
+    判据只看 `meta.generated_at` 是不是今天。**不用「末日 < 今天」**：
+    周末与节假日末日永远小于今天，会把正常状态判成过期，每天白重建一次。
+
+    返回 (cal, 说明)。说明是给调用方写进日志/台账用的，例如
+    `skip（日历今天已构建，末日 2026-12-04）`。重建失败或被调用方判定无效时**抛异常**，
+    绝不返回旧日历——旧日历正是上面那两个静默的来源。
+    """
+    import datetime as _dt
+
+    today_d = _as_date(today) if today is not None else _dt.date.today()
+
+    def _built(c: "Calendar") -> str:
+        return str(((c.meta or {}).get("generated_at") or ""))[:10]
+
+    cal = load()
+    if _built(cal) == today_d.isoformat():
+        last = max(cal.days) if cal.days else "空"
+        return cal, f"skip（日历今天已构建，末日 {last}）"
+    if not rebuild:
+        raise RuntimeError(
+            f"日历 meta.generated_at={_built(cal) or '空'} 不是今天 {today_d.isoformat()}，"
+            f"且调用方禁止重建 → 无法证明日历有效")
+    cal = load(rebuild=True)
+    if _built(cal) != today_d.isoformat():
+        raise RuntimeError(
+            f"重建后日历的 generated_at 仍是 {_built(cal) or '空'}，不是今天 "
+            f"{today_d.isoformat()} → 无法证明日历有效，拒绝继续")
+    last = max(cal.days) if cal.days else "空"
+    return cal, f"rebuilt（末日 {last}，源 {(cal.meta or {}).get('source')}）"
+
+
 # ────────────────────────── 自检 ──────────────────────────
 
 

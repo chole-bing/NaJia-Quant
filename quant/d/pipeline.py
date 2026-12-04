@@ -396,7 +396,25 @@ def _reap_stale(as_of: str) -> list[str]:
     return stale
 
 
-def _run(as_of: str, picked: list[str], resume: bool) -> int:
+def _run(as_of: str, picked: list[str], resume: bool, subset: bool = False) -> int:
+    """跑选中的步骤。
+
+    `subset=True`（`--only` 只跑了一部分）时**不许写当日正式账**：
+    2026-12-04 实测踩到——为了验证第 0 步跑了一次 `--only config`，结果
+    `state/pipeline/2026-12-04.json` 被写成「ok=1」，P06 立刻判「今日 9 步只 1 步 ok」。
+    子集运行冒充当日账，与「静默少行」是同一类病：账面数字看着像事实，其实是残片。
+    规矩：正式账 `<date>.json` 只有**全量**跑才写；子集跑要么不写（已有正式账时），
+    要么落到 `<date>.partial.json`（供人看，不会被 P06 当当日结论）。
+    """
+    main_p = _state_path(as_of)
+    partial_p = STATE_DIR / f"{as_of}.partial.json"
+    if subset and main_p.exists():
+        out_p = None                      # 已有正式账 → 一个字节都不动
+    elif subset:
+        out_p = partial_p
+    else:
+        out_p = main_p
+
     reaped = _reap_stale(as_of)
     if reaped:
         print(f"回收上次遗留 running → failed：{','.join(reaped)}")
@@ -409,9 +427,11 @@ def _run(as_of: str, picked: list[str], resume: bool) -> int:
     t_all = time.monotonic()
 
     def flush() -> None:
+        if out_p is None:
+            return
         payload = {"as_of": as_of, "updated_at": _now_iso(),
                    "steps": [records[k] for k in ORDER if k in records]}
-        _atomic_write(_state_path(as_of), payload)
+        _atomic_write(out_p, payload)
 
     # ---- 在飞步骤的终态保险：异常退出（未捕获异常 / Ctrl-C / SIGTERM / SIGBREAK）
     # 也要把当前 in-flight 的那一步写成 failed，而不是留在 running。
@@ -531,7 +551,8 @@ def _run(as_of: str, picked: list[str], resume: bool) -> int:
     n_fail = sum(1 for k in picked if (records.get(k) or {}).get("status") == "failed")
     n_skip = sum(1 for k in picked if (records.get(k) or {}).get("status") == "skipped")
     print(f"合计 ok={n_ok} failed={n_fail} skipped={n_skip}  "
-          f"耗时 {time.monotonic() - t_all:.1f}s  → {_state_path(as_of).relative_to(ROOT)}")
+          f"耗时 {time.monotonic() - t_all:.1f}s  → "
+          f"{(out_p.relative_to(ROOT) if out_p else '未写账（子集运行且当日正式账已存在）')}")
     return 1 if n_fail else 0
 
 
@@ -566,6 +587,28 @@ def _guard_backfill(as_of: str, force: bool, resume: bool = False) -> str | None
     )
 
 
+def _ensure_calendar(today: dt.date) -> str:
+    """日更第 0 步：交易日历必须是「今天构建的」，否则现场重建；重建不成 → 硬失败。
+
+    为什么放在管线里而不是靠人记得跑
+    --------------------------------
+    2026-12-04 实测：日历停在 2026-12-03，于是 `is_trade_day('2026-12-04')` 直接返回
+    **False** ——「日历里没有」被当成了「这一天不是交易日」。
+    所有基于日历的判断（f 步新鲜度、`expect_as_of`、本轮新加的 f 步硬失败）都会因此静默放行。
+    而全项目此前 **0 处** `rebuild=True`：日历维护完全挂在人的记性上。
+
+    判据只看一件事：`meta.generated_at` 是不是今天。不想用「末日 < 今天」——
+    周末/节假日末日永远小于今天，会把「正常」判成「过期」，每天白重建一次。
+    """
+    from d import trade_cal
+
+    try:
+        cal, note = trade_cal.ensure_fresh(today)
+    except Exception as exc:                                    # noqa: BLE001
+        raise RuntimeError(f"读不到/建不出当天有效的交易日历：{type(exc).__name__}: {exc}") from exc
+    return note
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="D 九步数据流水线（单入口）")
     ap.add_argument("--as-of", default=dt.date.today().isoformat(), help="YYYY-MM-DD（默认今天）")
@@ -598,7 +641,14 @@ def main(argv: list[str] | None = None) -> int:
         print(blocked, file=sys.stderr)
         return 2
 
-    return _run(as_of, picked, a.resume)
+    # 第 0 步：日历先自证有效，再谈九步。失败一律非零退出（不许用旧日历继续）。
+    try:
+        print(f"[0/9] calendar 交易日历 {_ensure_calendar(dt.date.today())}")
+    except Exception as exc:                                    # noqa: BLE001
+        print(f"[FATAL] 交易日历无效：{type(exc).__name__}: {exc}", file=sys.stderr)
+        return 3
+
+    return _run(as_of, picked, a.resume, subset=(set(picked) != set(ORDER)))
 
 
 if __name__ == "__main__":

@@ -63,7 +63,15 @@ def check_fresh(json_p: Path = JSON, md_p: Path = MD) -> tuple[bool, str]:
                        f"早于 {json_p.name} mtime={datetime.fromtimestamp(jt):%Y-%m-%dT%H:%M:%S}"
                        f"（差 {diff:.0f}s）→ 报告比真源旧，必须重生成")
     if abs(diff) >= FRESH_SEC:
-        return True, f"md 与 json mtime 差 {diff:.0f}s（同一批产物；判定以 mtime 不早于 json 为准）"
+        # HR-37 验收原文是「md 与 json 的 mtime 差 < 60 秒」。这里原来写成
+        # 「md 不早于 json 就算 PASS，并注一句同一批产物」——237 秒的差也判绿，
+        # 而且文案还声称「同一批产物」，属于拿放宽后的判据充当验收原文。
+        # 差大于阈值只有一个正当解释：渲染发生在上一次 check 之后，读者看到的是
+        # 描述旧一轮检查的报告。那就该判红，让人 check→render 连跑。
+        return False, (f"md 与 json mtime 差 {diff:.0f}s ≥ {FRESH_SEC:.0f}s"
+                       f"（md={datetime.fromtimestamp(mt):%Y-%m-%dT%H:%M:%S} "
+                       f"/ json={datetime.fromtimestamp(jt):%Y-%m-%dT%H:%M:%S}）"
+                       f" → 报告不是这批检查的产物，请先 check.py 再 render，不许分开跑")
     return True, f"md 与 json mtime 差 {diff:.1f}s（< {FRESH_SEC:.0f}s，同批产物）"
 
 

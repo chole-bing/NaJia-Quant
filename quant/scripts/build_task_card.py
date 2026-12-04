@@ -33,8 +33,10 @@ from __future__ import annotations
 import argparse
 import glob
 import json
+import os
 import re
 import sys
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -239,12 +241,30 @@ def main() -> int:
     # 老管道按 backlog 取活 → backlog 是上一轮自己写的 → 永远在自己造的坑里转，
     # 所以探针红条必须插在 HR-44 之后、所有历史积压之前。
     probe_src = None
+    probe_age_h = None
     for _cand in (SD / f"probe_report_{NN}.json",
                   SD / f"probe_report_{NN - 1}.json",
                   SD / "probe_report.json"):
         if _cand.is_file():
             probe_src = _cand
+            probe_age_h = (time.time() - _cand.stat().st_mtime) / 3600.0
             break
+    # 新鲜度闸（v2.8.33 · r56）：
+    # 卡片上的 `PROBE-*` blocker 是拿这份报告生成的。报告一旦过旧，卡片就会把**早已转绿**
+    # 的探针继续挂在 blocker 名单上——G26「挑软柿子」读的正是这份名单，于是「本轮有没有
+    # 把 blocker 吃完」判的是一个不存在的洞。
+    # 2026-12-03 r56 实测：task_card_56 里 PROBE-P12 标 RED，当场跑 p12 是 GREEN。
+    # 所以：报告超过 6 小时 → 直接拒绝出卡（不许拿旧报告铺新卡），要求先 run_probes --write。
+    # 豁免：NAJIA_ALLOW_STALE_PROBES=1（只用于复现历史卡片，会在卡片里留痕）。
+    _STALE_H = 6.0
+    if probe_src is not None and probe_age_h is not None and probe_age_h > _STALE_H:
+        if os.environ.get("NAJIA_ALLOW_STALE_PROBES") != "1":
+            print(f"[FAIL] {probe_src.name} 是 {probe_age_h:.1f} 小时前的（阈值 {_STALE_H}h）→ "
+                  f"卡片会把早已转绿的探针继续挂成 blocker。先跑："
+                  f"`python scripts/run_probes.py --round {NN} --write`", file=sys.stderr)
+            return 3
+        print(f"[WARN] 使用过期探针报告 {probe_src.name}（{probe_age_h:.1f}h，"
+              f"NAJIA_ALLOW_STALE_PROBES=1 已豁免）")
     n_probe = 0
     if probe_src is not None:
         _pd = load(probe_src, required=False) or {}

@@ -388,6 +388,56 @@ def _verify_written(path: Path, n_old: int, old: pd.DataFrame | None,
     return probs
 
 
+def _end_date_gap(df: pd.DataFrame, end: str) -> str:
+    """`--end` 指定的是交易日却没算出该日行 → 返回问题描述（空串 = 没问题）。
+
+    为什么要有这条（P08 同款缺陷，2026-11-30 与 2026-12-03 两次实测）
+    --------------------------------------------------------------
+    源数据源当日未发布时，`run()` 只会算到前一天，`main()` 照常写盘并 `return 0`。
+    对外看 f 步「成功」，实际少了一整天的因子行，f_total / 择时继续用旧信号跑。
+    旧护栏只防「行数变少 / 末日倒退 / F_volume 缩水」，一条都抓不到「只少一天」。
+    所以把「被要求的日子缺行」从事后自检改成本步骤的硬失败（退出码 4）：
+    没有「静默通过」这个选项，要么有那行，要么红。
+    """
+    if not end:
+        return ""
+    end = str(end)[:10]
+    try:
+        from .. import trade_cal
+        # 不许裸 load()：日历停更时 cal_max 会停在旧日期，然后「end 晚于末日」这条分支
+        # 把「日历没重建」伪装成「源数据未发布」，报错指向错的地方。先自证今天的日历。
+        cal, _cal_note = trade_cal.ensure_fresh()
+        cal_max = max(cal.days) if cal.days else None
+    except Exception as exc:                                    # noqa: BLE001
+        return (f"无法读交易日历判定 {end} 是否交易日"
+                f"（{type(exc).__name__}: {exc}）→ 不许当作通过")
+
+    # 2026-12-04 实测踩到的坑：第一版直接问 `cal.is_trade_day(end)`，而日历末日只到
+    # 12-03 —— 「日历里没有」被当成「非交易日」静默放行，反例 exit=0，护栏形同虚设。
+    # 「无法证明」和「不需要」必须分开：日历没覆盖到就判缺，不许拿缺失当否定。
+    end_d = datetime.date.fromisoformat(end)
+    if cal_max is None or end_d > cal_max:
+        return (f"请求 end={end} 晚于交易日历末日 {cal_max}（日历未重建到该日）"
+                f" → 无法证明当日已有因子行，判缺，不许静默通过")
+    if not cal.is_trade_day(end_d):
+        return ""                                               # 明确是非交易日，不要求该行
+
+    have = {str(x)[:10] for x in df["date"]} if "date" in df.columns else set()
+    if end in have:
+        return ""
+    prod_max = max(have) if have else "无"
+    missed: list[str] = []
+    try:
+        start = prod_max if have else end
+        missed = [str(d)[:10] for d in cal.range(start, end)
+                  if cal.is_trade_day(d) and str(d)[:10] not in have]
+    except Exception:                                           # noqa: BLE001
+        missed = []
+    detail = f"缺 {len(missed)} 个交易日：{missed[:5]}" if missed else "末日即缺"
+    return (f"请求 end={end}（交易日），但产出末日 {prod_max}，{detail}"
+            f" —— 源数据未发布？少一行就是假成功")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="计算 F 因子 → f_daily.parquet")
     ap.add_argument("--days", type=int, default=0,
@@ -419,6 +469,15 @@ def main(argv: list[str] | None = None) -> int:
         if df.empty:
             print("[guard] 没有一行满足窗口要求，不写盘（保留原文件不动）")
             return 3
+
+    # ---- 静默少行 → 硬失败（退出码 4）-----------------------------------
+    # 位置很关键：放在「写盘前」。缺行时不是「写一半再报错」，而是**根本不写、
+    # 直接非零退出**，这样调度侧一定看到红，不会被「文件更新了」骗成成功。
+    gap = _end_date_gap(df, args.end)
+    if gap:
+        print(f"[guard] {gap}")
+        print("[guard] 不写盘、不返回 0：f 步不许在被要求的日子上静默少行")
+        return 4
 
     old = None
     if OUT.exists():

@@ -123,7 +123,12 @@ def streak(state_dir: Path | None = None, cal=None,
     """
     if cal is None:
         from d import trade_cal
-        cal = trade_cal.load()
+        # 不许裸 load()：日历落后时 latest_trade_day() 会返回一个「看起来正常」的旧日期，
+        # 于是「连续 N 日达标」被静默算成上一周的数（P28 / P31 同源病）。
+        # 这里先自证日历是今天的，建不出来就抛，交给调用方判 BLOCKED。
+        cal, _note = trade_cal.ensure_fresh()
+        # _note 只是「skip/rebuilt」的说明串，不参与判定：建不出来时 ensure_fresh 自己抛，
+        # 调用方据此判 BLOCKED，不许拿旧日历继续算。
 
     required = _required_keys()
     end = dt.date.fromisoformat(upto) if upto else cal.latest_trade_day()

@@ -19,12 +19,42 @@ from .compute import FACTOR_COLS, OUT, build_market_frame, load_cfg, enabled_ids
 from .backfill_tdx import last_n_trading_days
 
 
-def check_dry(df: pd.DataFrame, dry: bool) -> list[str]:
+def check_dry(df: pd.DataFrame, dry: bool | None = None) -> list[str]:
+    """dry 契约**逐行**校验，不整表一刀切。
+
+    2026-12-04 实测的假红：原来只取 `df["f_dry_run"].iloc[0]` 当作整表的模式，
+    而这个文件天然是混合的——最早 12 行是 dry 期产物（f_dry_run=True），
+    之后 301 行是实盘期（False）。iloc[0] 恰好是 dry 行，于是整表被要求
+    「f_total 全 1.0」，落在实盘行上必然失败，自测永远红。
+
+    判据改成按行对契约：
+      · f_dry_run=True  的行 → f_total 必须 == 1.0（dry 期不许把折减传下去）
+      · f_dry_run=False 的行 → f_total 必须 == f_raw（实盘期不许被强行拉平）
+    这比原来更严：原来只看一种模式，另一种模式一行都不查。
+    """
     msgs = []
-    vals = sorted(df["f_total"].dropna().unique().tolist())
-    if dry:
-        assert vals == [1.0], f"dry 下 f_total 必须全 1.0，实际 {vals}"
-        msgs.append(f"dry: f_total 全 1.0 ✓（{len(df)} 行）")
+    if df.empty:
+        raise AssertionError("f_daily 是空表，dry 契约无从校验")
+    flag = df["f_dry_run"].astype("boolean")
+    dry_rows = df[flag.fillna(False).astype(bool)]
+    live_rows = df[~flag.fillna(False).astype(bool)]
+
+    if len(dry_rows):
+        bad = dry_rows[(dry_rows["f_total"] - 1.0).abs() > 1e-12]
+        if len(bad):
+            raise AssertionError(
+                f"dry 期 {len(bad)} 行 f_total ≠ 1.0（例：{bad[['date', 'f_total']].head(3).to_dict('records')}）")
+        msgs.append(f"dry 期 {len(dry_rows)} 行：f_total 全 1.0 ✓")
+    if len(live_rows):
+        diff = (live_rows["f_total"] - live_rows["f_raw"]).abs()
+        bad = live_rows[diff > 1e-12]
+        if len(bad):
+            raise AssertionError(
+                f"实盘期 {len(bad)} 行 f_total ≠ f_raw（例："
+                f"{bad[['date', 'f_total', 'f_raw']].head(3).to_dict('records')}）")
+        msgs.append(f"实盘期 {len(live_rows)} 行：f_total == f_raw ✓")
+    assert len(dry_rows) or len(live_rows), "f_dry_run 列全空，无法判定契约"
+
     ratio = float((df["f_raw"] < 1.0).mean()) if df["f_raw"].notna().any() else 0.0
     assert (df["f_raw"] < 1.0).any(), "f_raw 全 1.0，等于因子从没触发过，可疑"
     msgs.append(f"f_raw 有非 1.0：{int((df['f_raw'] < 1.0).sum())}/{len(df)} 行"

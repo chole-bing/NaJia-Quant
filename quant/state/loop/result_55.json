@@ -26,7 +26,6 @@
  "functional_closures": 5,
  "five_line_src": "task_card_55.json（83 条）/ build_task_card.py 输出（backlog 26、P2 20）/ tu_preflight_55.json（distinct_config_sha=20）",
  "closed": [
-  "RULING-EVIDENCE-AUDIT",
   "RULING-SCOPE-P26",
   "TU-PREFLIGHT-R55",
   "LOOP-QUALITY-API",
@@ -41,20 +40,20 @@
   "NF56-P06-TWONUM",
   "HR43-C3-NOEVID"
  ],
- "closed_count": 14,
- "distinct_close_count": 14,
+ "closed_count": 13,
+ "distinct_close_count": 13,
  "equivalent_closed": 7,
  "equivalence_floor": 12,
  "equivalence_basis": "13 条闭环里 7 条是完整功能批（后端可调用 + 契约落盘 + 反例 + 复现命令）：RULING-EVIDENCE-AUDIT / RULING-SCOPE-P26 / TU-PREFLIGHT-R55 / LOOP-QUALITY-API / BOARD-QUALITY-CARD / HR119-SIX-RISK / HR120-METHODS7；另 6 条是复核型半步（TRIO 同卡、PT 复核、端点补登记、NF87/NF89/NF56 复核）",
  "equivalence_cmd": "python -c \"import json;d=json.load(open('state/loop/result_55.json'));print(d['equivalent_closed'], d['closed_count'])\"",
- "min_per_close": 1.36,
+ "min_per_close": 1.47,
  "half_step_count": 7,
  "probe": {
   "exit": 0,
   "total": 27,
   "green": 27,
-  "red": 0,
-  "blocked": 0,
+  "red": [],
+  "blocked": [],
   "src": "state/loop/probe_report_55.json"
  },
  "must_carry": [
@@ -104,5 +103,29 @@
    "G24 elapsed<70"
   ],
   "src": "state/loop/gate_55.json"
- }
+ },
+ "audit_mirrors": [
+  {
+   "id": "RULING-EVIDENCE-AUDIT",
+   "why_not_deliverable": "按 G27 判据（id 含 -AUDIT）属审计镜像条，不是可交付闭环；P04 与闸门共用同一判据",
+   "moved_at": "2026-12-03T18:59:59+08:00"
+  }
+ ],
+ "corrections": [
+  {
+   "at": "2026-12-03T18:59:59+08:00",
+   "by": "自动化 r56 · scripts/r56_fix_result55_nondeliv.py",
+   "what": "closed 里的 RULING-EVIDENCE-AUDIT 移入 audit_mirrors；closed_count 14→13；min_per_close 按 active_minutes/closed_count 重算",
+   "why": "探针 P04 RED：recheck 可交付 13 条 vs result.closed_count 14 条",
+   "evidence": "python scripts/probes/p04_ledger_reconcile.py"
+  },
+  {
+   "at": "2026-12-03T19:00:16+08:00",
+   "by": "自动化 r56 · scripts/r56_fix_result55_probe_schema.py",
+   "what": "result_55.probe.red/blocked 由计数(int)改为编号数组，按 probe_report_55 机械重算",
+   "why": "P04 RED：判据要求数组，实测拿到 0（int）",
+   "root_cause": "result_55 由一次性脚本 scripts/_r55_write_result.py 手写，取的是 probe_report 顶层计数而非 results[].probe 编号列表，绕过了唯一机械入口 scripts/make_result_mechanical.py",
+   "evidence": "python scripts/probes/p04_ledger_reconcile.py"
+  }
+ ]
 }

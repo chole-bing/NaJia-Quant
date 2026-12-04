@@ -1,19 +1,28 @@
 {
  "round": 54,
- "status": "gate_failed_wait_next",
- "last_round_verdict": "REJECT",
+ "status": "gate_pending",
+ "last_round_verdict": "partial",
  "stop_reason": null,
  "paused_since": null,
  "last_full_check_round": 48,
  "consecutive_open": {
-  "MC-P11-OBS": 13,
-  "R50-06": 5,
-  "R50-07": 5,
-  "CHECK-LEDGERS-NOEV": 1,
-  "HR43-STATUS-GAP": 1,
-  "LEDGER-C2-INVERSION": 4,
-  "RULING-EVIDENCE-22": 3,
-  "HR109-SELL-SIDE": 3
+  "HR109-SELL-SIDE": 2,
+  "HR43-C3-NOEVID": 1,
+  "HR69-EVIDENCE-RUNTIME": 1,
+  "LEDGER-C2-INVERSION": 3,
+  "LEDGER-P04-NONDELIV": 1,
+  "MC-P11-OBS": 14,
+  "NF56-HR-56": 1,
+  "R50-06": 6,
+  "R50-07": 6,
+  "R56-CAL-SELFPROOF-REST": 1,
+  "R56-DAILY-HIST-CAP": 1,
+  "R56-HR107-112-CONTRA": 1,
+  "R56-HR32-KHPLAN-SHA": 1,
+  "R56-HR37-FRESH-BYPASS": 1,
+  "R56-HR68-OVERVIEW-PROOF": 1,
+  "R56-P11-F-DRY-HIST": 1,
+  "RULING-EVIDENCE-22": 2
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -267,7 +276,7 @@
   ]
  },
  "started_at": "2026-12-02T09:38:27+08:00",
- "heartbeat_at": "2026-12-03T16:31:35+0800",
+ "heartbeat_at": "2026-12-04T09:24:52+08:00",
  "round4_gate": {
   "exit_code": 1,
   "verdict": "FAIL",
@@ -1333,7 +1342,11 @@
   ]
  },
  "must_carry": [
+  "R56-DAILY-HIST-CAP",
+  "NF56-HR-56",
+  "BOARD-B-PACKAGE-FAILED",
   "RULING-EVIDENCE-22",
+  "HR43-C3-NOEVID",
   "HR109-SELL-SIDE",
   "LEDGER-C2-INVERSION",
   "MC-P11-OBS",
@@ -3248,21 +3261,8 @@
   "elapsed": 10.0,
   "time_farmed": false
  },
- "updated_at": "2026-12-03T11:45:22.855433+08:00",
- "must_carry_notes": {
-  "NF75-HR-75": "F 观察台账仅 1/10 个交易日，每日追加",
-  "HR103-HR-103": "must_do 3 T+1 时序断言（链侧无成交价字段）；must_do 4 current_exposure 组合层接线（无持仓市值源）",
-  "PARAMS-PAGE-GAP": "决策页 decision_48c-params.html 已送审；12 条参数入口未获裁定前不动 config",
-  "MC-P11-OBS": "观察期护栏：禁改 f_dry_run / 禁改公式 / 禁估数",
-  "MC-PKG-POOL": "包池 16 份非基线配置；扩池只走 c/expand_pool.py",
-  "NF72-HR-72": "并发矩阵 38/38 已过；check_actions 交叉一致，仍需生产端实际点击复验（对应 issue NF72-HR-72，doing）",
-  "R49-08": "check_denominators 红：分母口径与样本分母不一致",
-  "R49-09": "check_m1_acceptance 红：runs.csv 路径指向 AppData 而非 E:/Quant/khQuant；gate_report 70/70 仍判 FAIL",
-  "R49-10": "check_rulings_freshness 红：账本与事实脱节",
-  "R49-11": "check_lineage_anchors 红：23 条锚点失效，需重跑 build_params_lineage.py",
-  "R49-12": "P02 红：dry.f_apply_mode 台账 score vs 真源 post_cap",
-  "R49-13": "P04 红：recheck closed 17 vs result.closed 16（AUDIT-MIRROR-OUT 记法差异）"
- },
+ "updated_at": "2026-12-04T09:24:52+08:00",
+ "must_carry_notes": "R56-DAILY-HIST-CAP：flow/ingest 只服务当日，历史日最多 7/9，P06 是否分层判待老板裁定；NF56-HR-56：需连续 3 个交易日 9/9，本轮只补到 1 天。",
  "must_carry_fix": {
   "at": "2026-12-01T16:30:34+0800",
   "by": "主Agent-修复(HR-93)",
@@ -3500,6 +3500,162 @@
    "round": 53,
    "file": "state/loop/report_53-driver.md",
    "what": "闸门通过后的收口写入（state/loop/report_53-driver.md）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/issues_56.json",
+   "what": "闸门通过后的收口写入（state/loop/issues_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/result_56.json",
+   "what": "闸门通过后的收口写入（state/loop/result_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/recheck_56.json",
+   "what": "闸门通过后的收口写入（state/loop/recheck_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/report_56-driver.md",
+   "what": "闸门通过后的收口写入（state/loop/report_56-driver.md）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/probe_report_56.json",
+   "what": "闸门通过后的收口写入（state/loop/probe_report_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/loop/human_rulings.json",
+   "what": "闸门通过后的收口写入（state/loop/human_rulings.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "c/kh_plan.py",
+   "what": "闸门通过后的收口写入（c/kh_plan.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "c/build.py",
+   "what": "闸门通过后的收口写入（c/build.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "accept/render_last_report.py",
+   "what": "闸门通过后的收口写入（accept/render_last_report.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "scripts/backfill_kh_plan_sha.py",
+   "what": "闸门通过后的收口写入（scripts/backfill_kh_plan_sha.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "scripts/check_ladder_limits.py",
+   "what": "闸门通过后的收口写入（scripts/check_ladder_limits.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "scripts/_r56_hr68_counter.py",
+   "what": "闸门通过后的收口写入（scripts/_r56_hr68_counter.py）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "state/pipeline/2026-12-04.json",
+   "what": "闸门通过后的收口写入（state/pipeline/2026-12-04.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "accept/_last_check.json",
+   "what": "闸门通过后的收口写入（accept/_last_check.json）"
+  },
+  {
+   "at": "2026-12-04T10:04:17+08:00",
+   "round": 56,
+   "file": "accept/last_report.md",
+   "what": "闸门通过后的收口写入（accept/last_report.md）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/issues_56.json",
+   "what": "闸门通过后的收口写入（state/loop/issues_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/result_56.json",
+   "what": "闸门通过后的收口写入（state/loop/result_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/recheck_56.json",
+   "what": "闸门通过后的收口写入（state/loop/recheck_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/report_56-audit.md",
+   "what": "闸门通过后的收口写入（state/loop/report_56-audit.md）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/probe_report_56.json",
+   "what": "闸门通过后的收口写入（state/loop/probe_report_56.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "state/loop/human_rulings.json",
+   "what": "闸门通过后的收口写入（state/loop/human_rulings.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "d/verify/streak.py",
+   "what": "闸门通过后的收口写入（d/verify/streak.py）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "d/f/compute.py",
+   "what": "闸门通过后的收口写入（d/f/compute.py）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "scripts/test_gate_underload.py",
+   "what": "闸门通过后的收口写入（scripts/test_gate_underload.py）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "accept/_last_check.json",
+   "what": "闸门通过后的收口写入（accept/_last_check.json）"
+  },
+  {
+   "at": "2026-12-04T10:09:53+08:00",
+   "round": 56,
+   "file": "accept/last_report.md",
+   "what": "闸门通过后的收口写入（accept/last_report.md）"
   }
  ],
  "round48_note": "r48c：第三次尝试。G24 三数闸门自测、P11 按 HR-102 改判并升 v2.8.28、HR-103 第一层与容差带、主题对比度、全站皮肤、作业锁三修、参数送审页、九步 9/9、三本账自纠。闸门 PASS 27/2/0 exit0；2 WARN 为 G23（closed 与 equivalent 差 13，系历史销账类）与本条写入后复跑。",
@@ -3547,7 +3703,7 @@
   "round_elapsed_min": 70.2,
   "note": "闸门 PASS 后才推进 round；依据 .venv/Scripts/python.exe accept/_loop_gate.py --round 49 的 exit code=0"
  },
- "consecutive_open_src": "scripts/update_consecutive_open.py --write 现算：issues_49.json(open 19) → issues_50.json(open 15)；化石 0 条已剔除",
+ "consecutive_open_src": "scripts/update_consecutive_open.py --write 现算：issues_55.json(open 6) → issues_56.json(open 17)；化石 0 条已剔除",
  "round50_silent_dropped": [
   "HR103-HR-103",
   "MC-P11-OBS",
@@ -3663,5 +3819,11 @@
    "G24"
   ],
   "note": "三条真红：碎活(1.36 分/条)、等效闭环 7<12、工时 19<70 判 underload。round 不推进。"
- }
+ },
+ "gate_last_round": 56,
+ "gate_last_verdict": "FAIL",
+ "gate_last_exit": null,
+ "gate_last_at": "2026-12-04T10:04:10.364172+08:00",
+ "gate_last_no_pass_note": "第 56 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
+ "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。"
 }

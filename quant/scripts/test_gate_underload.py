@@ -103,6 +103,20 @@ def run(sd: Path) -> tuple[str, str]:
     return "NOG24", "未找到 G24 条目"
 
 
+def run_id(sd: Path, gid: str) -> tuple[str, str]:
+    """同 run()，但取任意判据的 verdict（G25 用）。"""
+    out = sd.parent / f"gate_out_{gid}.json"
+    subprocess.run([PY, str(GATE), "--round", "48", "--state-dir", str(sd),
+                    "--json", str(out)], capture_output=True, text=True)
+    if not out.is_file():
+        return "MISSING", "闸门没写出 json"
+    doc = json.loads(out.read_text(encoding="utf-8"))
+    for c in (doc.get("checks") or doc.get("items") or []):
+        if str(c.get("id")) == gid:
+            return str(c.get("verdict") or c.get("status")), str(c.get("detail") or c.get("msg") or "")[:140]
+    return "NO" + gid, "未找到该条目"
+
+
 def main() -> int:
     with tempfile.TemporaryDirectory() as td:
         root = Path(td)
@@ -126,6 +140,20 @@ def main() -> int:
             sub.mkdir()
             sd = fixture(sub, **kw)
             got, detail = run(sd)
+            ok(name, got == want, f"got={got} · {detail}")
+
+        # ---- G25 轮间间隔（HR-98）：上一轮收工到本轮开工 <30 分钟必须 WARN ----
+        # 原来这份控制组只有 G24，G25 的判据从上线起没被验过一次（连「会不会挡」都不知道）。
+        for i, (name, prev_gen, want) in enumerate([
+            ("⑦ 上一轮 141 分钟前收工 → G25 PASS", "2026-12-02T12:00:00+08:00", "PASS"),
+            ("⑧ 上一轮 21 分钟前收工 → G25 WARN（禁碎片化连跑）", "2026-12-02T14:00:00+08:00", "WARN"),
+            ("⑨ 上一轮只差 5 分钟 → G25 WARN", "2026-12-02T14:16:00+08:00", "WARN"),
+        ]):
+            sub = root / f"g25_{i}"
+            sub.mkdir()
+            sd = fixture(sub, elapsed=72, backlog_open=0, hr_unapplied=0, probes_red=0)
+            write(sd / "result_47.json", {"round": 47, "generated_at": prev_gen})
+            got, detail = run_id(sd, "G25")
             ok(name, got == want, f"got={got} · {detail}")
 
     print(f"\n合计 PASS {PASS} / FAIL {FAIL}")

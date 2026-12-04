@@ -3709,13 +3709,22 @@
     "by": "主Agent-改造(v2.8.25)",
     "why_exists": "r45/46/47 实测 24.9 / 19.0 / 22.1 分钟，时间盒 60 分钟利用率 37%，而三轮 time_farmed 全 false、status 全 continue——规则有、机判无",
     "ctl_result": "G24 四分支全对：22.1→FAIL / 85→PASS / 118→WARN / 无src→FAIL",
-    "r47_real_run": "G24 detail: round_elapsed_min=22.1 < 硬底线 70（利用率仅 21%）→ 判 underload"
+    "r47_real_run": "G24 detail: round_elapsed_min=22.1 < 硬底线 70（利用率仅 21%）→ 判 underload",
+    "runtime_r56": [
+     {
+      "what": "G24 三态控制组：<70 判红 / 队列真空时例外放行 / 声明三数与实测打架判红 / ≥70 直接放行",
+      "cmd": ".venv\\Scripts\\python.exe scripts/test_gate_underload.py",
+      "exit": 0,
+      "out": "合计 PASS 6 / FAIL 0：① elapsed=12 且三数全 0 → PASS（§H.4 真空例外）② elapsed=12 + backlog 26 → FAIL（判 underload，实测三数写进 detail）③ elapsed=12 + HR 未 applied 47 → FAIL ④ elapsed=12 + 探针 RED 1 → FAIL ⑤ elapsed=72 → PASS（不看三数，利用率 69%）⑥ 声明三数全 0 但真源 26 → FAIL"
+     }
+    ],
+    "runtime_r56_at": "2026-12-04T10:00:44+08:00"
    },
    "applied": true,
    "applied_by": "主Agent-改造(v2.8.25)",
    "applied_at": "2026-12-02T08:31:17+0800",
    "asked_at": "2026-12-02T08:21:33+08:00",
-   "updated_at": "2026-12-02T08:31:17+0800",
+   "updated_at": "2026-12-04T10:00:44+08:00",
    "applied_scope": "decision_only",
    "applied_scope_reason": "evidence:why_exists 有 out 无 cmd"
   },
@@ -3734,13 +3743,22 @@
     "prompt_before_defect": "旧 prompt 写死「当前版本应为 v2.8.15」「推进门槛 closed_count ≥14 且 active_minutes ≥30」「闭环上限 24 条」「现有 5 条探针」——协议已到 v2.8.24，两套参数并存至少 6 轮无人发现",
     "g25_real_run": "G25 detail: 距上一轮收工仅 2.5 分钟 → 碎片化连跑（WARN）",
     "prompt_after": "纯指针版，仅保留版本闸与三条新规，全部门槛指向 03 文件",
-    "automation_readback": "INTERVAL=2 / status=PAUSED / cwds=项目根 / validUntil=2026-12-15 均确认"
+    "automation_readback": "INTERVAL=2 / status=PAUSED / cwds=项目根 / validUntil=2026-12-15 均确认",
+    "runtime_r56": [
+     {
+      "what": "G25 轮间间隔三态控制组（补：这份控制组从上线起没被验过，G25 与 G24 同文件同夹具）",
+      "cmd": ".venv\\Scripts\\python.exe scripts/test_gate_underload.py",
+      "exit": 0,
+      "out": "合计 PASS 9 / FAIL 0：⑦ 上轮 141 分钟前收工 → G25 PASS；⑧ 21 分钟前收工 → WARN（碎片化连跑，指出 preflight/读协议/生成卡片/跑闸门/写报告这些固定开销被摊多遍）；⑨ 差 5 分钟 → WARN。前 6 组为 G24 原有场景，本轮一并回归不退。"
+     }
+    ],
+    "runtime_r56_at": "2026-12-04T10:08:20+08:00"
    },
    "applied": true,
    "applied_by": "主Agent-改造(v2.8.25)",
    "applied_at": "2026-12-02T08:31:17+0800",
    "asked_at": "2026-12-02T08:21:33+08:00",
-   "updated_at": "2026-12-02T08:31:17+0800",
+   "updated_at": "2026-12-04T10:08:20+08:00",
    "applied_scope": "decision_only",
    "applied_scope_reason": "evidence:root_cause 有 out 无 cmd"
   },
