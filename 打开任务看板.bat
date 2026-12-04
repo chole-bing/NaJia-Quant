@@ -30,6 +30,11 @@ if not exist "%PYQ%" goto :no_python
 if not exist "%PROXY%" goto :no_proxy
 if not exist "%PORTCHK%" goto :no_portchk
 
+rem 双击时的 PATH 不含 WorkBuddy 会话注入的 node 目录（已实证：注册表 PATH 无 .workbuddy），
+rem 所以先查 PATH，查不到再兜底扫描 .workbuddy 的 node 版本目录
+where backlog >nul 2>nul
+if errorlevel 1 call :find_backlog
+
 where backlog >nul 2>nul
 if errorlevel 1 goto :no_backlog
 
@@ -113,12 +118,34 @@ exit /b 1
 
 :no_backlog
 echo [错误] 没找到 backlog 命令。
-echo        期望命令：backlog.cmd（在 PATH 中）
-echo        实际状态：where backlog 没有返回任何结果
-echo        处理办法：npm i -g backlog.md 安装一次；装完重开窗口再跑。
+echo        已查三处：① E:\_NAJIA_TOOLS\najia-backlog\backlog.cmd（固定安装位）
+echo                  ② %USERPROFILE%\.workbuddy\binaries\node\versions\ 下的 backlog.cmd
+echo                  ③ 系统 PATH 里的 backlog
+echo        实际状态：三处都没扫到
+echo        处理办法：装到固定目录（一次，升级不再丢）：
+echo                  "%USERPROFILE%\.workbuddy\binaries\node\versions\当前版本目录\npm.cmd" i -g --prefix "E:\_NAJIA_TOOLS\najia-backlog" backlog.md@1.57.4
+echo        自查命令：dir /b "E:\_NAJIA_TOOLS\najia-backlog" 与 dir /b "%USERPROFILE%\.workbuddy\binaries\node\versions\"
 echo.
 pause
 exit /b 1
+
+rem ------------------------------------------------------------
+rem  兜底查找，三级：
+rem   ① E:\_NAJIA_TOOLS\najia-backlog —— 固定安装位，WorkBuddy 升级 node 时
+rem      会把装在其版本目录里的全局包连根删掉（2026-12-04 实证），所以
+rem      看板 CLI 必须有一份升级不会动的地方；
+rem   ② %USERPROFILE%\.workbuddy\binaries\node\versions\* —— 会话注入目录，
+rem      存在就能用，升级后可能消失；
+rem   ③ 系统 PATH 本身。
+rem  setlocal 已隔离，改 PATH 只影响本窗口，不污染系统。
+rem ------------------------------------------------------------
+:find_backlog
+if exist "E:\_NAJIA_TOOLS\najia-backlog\backlog.cmd" set "WB_NODE_DIR=E:\_NAJIA_TOOLS\najia-backlog"
+if not defined WB_NODE_DIR for /d %%D in ("%USERPROFILE%\.workbuddy\binaries\node\versions\*") do (
+  if exist "%%D\backlog.cmd" set "WB_NODE_DIR=%%D"
+)
+if defined WB_NODE_DIR set "PATH=%WB_NODE_DIR%;%PATH%"
+goto :eof
 
 :busy_in
 echo [占用] 内部端口 %IN_PORT% 已被占用，看板服务可能已经在运行。
