@@ -4,10 +4,12 @@ title: '[HR-80] 老板问：参数有没有跟随自动化任务的更新进行�
 status: 已完成
 assignee: []
 created_date: '2026-12-03T03:16:45Z'
-updated_date: '2026-12-03T07:20:48Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 10000
 ---
 

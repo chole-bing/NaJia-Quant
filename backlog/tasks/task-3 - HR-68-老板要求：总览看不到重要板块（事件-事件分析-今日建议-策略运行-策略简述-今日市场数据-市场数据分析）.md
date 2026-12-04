@@ -4,10 +4,12 @@ title: '[HR-68] 老板要求：总览看不到重要板块（事件/事件分析
 status: 已完成
 assignee: []
 created_date: '2026-12-03T03:13:27Z'
-updated_date: '2026-12-03T07:50:00Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 3000
 ---
 

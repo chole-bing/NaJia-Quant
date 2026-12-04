@@ -4,10 +4,12 @@ title: '[HR-69] 老板要求：风控网关标题混乱、占空间；参数解�
 status: 进行中
 assignee: []
 created_date: '2026-12-03T03:14:10Z'
-updated_date: '2026-12-03T09:55:51Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 4000
 ---
 

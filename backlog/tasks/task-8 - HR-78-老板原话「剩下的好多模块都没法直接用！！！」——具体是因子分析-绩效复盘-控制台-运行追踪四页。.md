@@ -4,12 +4,15 @@ title: '[HR-78] 老板原话「剩下的好多模块都没法直接用！！！�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:16:03Z'
-updated_date: '2026-12-03T03:49:00Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 8000
 ---
+
 ## Description
 **前因**：老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。
 

@@ -4,12 +4,15 @@ title: '[HR-79] 老板要求因子挖掘的运行链路「运行进度」也要�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:16:23Z'
-updated_date: '2026-12-03T03:49:08Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 9000
 ---
+
 ## Description
 **前因**：老板要求因子挖掘的运行链路「运行进度」也要可视化，不只看上次结果。
 

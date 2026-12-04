@@ -4,10 +4,12 @@ title: '[HR-66] 老板反馈「给 DSH 提交的提问，DSH 从来没有及时�
 status: 已完成
 assignee: []
 created_date: '2026-12-03T03:12:40Z'
-updated_date: '2026-12-03T07:20:42Z'
+updated_date: '2026-12-04T01:20:13Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 1000
 ---
 

@@ -4,10 +4,12 @@ title: '[HR-67] 老板要求：看板皮肤可调整，做 4-5 种视觉风格�
 status: 已完成
 assignee: []
 created_date: '2026-12-03T03:13:03Z'
-updated_date: '2026-12-03T07:49:43Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 2000
 ---
 

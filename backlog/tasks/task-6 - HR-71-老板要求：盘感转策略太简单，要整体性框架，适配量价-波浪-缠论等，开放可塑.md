@@ -4,12 +4,15 @@ title: '[HR-71] 老板要求：盘感转策略太简单，要整体性框架，�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:15:21Z'
-updated_date: '2026-12-03T03:48:44Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 6000
 ---
+
 ## Description
 **前因**：老板要求：盘感转策略太简单，要整体性框架，适配量价/波浪/缠论等，开放可塑
 

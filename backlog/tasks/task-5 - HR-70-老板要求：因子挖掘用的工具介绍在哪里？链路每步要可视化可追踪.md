@@ -4,10 +4,12 @@ title: '[HR-70] 老板要求：因子挖掘用的工具介绍在哪里？链路�
 status: 已完成
 assignee: []
 created_date: '2026-12-03T03:14:58Z'
-updated_date: '2026-12-03T09:49:03Z'
+updated_date: '2026-12-04T01:20:19Z'
 labels:
   - 老板亲提
 dependencies: []
+priority: 高
+type: 增强
 ordinal: 5000
 ---
 

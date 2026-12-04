@@ -4,12 +4,15 @@ title: '[ISSUE r50] R49-06'
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:23:23Z'
-updated_date: '2026-12-03T03:47:23Z'
+updated_date: '2026-12-04T01:20:46Z'
 labels:
   - 待查问题
 dependencies: []
+priority: 中
+type: 缺陷
 ordinal: 28000
 ---
+
 ## Description
 **这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「closed_by_dev」。
 

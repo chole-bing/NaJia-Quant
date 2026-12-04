@@ -4,12 +4,15 @@ title: '[ISSUE r50] MC-PKG-POOL'
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:18:16Z'
-updated_date: '2026-12-03T03:45:35Z'
+updated_date: '2026-12-04T01:20:46Z'
 labels:
   - 待查问题
 dependencies: []
+priority: 中
+type: 缺陷
 ordinal: 13000
 ---
+
 ## Description
 **这是什么**：第 r50 轮自动化检查登记的问题单，当前状态「open」。
 
