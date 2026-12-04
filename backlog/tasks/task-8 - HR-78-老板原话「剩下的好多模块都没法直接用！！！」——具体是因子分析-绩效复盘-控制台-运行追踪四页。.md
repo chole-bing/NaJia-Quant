@@ -4,7 +4,7 @@ title: '[HR-78] 老板原话「剩下的好多模块都没法直接用！！！�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:16:03Z'
-updated_date: '2026-12-04T01:20:19Z'
+updated_date: '2026-12-04T02:32:24Z'
 labels:
   - 老板亲提
 dependencies: []
@@ -14,6 +14,8 @@ ordinal: 8000
 ---
 
 ## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
 **前因**：老板原话「剩下的好多模块都没法直接用！！！」——具体是因子分析 / 绩效复盘 / 控制台 / 运行追踪四页。
 
 **老板结论**：四项全选（因子分析 / 绩效复盘 / 控制台 / 运行追踪）
@@ -23,3 +25,10 @@ ordinal: 8000
 **验收标准**：四页各有一条可重跑自检命令 + exit code；四页在无命令行介入下各完成一次真实闭环（附截图或接口返回）；四条反例输出齐全。
 
 **当前状态**：未执行——按元规则 48 每轮优先轮到
+<!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+[执行回执 r57 · HR-78] ｜ 命令：（本轮未执行：同上） ｜ 输出：未动。因子分析/绩效复盘/控制台/运行追踪四页最小可用路径未开工。下轮优先。 ｜ 时间：2026-12-04T10:32:24+0800
+<!-- SECTION:NOTES:END -->

@@ -97,3 +97,11 @@
 - **新红 P11（blocker）**：`f_daily` 313 行里 `f_dry_run=False` 301 行（dry 只有最前 12 天 2025-08-19→09-03），与配置 `dry.f_dry_run=true` 冲突 301 天。语义未定（列＝是否 dry 期？还是是否被压低？两解判据相反），本轮**不改数据/不改探针**，已立 `R56-P11-F-DRY-HIST`。
 - 裁定证据欠账 **22 → 11**。
 - 坑：① 反复在 bash heredoc 上翻车（中文引号/反斜杠），结论：写 .py 文件再跑；② `subprocess.run(cmd.split())` 遇 `bash -c` 必坏 127，且 Windows 下 `.venv\Scripts\python.exe` 与 bash 里 `.venv/Scripts/python.exe` 两种写法要分开；③ `verify_sources` 第一版用不带 strategy_type 的 source_digests 去比，骨架文件被误判「真源不存在」，B7 当场抓到。
+- **收口终态（勘误上面那段里的中间值）**：闸门 `FAIL (PASS=28 WARN=0 FAIL=2 exit=1)`，两条红是
+  ① **G26 真红**：卡上 blocker `NF56-HR-56` 要连续 3 个交易日 9/9，本轮只到 12-03 的 7/9 + 12-04 的 6/9，一轮造不出来，原样带回；
+  ② **G28 工具自指**：regate 由 `close_round_postwrite.py` 在跑完闸门**之后**追加，判 G28 时它还不存在 → 必红；
+  且 `_loop_gate.py --json gate_56.json` 每次整文件覆盖会把 regate 冲掉（实测 1→0→1）。已立 `R56-G28-SELFREF`。
+  **不为了变绿重跑去抹掉 regate**（那等于用毁证据换绿灯）。
+- 终值：`closed=17` / `equivalent_closed=17`（HR-68、HR-32、HR-37 三条按 G11 退 open 待复核）/ `half_step` 单列 /
+  工时 `70.1` 分钟（`underload=False`）/ `must_carry` 19 条 / `round_advance=false`（保持 56）。
+- 下一轮第一优先：`NF56-HR-56`（blocker）→ `R56-P11-F-DRY-HIST`（先定 `f_dry_run` 列语义）→ `R56-G28-SELFREF` → `R56-HR107-112-CONTRA`（6 条自述「待施」，要么做要么撤 applied）。

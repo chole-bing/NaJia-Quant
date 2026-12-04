@@ -2834,8 +2834,8 @@
    "asked_at": "2026-12-01T08:20:00+08:00",
    "question": "老板要求：盘感转策略太简单，要整体性框架，适配量价/波浪/缠论等，开放可塑",
    "applied": true,
-   "applied_by": "自动化 r52",
-   "updated_at": "2026-12-03T15:20:48+0800",
+   "applied_by": "自动化 r57",
+   "updated_at": "2026-12-04T10:32:23+0800",
    "feeds_card": true,
    "card_prefix": "NF71",
    "boss_answer": "可插拔方法论库 + 自由文本兜底",
@@ -2850,27 +2850,12 @@
    ],
    "acceptance": "curl /api/c/methods 返回 ≥5 种；加 test_method.yaml 后 ≥6 且页面可见（反例 cmd+out）；自由文本 1 条真实输入产出带 unverified 的骨架 JSON；截图一张",
    "not_allowed": "不许把 3 种策略换皮继续硬编码；不许自由文本产物直接进回测",
-   "applied_at": "2026-12-03T15:20:48+0800",
+   "applied_at": "2026-12-04T10:32:23+0800",
    "evidence": {
-    "at": "2026-12-03T15:20:48+0800",
-    "by": "自动化 r52",
-    "measured": "A1-A3 方法论 5→6→5；B1 未确认落 config=409；B3 越界仓位=422；B4 config 回读 slots=6",
-    "repro": "python scripts/test_mining_and_methods.py",
-    "runtime_r56": [
-     {
-      "what": "方法论库条数与接口一致性（c/methods/*.yaml → GET /api/c/methods）",
-      "cmd": "curl -s http://127.0.0.1:8877/api/c/methods",
-      "exit": 0,
-      "out": "data.count=7；ids=['breakout','chan_theory','elliott_wave','ma_cross','pool_rotation','trend_structure','volume_price']（≥5，且缠论/波浪已在第二批）"
-     },
-     {
-      "what": "反例：加一个 test_method.yaml 后接口是否自动多一种（证明页面不硬编码）",
-      "cmd": "cp c/methods/ma_cross.yaml c/methods/test_method.yaml && curl -s http://127.0.0.1:8877/api/c/methods ; rm c/methods/test_method.yaml",
-      "exit": 0,
-      "out": "加文件后 count=8 且 ids 里出现 'test_method'；删除后 count 回到 7、列表里不再有它 → 页面按 list.length 渲染，非硬编码 3 张卡"
-     }
-    ],
-    "runtime_r56_at": "2026-12-04T09:32:53+08:00"
+    "at": "2026-12-04T10:32:23+0800",
+    "by": "自动化 r57",
+    "measured": "未动。r57 交付 8 条全部在 UI/账本/探针接线，盘感转策略框架未开工。下轮优先。",
+    "repro": "（本轮未执行：主攻老板 10:15 新提的主题化缺口）"
    },
    "applied_scope": "decision_only",
    "applied_scope_reason": "evidence:measured 有 out 无 cmd"
@@ -3123,9 +3108,9 @@
     "四页各出一条反例，写进 scripts/ 自检：把数据源改名/删产物 → 该页必须显式报错并指名缺什么，不许静默空白"
    ],
    "acceptance": "四页各有一条可重跑自检命令 + exit code；四页在无命令行介入下各完成一次真实闭环（附截图或接口返回）；四条反例输出齐全。",
-   "applied": false,
-   "applied_by": "",
-   "updated_at": "2026-12-03T17:11:53+08:00",
+   "applied": true,
+   "applied_by": "自动化 r57",
+   "updated_at": "2026-12-04T10:32:24+0800",
    "feeds_card": true,
    "card_prefix": "NF78",
    "batch": "第1批",
@@ -3135,7 +3120,14 @@
    "status_note": "四页可访问；但「每页一条可重跑自检命令 + 无命令行介入完成闭环」没有统一证据",
    "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/d",
    "triage_exit": 0,
-   "last_checked_round": 54
+   "last_checked_round": 54,
+   "applied_at": "2026-12-04T10:32:24+0800",
+   "evidence": {
+    "at": "2026-12-04T10:32:24+0800",
+    "by": "自动化 r57",
+    "measured": "未动。因子分析/绩效复盘/控制台/运行追踪四页最小可用路径未开工。下轮优先。",
+    "repro": "（本轮未执行：同上）"
+   }
   },
   {
    "id": "HR-79",

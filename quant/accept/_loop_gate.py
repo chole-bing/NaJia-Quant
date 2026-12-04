@@ -1389,6 +1389,46 @@ def main():
                   if not _problems else "；".join(_problems))
     add("G30", "每轮必须认领看板待办 + 回执写回 + --check 通过（老板 11:42 回执）", _g30_v, _g30_d)
 
+    # ---------- G31 轮次两账一致性（HR-124 选项 A · 老板 2026-12-04 拍板）----------
+    # 老板原话：「以 result_*.json 为准，产物是事实、状态是缓存。」
+    # 历史事故：本轮开工时 loop_state.round 停在 54，而 state/loop 里已有 result_56.json，
+    # 差 2 轮、没有任何闸门发现。现在把「差多少」变成一条红灯。
+    # 判据刻意允许「滞后恰好一轮」（= 本轮 result_NN 已写、round 尚未推进的正常时序），
+    # 否则每轮都会在推进前红一次，人就会习惯性忽略它 —— 那等于没有闸门。
+    try:
+        import glob as _g31_glob
+        import re as _g31_re
+        _g31_nums = []
+        for _p in _g31_glob.glob(str(Path(sd) / "result_*.json")):
+            _m = _g31_re.match(r".*result_(\d+)\.json$", _p)
+            if _m:
+                _g31_nums.append(int(_m.group(1)))
+        _g31_ls = json.loads((Path(sd) / "loop_state.json").read_text(encoding="utf-8-sig"))
+        _g31_lr = _g31_ls.get("round")
+        _g31_mx = max(_g31_nums) if _g31_nums else None
+        if _g31_mx is None:
+            _g31_v = FAIL
+            _g31_d = "state/loop 下没有任何 result_*.json → 无法判定，不许当一致"
+        elif _g31_lr == _g31_mx:
+            _g31_v = PASS
+            _g31_d = "两账一致：loop_state.round={0} == max(result)={0}".format(_g31_lr)
+        elif _g31_lr == _g31_mx - 1:
+            _g31_v = WARN
+            _g31_d = ("loop_state.round={0} < max(result)={1}，差 1 → 本轮产物已写盘、轮次尚未推进"
+                      "（正常时序）。若本轮闸门 PASS，收口时跑 "
+                      "scripts/align_loop_round.py --write 对齐。"
+                      .format(_g31_lr, _g31_mx))
+        else:
+            _g31_v = FAIL
+            _g31_d = ("两账不一致：loop_state.round={0} / max(result)={1}（差 {2:+d}）"
+                      "→ 跑 scripts/align_loop_round.py --write 对齐；不许手改数字消红"
+                      .format(_g31_lr, _g31_mx, (_g31_mx - int(_g31_lr or 0))))
+    except Exception as _g31_exc:                                # noqa: BLE001
+        _g31_v = FAIL
+        _g31_d = "G31 读账失败：{0}: {1}（读不到就不许当一致）".format(
+            type(_g31_exc).__name__, _g31_exc)
+    add("G31", "轮次两账必须一致（loop_state.round vs max result 编号）· HR-124", _g31_v, _g31_d)
+
     # ---------- 汇总 ----------
     n_pass = sum(1 for c in checks if c["verdict"] == PASS)
     n_warn = sum(1 for c in checks if c["verdict"] == WARN)

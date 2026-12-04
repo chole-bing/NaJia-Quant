@@ -101,11 +101,23 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
   padding:4px 7px;border:1px solid var(--line2);border-radius:999px;
   background:var(--bar-bg,var(--card));backdrop-filter:blur(8px);box-shadow:var(--shadow)}
 #ov-theme .ts-label{font-size:10px;color:var(--t3);letter-spacing:.04em;margin-right:2px}
-#ov-theme button{width:15px;height:15px;padding:0;border-radius:50%;cursor:pointer;
-  border:1px solid var(--line2);background:var(--chip-bg);font-size:9px;line-height:13px;
-  color:var(--t2);text-align:center}
+/* R57：原实现五个按钮全用 var(--chip-bg)，颜色一模一样、只有 15px，
+   点之前完全无法预知会变成什么样（老板原话「皮肤调整按钮」）。
+   改法：每个按钮用其对应主题的主色做预览；命中区 24px（WCAG 2.5.8 最小目标）。 */
+#ov-theme button{position:relative;width:24px;height:24px;padding:0;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line2);background:var(--chip-bg);font-size:0;line-height:0;color:transparent;
+  text-align:center;transition:transform .12s ease}
+#ov-theme button[data-t="ink"]{background:#C9F16A}
+#ov-theme button[data-t="neon"]{background:#A855F7}
+#ov-theme button[data-t="tool"]{background:#4F46E5}
+#ov-theme button[data-t="paper"]{background:#F5F2EA}
+#ov-theme button[data-t="ocean"]{background:#2F6FD0}
+/* 浅色预览在白底上会糊掉，加一圈极浅内描边兜住轮廓 */
+#ov-theme button::after{content:"";position:absolute;inset:2px;border-radius:50%;
+  border:1px solid rgba(0,0,0,.14);pointer-events:none}
+#ov-theme button:hover{transform:scale(1.1)}
 #ov-theme button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-a35)}
-#ov-theme button:hover{border-color:var(--acc)}
+#ov-theme button[aria-pressed="true"]::after{border-color:rgba(255,255,255,.55)}
 /* HR-68 客户交付七块：稳定 id + 数据源声明徽标 */
 #ov-seven{margin-top:16px}
 #ov-seven .ov7-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
@@ -325,6 +337,8 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       b.setAttribute('data-t', item.id);
       b.setAttribute('data-label', item.label || item.id);
       b.textContent = String(i + 1);
+      // R57：按钮视觉是纯色块（数字被 CSS 隐去），必须给可访问名，否则读屏只念「1」
+      b.setAttribute('aria-label', (item.label || item.id) + ' 主题');
       b.title = (item.label || item.id) + '（' + item.id + '）';
       b.addEventListener('click', function () {
         applyTheme(item.id);
@@ -341,6 +355,11 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       var saved = null;
       try { saved = localStorage.getItem(THEME_KEY); } catch (e) { saved = null; }
       var valid = themeList.map(function (x) { return x.id; });
+      // R57：URL 参数优先，供截图验收与「分享某个主题」用。
+      // 只调 applyTheme 不调 saveTheme，所以不会污染本机偏好。
+      var forced = null;
+      try { forced = new URLSearchParams(location.search).get('theme'); } catch (e) { forced = null; }
+      if (forced && valid.indexOf(forced) >= 0) { applyTheme(forced); return; }
       if (saved && valid.indexOf(saved) >= 0) { applyTheme(saved); return; }
       fetch('/api/pref').then(function (r2) { return r2.json(); }).then(function (r2) {
         var p = (r2 && r2.data) || r2 || {};
