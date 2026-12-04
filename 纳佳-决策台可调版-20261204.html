@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纳佳 · 可调参决策工作台（2026-12-04）</title>
+<style>
+:root{
+  --bg:#0f1216;--panel:#161b22;--panel2:#1b2129;--line:#2a323d;
+  --t1:#e9eef5;--t2:#a9b6c6;--t3:#7b8896;
+  --warn:#d99a2b;--info:#4a90d9;--ok:#25a06a;--red:#e04b4b;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);
+  font:15px/1.8 -apple-system,"Segoe UI","Microsoft YaHei",sans-serif}
+.wrap{max-width:1100px;margin:0 auto;padding:32px 24px 90px}
+h1{font-size:23px;margin:0 0 6px;letter-spacing:.5px}
+.sub{color:var(--t3);font-size:13px;margin-bottom:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:22px 24px;margin-bottom:22px}
+.card h2{font-size:17px;margin:0 0 4px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--t2)}
+.badge.red{border-color:#5c2b2b;background:#2a1a1a;color:#f0a0a0}
+.badge.amber{border-color:#5a4520;background:#2a2318;color:#e8c07a}
+.badge.blue{border-color:#22405c;background:#17222c;color:#8fc0ea}
+.badge.green{border-color:#2b5c3d;background:#1a2a1f;color:#9fd8b4}
+.lead{color:var(--t2);margin:10px 0 14px;font-size:14.5px}
+.seg{border-left:3px solid var(--line);padding:2px 0 2px 14px;margin:14px 0}
+.seg.why{border-color:#4a5a6b}
+.seg.bad{border-color:#6b4a2a}
+.seg.effect{border-color:#2b5c3d}
+.seg h4{margin:0 0 4px;font-size:13.5px;color:var(--t3);font-weight:600}
+.seg p{margin:4px 0;font-size:14px;color:var(--t2)}
+.num{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+code{background:#0b0f13;border:1px solid var(--line);border-radius:5px;
+  padding:1px 7px;font-size:13px;color:#9fc3e8}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:14px}
+th,td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left}
+th{color:var(--t3);font-weight:500;font-size:12.5px}
+td.r,th.r{text-align:right}
+tr.cut td{color:var(--warn)}
+tr.ok td{color:#b8e0c6}
+.ctrl{background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:14px 18px;margin:14px 0}
+.ctrl h3{margin:0 0 10px;font-size:14.5px;color:#cfe0f2}
+.crow{display:grid;grid-template-columns:200px 1fr 90px;gap:10px;align-items:center;margin:9px 0}
+.crow label{color:var(--t2);font-size:13.5px}
+.crow .v{font-family:ui-monospace,Consolas,monospace;color:#e8c07a;text-align:right;font-size:13.5px}
+input[type=range]{width:100%;accent-color:#4a90d9}
+select,input[type=number],textarea{
+  background:#0b0f13;border:1px solid var(--line);border-radius:6px;
+  color:var(--t1);padding:6px 10px;font-size:13.5px;font-family:inherit}
+textarea{width:100%;min-height:110px;line-height:1.7;resize:vertical;
+  font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.switch{display:flex;gap:8px;flex-wrap:wrap}
+.switch button{background:#20272f;color:var(--t1);border:1px solid var(--line);
+  border-radius:8px;padding:7px 15px;cursor:pointer;font-size:13.5px}
+.switch button:hover{border-color:#4a5a6b}
+.switch button.on{background:#22303a;border-color:var(--ok);color:#cfe5d8}
+.hint{background:#221d14;border:1px solid #4d3d1f;color:#e0c48c;
+  border-radius:8px;padding:10px 14px;font-size:13px;margin-top:12px}
+.warnbox{background:#2a1a1a;border:1px solid #5c2b2b;color:#f0a0a0;
+  border-radius:8px;padding:10px 14px;font-size:13px;margin-top:12px}
+.foot{position:fixed;bottom:0;left:0;right:0;background:rgba(15,18,22,.95);
+  border-top:1px solid var(--line);padding:12px 24px;display:flex;gap:12px;align-items:center;z-index:9}
+.foot button{background:#233042;border:1px solid #33506e;color:#cfe5fb;
+  border-radius:8px;padding:9px 18px;cursor:pointer;font-size:14px}
+.foot button.ghost{background:transparent;border-color:var(--line);color:var(--t2)}
+.foot .msg{color:var(--t3);font-size:12.5px;margin-left:auto}
+pre{background:#0b0f13;border:1px solid var(--line);border-radius:8px;
+  padding:12px 16px;font-size:12.5px;color:#b8d0e8;white-space:pre-wrap;
+  font-family:ui-monospace,Consolas,monospace;max-height:300px;overflow:auto}
+.diff{color:#e8c07a}
+.small{font-size:12.5px;color:var(--t3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>可调参决策工作台</h1>
+<div class="sub">纳佳量化工作台 · 2026-12-04 · 四项拍板（HR-117 / HR-123 / HR-124 / HR-125）已按我确认的方案落册 —— 本页所有滑块和输入框<b>就是裁定册里的真实参数</b>，你改动任何一个，右侧后果区实时重算；改完点底部「生成回执」，把文本发我，我按差异重写裁定册。每张卡分四段：前因 → 出了什么问题 → 你能调什么 → 改了怎样。</div>
+
+<!-- ================= D1 ================= -->
+<div class="card" id="d1">
+  <h2>D1 · 风控两道门：单票硬顶 + 全局累计门 <span class="badge red">HR-117</span><span class="badge amber">裁定册已落 · 等你微调</span></h2>
+
+  <div class="seg why">
+    <h4>前因 —— 这两个参数当初为什么长这样</h4>
+    <p>账户是模拟盘本金 10 万，投的是 ETF。风控层（M2）当年立了两道门：<code>max_symbol_pos</code> 管「一只票最多买多少」（防止单票暴雷全账户陪葬），<code>max_industry_pos</code> 管「一个行业最多买多少」（防止整个板块塌）。当时 ETF 数据里没有行业分类字段，行业门就用一个 <b>40%</b> 顶着。</p>
+  </div>
+  <div class="seg bad">
+    <h4>出了什么问题 —— 实测数字</h4>
+    <p>11-26 你裁定把行业门改成<b>全局累计口径</b>（所有持仓合计 ≤40%）。从那天起它实际上不再是「行业门」而是「总仓位天花板」：档位系统算出四档意图敞口 100/85/65/50%，<b>全部被 40% 截成 40%</b>（实测 <code>ladder_effective=false</code>）。你 12-02 说过「账户最多可用 100% 资金」（HR-106）、档位是相对满仓的百分比（HR-107）——三条裁定互相打架。</p>
+    <p>你 12-04 的两点澄清把病根点破了：<b>40% 是单票约束，不是全局约束</b>。全局门的上限应该回归满仓基准 × 档位系数。</p>
+  </div>
+
+  <div class="ctrl">
+    <h3>⚙ 你能调什么（当前值 = 已落册方案）</h3>
+    <div class="crow"><label>单票硬顶（占总资金）</label><input type="range" id="d1_sym" min="0.05" max="1.0" step="0.01" value="0.40"><span class="v" id="d1_sym_v">40%</span></div>
+    <div class="crow"><label>满仓基准 full_exposure_base</label><input type="range" id="d1_base" min="0.4" max="1.0" step="0.05" value="1.0"><span class="v" id="d1_base_v">100%</span></div>
+    <div class="crow"><label>全局累计门上限</label><input type="range" id="d1_gcap" min="0.2" max="1.0" step="0.05" value="1.0"><span class="v" id="d1_gcap_v">100%</span></div>
+    <div class="crow"><label>持仓只数 N（控制台可调）</label><input type="range" id="d1_n" min="1" max="10" step="1" value="4"><span class="v" id="d1_n_v">4</span></div>
+    <div class="crow"><label>档位 λ：L4 正常</label><input type="range" class="lam" min="0.3" max="1.0" step="0.05" value="1.00"><span class="v">100%</span></div>
+    <div class="crow"><label>档位 λ：L3 偏冷</label><input type="range" class="lam" min="0.3" max="1.0" step="0.05" value="0.85"><span class="v">85%</span></div>
+    <div class="crow"><label>档位 λ：L2 冷</label><input type="range" class="lam" min="0.3" max="1.0" step="0.05" value="0.65"><span class="v">65%</span></div>
+    <div class="crow"><label>档位 λ：L1 很冷</label><input type="range" class="lam" min="0.2" max="1.0" step="0.05" value="0.50"><span class="v">50%</span></div>
+    <div class="crow"><label>对比「修复前」（全局门 40% 的旧状态）</label>
+      <div class="switch"><button id="d1_old" onclick="toggleOld()">显示修复前对照</button></div><span class="v"></span></div>
+  </div>
+
+  <div id="d1_effect"></div>
+
+  <div class="seg effect">
+    <h4>改了怎样 / 不改怎样</h4>
+    <p>当前方案：四档真正生效（表格全绿 = 无截断），N=2 满仓时单票意图 50% 会被 40% 硬顶截住（这是保护，不是 bug），N=4 时单票 25% 不受影响。</p>
+    <p>若你把全局门拉回 40%：档位重新全部截断（表格变黄），等于回到病根状态——页面会照实显示后果，你拉了我就照写。</p>
+  </div>
+  <div class="warnbox">⚠ 行业分散约束本次<b>不启用</b>：一期 ETF 数据没有行业分类字段（industry_cap=1.0 从未生效）。将来要做，必须先补权威行业分类源、另立裁定——这是你 12-04 两点口径顺带省掉的一整块工作（不用做原 C 方案）。</div>
+
+  <h3 style="font-size:14.5px;color:#cfe0f2;margin-top:16px">📝 裁定正文（可直接改，回执以此为准）</h3>
+  <textarea id="d1_text">【门 1·单票硬顶】max_symbol_pos 兜底 0.50→0.40；运行时派生 = min(0.40, full_exposure_base×λ÷N)。N=2 满仓 50% 被截到 40%，N≥3 不受影响。
+【门 2·全局累计门保留】上限回归满仓基准：effective = full_exposure_base×λ（四档 100/85/65/50% 真正生效）；max_industry_pos default 0.40→1.0，与 max_total_pos(1.0 禁杠杆) 双门并存。
+【行业分散】一期不启用（无行业分类字段）；将来启用须先补权威行业分类源并另立裁定。
+【验收】p17 探针 ladder_effective=true；反例 N=2 满仓单票 50% 被 40% 截且报 suppressed_reason；N=4 的 25% 回归不变；风控页两道门当前值与来源可见。</textarea>
+</div>
+
+<!-- ================= D2 ================= -->
+<div class="card" id="d2">
+  <h2>D2 · r55/r56 连续 FAIL 怎么处理 <span class="badge red">HR-123</span><span class="badge amber">已落册：先查假红</span></h2>
+  <div class="seg why">
+    <h4>前因 —— 70 分钟硬底线是哪来的</h4>
+    <p>你亲口定的规矩：每轮<b>实质工作 ≥70 分钟</b>、等效交付 ≥12 件。目的不是凑时长，是防自动化刷碎活交差（r33 曾出现 82 秒结一条的假勤奋）。低于底线判 underload = FAIL。</p>
+  </div>
+  <div class="seg bad">
+    <h4>出了什么问题</h4>
+    <p>r55 实跑 19.1 分钟、r56 实跑 16.4 分钟，连续两轮 FAIL。产品本身没坏（r56 探针 27/27 绿、账本同步 4/4 一致），是干得太少。但 r56 的账面有疑点：<b>闸门 09:19 引用的数字（等效 7 件）与 09:24 重写的 result（等效 12 件）对不上</b>——闸门疑似验了旧版 result，8 条红灯里可能混着假红。且 r56 在 09:16 又 abort 重跑过一次，同一轮跑了三遍。</p>
+  </div>
+  <div class="ctrl">
+    <h3>⚙ 你能调什么</h3>
+    <div class="crow"><label>处理路线</label>
+      <div class="switch" id="d2_route">
+        <button data-v="C" class="on" onclick="pickRoute('C')">C 先查假红再定（现方案）</button>
+        <button data-v="A" onclick="pickRoute('A')">A 认账不豁免</button>
+        <button data-v="B" onclick="pickRoute('B')">B 豁免一轮</button>
+      </div><span class="v" id="d2_route_v">C</span></div>
+    <div class="crow"><label>重跑闸门必须对哪版 result</label>
+      <div class="switch" id="d2_ver">
+        <button data-v="latest" class="on" onclick="pickVer('latest')">当前最新版（09:24）</button>
+        <button data-v="gate" onclick="pickVer('gate')">闸门当时读的版（09:19）</button>
+      </div><span class="v" id="d2_ver_v">latest</span></div>
+  </div>
+  <div id="d2_effect"></div>
+  <div class="seg effect">
+    <h4>改了怎样 / 不改怎样</h4>
+    <p>路线 C：下轮先重跑闸门再判——假红成立只罚真 underload，不成立按现状认账。豁免决定不被「闸门读旧账」缺陷污染。</p>
+    <p>路线 A：最硬，下轮照旧 70 分钟底线，连续红到它跑够为止。路线 B：最快，但「豁免」会成为先例，以后它可能习惯性干 20 分钟等你豁免。</p>
+  </div>
+  <h3 style="font-size:14.5px;color:#cfe0f2;margin-top:16px">📝 裁定正文</h3>
+  <textarea id="d2_text">选 C：先查清 r56 假红再定。下一轮先重跑闸门对当前最新版 result_56 再判一次；假红成立只罚真红的 underload，不成立按现状认账。
+「闸门必须验当前版本 result」作为独立缺陷立账修复（G28 已自指控 23 条写入未 regate），不许只修本轮个案。</textarea>
+</div>
+
+<!-- ================= D3 ================= -->
+<div class="card" id="d3">
+  <h2>D3 · 轮次两本账对齐 <span class="badge red">HR-124</span><span class="badge amber">已落册：以 result 为准</span></h2>
+  <div class="seg why">
+    <h4>前因 —— 为什么会有两本账</h4>
+    <p><code>loop_state.json</code> 是调度状态文件（自动化平台每轮读写），<code>result_*.json</code> 是每轮干完活落盘的产物。设计初衷是「状态」与「事实」分开——但状态文件的维护代码停更了，事实账还在滚动，于是越拉越远。</p>
+  </div>
+  <div class="seg bad">
+    <h4>出了什么问题（今日实测）</h4>
+    <p><code>result_56.json</code> 说现在第 56 轮，<code>loop_state.round</code> 停在 <b>54</b>；<code>result_54.json</code> 不存在；<code>next_run_at</code> 停在 11-30（早就不维护）。每多跑一轮差距 +1。闸门、报告、看板若各自取不同账本，就出现「同一件事两个数」。</p>
+  </div>
+  <div class="ctrl">
+    <h3>⚙ 你能调什么</h3>
+    <div class="crow"><label>对齐方案</label>
+      <div class="switch" id="d3_route">
+        <button data-v="A" class="on" onclick="pickD3('A')">A 以 result 为准（现方案）</button>
+        <button data-v="B" onclick="pickD3('B')">B 以 loop_state 为准回退</button>
+        <button data-v="C" onclick="pickD3('C')">C 两本都留只加闸门</button>
+      </div><span class="v" id="d3_route_v">A</span></div>
+    <div class="crow"><label>loop_state.round 对齐到（当前最大 result 编号）</label><input type="number" id="d3_target" value="56" min="50" max="999"><span class="v" id="d3_target_v">56</span></div>
+    <div class="crow"><label>next_run_at 字段处置</label>
+      <div class="switch" id="d3_nra">
+        <button data-v="retire" class="on" onclick="pickNra('retire')">退役（判活只认 heartbeat）</button>
+        <button data-v="keep" onclick="pickNra('keep')">保留但标弃用</button>
+      </div><span class="v" id="d3_nra_v">retire</span></div>
+  </div>
+  <div id="d3_effect"></div>
+  <div class="seg effect">
+    <h4>改了怎样 / 不改怎样</h4>
+    <p>方案 A：下轮把 loop_state.round 对齐到最大 result 编号，并新增一致性闸门「两处 round 相等，不等即红」——裂缝从此被闸门看着，不会再扩大。</p>
+    <p>方案 B 回退会让 r56 产物变成「未来轮」，历史对账更乱；方案 C 不补历史裂缝但也不再扩大。result_54 缺失属历史账，不补造，在对齐说明里注明。</p>
+  </div>
+  <h3 style="font-size:14.5px;color:#cfe0f2;margin-top:16px">📝 裁定正文</h3>
+  <textarea id="d3_text">选 A：以 result_*.json 为准（产物是事实、状态是缓存）。
+① 下轮把 loop_state.round 对齐到 max(result_*.json 编号)=56；result_54 缺失属历史账不补造，注明。
+② 新增一致性闸门：loop_state.round 与最大 result 编号必须相等，不等即红。
+③ next_run_at 退役：判活只认 heartbeat_at 与产物时间，文档标注调度真实状态以自动化平台为准。</textarea>
+</div>
+
+<!-- ================= D4 ================= -->
+<div class="card" id="d4">
+  <h2>D4 · 启动器自动化探针 <span class="badge red">HR-125</span><span class="badge amber">已落册：加</span></h2>
+  <div class="seg why">
+    <h4>前因 —— 为什么会有这个洞</h4>
+    <p>看板启动器本周坏了两次：第一次是 .bat 文件编码+换行错误（一屏乱码）；第二次是 WorkBuddy 升级 node 时把 backlog 命令包整个删了（环境会腐烂）。自动化有 28 条探针盯着数据、账本、闸门——但<b>没有一条盯着「看板服务能不能起来」</b>。</p>
+  </div>
+  <div class="seg bad">
+    <h4>出了什么问题</h4>
+    <p>两次事故都是你双击时才踩到，自动化全程无感。如果哪天看板在你不知情时挂掉，自动化会继续对着一块死板「正常工作」。</p>
+  </div>
+  <div class="ctrl">
+    <h3>⚙ 你能调什么</h3>
+    <div class="crow"><label>加不加</label>
+      <div class="switch" id="d4_on">
+        <button data-v="add" class="on" onclick="pickD4('add')">加（现方案）</button>
+        <button data-v="skip" onclick="pickD4('skip')">不加</button>
+      </div><span class="v" id="d4_on_v">add</span></div>
+    <div class="crow"><label>探针每轮耗时预算</label><input type="range" id="d4_t" min="5" max="60" step="5" value="10"><span class="v" id="d4_t_v">10 秒</span></div>
+    <div class="crow"><label>必须验的项（全过才 GREEN）</label>
+      <div class="switch">
+        <button class="on chk" onclick="chk(this)">HTTP 200</button>
+        <button class="on chk" onclick="chk(this)">响应含中文标记</button>
+        <button class="on chk" onclick="chk(this)">端口释放复检</button>
+        <button class="on chk" onclick="chk(this)">代理进程清理</button>
+      </div><span class="v"></span></div>
+  </div>
+  <div id="d4_effect"></div>
+  <div class="seg effect">
+    <h4>改了怎样 / 不改怎样</h4>
+    <p>加：每轮临时端口拉起 board_proxy → 按勾选项逐项验 → 关掉清理。任一项失败即 RED 并按 G20 立账（PROBE-<编号> 进卡），BLOCKED 不许当绿。坏掉在自动化里直接报红，不用等你双击。</p>
+    <p>不加：维持现状，坏了靠人工发现。启动器已有三级兜底自愈，短期内再坏概率低——但「环境会腐烂」这个教训已经付过两次学费。</p>
+  </div>
+  <h3 style="font-size:14.5px;color:#cfe0f2;margin-top:16px">📝 裁定正文</h3>
+  <textarea id="d4_text">选 加（探针编号顺延 p29）：每轮临时空闲端口拉起 board_proxy → HTTP GET 验 200 且响应含中文标记 → 进程清理干净（端口复检为空）。三步全过才 GREEN；任一失败即 RED 按 G20 立账，BLOCKED 不许当绿。代价每轮约 10 秒。</textarea>
+</div>
+
+<div class="card">
+  <h2>已结案 · 不用再调 <span class="badge green">防重复决策</span></h2>
+  <table>
+    <tr><th>事项</th><th>裁定</th><th>出处</th></tr>
+    <tr><td>里程碑塞不进 12-06</td><td>全保，截止日改 2026-12-15</td><td>HR-52</td></tr>
+    <tr><td>M-E 策略研究何时启动</td><td>12-15 交付后，此前每轮匀 1 条做资料准备</td><td>HR-76</td></tr>
+    <tr><td>「见底信号加仓」</td><td>窗口已预留（UPSIDE_WINDOW，标 untested），口径之后再定</td><td>HR-108</td></tr>
+    <tr><td>单票上限口径</td><td>持仓数 N 不固定可调，单票派生 base×λ÷N</td><td>HR-110</td></tr>
+    <tr><td>风控层独立任务</td><td>已立项（档位≥4档+比例削减+双层结构），执行中</td><td>HR-103</td></tr>
+  </table>
+</div>
+
+</div>
+
+<div class="foot">
+  <button onclick="genReceipt()">生成回执（复制发我）</button>
+  <button class="ghost" onclick="copyReceipt()">复制</button>
+  <button class="ghost" onclick="resetAll()">全部还原为已落册值</button>
+  <span class="msg" id="footmsg">改动任意参数，后果区实时重算</span>
+</div>
+<pre id="receipt" style="display:none;max-width:1100px;margin:0 auto 40px;position:relative"></pre>
+
+<script>
+const BASE = {
+  d1_sym:0.40, d1_base:1.0, d1_gcap:1.0, d1_n:4,
+  lam:[1.00,0.85,0.65,0.50],
+  d2_route:'C', d2_ver:'latest',
+  d3_route:'A', d3_target:56, d3_nra:'retire',
+  d4_on:'add', d4_t:10,
+  d4_checks:['HTTP 200','响应含中文标记','端口释放复检','代理进程清理']
+};
+let showOld=false, d2v='C', d2ver='latest', d3v='A', d3nra='retire', d4v='add';
+
+const $=id=>document.getElementById(id);
+const pct=x=>Math.round(x*1000)/10+'%';
+
+function bind(id,fmt){
+  const el=$(id);
+  el.addEventListener('input',()=>{ $(id+'_v').textContent=fmt(+el.value); calcD1(); });
+  $(id+'_v').textContent=fmt(+el.value);
+}
+bind('d1_sym',pct); bind('d1_base',pct); bind('d1_gcap',pct);
+bind('d1_n',x=>x+' 只');
+document.querySelectorAll('.lam').forEach(el=>{
+  el.addEventListener('input',()=>{
+    el.parentElement.querySelector('.v').textContent=pct(+el.value);
+    calcD1();
+  });
+});
+function toggleOld(){ showOld=!showOld; $('d1_old').classList.toggle('on',showOld); calcD1(); }
+function chk(btn){ btn.classList.toggle('on'); }
+function pickRoute(v){ d2v=v; mark('d2_route',v); $('d2_route_v').textContent=v; calcD2(); }
+function pickVer(v){ d2ver=v; mark('d2_ver',v); $('d2_ver_v').textContent=v; }
+function pickD3(v){ d3v=v; mark('d3_route',v); $('d3_route_v').textContent=v; calcD3(); }
+function pickNra(v){ d3nra=v; mark('d3_nra',v); $('d3_nra_v').textContent=v; calcD3(); }
+function pickD4(v){ d4v=v; mark('d4_on',v); $('d4_on_v').textContent=v; calcD4(); }
+function mark(box,v){ document.querySelectorAll('#'+box+' button').forEach(b=>b.classList.toggle('on',b.dataset.v===v)); }
+
+function ladderRows(){
+  const base=+$('d1_base').value, N=+$('d1_n').value,
+        sym=+$('d1_sym').value, gcap=+$('d1_gcap').value;
+  const lams=[...document.querySelectorAll('.lam')].map(i=>+i.value);
+  const names=['L4 正常','L3 偏冷','L2 冷','L1 很冷'];
+  return lams.map((lam,i)=>{
+    const intent=base*lam;
+    const actual=Math.min(intent,gcap);
+    const symIntent=intent/N;
+    const symFinal=Math.min(sym,symIntent);
+    return {name:names[i],lam,intent,actual,gcapCut:actual<intent,
+            symIntent,symFinal,symCut:symFinal<symIntent};
+  });
+}
+function calcD1(){
+  const rows=ladderRows();
+  const N=+$('d1_n').value, base=+$('d1_base').value;
+  let h='<table><tr><th>档位</th><th class="r">λ</th><th class="r">意图总敞口</th><th class="r">全局门后实际</th><th class="r">单票意图(base×λ÷'+N+')</th><th class="r">单票最终(含硬顶)</th><th>判定</th></tr>';
+  rows.forEach(r=>{
+    const cls=r.gcapCut||r.symCut?'cut':'ok';
+    const verdict=r.gcapCut?'全局门截断 '+(r.gcapCut?'⚠':''):(r.symCut?'单票硬顶生效':'无截断 ✓');
+    h+=`<tr class="${cls}"><td>${r.name}</td><td class="r num">${pct(r.lam)}</td><td class="r num">${pct(r.intent)}</td><td class="r num">${pct(r.actual)}</td><td class="r num">${pct(r.symIntent)}</td><td class="r num">${pct(r.symFinal)}</td><td>${verdict}</td></tr>`;
+  });
+  h+='</table>';
+  if(showOld){
+    const gc=+$('d1_gcap').value;
+    h+='<div class="small" style="margin:4px 0">▼ 修复前（全局门=40% 旧状态）对照</div>';
+    h+='<table><tr><th>档位</th><th class="r">意图</th><th class="r">旧全局门40%后</th><th>判定</th></tr>';
+    rows.forEach(r=>{
+      const old=Math.min(r.intent,0.40);
+      h+=`<tr class="${old<r.intent?'cut':'ok'}"><td>${r.name}</td><td class="r num">${pct(r.intent)}</td><td class="r num">${pct(old)}</td><td>${old<r.intent?'⚠ 全被截成40%（这就是病根）':'无截断'}</td></tr>`;
+    });
+    h+='</table>';
+  }
+  const allGreen=rows.every(r=>!r.gcapCut);
+  h+=allGreen
+    ?'<div class="hint">✓ 四档全部生效、无截断——HR-106（最多可用100%资金）与 HR-107（档位相对满仓百分比）两条裁定同时落地。单票硬顶 '+pct(+$("d1_sym").value)+' 只在派生值超过它时保护性截断。</div>'
+    :'<div class="warnbox">⚠ 存在全局门截断：部分档位意图敞口大于全局门上限。你若有意如此（比如就是要压总仓位），我会照实落册；若非本意，把「全局累计门上限」拉到 ≥ 满仓基准。</div>';
+  $('d1_effect').innerHTML=h;
+}
+function calcD2(){
+  const m={C:'下轮先重跑闸门对'+(d2ver==='latest'?'当前最新版(09:24)':'闸门当时读的版(09:19)')+'的 result_56 再判一次；假红成立只罚真 underload，不成立按现状认账。「闸门必须验当前版 result」另立缺陷修复。',
+           A:'不豁免：下轮照旧 70 分钟硬底线 + 等效 ≥12 件，连续红到跑够为止。r56 的假红疑点仍会另立缺陷，但 FAIL 本身照罚。',
+           B:'豁免 r56 一轮，FAIL 作废。豁免记录进裁定册留痕；有成为惯例的风险。'};
+  $('d2_effect').innerHTML='<div class="hint">当前路线 '+d2v+'：'+m[d2v]+'</div>';
+}
+function calcD3(){
+  const t=$('d3_target').value;
+  const nra=d3nra==='retire'?'next_run_at 退役：判活只认 heartbeat_at 与产物时间':'next_run_at 保留但文档标注弃用';
+  const extra=d3v==='B'?'<div class="warnbox">⚠ 回退方案：r56 产物会变成「未来轮」，历史对账更乱——你选了我就照写，但建议想清楚。</div>':'';
+  $('d3_effect').innerHTML='<div class="hint">方案 '+d3v+'：loop_state.round 对齐到 '+t+'；新增闸门「两处 round 相等，不等即红」；'+nra+'。'+extra+'</div>';
+}
+function calcD4(){
+  const t=$('d4_t').value;
+  const n=document.querySelectorAll('.chk.on').length;
+  $('d4_effect').innerHTML= d4v==='add'
+    ?'<div class="hint">将新增探针 p29：临时端口拉起 board_proxy → 验 '+n+' 项 → 清理。每轮约 '+t+' 秒；任一项失败 RED + G20 立账。验收时这 '+n+' 项全部要过才算 GREEN。</div>'
+    :'<div class="warnbox">不加探针：维持人工双击发现。启动器已有三级兜底，但「环境会腐烂」已付过两次学费。</div>';
+}
+document.querySelectorAll('#d3_target,#d4_t').forEach(el=>{
+  el.addEventListener('input',()=>{
+    if(el.id==='d3_target')$('d3_target_v').textContent=el.value;
+    else $('d4_t_v').textContent=el.value+' 秒';
+    calcD3(); calcD4();
+  });
+});
+
+function changed(){
+  const diff={};
+  const g=(id)=>+$(id).value;
+  if(g('d1_sym')!==BASE.d1_sym)diff.d1_sym=g('d1_sym');
+  if(g('d1_base')!==BASE.d1_base)diff.d1_base=g('d1_base');
+  if(g('d1_gcap')!==BASE.d1_gcap)diff.d1_gcap=g('d1_gcap');
+  if(g('d1_n')!==BASE.d1_n)diff.d1_n=g('d1_n');
+  const lams=[...document.querySelectorAll('.lam')].map(i=>+i.value);
+  if(lams.some((v,i)=>v!==BASE.lam[i]))diff.lam=lams;
+  if(d2v!==BASE.d2_route)diff.d2_route=d2v;
+  if(d3v!==BASE.d3_route)diff.d3_route=d3v;
+  if(g('d3_target')!==BASE.d3_target)diff.d3_target=g('d3_target');
+  if(d3nra!==BASE.d3_nra)diff.d3_nra=d3nra;
+  if(d4v!==BASE.d4_on)diff.d4_on=d4v;
+  if(g('d4_t')!==BASE.d4_t)diff.d4_t=g('d4_t');
+  const chks=[...document.querySelectorAll('.chk')].map(b=>({t:b.textContent,on:b.classList.contains('on')}));
+  if(chks.some((c,i)=>c.on!==(BASE.d4_checks.includes(c.t))))diff.d4_checks=chks;
+  return diff;
+}
+function genReceipt(){
+  const diff=changed();
+  const lines=['【可调决策台回执 2026-12-04 '+new Date().toTimeString().slice(0,8)+'】'];
+  const keys=Object.keys(diff);
+  if(keys.length){
+    lines.push('相对已落册方案的改动：');
+    if(diff.d1_sym!==undefined)lines.push('  D1 单票硬顶 → '+pct(diff.d1_sym));
+    if(diff.d1_base!==undefined)lines.push('  D1 满仓基准 → '+pct(diff.d1_base));
+    if(diff.d1_gcap!==undefined)lines.push('  D1 全局门上限 → '+pct(diff.d1_gcap));
+    if(diff.d1_n!==undefined)lines.push('  D1 持仓数 N → '+diff.d1_n);
+    if(diff.lam)lines.push('  D1 四档 λ → '+diff.lam.map(pct).join(' / '));
+    if(diff.d2_route)lines.push('  D2 处理路线 → '+diff.d2_route);
+    if(diff.d3_route)lines.push('  D3 对齐方案 → '+diff.d3_route);
+    if(diff.d3_target!==undefined)lines.push('  D3 对齐目标轮 → '+diff.d3_target);
+    if(diff.d3_nra)lines.push('  D3 next_run_at → '+diff.d3_nra);
+    if(diff.d4_on)lines.push('  D4 探针 → '+diff.d4_on);
+    if(diff.d4_t!==undefined)lines.push('  D4 耗时预算 → '+diff.d4_t+' 秒');
+    if(diff.d4_checks)lines.push('  D4 验证项 → '+JSON.stringify(diff.d4_checks.map(c=>({t:c.t,on:c.on}))));
+  }else{
+    lines.push('（所有参数与已落册方案一致，无改动——正文如有修改以正文为准）');
+  }
+  lines.push('');
+  lines.push('===== 裁定正文（以本区文字为准）=====');
+  lines.push('[HR-117 · D1]'); lines.push($('d1_text').value.trim());
+  lines.push('[HR-123 · D2]'); lines.push($('d2_text').value.trim());
+  lines.push('[HR-124 · D3]'); lines.push($('d3_text').value.trim());
+  lines.push('[HR-125 · D4]'); lines.push($('d4_text').value.trim());
+  lines.push('');
+  lines.push('（主 Agent 收到后按差异重写 human_rulings.json；未改动的参数维持 HR-117/123/124/125 现文）');
+  const el=$('receipt');
+  el.textContent=lines.join('\n');
+  el.style.display='block';
+  el.scrollIntoView({behavior:'smooth'});
+  $('footmsg').textContent='回执已生成，点「复制」后发到会话即可';
+}
+function copyReceipt(){
+  genReceipt();
+  navigator.clipboard.writeText($('receipt').textContent).then(()=>{
+    $('footmsg').textContent='✓ 已复制到剪贴板';
+    setTimeout(()=>$('footmsg').textContent='改动任意参数，后果区实时重算',2000);
+  });
+}
+function resetAll(){
+  ['d1_sym','d1_base','d1_gcap','d1_n'].forEach(id=>{$(id).value=BASE[id];$(id+'_v').textContent=id==='d1_n'?BASE[id]+' 只':pct(BASE[id]);});
+  document.querySelectorAll('.lam').forEach((el,i)=>{el.value=BASE.lam[i];el.parentElement.querySelector('.v').textContent=pct(BASE.lam[i]);});
+  pickRoute(BASE.d2_route);pickVer(BASE.d2_ver);pickD3(BASE.d3_route);pickNra(BASE.d3_nra);pickD4(BASE.d4_on);
+  $('d3_target').value=BASE.d3_target;$('d3_target_v').textContent=BASE.d3_target;
+  $('d4_t').value=BASE.d4_t;$('d4_t_v').textContent=BASE.d4_t+' 秒';
+  document.querySelectorAll('.chk').forEach(b=>b.classList.toggle('on',BASE.d4_checks.includes(b.textContent)));
+  showOld=false;$('d1_old').classList.remove('on');
+  calcAll();
+  $('footmsg').textContent='已还原为已落册值';
+}
+function calcAll(){calcD1();calcD2();calcD3();calcD4();}
+calcAll();
+</script>
+</body>
+</html>
