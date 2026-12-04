@@ -1,0 +1,1845 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>参数台 · 离线版</title>
+<link rel="stylesheet" href="assets/tokens.css">
+<style>
+/* 局部属性：滑块填充进度。令牌检查器豁免第一类局部声明。 */
+.p__track{--pct:50%}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--t1);font:var(--fs)/1.5 var(--font);-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+button:disabled{cursor:not-allowed;opacity:.45}
+:focus-visible{outline:2px solid var(--acc-line);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* ---------- 顶栏 ---------- */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  height:52px;padding:0 16px;background:var(--bar-bg);border-bottom:1px solid var(--line);backdrop-filter:blur(10px)}
+.brand{display:flex;align-items:baseline;gap:9px;min-width:0;white-space:nowrap}
+.brand__mark{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:var(--r-sm);
+  background:var(--acc-a16);border:1px solid var(--acc-line);color:var(--acc-fg-strong);
+  font:600 11px/1 var(--mono);letter-spacing:.06em}
+.brand__name{font-weight:600;letter-spacing:.02em;font-size:var(--fs-lg)}
+.brand__sub{color:var(--t3);font-size:var(--fs-xs)}
+.top__r{display:flex;align-items:center;gap:8px;flex-wrap:nowrap}
+.pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;
+  font-size:var(--fs-xs);border:1px solid var(--line2);color:var(--t2);background:var(--card2);white-space:nowrap}
+.pill--warn{color:var(--warn-fg);border-color:var(--warn-a45);background:var(--warn-a10)}
+.drift{margin:12px 18px 0;padding:9px 12px;border-radius:6px;border:1px solid var(--warn-a45);
+  background:var(--warn-a10);color:var(--t2);font-size:var(--fs-xs);line-height:1.55}
+.drift b{color:var(--warn-fg)}
+.drift[hidden]{display:none}
+.pill--acc{color:var(--acc-fg-strong);border-color:var(--acc-line);background:var(--acc-a10)}
+.pill__dot{width:5px;height:5px;border-radius:50%;background:currentColor}
+.tsw{display:inline-flex;padding:2px;gap:2px;border-radius:var(--r-sm);border:1px solid var(--line);background:var(--card2)}
+.tsw button{padding:3px 7px;border:0;border-radius:4px;background:transparent;color:var(--t3);font-size:var(--fs-xs)}
+.tsw button[aria-pressed="true"]{background:var(--acc-a16);color:var(--acc-fg-strong);box-shadow:var(--shadow)}
+.top__link{color:var(--t2);text-decoration:none;font-size:var(--fs-xs);padding:4px 6px;border-radius:var(--r-sm)}
+.top__link:hover{color:var(--t1);background:var(--card2)}
+
+/* ---------- 状态带 ---------- */
+.status{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);
+  border-bottom:1px solid var(--line)}
+.stat{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 16px;background:var(--bg2)}
+.stat__k{color:var(--t3);font-size:var(--fs-xs);white-space:nowrap}
+.stat__v{font-size:var(--fs);font-weight:600;color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* ---------- 溯源 ---------- */
+.prov{margin:12px 16px 0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.prov__h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 12px;
+  border-bottom:1px solid var(--line);font-size:var(--fs-xs);color:var(--t2)}
+.prov__verdict{color:var(--t3)}
+.prov__grid{display:grid;grid-template-columns:repeat(6,1fr);gap:1px;background:var(--line)}
+.pi{padding:7px 9px;background:var(--card2);min-width:0}
+.pi__l{display:block;color:var(--t3);font-size:var(--fs-xs);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi__v{display:block;margin-top:1px;font-family:var(--mono);font-size:var(--fs-xs);color:var(--t2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pi--stale .pi__v{color:var(--warn-fg)}
+.pi--missing .pi__v{color:var(--danger-fg)}
+.pi__s{display:inline-block;width:5px;height:5px;border-radius:50%;margin-right:5px;background:var(--sem-idle);vertical-align:middle}
+.pi--fresh .pi__s{background:var(--sem-ok)}
+.pi--stale .pi__s{background:var(--sem-warn)}
+.pi--missing .pi__s{background:var(--sem-danger)}
+.prov__err{padding:9px 12px;color:var(--danger-fg);font-size:var(--fs-xs)}
+
+/* ---------- 参数面板 ---------- */
+.panel{margin:12px 16px 0;border:1px solid var(--line);border-radius:var(--r);background:var(--card);box-shadow:var(--shadow)}
+.panel__h{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  padding:10px 12px;border-bottom:1px solid var(--line)}
+.panel__title{font-size:var(--fs-lg);font-weight:600;letter-spacing:.01em}
+.panel__desc{margin-top:1px;color:var(--t3);font-size:var(--fs-xs)}
+.filters{display:inline-flex;gap:3px;flex-wrap:wrap}
+.filters button{padding:4px 8px;border:1px solid transparent;border-radius:var(--r-sm);background:transparent;
+  color:var(--t3);font-size:var(--fs-xs)}
+.filters button:hover{background:var(--card2);color:var(--t2)}
+.filters button[aria-pressed="true"]{border-color:var(--acc-line);background:var(--acc-a12);color:var(--acc-fg-strong)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line)}
+.p--wide{grid-column:1 / -1}
+.grp{grid-column:1 / -1;background:var(--bg2);padding:6px 12px;border-top:1px solid var(--line)}
+.grp:first-child{border-top:0}
+.grp__t{font-weight:600;color:var(--t1);font-size:var(--fs-xs)}
+.grp__d{margin-left:8px;color:var(--t3);font-size:var(--fs-xs)}
+.grp__n{float:right;color:var(--t3);font-family:var(--mono);font-size:var(--fs-xs)}
+
+.p{position:relative;background:var(--card);padding:8px 12px 9px;min-width:0;border-left:2px solid transparent}
+.p[hidden]{display:none}
+.p:hover{background:var(--card2)}
+.p--dirty{border-left-color:var(--acc-a45)}
+.p--danger{border-left-color:var(--danger-a45);background:var(--danger-a10)}
+.p--locked .p__body{opacity:.42}
+.p--holding .veil span{color:var(--warn-fg)}
+.p__top{display:flex;align-items:center;gap:6px;min-width:0}
+.p__mark{width:5px;height:5px;border-radius:50%;flex:0 0 auto;background:var(--sem-idle)}
+.p[data-tier="suggest"] .p__mark{background:var(--acc3)}
+.p[data-tier="fixed"] .p__mark{background:var(--sem-warn)}
+.p[data-irrev="1"] .p__mark{background:var(--sem-danger)}
+.p__name{font-size:var(--fs-xs);color:var(--t1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  cursor:help;border-bottom:1px dotted var(--line2);padding-bottom:1px}
+.p__name:hover,.p__name:focus-visible{color:var(--acc-fg-strong);border-bottom-color:var(--acc-line);outline:none}
+.p__key{font-family:var(--mono);color:var(--t3);font-size:var(--fs-xs);white-space:nowrap}
+.p__tier{margin-left:auto;padding:1px 5px;border-radius:3px;font-size:var(--fs-xs);  border:1px solid var(--line2);color:var(--t3);white-space:nowrap}
+/* R15-12 血缘按钮与侧栏 */
+.p__lin{padding:1px 6px;border:1px dashed var(--line2);border-radius:3px;background:transparent;
+  color:var(--t3);font-size:var(--fs-xs);cursor:pointer;white-space:nowrap}
+.p__lin:hover{color:var(--acc-fg-strong);border-color:var(--acc3-a70)}
+.lin{position:fixed;top:0;right:0;width:min(420px,92vw);height:100%;z-index:60;
+  background:var(--bg2);border-left:1px solid var(--line2);box-shadow:-8px 0 24px rgba(0,0,0,.35);
+  transform:translateX(105%);transition:transform .18s ease;display:flex;flex-direction:column}
+.lin--open{transform:translateX(0)}
+.lin__a{color:var(--acc-fg-strong);text-decoration:none;border-bottom:1px dashed var(--line2)}
+.lin__a:hover{text-decoration:underline}
+.lin__h{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;border-bottom:1px solid var(--line2)}
+.lin__body{padding:12px;overflow:auto;font-size:var(--fs-sm)}
+.lin__k{margin-top:10px;color:var(--t3);font-size:var(--fs-xs)}
+.lin__v{margin-top:2px;color:var(--t2);line-height:1.55}
+.p[data-tier="suggest"] .p__tier{color:var(--acc3);border-color:var(--acc3-a70)}
+.p[data-tier="fixed"] .p__tier{color:var(--warn-fg);border-color:var(--warn-a45)}
+.p[data-irrev="1"] .p__tier{color:var(--danger-fg);border-color:var(--danger-a45)}
+.p__diff{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:var(--fs-xs);white-space:nowrap}
+.p__diff del{color:var(--t3)}
+.p__diff ins{color:var(--acc-fg-strong);text-decoration:none}
+.p__val{min-width:84px;padding:2px 6px;border:1px solid var(--line2);border-radius:var(--r-sm);
+  background:var(--chip-bg);color:var(--t2);font-family:var(--mono);font-variant-numeric:tabular-nums;
+  font-size:var(--fs-xs);text-align:right;white-space:nowrap}
+.p__val:hover{border-color:var(--acc-line);color:var(--t1)}
+.p--dirty .p__val{color:var(--acc-fg-strong);border-color:var(--acc-line)}
+.p__edit{width:96px;padding:2px 6px;border:1px solid var(--acc-line);border-radius:var(--r-sm);
+  background:var(--chip-bg);font-family:var(--mono);font-size:var(--fs-xs);text-align:right}
+.step{width:18px;height:18px;display:inline-grid;place-items:center;padding:0;border:1px solid var(--line2);
+  border-radius:4px;background:var(--card2);color:var(--t2);font-family:var(--mono);font-size:var(--fs-xs);
+  line-height:1;opacity:0;transition:opacity var(--dur-fast) var(--ease)}
+.p:hover .step,.p:focus-within .step,.p--dirty .step{opacity:1}
+.step:hover:not(:disabled){border-color:var(--acc-line);color:var(--acc-fg-strong)}
+.p__body{display:flex;align-items:center;gap:8px;margin-top:7px;min-width:0}
+.p__track{position:relative;flex:1 1 auto;min-width:60px;height:16px;display:flex;align-items:center}
+.p__track input[type="range"]{width:100%;height:4px;margin:0;appearance:none;background:transparent;cursor:grab}
+.p__track input[type="range"]:active{cursor:grabbing}
+.p__track input[type="range"]::-webkit-slider-runnable-track{height:4px;border-radius:999px;
+  background:linear-gradient(90deg,var(--acc-a45) 0 var(--pct),var(--track) var(--pct) 100%)}
+.p__track input[type="range"]::-webkit-slider-thumb{appearance:none;width:11px;height:11px;margin-top:-3.5px;
+  border-radius:50%;background:var(--acc-thumb);border:1px solid var(--acc-line);box-shadow:var(--shadow)}
+.p__track input[type="range"]::-moz-range-track{height:4px;border-radius:999px;background:var(--track)}
+.p__track input[type="range"]::-moz-range-progress{height:4px;border-radius:999px;background:var(--acc-a45)}
+.p__track input[type="range"]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;
+  background:var(--acc-thumb);border:1px solid var(--acc-line)}
+.p__ticks{position:absolute;left:5px;right:5px;bottom:-2px;height:3px;display:flex;justify-content:space-between;pointer-events:none}
+.p__ticks i{width:1px;height:3px;background:var(--tick)}
+.p__range{font-family:var(--mono);font-size:var(--fs-xs);color:var(--t3);white-space:nowrap}
+.p__help{margin-top:5px;color:var(--t3);font-size:var(--fs-xs);line-height:1.35}
+/* R32-04：卡面「依据」一行（小字、不抢主信息，但截图里必须看得见） */
+.p__basis{margin-top:3px;color:var(--t3);font-size:var(--fs-xs);line-height:1.3;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.p__basis b{color:var(--t2);font-weight:600}
+.p__basis--none{color:var(--sem-warn)}
+.p__basis--none b{color:var(--sem-warn)}
+/* R34-C：依据行点击展开的完整说明面板（含义/当前取值/来源/依据，实时取 /api/params/explain） */
+.p__exp{margin-top:4px;border:1px solid var(--line,#d0d4dc);border-radius:6px;background:var(--bg2,#f6f7fa);padding:6px 8px;font-size:var(--fs-xs);line-height:1.5;color:var(--t2)}
+.p__exp__hd{font-weight:600;color:var(--t1);margin-bottom:3px;display:flex;justify-content:space-between;gap:8px}
+.p__exp__hd span{font-weight:400;color:var(--t3);font-family:var(--mono,monospace);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p__exp__bd{white-space:normal}
+.p__exp__row{margin:2px 0}
+.p__exp__row b{color:var(--t1);font-weight:600;margin-right:4px}
+.p__exp__err{color:var(--sem-warn)}
+
+/* ---------- 参数说明悬停卡（dsh 微调面 · 参数介绍） ---------- */
+/* 挂在 .p 上、不给 .p 加 overflow:hidden，避免卡片被裁；用极高 z-index 压过网格 */
+.bubble{position:absolute;z-index:9999;left:12px;top:calc(100% + 6px);width:min(560px,86vw);
+  padding:10px 12px 11px;border:1px solid var(--line2);border-radius:var(--r-sm);
+  background:var(--bg2);box-shadow:0 10px 28px rgba(0,0,0,.42);
+  font-size:var(--fs-xs);line-height:1.5;color:var(--t2);pointer-events:none;
+  opacity:0;transform:translateY(-3px);transition:opacity var(--dur-fast) var(--ease),transform var(--dur-fast) var(--ease)}
+.bubble[data-on="1"]{opacity:1;transform:translateY(0)}
+.bubble__h{display:flex;align-items:baseline;gap:8px;padding-bottom:6px;margin-bottom:7px;
+  border-bottom:1px solid var(--line)}
+.bubble__h b{font-size:var(--fs-xs);color:var(--t1);font-weight:600}
+.bubble__h code{font-family:var(--mono);font-size:var(--fs-xs);color:var(--acc3)}
+.bubble__h .tag3{margin-left:auto;color:var(--t3);white-space:nowrap}
+.bubble__r{display:grid;grid-template-columns:auto 1fr;gap:4px 9px;align-items:start}
+.bubble__r+.bubble__r{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.bubble__r>k{color:var(--t3);font-size:var(--fs-xs);white-space:nowrap;letter-spacing:.02em}
+.bubble__r>div{color:var(--t2);font-size:var(--fs-xs);min-width:0;word-break:break-word}
+.bubble__r code{font-family:var(--mono);color:var(--acc3);font-size:var(--fs-xs)}
+.bubble__none{color:var(--warn-fg)}
+.bubble__f{font-size:var(--fs-xs);color:var(--t3);margin-top:7px;padding-top:6px;border-top:1px solid var(--line)}
+
+/* ---------- 改动分析报告抽屉 ---------- */
+.rpt{position:fixed;inset:auto 0 0 0;z-index:60;max-height:min(78vh,720px);display:flex;flex-direction:column;
+  border-top:1px solid var(--line2);background:var(--bg2);box-shadow:0 -12px 40px rgba(0,0,0,.45)}
+.rpt[hidden]{display:none}
+.rpt__h{display:flex;align-items:center;gap:9px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.rpt__h b{color:var(--t1);font-size:var(--fs);font-weight:600}
+.rpt__sub{margin-left:auto;color:var(--t3);font-size:var(--fs-xs);font-family:var(--mono)}
+.rpt__warn{padding:9px 16px;background:var(--danger-a10);border-bottom:1px solid var(--danger-a45);
+  color:var(--danger-fg);font-size:var(--fs-xs);line-height:1.6}
+.rpt__warn[hidden]{display:none}
+.rpt__warn div+div{margin-top:4px}
+.rpt__body{flex:1 1 auto;overflow:auto;padding:6px 16px 12px}
+.rpt__item{padding:9px 0;border-bottom:1px dashed var(--line)}
+.rpt__item:last-child{border-bottom:0}
+.rpt__t{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.rpt__t b{color:var(--t1);font-size:var(--fs-xs)}
+.rpt__t code{font-family:var(--mono);font-size:var(--fs-xs);color:var(--t3)}
+.rpt__delta{font-family:var(--mono);font-size:var(--fs-xs);color:var(--acc-fg-strong)}
+.rpt__delta del{color:var(--t3);margin-right:4px}
+.rpt__delta ins{text-decoration:none}
+.rpt__badge{padding:1px 6px;border-radius:3px;font-size:var(--fs-xs);border:1px solid var(--line2);color:var(--t3)}
+.rpt__badge[data-tier="hard"]{color:var(--danger-fg);border-color:var(--danger-a45)}
+.rpt__badge[data-tier="soft"]{color:var(--warn-fg);border-color:var(--warn-a45)}
+.rpt__row{display:grid;grid-template-columns:auto 1fr;gap:3px 9px;margin-top:5px;
+  font-size:var(--fs-xs);line-height:1.55}
+.rpt__row>k{color:var(--t3);white-space:nowrap}
+.rpt__row>div{color:var(--t2);word-break:break-word}
+.rpt__row code{font-family:var(--mono);color:var(--acc3)}
+.rpt__steps{margin-top:5px;font-size:var(--fs-xs);color:var(--t3)}
+.rpt__steps div{padding-left:9px;border-left:2px solid var(--line2);margin-top:2px}
+.rpt__f{display:flex;align-items:center;gap:10px;padding:10px 16px;border-top:1px solid var(--line2);
+  background:var(--card2)}
+.rpt__ack{display:flex;align-items:center;gap:7px;font-size:var(--fs-xs);color:var(--t2);cursor:pointer}
+.rpt__f .btn:last-child{margin-left:auto}
+.rpt__f .btn+#rpt-go{margin-left:auto}
+.rpt__f #rpt-dry{margin-left:0}
+.p__impact{margin-top:4px;padding:4px 6px;border-left:2px solid var(--warn-a45);background:var(--warn-a10,rgba(255,166,48,.08));font-size:var(--fs-xs);color:var(--t2);line-height:1.5}
+.p__err{margin-top:4px;color:var(--danger-fg);font-size:var(--fs-xs);line-height:1.35}
+.p__err[hidden]{display:none}
+.veil{display:none}
+.p--locked .veil{display:grid;place-items:center;position:absolute;inset:0;background:var(--veil);border-radius:var(--r-sm)}
+.veil span{font-size:var(--fs-xs);color:var(--t2);letter-spacing:.04em}
+
+/* 布尔开关 */
+.sw{display:inline-flex;align-items:center;gap:6px;padding:2px 7px;border:1px solid var(--line2);
+  border-radius:999px;background:var(--chip-bg);color:var(--t3);font-size:var(--fs-xs)}
+.sw__track{position:relative;width:22px;height:12px;border-radius:999px;background:var(--track);transition:background var(--dur-fast) var(--ease)}
+.sw__knob{position:absolute;top:2px;left:2px;width:8px;height:8px;border-radius:50%;background:var(--t3);
+  transition:transform var(--dur-fast) var(--ease),background var(--dur-fast) var(--ease)}
+.sw[aria-checked="true"]{color:var(--acc-fg-strong);border-color:var(--acc-line)}
+.sw[aria-checked="true"] .sw__track{background:var(--acc-a60)}
+.sw[aria-checked="true"] .sw__knob{transform:translateX(10px);background:var(--acc-thumb)}
+
+/* 因子标签组 */
+.tags{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+.tag{padding:2px 6px;border:1px solid var(--line2);border-radius:999px;background:var(--chip-bg);
+  color:var(--t3);font-family:var(--mono);font-size:var(--fs-xs)}
+.tag[aria-pressed="true"]{border-color:var(--acc3-a70);background:var(--acc-a10);color:var(--acc3)}
+
+/* ---------- 底栏 ---------- */
+.bar{position:sticky;bottom:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  min-height:46px;padding:6px 16px;background:var(--bar-bg);border-top:1px solid var(--line2);backdrop-filter:blur(10px)}
+.bar__diff{display:flex;flex-wrap:wrap;gap:6px;min-width:0;color:var(--t2);font-size:var(--fs-xs)}
+.bar__diff span{font-family:var(--mono);white-space:nowrap}
+.bar__diff ins{color:var(--acc-fg-strong);text-decoration:none}
+.bar__r{display:flex;align-items:center;gap:8px;flex:0 0 auto}
+.bar__count{color:var(--t2);font-size:var(--fs-xs);white-space:nowrap}
+.btn{padding:5px 11px;border:1px solid var(--line2);border-radius:var(--r-sm);background:var(--card2);
+  color:var(--t2);font-size:var(--fs-xs);white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--acc-line);color:var(--t1)}
+.btn--primary{border-color:var(--acc-line);background:var(--acc-a16);color:var(--acc-fg-strong);font-weight:600}
+.btn--primary:hover:not(:disabled){background:var(--acc-a32)}
+.btn--danger{border-color:var(--danger-a45);background:var(--danger-a10);color:var(--danger-fg)}
+.confirm,.result{position:absolute;left:16px;right:16px;bottom:52px;display:flex;align-items:center;gap:10px;
+  flex-wrap:wrap;padding:9px 12px;border:1px solid var(--acc-line);border-radius:var(--r);
+  background:var(--card);box-shadow:var(--shadow-lift);font-size:var(--fs-xs)}
+.confirm[hidden],.result[hidden]{display:none}
+.confirm__t{color:var(--t1)}
+.result__list{display:flex;flex-wrap:wrap;gap:8px;width:100%;color:var(--t2)}
+.result__list span{padding:3px 7px;border-radius:var(--r-sm);background:var(--card2);border:1px solid var(--line)}
+.result--bad{border-color:var(--danger-a45)}
+.result__id{font-family:var(--mono);color:var(--acc-fg-strong)}
+
+/* ---------- toast ---------- */
+.toasts{position:fixed;right:16px;bottom:62px;z-index:40;display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{max-width:360px;padding:7px 10px;border:1px solid var(--line2);border-left:2px solid var(--t3);
+  border-radius:var(--r-sm);background:var(--card);box-shadow:var(--shadow-lift);color:var(--t1);font-size:var(--fs-xs);
+  animation:toast-in var(--dur) var(--ease);transition:opacity var(--dur) var(--ease),transform var(--dur) var(--ease)}
+.toast--ok{border-left-color:var(--sem-ok)}
+.toast--warn{border-left-color:var(--sem-warn)}
+.toast--danger{border-left-color:var(--sem-danger);pointer-events:auto}
+.toast--out{opacity:0;transform:translateY(4px)}
+.toast__x{margin-left:8px;border:0;background:transparent;color:var(--danger-fg);font-size:var(--fs-xs)}
+@keyframes toast-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* ---------- 响应式 ---------- */
+@media (max-width:900px){.prov__grid{grid-template-columns:repeat(3,1fr)}}
+@media (max-width:700px){
+  .status{grid-template-columns:repeat(2,1fr)}
+  .prov__grid{grid-template-columns:repeat(3,1fr)}
+  .brand__name{display:none}
+}
+@media (max-width:640px){
+  .grid{grid-template-columns:minmax(0,1fr)}
+  .top{padding:0 9px;height:auto;min-height:48px;flex-wrap:wrap;padding-bottom:5px}
+  .top__link{display:none}
+  .status,.prov,.panel{margin-left:8px;margin-right:8px}
+  .bar{padding:6px 8px}
+  .confirm,.result{left:8px;right:8px}
+  .toasts{right:8px;left:8px}
+  .toast{max-width:none}
+  .p__key{display:none}
+}
+@media (max-width:520px){.prov__grid{grid-template-columns:repeat(2,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+
+<div data-nav></div>
+
+<header class="top">
+  <div class="brand">
+    <span class="brand__mark">NJ</span>
+    <span class="brand__name">纳佳量化工作台</span>
+    <span class="brand__sub">参数台 · 风控网关</span>
+  </div>
+  <div class="top__r">
+    <span class="pill pill--warn" id="src-pill"><span class="pill__dot"></span><span id="src-text">读取中</span></span>
+    <nav class="tsw" id="tsw" aria-label="主题切换"></nav>
+    <a class="top__link" href="index.html">返回总览</a>
+  </div>
+</header>
+
+<div class="status" aria-label="配置状态">
+  <div class="stat"><span class="stat__k">配置来源</span><b class="stat__v mono" id="st-source">—</b></div>
+  <div class="stat"><span class="stat__k">配置更新</span><b class="stat__v mono" id="st-updated">—</b></div>
+  <div class="stat"><span class="stat__k">参数项</span><b class="stat__v mono" id="st-count">—</b></div>
+  <div class="stat"><span class="stat__k">待应用</span><b class="stat__v mono" id="st-dirty">0</b></div>
+</div>
+
+<section class="prov" aria-label="数据溯源">
+  <div class="prov__h"><span>数据溯源</span><span class="prov__verdict" id="pv-verdict">读取中</span></div>
+  <div class="prov__grid" id="pv-grid"></div>
+</section>
+
+<div class="drift" id="drift" hidden></div>
+
+<!-- 训练 / 测试切分点：单独一张卡，不与普通参数混在一次「应用变更」里。
+     为什么单独放：它是「开发时能看多远」的边界，往更晚调等于放宽防作弊。
+     改它必须留「谁改的 + 为什么」，后端走 d.data_root.set_cutover()，
+     会自动追加 data/_split_history.csv；这里把历史原样摊开给人看。 -->
+<section class="prov" id="cut-sec" aria-label="训练与测试切分点">
+  <div class="prov__h">
+    <span>训练 / 测试切分点</span>
+    <span class="prov__verdict" id="cut-verdict">读取中…</span>
+  </div>
+  <div class="prov__grid" id="cut-grid"></div>
+  <div id="cut-form" style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:12px">
+    <label style="font-size:12px;color:var(--t2)">新切分点<br>
+      <input id="cut-date" class="mono" type="text" placeholder="YYYY-MM-DD"
+             style="margin-top:4px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--t1)">
+    </label>
+    <label style="font-size:12px;color:var(--t2)">谁改的（必填）<br>
+      <input id="cut-by" type="text" placeholder="你的名字"
+             style="margin-top:4px;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--t1)">
+    </label>
+    <label style="font-size:12px;color:var(--t2);flex:1;min-width:220px">为什么改（必填，会进留痕账）<br>
+      <input id="cut-reason" type="text" placeholder="例：数据推进到 2024，同步后移训练段"
+             style="margin-top:4px;padding:5px 8px;width:100%;box-sizing:border-box;border:1px solid var(--line);border-radius:6px;background:var(--bg2);color:var(--t1)">
+    </label>
+    <button class="btn btn--primary" id="cut-save" type="button">改切分点</button>
+  </div>
+  <div class="prov__err" id="cut-msg" hidden></div>
+  <details id="cut-hist-box" style="margin-top:10px">
+    <summary id="cut-hist-sum" style="cursor:pointer;font-size:12px;color:var(--t2)">改动历史</summary>
+    <div id="cut-hist"></div>
+  </details>
+</section>
+
+<main class="panel">
+  <div class="panel__h">
+    <div>
+      <div class="panel__title">风控网关参数</div>
+      <div class="panel__desc">参数来自 /api/d/config · 改动先进缓冲区，点应用才写入 · 拖动不等于生效</div>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="分组过滤"></div>
+  </div>
+  <div class="grid" id="grid"></div>
+</main>
+
+<!-- HR-119 六段说明书：悬停气泡只够快查，这里是要能交付给人的完整说明 + 依赖箭头。
+     数据来自 /api/params/six（d/param_docs.json + state/run_trace 真实 callsite）；
+     某段抽不到就画红标「缺」，不许用「暂无说明」糊过去。 -->
+<article class="card" style="margin:16px auto;max-width:1180px" id="six-card">
+  <div class="card__head"><h2>参数说明书 · 六段 + 依赖箭头</h2>
+    <div class="card__head-right" id="six-right"></div></div>
+  <div class="card__body">
+    <div class="field">
+      <label for="six-pick">选一个参数</label>
+      <select id="six-pick"><option value="">加载中…</option></select>
+      <span class="hint">六段：它是什么 / 输入契约 / 运行时运算 / 输出契约 / 连锁 / 决策依据。
+        标红「缺」的段落是真的抽不到，不是没写。</span>
+    </div>
+    <div id="six-out" style="margin-top:12px"></div>
+  </div>
+</article>
+
+<!-- NF72 参数依赖图：实线=declared（设计上的配合），虚线=co_site（同一行代码共读）。
+     共现不是因果，所以两类边必须能分清，不许糊成一张网。 -->
+<article class="card" style="margin:16px auto;max-width:1180px" id="graph-card">
+  <div class="card__head"><h2>参数依赖图 · 谁和谁一起动</h2>
+    <div class="card__head-right" id="graph-right"></div></div>
+  <div class="card__body">
+    <div class="small muted">实线 = 设计上的配合（<code>pairs_with</code>）；虚线 = 同一行代码共读
+      （静态扫描 <code>call_sites</code>，共现不等于因果）。点一个节点看它的 1 跳邻居。</div>
+    <div id="graph-out" style="margin-top:10px"></div>
+  </div>
+</article>
+<!-- 问 dsh 内联对话条：参数台。放在网格之后——改完/想问哪一项的时候，
+     对话区就在同一屏底部，不用跳走。悬停参数名可看四块说明（含义/配合/影响/连锁）。 -->
+<div data-ask-slot="params"></div>
+
+<footer class="bar">
+  <div class="bar__diff" id="diffs"></div>
+  <div class="bar__r">
+    <span class="bar__count mono" id="bar-count">0 项待应用</span>
+    <button class="btn btn--ghost" id="undo" disabled>撤销全部</button>
+    <button class="btn btn--primary" id="apply" disabled>应用变更</button>
+  </div>
+  <div class="confirm" id="confirm" hidden>
+    <span class="confirm__t" id="confirm-text"></span>
+    <button class="btn btn--ghost" id="cancel">取消</button>
+    <button class="btn btn--danger" id="confirm-ok">确认写入</button>
+  </div>
+  <div class="result" id="result" hidden></div>
+</footer>
+
+<!-- ---------- 改动分析报告抽屉（dsh / 参数台共用的待审链路） ----------
+     职责：在「点确认写盘」之前，把每一项改动的含义/影响/连锁摊开给人看。
+     三档风险在报告里分色标出；硬锁项会顶到最上面单独报警，不埋在正文里。 -->
+<div class="rpt" id="rpt" hidden>
+  <div class="rpt__h">
+    <b>改动分析报告</b>
+    <span class="rpt__sub" id="rpt-sub"></span>
+    <button class="btn btn--ghost btn--sm" id="rpt-close" type="button">关闭</button>
+  </div>
+  <div class="rpt__warn" id="rpt-warn" hidden></div>
+  <div class="rpt__body" id="rpt-body"></div>
+  <div class="rpt__f">
+    <label class="rpt__ack"><input type="checkbox" id="rpt-ack"> 我已逐条阅读以上内容，确认写入</label>
+    <button class="btn btn--danger btn--sm" id="rpt-go" type="button" disabled>确认写入</button>
+    <button class="btn btn--ghost btn--sm" id="rpt-dry" type="button">先预演</button>
+  </div>
+</div>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<!-- R15-12 血缘侧栏：点参数卡上的「血缘：第 N 档」打开。
+     三块内容固定：哪条决策记录定的 / 上游字段 / 档位划分依据。缺登记就如实写「未登记」。 -->
+<aside class="lin" id="lin-panel" aria-hidden="true" role="dialog" aria-labelledby="lin-h">
+  <div class="lin__h"><b id="lin-h">参数血缘</b>
+    <button class="btn btn--ghost btn--sm" id="lin-close" type="button">关闭</button></div>
+  <div class="lin__body" id="lin-body"></div>
+</aside>
+
+<!-- 离线三件套：数据快照 + fetch 拦截 + 统一换肤（见 assets/ 下同名文件） -->
+<script src="assets/snapshot.js"></script>
+<script src="assets/offline-shim.js"></script>
+<script src="assets/offline-theme.js" defer></script>
+<script src="assets/job_history.js"></script>
+<script src="assets/nav_common.js"></script>
+<script>
+"use strict";
+
+/* 键白名单只用于校验接口返回完整性，不含任何值/范围/格式定义。
+   22 项定义一律来自 GET /api/d/config 的 data.groups。 */
+var EXPECTED_KEYS = "t_low w_l0 w_l1 w_l2 w_l3 max_symbol_pos min_order_amount decay_daily recurrence cap_ratio block_buy_blacklist f_dry_run f_enabled vol_pct vol_drop breadth_ratio limit_up_cnt zhaban_rate lot commission_rate slippage_ticks force_liquidate_requires_confirm".split(" ");
+var THEMES = ["ink", "neon", "tool", "paper"];
+var IRREVERSIBLE = { force_liquidate_requires_confirm: true, block_buy_blacklist: true };
+
+var state = {
+  defs: {}, original: {}, values: {}, dirty: {},
+  unlocked: {}, failed: {}, groups: [],
+  enums: [], prov: null, source: "",
+  filter: "all", railHinted: false,
+  holdTimer: null, holdKey: null, confirmOpen: false
+};
+
+var $ = function (id) { return document.getElementById(id); };
+var grid = $("grid");
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+function decimals(step) {
+  var s = String(step);
+  if (s.indexOf("e-") >= 0) { var p = s.split("e-"); return Number(p[1]) + decimals("1"); }
+  var i = s.indexOf(".");
+  return i < 0 ? 0 : s.length - i - 1;
+}
+function clamp(v, lo, hi) { return Math.min(hi, Math.max(lo, v)); }
+function snap(v, p) {
+  if (p.min == null) return v;
+  var d = decimals(p.step);
+  var n = Math.round((v - p.min) / p.step) * p.step + p.min;
+  return Number(clamp(n, p.min, p.max).toFixed(Math.max(d, 0)));
+}
+function isNumeric(p) { return typeof p.value === "number"; }
+/* R31-02/B：金额/资金/仓位/成本项 = 只读 locked，前端任何入口都不许改。
+   fixed 仍可长按解锁；locked 不行——这是裁定指定的硬只读，不是「更严一格」。 */
+function isMoneyLocked(p) { return !!(p && p.tier === "locked"); }
+function kindOf(p) {
+  if (typeof p.value === "boolean") return "bool";
+  if (typeof p.value === "string") return "csv";
+  if (p.fmt === "num3" && ((p.max - p.min) / p.step + 1) > 60) return "number";
+  if (p.fmt === "int" && ((p.max - p.min) / p.step + 1) > 60) return "number";
+  return "slider";
+}
+function fmtValue(p, v) {
+  if (typeof v === "boolean") return v ? "启用" : "关闭";
+  if (typeof v === "string") return v;
+  if (p.fmt === "score100") return (v * 100).toFixed(1) + " 分";
+  if (p.fmt === "pct") return (v * 100).toFixed(1) + "%";
+  if (p.fmt === "money") return "¥" + Number(v).toLocaleString("zh-CN", { maximumFractionDigits: 0 });
+  if (p.fmt === "num2") return Number(v).toFixed(2);
+  if (p.fmt === "num3") return Number(v).toFixed(Math.max(3, decimals(p.step)));
+  if (p.fmt === "int") return String(Math.round(v));
+  return String(v);
+}
+function storageText(p, v) {
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "string") return v;
+  return String(v);
+}
+
+/* ---------- toast：普通 1.75s；危险态手动关闭 ---------- */
+function toast(msg, kind) {
+  var el = document.createElement("div");
+  el.className = "toast" + (kind ? " toast--" + kind : "");
+  var t = document.createElement("span");
+  t.textContent = msg;
+  el.appendChild(t);
+  if (kind === "danger") {
+    var x = document.createElement("button");
+    x.className = "toast__x";
+    x.type = "button";
+    x.setAttribute("aria-label", "关闭提示");
+    x.textContent = "关闭";
+    x.addEventListener("click", function () { remove(); });
+    el.appendChild(x);
+  }
+  $("toasts").appendChild(el);
+  function remove() {
+    el.classList.add("toast--out");
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 200);
+  }
+  if (kind !== "danger") {
+    setTimeout(function () { el.classList.add("toast--out"); }, 1500);
+    setTimeout(remove, 1750);
+  }
+}
+
+/* ---------- 主题：localStorage 优先，file:// 静默降级 ---------- */
+function initTheme() {
+  var saved = null;
+  try { saved = localStorage.getItem("nj-ui-theme"); } catch (e) { saved = null; }
+  if (saved && THEMES.indexOf(saved) >= 0) document.documentElement.setAttribute("data-theme", saved);
+  renderThemeSwitch();
+}
+function renderThemeSwitch() {
+  var cur = document.documentElement.getAttribute("data-theme") || "ink";
+  $("tsw").innerHTML = THEMES.map(function (t) {
+    return '<button type="button" data-t="' + t + '" aria-pressed="' + (t === cur) +
+      '" title="' + t + '">' + t + "</button>";
+  }).join("");
+}
+$("tsw").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-t]");
+  if (!b) return;
+  var t = b.getAttribute("data-t");
+  document.documentElement.setAttribute("data-theme", t);
+  try { localStorage.setItem("nj-ui-theme", t); } catch (err) { /* file:// 降级 */ }
+  document.body.classList.add("theme-fade");
+  setTimeout(function () { document.body.classList.remove("theme-fade"); }, 180);
+  renderThemeSwitch();
+});
+
+/* ---------- 溯源三态：missing 显示 note，绝不显示 0 ---------- */
+function ageText(h) {
+  if (h == null) return "—";
+  if (h < 1) return Math.round(h * 60) + "m";
+  if (h < 48) return h.toFixed(1) + "h";
+  return (h / 24).toFixed(1) + "d";
+}
+function renderProv(j) {
+  var pv = j && j.data ? j.data : {};
+  var items = pv.items || [];
+  var sum = pv.summary || {};
+  $("pv-verdict").textContent = sum.verdict || (items.length ? "已读取 " + items.length + " 个源" : "无数据");
+  if (!items.length) {
+    $("pv-grid").innerHTML = '<div class="prov__err">溯源接口未返回任何源（不显示绿色格子）</div>';
+    return;
+  }
+  $("pv-grid").innerHTML = items.map(function (it) {
+    var st = it.state || "unknown";
+    var val = st === "missing"
+      ? (it.note || "路径不存在")
+      : (it.count != null ? it.count + (it.count_unit || "") : ageText(it.age_hours));
+    var title = [it.path, it.desc, it.note].filter(Boolean).join(" · ");
+    return '<div class="pi pi--' + esc(st) + '" title="' + esc(title) + '">' +
+      '<span class="pi__s"></span><span class="pi__l">' + esc(it.label) + "</span>" +
+      '<span class="pi__v">' + esc(val) + "</span></div>";
+  }).join("");
+}
+
+/* ---------- 真源漂移提示 ----------
+   台面的键名/文案是人工整理的，但「值」必须来自真源（d/config.yaml /
+   d/f/registry.yaml / e/config.py）。对不上就把话说在明处，而不是让
+   人看着一个手抄的数以为是真的。 */
+function renderDrift(cfg) {
+  var box = $("drift");
+  if (!box) return;
+  var dr = (cfg && cfg.drift) || {};
+  var mis = dr.mismatch || [];
+  var only = dr.ui_only || [];
+  var parts = [];
+  if (mis.length) {
+    parts.push("<b>真源漂移 " + mis.length + " 项</b>｜台面副本与真源不一致，下方一律按真源显示：" +
+      mis.map(function (x) {
+        return esc(x.key) + "（台面 " + esc(x.ui_value) + " → 真源 " + esc(x.src_value) +
+          "，出处 " + esc(x.src) + "）";
+      }).join("；"));
+  }
+  if (only.length) {
+    parts.push("<b>无真源 " + only.length + " 项</b>｜" +
+      only.map(function (x) { return esc(x.key) + "：" + esc(x.reason); }).join("；"));
+  }
+  // 2026-12-02 r48 新增：真源里有、台面上没有入口的参数。
+  // 为什么必须显示：之前页面只说「漂移 0 项」，读起来像「全部参数都在这儿」，
+  // 实测真源 67 项、台面只上台面 27 项，40 项在页面上根本改不了（只能改 config 再重跑）。
+  // 这条不算「漂移」（数值没错），但属于「看不见的缺口」，藏着比显示出来更贵。
+  var srcOnly = dr.src_only || [];
+  if (srcOnly.length) {
+    var rows = srcOnly.slice(0, 60).map(function (x) {
+      var p = (x && x.src) ? x.src : (typeof x === "string" ? x : "");
+      return "<code>" + esc(p) + "</code>";
+    }).join(" ");
+    parts.push("<b>未上台面 " + srcOnly.length + " 项</b>｜这些参数在真源里有、页面上没有入口，" +
+      "只能改配置文件后重跑（不是为了让你在这儿改，是为了让你知道改不了）：<br>" + rows +
+      (srcOnly.length > 60 ? " …" : ""));
+  }
+  if (!parts.length) { box.hidden = true; box.innerHTML = ""; return; }
+  box.innerHTML = parts.join("<br>");
+  box.hidden = false;
+}
+
+/* ---------- 渲染 4 组 22 项 ---------- */
+function renderGroups(groups) {
+  state.groups = groups;
+  groups.forEach(function (g) {
+    g.params.forEach(function (p) {
+      state.defs[p.key] = p;
+      state.original[p.key] = p.value;
+      state.values[p.key] = p.value;
+    });
+  });
+  var html = "";
+  groups.forEach(function (g) {
+    html += '<section class="grp" data-g="' + esc(g.key) + '">' +
+      '<span class="grp__t">' + esc(g.title) + '</span>' +
+      '<span class="grp__d">' + esc(g.desc || "") + "</span>" +
+      '<span class="grp__n">' + g.params.length + " 项</span></section>";
+    g.params.forEach(function (p, i) {
+      html += rowHtml(p, g.key, (g.params.length % 2 === 1 && i === g.params.length - 1));
+    });
+  });
+  grid.innerHTML = html;
+  $("filters").innerHTML = [{ key: "all", title: "全部" }]
+    .concat([{ key: "__undecided", title: "未裁定 (" +
+      grid.querySelectorAll('.p[data-unruled="1"]').length + ")" }])
+    .concat(groups.map(function (g) {
+    return { key: g.key, title: g.title.replace(/^[^、]+、/, "") };
+  })).map(function (f) {
+    return '<button type="button" data-f="' + esc(f.key) + '" aria-pressed="' +
+      (f.key === "all") + '">' + esc(f.title) + "</button>";
+  }).join("");
+  $("st-count").textContent = Object.keys(state.defs).length + " 项";
+  refreshAll();
+}
+
+function rowHtml(p, gkey, wide) {
+  var tier = p.tier || "suggest";
+  var irrev = IRREVERSIBLE[p.key] ? ' data-irrev="1"' : "";
+  var h = '<div class="p' + (wide ? " p--wide" : "") + '" data-key="' + esc(p.key) + '" data-g="' + esc(gkey) +
+    '" data-tier="' + esc(tier) + '"' +
+    (p._src ? ' data-src="' + esc(p._src) + '"' : "") + irrev +
+    /* FUNC-04 / R32-04：决策出处上卡面属性——「未裁定·默认值」的参数据此单列过滤 */
+    (function () {
+      /* FUNC-04：未裁定 = 血缘表 basis_kind=default_undeclared（decision_ref=「未裁定·默认值」）
+         或 param_basis 层 recorded=false。未记录口径说明的参数同样单列。 */
+      var _ex = p.explain || {};
+      var _db = (p.decision_basis && typeof p.decision_basis === "object") ? p.decision_basis : null;
+      var _ref = String(_ex.decision_ref || (_db && _db.decision_ref) || "");
+      var _un = (_ex.basis_kind === "default_undeclared" ||
+                 (_db && _db.recorded === false) || _ref.indexOf("未") === 0) ? 1 : 0;
+      return ' data-unruled="' + _un + '" data-ref="' + esc(_ref) + '"';
+    })() + ">";
+  h += '<div class="p__top"><span class="p__mark"></span>' +
+    '<span class="p__name" tabindex="0" role="button" aria-describedby="bub-' + esc(p.key) + '"' +
+    ' title="' + esc(p.key) + '">' + esc(p.label) + "</span>" +
+    '<span class="p__key">' + esc(p.key) + "</span>" +
+    '<span class="p__tier">' + esc(tier) + "</span>" +
+    '<button class="p__lin" type="button" data-lineage-id="' + esc(p.key) +
+    '" title="血缘：点开看这条参数是哪条决策定的、上游字段、档位依据">血缘：第 ' +
+    (tierRank(tier)) + " 档</button>" +
+    '<span class="p__diff"></span>';
+  var kind = kindOf(p);
+  if (kind === "bool") {
+    h += '<button class="sw" type="button" role="switch" aria-checked="' + (p.value ? "true" : "false") +
+      '"><span class="sw__track"><span class="sw__knob"></span></span><span class="sw__t"></span></button>';
+  } else {
+    h += '<button class="step" type="button" data-act="minus" aria-label="减">−</button>' +
+      '<button class="step" type="button" data-act="plus" aria-label="加">+</button>' +
+      '<button class="p__val" type="button" title="双击或按回车输入存储值">' + esc(fmtValue(p, p.value)) + "</button>";
+  }
+  h += "</div>";
+  if (kind === "slider") {
+    var pct = ((p.value - p.min) / (p.max - p.min) * 100).toFixed(2) + "%";
+    h += '<div class="p__body"><div class="p__track" style="--pct:' + pct + '">' +
+      '<input type="range" min="' + p.min + '" max="' + p.max + '" step="' + p.step +
+      '" value="' + p.value + '" aria-label="' + esc(p.label) + '">' +
+      '<div class="p__ticks">' + '<i></i><i></i><i></i><i></i><i></i>' + "</div></div>" +
+      '<span class="p__range">' + fmtValue(p, p.min) + " – " + fmtValue(p, p.max) + "</span></div>";
+  } else if (kind === "number") {
+    h += '<div class="p__body"><span class="p__range">步进 ' + esc(p.step) +
+      '</span><span class="p__range">档位 ' + Math.round((p.max - p.min) / p.step + 1) +
+      " ·  precise input</span></div>";
+  } else if (kind === "csv") {
+    h += '<div class="p__body"><span class="p__range">逗号分隔 · 关闭写 NULL 不写 0</span></div>' +
+      '<div class="tags"></div>';
+  }
+  if (isMoneyLocked(p)) {
+    h += '<div class="p__help" style="color:var(--danger)">金额只读（R31-02/B）：' +
+      esc(p.lock_reason || "与钱最相关项，前端不可改") + "</div>";
+  }
+  if (p.help) h += '<div class="p__help">' + esc(p.help) + "</div>";
+  // R32-04：卡面直接印一行「依据」——审核方看的是截图，只写进 json 等于没写。
+  // R34：依据升级为「决策依据」（param_basis 层逐条合成：裁定引文/契约条款/显式未记录）。
+  // 数据来自 /api/d/config 的 p.explain.decision_basis（真源 params_lineage + accept/params.yaml）；
+  // 无裁定的参数显式写「未记录决策依据」，绝不用契约章节号冒充依据，也不编 HR/DR/W 号。
+  var _ex0 = p.explain || {};
+  var _db = (p.decision_basis && p.decision_basis.rationale) ? p.decision_basis
+    : (_ex0.decision_basis && _ex0.decision_basis.rationale) ? _ex0.decision_basis : null;
+  if (_db && _db.recorded) {
+    var _rt = String(_db.rationale);
+    var _refTxt = _db.decision_ref && _db.decision_ref.indexOf("未") !== 0
+      ? " · " + _db.decision_ref : "";
+    h += '<div class="p__basis" title="' + esc(_rt) +
+      '">依据：<b>' + esc(_db.label) + esc(_refTxt) + '</b> ' +
+      esc(_rt.slice(0, 110)) + (_rt.length > 110 ? "…" : "") + "</div>";
+  } else if (_db) {
+    h += '<div class="p__basis p__basis--none" title="' + esc(String(_db.rationale)) +
+      '">依据：<b>未记录决策依据</b>（无裁定、非契约钉死——现行默认值从未声明过理由）</div>';
+  } else if (_ex0.decision_ref) {
+    var _k0 = _ex0.basis_kind === "decision" ? "裁定"
+      : (_ex0.basis_kind === "contract_only" ? "契约锁定" : "未裁定默认");
+    h += '<div class="p__basis" title="' + esc(_ex0.decision_quote || _ex0.decision_why || "") +
+      '">依据：<b>' + esc(_ex0.decision_ref) + '</b>（' + esc(_k0) + '）</div>';
+  } else {
+    // 血缘表里没有这一项（页面开关类，如 f.__enabled__）：如实写「未登记」，不臆造依据
+    h += '<div class="p__basis p__basis--none" title="不在 state/params_lineage.json 的参数血缘表内">' +
+      '依据：<b>未登记</b>（不在参数血缘表）</div>';
+  }
+  // R28-16（裁定 A_render_special_only）：特殊档（hard/fixed）在卡面上直接给一行
+  // 「改了会怎样」，数据来自 d/param_docs.json 的 final_effect（不是新跑回测）。
+  var _eff = (p.explain && p.explain.final_effect) || "";
+  if (_eff && tier !== "free" && tier !== "suggest") {
+    h += '<div class="p__impact"><b>改了会怎样：</b>' +
+      esc(String(_eff).slice(0, 160)) + (String(_eff).length > 160 ? "…" : "") + "</div>";
+  }
+  h += '<div class="p__err" hidden></div>';
+  h += bubbleHtml(p, tier);
+  if (tier === "locked") h += '<div class="veil"><span>只读 · 金额相关</span></div>';
+  else if (tier === "fixed") h += '<div class="veil"><span>长按 0.6 秒解锁</span></div>';
+  return h + "</div>";
+}
+
+/* ---------- 参数说明悬停卡 ---------- */
+/* 数据源：后端 d/param_docs.json（65 项）经 /api/d/config 的 p.explain 下发。
+   四块：meaning 含义 / pairs_with 配合 / final_effect 改动影响 / chain 连锁影响。
+   explain.missing=true 时显式说"暂无说明"，绝不静默留空。 */
+function bubbleHtml(p, tier) {
+  var ex = p.explain || {};
+  var body = "";
+  if (ex.missing || (!ex.meaning && !ex.pairs_with && !ex.final_effect && !ex.chain)) {
+    body = '<div class="bubble__r"><k>状态</k><div class="bubble__none">' +
+      "此项暂无说明（param_docs.json 未收录）。改动前请先查真源文件，不要凭名字猜。" +
+      "</div></div>";
+  } else {
+    body += brow("含义", ex.meaning);
+    body += brow("配合", ex.pairs_with);
+    body += brow("影响", ex.final_effect);
+    body += brow("连锁", ex.chain);
+    // R32-04：为什么是这个值 —— decision_ref 来自 state/params_lineage.json
+    // （decision=HR/DR/W 裁定、contract_only=契约钉死、default_undeclared=未裁定默认值）
+    if (ex.decision_ref) {
+      var kindTxt = ex.basis_kind === "decision" ? "裁定"
+        : (ex.basis_kind === "contract_only" ? "契约锁定" : "未裁定默认");
+      body += brow("依据", esc(kindTxt) + " · " + esc(ex.decision_ref) +
+        (ex.decision_quote ? "（" + esc(ex.decision_quote) + "）" : ""));
+    }
+    // R34：决策依据全文（为什么这个值 / 改了影响什么口径）。
+    // 未记录的参数也在这里显式写出来，不许悬停框里静默空白。
+    var _dbb = ex.decision_basis || null;
+    if (_dbb && _dbb.rationale) {
+      body += brow(_dbb.recorded ? "决策依据" : "决策依据（未记录）", esc(String(_dbb.rationale)));
+    }
+  }
+  var tagtxt = tier === "locked" ? "金额只读 · 前端不可改" : (tier === "fixed" ? "锁定项 · 长按解锁" : (tier === "suggest" ? "建议项 · 可调" : tier));
+  return '<div class="bubble" id="bub-' + esc(p.key) + '" role="tooltip" aria-hidden="true">' +
+    '<div class="bubble__h"><b>' + esc(p.label) + "</b><code>" + esc(p.key) + "</code>" +
+    '<span class="tag3">' + esc(tagtxt) + "</span></div>" +
+    body +
+    '<div class="bubble__f">说明为静态文档，非运行时推算；涉及 P0 重跑/口径变更以真源文件与签核为准。</div>' +
+    "</div>";
+}
+/* ---------- R15-12 参数血缘侧栏 ---------- */
+/* 三块固定内容：哪条决策记录定的 / 上游字段 / 档位划分依据。
+   数据全部取自 /api/d/config 下发的 p 对象与 d/param_docs.json；
+   字段缺登记就写「未登记」，不许编一条不存在的决策号。 */
+var TIER_MEANING = {
+  free: ["第 1 档 · 普通", "显示格式、刷新间隔、日志级别、端口、主题类：一次确认 + 自动快照即可改。"],
+  soft: ["第 2 档 · 特殊", "门阈值、t_low、仓位与手数、显著性 N、过拟合阈值、F 四阈值：须二次确认（参数名 + ≥20 字理由）+ 强制快照 + 记入批准记录。"],
+  locked: ["第 4 档 · 金额只读", "R31-02/B：本金/现金/仓位/手数/佣金/滑点等与钱最相关的项——只读展示，前端不可改；需改走契约+会签。"],
+  hard: ["第 3 档 · 硬锁", "金额类 / 不可逆项（total_asset、强制平仓开关、黑名单）：任何情况下不得由系统自动改。"],
+  suggest: ["第 2 档 · 建议", "建议项：可调但需说明理由，写入前预演。"],
+  fixed: ["第 3 档 · 锁定", "锁定项：长按 0.6 秒解锁后才允许写，写入留批准记录。"]
+};
+function tierRank(tier) {
+  var m = TIER_MEANING[tier] || TIER_MEANING.suggest;
+  return m[0].replace(/^第 (\d) 档.*$/, "$1");
+}
+function lineageHtml(key) {
+  var p = state.defs[key] || {};
+  var ex = p.explain || {};
+  var tm = TIER_MEANING[p.tier] || TIER_MEANING.suggest;
+  var ref = p.decision_ref || ex.decision_ref || ex.ref || "";
+  var rows = [];
+  // R28-12：决策出处要能点出去——有 ref 就直链到该条决策记录，无 ref 时给
+  // 可执行的查法（变更流水 + 契约源文件），不留一句「未登记」了事。
+  var chgUrl = "/api/params/audit?param=" + encodeURIComponent(key);
+  rows.push('<div class="lin__k">决策记录</div><div class="lin__v">' +
+    (ref
+      ? "<code>" + esc(ref) + '</code> · <a href="' + chgUrl +
+        '" target="_blank" class="lin__a">该参数的批准/变更记录</a>' 
+      : '未登记 decision_ref · <a href="' + chgUrl + '" target="_blank" class="lin__a">' +
+        "查看该参数的批准/变更记录</a>（契约源 <code>" + esc(p.source || "accept/params.yaml") +
+        "</code>）") + "</div>");
+  rows.push('<div class="lin__k">上游字段</div><div class="lin__v"><code>' +
+    esc(p.path || p.source || ("accept/params.yaml → " + key)) + "</code>" +
+    (p.unit ? " · 单位 " + esc(p.unit) : "") + "</div>");
+  rows.push('<div class="lin__k">档位划分依据</div><div class="lin__v">' + esc(tm[0]) +
+    "：" + esc(tm[1]) + (p.min != null ? ("<br>取值范围 " + esc(fmtValue(p, p.min)) + " – " +
+    esc(fmtValue(p, p.max)) + "，步进 " + esc(p.step)) : "") + "</div>");
+  rows.push('<div class="lin__k">当前值</div><div class="lin__v"><code>' +
+    esc(fmtValue(p, state.values[key])) + "</code>（原始 " + esc(p.value) + "）</div>");
+  rows.push('<div class="lin__k">变更历史</div><div class="lin__v">' +
+    '<a href="' + chgUrl + '" target="_blank" class="lin__a">/api/params/audit?param=' +
+    esc(key) + "</a> · 批准记录按参数名可查（键名即本卡标题）</div>");
+  return rows.join("");
+}
+function openLineage(key) {
+  var panel = $("lin-panel"), body = $("lin-body");
+  if (!panel || !body) return;
+  $("lin-h").textContent = "参数血缘 · " + ((state.defs[key] || {}).label || key);
+  body.innerHTML = lineageHtml(key);
+  panel.setAttribute("aria-hidden", "false");
+  panel.classList.add("lin--open");
+}
+function closeLineage() {
+  var panel = $("lin-panel");
+  if (!panel) return;
+  panel.setAttribute("aria-hidden", "true");
+  panel.classList.remove("lin--open");
+}
+document.addEventListener("click", function (e) {   // 血缘：点 [data-lineage-id] 开侧栏
+  var t = e.target.closest ? e.target.closest("[data-lineage-id]") : null;
+  if (t) { e.preventDefault(); openLineage(t.getAttribute("data-lineage-id")); return; }
+  if (e.target && e.target.id === "lin-close") closeLineage();
+});
+document.addEventListener("keydown", function (e) {
+  if (e.key === "Escape") closeLineage();
+});
+
+function brow(k, v) {  if (v == null || v === "") return "";
+  var inner;
+  if (Array.isArray(v)) {
+    if (!v.length) return "";
+    inner = v.map(function (x) { return "<code>" + esc(x) + "</code>"; }).join("、");
+  } else {
+    // 说明文本里的反引号包住的参数名高亮成 code
+    inner = esc(String(v)).replace(/`([^`]+)`/g, function (_, m) { return "<code>" + m + "</code>"; });
+  }
+  return '<div class="bubble__r"><k>' + esc(k) + "</k><div>" + inner + "</div></div>";
+}
+
+/* ---------- 单项刷新 ---------- */
+function row(key) { return grid.querySelector('.p[data-key="' + key + '"]'); }
+function refreshRow(key) {
+  var el = row(key);
+  if (!el) return;
+  var p = state.defs[key], v = state.values[key], kind = kindOf(p);
+  el.classList.toggle("p--dirty", Object.prototype.hasOwnProperty.call(state.dirty, key));
+  el.classList.toggle("p--locked", isMoneyLocked(p) || (p.tier === "fixed" && !state.unlocked[key]));
+  var diff = el.querySelector(".p__diff");
+  if (Object.prototype.hasOwnProperty.call(state.dirty, key)) {
+    diff.innerHTML = "<del>" + esc(fmtValue(p, state.dirty[key])) + "</del>" +
+      "<ins>" + esc(fmtValue(p, v)) + "</ins>";
+  } else diff.innerHTML = "";
+  if (kind === "bool") {
+    var sw = el.querySelector(".sw");
+    sw.setAttribute("aria-checked", v ? "true" : "false");
+    sw.querySelector(".sw__t").textContent = v ? "启用" : "关闭";
+  } else {
+    var btn = el.querySelector(".p__val");
+    if (btn && !btn.querySelector("input")) btn.textContent = fmtValue(p, v);
+    var r = el.querySelector('input[type="range"]');
+    if (r) {
+      r.value = v;
+      el.querySelector(".p__track").style.setProperty("--pct",
+        ((v - p.min) / (p.max - p.min) * 100).toFixed(2) + "%");
+    }
+  }
+  if (kind === "csv") {
+    var sel = String(v).split(",").filter(Boolean);
+    Array.prototype.forEach.call(el.querySelectorAll(".tag"), function (t) {
+      t.setAttribute("aria-pressed", sel.indexOf(t.getAttribute("data-v")) >= 0 ? "true" : "false");
+    });
+  }
+  var msg = state.failed[key] || boundaryError(key);
+  var err = el.querySelector(".p__err");
+  err.hidden = !msg;
+  err.textContent = msg || "";
+  el.classList.toggle("p--danger", !!msg);
+}
+
+function refreshAll() {
+  Object.keys(state.defs).forEach(refreshRow);
+  refreshBar();
+}
+
+/* ---------- 三处服务端硬边界：可拖不可交，前置阻断 ---------- */
+function boundaryErrors() {
+  var e = {};
+  var w = ["w_l0", "w_l1", "w_l2", "w_l3"].map(function (k) { return Number(state.values[k]); });
+  for (var i = 0; i < 3; i++) {
+    if (w[i] < w[i + 1]) {
+      var k = "w_l" + (i + 1);
+      e[k] = "层级权重倒挂：必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3（" +
+        w[i].toFixed(2) + " < " + w[i + 1].toFixed(2) + "）";
+    }
+  }
+  if (Number(state.values.min_order_amount) < 2000)
+    e.min_order_amount = "低于 2000 元会让 Top-5 微调全部被抑制（宪法 §2 第 10 项）";
+  if (Number(state.values.max_symbol_pos) > 0.20)
+    e.max_symbol_pos = "单标的上限不得超过 20%";
+  return e;
+}
+function boundaryError(key) { return boundaryErrors()[key]; }
+
+function canApply() {
+  return Object.keys(state.dirty).length > 0 &&
+    Object.keys(boundaryErrors()).length === 0 &&
+    Object.keys(state.failed).length === 0;
+}
+function refreshBar() {
+  var keys = Object.keys(state.dirty);
+  var n = keys.length, blocked = Object.keys(boundaryErrors()).length;
+  $("bar-count").textContent = n + " 项待应用" + (blocked ? " · " + blocked + " 项不可提交" : "");
+  $("st-dirty").textContent = String(n);
+  $("undo").disabled = n === 0;
+  $("apply").disabled = !canApply();
+  var d = $("diffs");
+  if (!n) { d.innerHTML = ""; return; }
+  var shown = keys.slice(0, 6).map(function (k) {
+    var p = state.defs[k];
+    return "<span>" + esc(p.label) + " <del>" + esc(fmtValue(p, state.dirty[k])) + "</del> → <ins>" +
+      esc(fmtValue(p, state.values[k])) + "</ins></span>";
+  });
+  if (n > 6) shown.push("<span>等 " + n + " 项</span>");
+  d.innerHTML = shown.join("");
+}
+
+/* ---------- 值变更：进缓冲区，不发请求 ---------- */
+function setValue(key, raw, hintClamp) {
+  var p = state.defs[key];
+  if (isMoneyLocked(p)) { toast("金额相关参数为只读（R31-02/B），前端不可改", "danger"); return false; }
+  if (p.tier === "fixed" && !state.unlocked[key]) {
+    toast("危险参数需先按住解锁", "danger");
+    return false;
+  }
+  var next = raw;
+  if (isNumeric(p)) {
+    var num = Number(raw);
+    if (!isFinite(num)) { toast("不是数字，已还原", "danger"); return false; }
+    var clamped = clamp(num, p.min, p.max);
+    if (hintClamp && clamped !== num) toast("已夹取到 " + snap(clamped, p) + "（超出范围）", "warn");
+    next = snap(clamped, p);
+  }
+  if (next === state.values[key]) return false;
+  state.values[key] = next;
+  if (next === state.original[key]) delete state.dirty[key];
+  else state.dirty[key] = state.original[key];
+  delete state.failed[key];
+  refreshRow(key);
+  refreshBar();
+  return true;
+}
+
+/* ---------- 事件委托：轨道拦截 / 长按解锁 / 步进 / 开关 / 标签 ---------- */
+function unlockAfterHold(key) {
+  state.unlocked[key] = true;
+  var t = row(key);
+  if (t) t.classList.remove("p--locked", "p--holding");
+  state.holdTimer = null;
+  state.holdKey = null;
+  toast("已解锁 " + key + "，改完仍需点应用", "ok");
+}
+grid.addEventListener("pointerdown", function (e) {
+  var el = e.target.closest(".p");
+  if (!el) return;
+  var key = el.getAttribute("data-key"), p = state.defs[key];
+  if (!p) return;
+  if (isMoneyLocked(p)) return; /* 只读项不进长按解锁通道 */
+  if (p.tier === "fixed" && !state.unlocked[key]) {
+    state.holdKey = key;
+    el.classList.add("p--holding");
+    var span = el.querySelector(".veil span");
+    if (span) span.textContent = "保持按住…";
+    state.holdTimer = setTimeout(function () { unlockAfterHold(key); }, 600);
+    e.preventDefault();
+    return;
+  }
+  var r = e.target;
+  if (r.tagName === "INPUT" && r.type === "range") {
+    var track = r.getBoundingClientRect();
+    var ratio = (Number(state.values[key]) - p.min) / (p.max - p.min);
+    var thumbX = track.left + 5 + ratio * (track.width - 10);
+    if (Math.abs(e.clientX - thumbX) > 14) {
+      e.preventDefault();
+      if (!state.railHinted) {
+        toast("点轨道不跳值（防误操作）：拖把手，或双击数值直接输入", "warn");
+        state.railHinted = true;
+      }
+    }
+  }
+});
+function clearHold() {
+  if (state.holdTimer) { clearTimeout(state.holdTimer); state.holdTimer = null; }
+  if (state.holdKey) {
+    var el = row(state.holdKey);
+    if (el) {
+      el.classList.remove("p--holding");
+      var s = el.querySelector(".veil span");
+      if (s) s.textContent = "长按 0.6 秒解锁";
+    }
+    state.holdKey = null;
+  }
+}
+document.addEventListener("pointerup", clearHold);
+document.addEventListener("pointercancel", clearHold);
+
+grid.addEventListener("input", function (e) {
+  var r = e.target;
+  if (r.tagName !== "INPUT" || r.type !== "range") return;
+  var key = r.closest(".p").getAttribute("data-key");
+  if (isMoneyLocked(state.defs[key])) return;
+  setValue(key, r.value, false);
+});
+
+/* ---------- R34-C：依据行点击展开「参数说明」面板 ----------
+   实时取 GET /api/params/explain?path=<真源路径>，渲染四要素：
+   含义说明 / 当前取值 / 来源（真源文件:字段）/ 依据（param_basis 合成层全文）。
+   接口失败时如实显示错误，不用缓存文案冒充。再点一次收起。 */
+function toggleExplain(el) {
+  var card = el.closest(".p");
+  if (!card) return;
+  var old = card.querySelector(".p__exp");
+  if (old) { old.remove(); return; }
+  var src = card.getAttribute("data-src") || "";
+  var exp = document.createElement("div");
+  exp.className = "p__exp";
+  exp.innerHTML = '<div class="p__exp__hd">参数说明<span>' + esc(src || "（页面合成项，无真源路径）") +
+    '</span></div><div class="p__exp__bd">读取中…</div>';
+  el.after(exp);
+  if (!src) {
+    exp.querySelector(".p__exp__bd").textContent =
+      "该参数由页面合成（无真源字段），不参与说明接口；口径见上方依据行与血缘侧栏。";
+    return;
+  }
+  fetch("/api/params/explain?path=" + encodeURIComponent(src))
+    .then(function (r) {
+      return r.json().then(function (j) { return { s: r.status, j: j }; },
+                           function () { return { s: r.status, j: null }; });
+    })
+    .then(function (o) {
+      var bd = exp.querySelector(".p__exp__bd");
+      if (!o.j || o.j.ok !== true) {
+        bd.innerHTML = '<b class="p__exp__err">说明接口返回异常（HTTP ' + o.s + '）：</b>' +
+          esc((o.j && (o.j.message || o.j.error)) || "无详情（响应非 JSON）");
+        return;
+      }
+      var j = o.j, b = j.basis || {};
+      function rowd(label, txt) {
+        if (txt === null || txt === undefined || txt === "") return "";
+        return '<div class="p__exp__row"><b>' + esc(label) + '</b>' + esc(String(txt)) + "</div>";
+      }
+      var html = "";
+      html += rowd("含义：", j.meaning_missing ? j.meaning + "（说明表 d/param_docs.json 未收录此项）" : j.meaning);
+      var valTxt = esc(String(j.value));
+      if (j.range && j.range.length === 2) valTxt += "（范围 " + esc(String(j.range[0])) + " – " + esc(String(j.range[1])) + "）";
+      if (j.tier) valTxt += " · 档位 " + esc(String(j.tier)) + (j.editable ? "（可改）" : "（锁定）");
+      html += '<div class="p__exp__row"><b>当前取值：</b>' + valTxt + "</div>";
+      html += rowd("来源：", (j.source && j.source.label) || "");
+      html += rowd("依据：", b.label ? b.label + "——" + b.rationale +
+        ((b.sources && b.sources.length) ? "（真源：" + b.sources.join("、") + "）" : "") : "");
+      html += rowd("配对参数：", (j.pairs_with && j.pairs_with.length) ? j.pairs_with.join("、") : "");
+      html += rowd("改了会怎样：", j.final_effect);
+      bd.innerHTML = html;
+    })
+    .catch(function (err) {
+      exp.querySelector(".p__exp__bd").innerHTML =
+        '<b class="p__exp__err">说明接口请求失败：</b>' + esc(String(err));
+    });
+}
+
+grid.addEventListener("click", function (e) {
+  var basis = e.target.closest(".p__basis");   // R34-C：依据行 → 展开/收起说明面板
+  if (basis) { e.stopImmediatePropagation(); toggleExplain(basis); return; }
+});
+
+grid.addEventListener("click", function (e) {
+  var el = e.target.closest(".p");
+  if (!el) return;
+  var key = el.getAttribute("data-key"), p = state.defs[key];
+  if (isMoneyLocked(p)) return; /* 开关/标签/步进统一不动只读项 */
+  if (e.target.closest(".sw")) {
+    if (p.tier === "fixed" && !state.unlocked[key]) { toast("危险参数需先按住解锁", "danger"); return; }
+    setValue(key, !state.values[key], false);
+    return;
+  }
+  var tag = e.target.closest(".tag");
+  if (tag) {
+    var v = tag.getAttribute("data-v");
+    var cur = String(state.values[key]).split(",").filter(Boolean);
+    var i = cur.indexOf(v);
+    if (i >= 0) cur.splice(i, 1); else cur.push(v);
+    setValue(key, cur.join(","), false);
+    return;
+  }
+  var st = e.target.closest(".step");
+  if (st) {
+    var dir = st.getAttribute("data-act") === "plus" ? 1 : -1;
+    if (kindOf(p) === "bool" || kindOf(p) === "csv") return;
+    setValue(key, Number(state.values[key]) + dir * p.step, true);
+  }
+});
+
+/* ---------- 双击 / 键盘进入精确输入 ---------- */
+function enterEdit(key) {
+  var el = row(key), p = state.defs[key];
+  if (!el || kindOf(p) === "bool" || kindOf(p) === "csv") return;
+  if (isMoneyLocked(p)) { toast("金额相关参数为只读（R31-02/B），前端不可改", "danger"); return; }
+  if (p.tier === "fixed" && !state.unlocked[key]) { toast("危险参数需先按住解锁", "danger"); return; }
+  var btn = el.querySelector(".p__val");
+  if (!btn || btn.querySelector("input")) return;
+  var old = btn.textContent;
+  btn.innerHTML = '<input class="p__edit" type="text" inputmode="decimal" value="' +
+    esc(storageText(p, state.values[key])) + '" aria-label="输入存储值">';
+  var inp = btn.querySelector("input");
+  inp.focus();
+  inp.select();
+  var done = false;
+  function finish(save) {
+    if (done) return;
+    done = true;
+    var raw = inp.value.trim();
+    if (!save) { btn.textContent = old; return; }
+    if (isNumeric(p)) setValue(key, raw, true);
+    else setValue(key, raw, false);
+    refreshRow(key);
+  }
+  inp.addEventListener("keydown", function (ev) {
+    if (ev.key === "Enter") { ev.preventDefault(); finish(true); }
+    else if (ev.key === "Escape") { ev.preventDefault(); finish(false); }
+  });
+  inp.addEventListener("blur", function () { finish(true); });
+}
+grid.addEventListener("dblclick", function (e) {
+  var btn = e.target.closest(".p__val");
+  if (btn) enterEdit(btn.closest(".p").getAttribute("data-key"));
+});
+grid.addEventListener("keydown", function (e) {
+  var el = e.target.closest(".p");
+  if (!el) return;
+  var key = el.getAttribute("data-key"), p = state.defs[key];
+  if (e.target.classList.contains("p__edit")) return;
+  if (e.target.classList.contains("p__val") && (e.key === "Enter" || e.key === " ")) {
+    e.preventDefault(); enterEdit(key); return;
+  }
+  if (kindOf(p) === "bool" || kindOf(p) === "csv" || !isNumeric(p)) return;
+  var hit = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
+  if (!hit) return;
+  if (!(e.target.type === "range" || e.target.classList.contains("p__val"))) return;
+  e.preventDefault();
+  var mult = e.shiftKey ? 5 : 1;
+  setValue(key, Number(state.values[key]) + hit * p.step * mult, true);
+});
+
+/* ---------- 参数说明悬停：鼠标移到参数名上才显示，移开即收 ---------- */
+/* 用事件委托 + 单独定时器，避免逐项绑 listener；键盘 focus 同样触发。 */
+var bubTimer = null, bubCur = null;
+function bubPlace(el) {
+  var b = el.querySelector(".bubble");
+  if (!b) return;
+  // 靠近视窗底部时向上弹，避免被裁
+  var r = el.getBoundingClientRect();
+  var hEst = b.offsetHeight || 180;
+  if (r.bottom + hEst + 14 > window.innerHeight) {
+    b.style.top = "auto";
+    b.style.bottom = "calc(100% + 6px)";
+  } else {
+    b.style.bottom = "auto";
+    b.style.top = "calc(100% + 6px)";
+  }
+}
+function bubShow(el) {
+  clearTimeout(bubTimer);
+  if (bubCur && bubCur !== el) bubHide(bubCur);
+  var b = el.querySelector(".bubble");
+  if (!b) return;
+  bubCur = el;
+  bubPlace(el);
+  b.setAttribute("data-on", "1");
+  b.setAttribute("aria-hidden", "false");
+}
+function bubHide(el) {
+  var b = el && el.querySelector(".bubble");
+  if (!b) return;
+  b.removeAttribute("data-on");
+  b.setAttribute("aria-hidden", "true");
+  if (bubCur === el) bubCur = null;
+}
+grid.addEventListener("mouseover", function (e) {
+  var n = e.target.closest(".p__name");
+  if (!n) return;
+  var el = n.closest(".p");
+  if (!el) return;
+  clearTimeout(bubTimer);
+  bubTimer = setTimeout(function () { bubShow(el); }, 120);
+});
+grid.addEventListener("mouseout", function (e) {
+  var n = e.target.closest(".p__name");
+  if (!n) return;
+  var el = n.closest(".p");
+  clearTimeout(bubTimer);
+  bubTimer = setTimeout(function () { bubHide(el); }, 90);
+});
+grid.addEventListener("focusin", function (e) {
+  var n = e.target.closest(".p__name");
+  if (!n) return;
+  var el = n.closest(".p");
+  if (el) bubShow(el);
+});
+grid.addEventListener("focusout", function (e) {
+  var n = e.target.closest(".p__name");
+  if (!n) return;
+  var el = n.closest(".p");
+  if (el) bubHide(el);
+});
+/* 滚动/缩放时卡片会脱离锚点，直接收掉 */
+window.addEventListener("scroll", function () { if (bubCur) bubHide(bubCur); }, true);
+window.addEventListener("resize", function () { if (bubCur) bubHide(bubCur); });
+
+/* ---------- 分组过滤：纯前端，不丢改动 ---------- */
+$("filters").addEventListener("click", function (e) {
+  var b = e.target.closest("button[data-f]");
+  if (!b) return;
+  state.filter = b.getAttribute("data-f");
+  Array.prototype.forEach.call($("filters").querySelectorAll("button"), function (x) {
+    x.setAttribute("aria-pressed", x === b ? "true" : "false");
+  });
+  Array.prototype.forEach.call(grid.querySelectorAll(".p"), function (x) {
+    if (state.filter === "__undecided") {
+      /* FUNC-04：未裁定项单列——只留 decision_ref 以「未」开头（未裁定·默认值）或
+         param_basis.recorded=false 的卡，其余全部隐藏。 */
+      x.hidden = x.getAttribute("data-unruled") !== "1";
+    } else {
+      x.hidden = state.filter !== "all" && x.getAttribute("data-g") !== state.filter;
+    }
+  });
+  Array.prototype.forEach.call(grid.querySelectorAll(".grp"), function (x) {
+    if (state.filter === "all") { x.hidden = false; return; }
+    var g = x.getAttribute("data-g");
+    var any = false;
+    Array.prototype.forEach.call(grid.querySelectorAll('.p[data-g="' + g + '"]'), function (c) {
+      if (!c.hidden) any = true;
+    });
+    x.hidden = !any;
+  });
+});
+
+/* ---------- 撤销全部 ---------- */
+$("undo").addEventListener("click", function () {
+  var n = Object.keys(state.dirty).length;
+  Object.keys(state.original).forEach(function (k) {
+    state.values[k] = state.original[k];
+    delete state.dirty[k];
+    delete state.failed[k];
+    state.unlocked[k] = false;
+  });
+  $("result").hidden = true;
+  closeConfirm();
+  refreshAll();
+  toast("已撤销 " + n + " 项，回到原值", "info");
+});
+
+/* ---------- 二次确认 → 改为「先出报告，人工逐条看过才写」----------
+   2026-11-19 改造：原来直接 POST /api/d/config，但那条链路里锁定项会被拒，
+   一批改动只要碰到一个锁定项就整批 saved=false。现在改走三段式：
+       ① POST /api/params/report  出详细分析报告（不写盘）
+       ② 人读报告 → 勾选「已逐条阅读」
+       ③ POST /api/params/approve 拿批准 + POST /api/params/apply 写盘
+   硬锁项没有批准记录时 apply 会整批拒绝，不做部分写入。 */
+function dirtyPaths() {
+  // ui_key → 真源路径。后端 _normalize_changes 也认 ui_key，但这里先转成 path
+  // 是为了让报告里的标题直接用真源路径，跟真源文件对得上号。
+  // 注意字段名是 `_src`（后端 config_bridge 给的），不是 `src`/`path`——
+  // 写错就会静默退回 ui_key（chain__t_low），后端仍能靠 _ui_to_src 救回来，
+  // 但报告标题会变成下划线形式，跟真源文件对不上号。
+  return Object.keys(state.dirty).map(function (k) {
+    var p = state.defs[k] || {};
+    return {
+      path: p._src || p.path || p.src || k,
+      ui_key: k,
+      to: state.dirty[k],
+      from: state.original[k],
+      reason: ""
+    };
+  });
+}
+
+var rptState = { changes: [], text: "" };
+
+async function openReport(changes) {
+  rptState.changes = changes;
+  var rpt = $("rpt");
+  rpt.hidden = false;
+  $("rpt-body").innerHTML = '<div class="rpt__sub">正在生成报告…</div>';
+  $("rpt-warn").hidden = true;
+  $("rpt-ack").checked = false;
+  $("rpt-go").disabled = true;
+  try {
+    var res = await fetch("/api/params/report", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changes: changes })
+    });
+    var j = await res.json();
+    var d = j && j.data ? j.data : (j || {});
+    if (!d.ok) {
+      $("rpt-body").innerHTML = '<div class="rpt__row"><k>失败</k><div>' +
+        esc(d.message || "报告生成失败") + "</div></div>";
+      return;
+    }
+    renderReport(d.report);
+  } catch (err) {
+    $("rpt-body").innerHTML = '<div class="rpt__row"><k>失败</k><div>接口不可达：' +
+      esc(err && err.message ? err.message : "未知错误") + "</div></div>";
+  }
+}
+
+function renderReport(rep) {
+  var s = rep.summary || {};
+  $("rpt-sub").textContent = "共 " + (s.total || 0) + " 项 · 可编辑 " +
+    ((s.by_tier && s.by_tier.free) || 0) + " / 软锁 " + ((s.by_tier && s.by_tier.soft) || 0) +
+    " / 硬锁 " + ((s.by_tier && s.by_tier.hard) || 0);
+
+  var warn = rep.warnings || [];
+  if (warn.length) {
+    $("rpt-warn").hidden = false;
+    $("rpt-warn").innerHTML = warn.map(function (w) {
+      return "<div>⚠ " + esc(w) + "</div>";
+    }).join("");
+  } else {
+    $("rpt-warn").hidden = true;
+  }
+
+  var body = (rep.items || []).map(function (it, i) {
+    var h = '<div class="rpt__item"><div class="rpt__t">' +
+      "<b>" + (i + 1) + ". " + esc(it.label) + "</b>" +
+      "<code>" + esc(it.path) + "</code>" +
+      '<span class="rpt__badge" data-tier="' + esc(it.tier) + '">' + esc(it.tier_text) + "</span>" +
+      '<span class="rpt__delta"><del>' + esc(it.from_text) + "</del><ins>" + esc(it.to_text) + "</ins></span>" +
+      (it.delta && it.delta.pct != null
+        ? '<span class="rpt__badge">' + esc(it.delta.dir) + " " + it.delta.pct.toFixed(1) + "%</span>"
+        : "") +
+      (it.out_of_range ? '<span class="rpt__badge" data-tier="hard">越界</span>' : "") +
+      "</div>";
+    h += '<div class="rpt__row"><k>真源</k><div>' + esc(it.source) +
+      (it.source_note ? " · " + esc(it.source_note) : "") + "</div></div>";
+    var doc = it.doc || {};
+    if (doc.missing) {
+      h += '<div class="rpt__row"><k>说明</k><div>⚠ 此项暂无说明，需人工判断</div></div>';
+    } else {
+      h += '<div class="rpt__row"><k>含义</k><div>' + esc(doc.meaning) + "</div></div>";
+      if (doc.pairs_with && doc.pairs_with.length) {
+        h += '<div class="rpt__row"><k>配合</k><div>' +
+          doc.pairs_with.map(function (x) { return "<code>" + esc(x) + "</code>"; }).join("、") +
+          "</div></div>";
+      }
+      h += '<div class="rpt__row"><k>影响</k><div>' + esc(doc.final_effect) + "</div></div>";
+      h += '<div class="rpt__row"><k>连锁</k><div>' + esc(doc.chain) + "</div></div>";
+    }
+    if (it.steps && it.steps.length) {
+      h += '<div class="rpt__steps">' + it.steps.map(function (st) {
+        return "<div>" + esc(st) + "</div>";
+      }).join("") + "</div>";
+    }
+    return h + "</div>";
+  }).join("");
+
+  var cross = rep.cross_effects || [];
+  if (cross.length) {
+    body += '<div class="rpt__item"><div class="rpt__t"><b>同批互相影响</b></div>' +
+      cross.map(function (c) {
+        return '<div class="rpt__row"><k>' + esc(c.a) + " × " + esc(c.b) + "</k><div>" +
+          esc(c.why) + "</div></div>";
+      }).join("") + "</div>";
+  }
+  $("rpt-body").innerHTML = body || '<div class="rpt__sub">没有可显示的项</div>';
+}
+
+function closeReport() {
+  $("rpt").hidden = true;
+  rptState.changes = [];
+}
+$("rpt-close").addEventListener("click", closeReport);
+$("rpt-ack").addEventListener("change", function () {
+  $("rpt-go").disabled = !$("rpt-ack").checked;
+});
+
+/* 预演：走 apply 的 dry_run，把准入判断完整跑一遍但不落盘 */
+$("rpt-dry").addEventListener("click", async function () {
+  $("rpt-dry").disabled = true;
+  try {
+    var res = await fetch("/api/params/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changes: rptState.changes, dry_run: true })
+    });
+    var j = await res.json();
+    var d = j && j.data ? j.data : (j || {});
+    if (!d.ok) {
+      var blk = d.blocked || [];
+      $("rpt-warn").hidden = false;
+      $("rpt-warn").innerHTML = "<div>⚠ 预演未通过：" + esc(d.message || "") + "</div>" +
+        blk.map(function (b) {
+          return "<div>· " + esc(b.path) + "：" + esc(b.reason) + "</div>";
+        }).join("");
+      toast("预演未通过：" + blk.length + " 项被拦", "danger");
+      return;
+    }
+    toast("预演通过，可以安全写入", "ok");
+  } catch (err) {
+    toast("预演失败：接口不可达", "danger");
+  } finally {
+    $("rpt-dry").disabled = false;
+  }
+});
+
+/* 确认写入：先 approve（给硬锁项拿到批准记录），再 apply */
+$("rpt-go").addEventListener("click", async function () {
+  if (!$("rpt-ack").checked) return;
+  $("rpt-go").disabled = true;
+  try {
+    var changes = rptState.changes.slice();
+    // 只为硬锁项申请批准（其余档位不需要，申请了也是噪音）
+    var hardIdx = [];
+    var hardChanges = [];
+    try {
+      var tr = await fetch("/api/params/tiers");
+      var tj = await tr.json();
+      var td = tj && tj.data ? tj.data : (tj || {});
+      var tierMap = {};
+      (td.items || []).forEach(function (it) { tierMap[it.path] = it.tier; });
+      changes.forEach(function (c, i) {
+        if (tierMap[c.path] === "hard") { hardIdx.push(i); hardChanges.push(c); }
+      });
+    } catch (e) { /* 拿不到档位就当没有硬锁，apply 会自己拦并说明 */ }
+
+    if (hardChanges.length) {
+      var ar = await fetch("/api/params/approve", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ changes: hardChanges, source: "param_console" })
+      });
+      var aj = await ar.json();
+      var ad = aj && aj.data ? aj.data : (aj || {});
+      var ids = {};
+      (ad.approved || []).forEach(function (a) { ids[a.path] = a.id; });
+      hardIdx.forEach(function (idx, n) {
+        var p = hardChanges[n].path;
+        if (ids[p]) changes[idx] = Object.assign({}, changes[idx], { approval_id: ids[p] });
+      });
+    }
+
+    var res = await fetch("/api/params/apply", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ changes: changes })
+    });
+    var j = await res.json();
+    var d = j && j.data ? j.data : (j || {});
+    if (!d.ok) {
+      var blk = d.blocked || [];
+      $("result").className = "result result--bad";
+      $("result").innerHTML = "<span>" + esc(d.message || "写入被拒") + "</span>" +
+        (blk.length ? '<div class="result__list">' + blk.map(function (b) {
+          return "<span>" + esc(b.path) + " · " + esc(b.reason) + "</span>";
+        }).join("") + "</div>" : "");
+      $("result").hidden = false;
+      toast("写入被拒：" + (d.message || ""), "danger");
+      return;
+    }
+
+    var r = d.result || {};
+    $("result").className = "result";
+    $("result").innerHTML = "<span>已写入 <b>" + ((r.written || []).length) +
+      "</b> 个真源文件" +
+      (r.p0_pending ? " · 已记 <b>" + r.p0_pending + "</b> 条 P0 待办（硬锁项须重跑 P0）" : "") +
+      "</span>" +
+      '<div class="result__list">' + (r.written || []).map(function (w) {
+        return "<span>" + esc(w.file) + " · " + w.count + " 项</span>";
+      }).join("") + "</div>" +
+      (r.backups && r.backups.length
+        ? '<div class="result__list"><span>备份 ' + esc(r.backups.join(", ")) + "</span></div>"
+        : "");
+    $("result").hidden = false;
+
+    state.dirty = {};
+    state.failed = {};
+    Object.keys(state.unlocked).forEach(function (k) { state.unlocked[k] = false; });
+    state.original = {};
+    Object.keys(state.values).forEach(function (k) { state.original[k] = state.values[k]; });
+    refreshAll();
+    closeReport();
+    toast("已写入 " + (r.written || []).length + " 个真源文件", "ok");
+  } catch (err) {
+    $("result").className = "result result--bad";
+    $("result").textContent = "提交失败：接口不可达（" + (err && err.message ? err.message : "未知错误") + "）";
+    $("result").hidden = false;
+    toast("提交失败：接口不可达", "danger");
+  } finally {
+    $("rpt-go").disabled = !$("rpt-ack").checked;
+  }
+});
+
+/* ---------- 旧的直接 POST 收口：改为出报告 ---------- */
+$("apply").addEventListener("click", function () {
+  if (!canApply()) return;
+  openReport(dirtyPaths());
+});
+$("cancel").addEventListener("click", function () { closeConfirm(); });
+
+/* 旧二次确认按钮保留但不再走 /api/d/config —— 它是历史入口，
+   引导到报告抽屉，避免两套写盘逻辑并存。 */
+$("confirm-ok").addEventListener("click", function () {
+  closeConfirm();
+  openReport(dirtyPaths());
+});
+
+/* ---------- 启动：三个接口并行读取 ---------- */
+async function boot() {
+  try {
+    var res = await fetch("/api/d/config");
+    var j = await res.json();
+    if (!res.ok || j.ok === false || (j.data && j.data.ok === false)) {
+      throw new Error(j.message || "配置接口返回失败");
+    }
+    var cfg = j.data;
+    var groups = cfg.groups || [];
+    var got = [];
+    groups.forEach(function (g) { (g.params || []).forEach(function (p) { got.push(p.key); }); });
+    var missing = EXPECTED_KEYS.filter(function (k) { return got.indexOf(k) < 0; });
+    if (missing.length) throw new Error("接口参数缺项：" + missing.join(","));
+    state.source = j.source || "unknown";
+    $("st-source").textContent = state.source;
+    $("st-updated").textContent = cfg.updated_at || j.ts || "—";
+    $("src-text").textContent = state.source + (state.source === "stub" ? " · 演示数据" : " · 数据源");
+    $("src-pill").className = "pill " + (state.source === "stub" ? "pill--warn" : "pill--ok");
+    renderGroups(groups);
+    renderDrift(cfg);
+  } catch (err) {
+    grid.innerHTML = '<div class="prov__err">配置加载失败：' + esc(err.message) +
+      "（不显示内联参数，也不显示假值）</div>";
+    $("src-text").textContent = "加载失败";
+    return;
+  }
+  try {
+    var er = await fetch("/api/meta/enums");
+    var ej = await er.json();
+    state.enums = (ej.data && ej.data.enums && ej.data.enums.factor) || [];
+  } catch (err) { state.enums = []; }
+  var csvRow = row("f_enabled");
+  if (csvRow && state.enums.length) {
+    var box = csvRow.querySelector(".tags");
+    box.innerHTML = state.enums.map(function (it) {
+      return '<button class="tag" type="button" data-v="' + esc(it.value) +
+        '" aria-pressed="false" title="' + esc(it.label) + '">' + esc(it.value) + "</button>";
+    }).join("");
+    refreshRow("f_enabled");
+  }
+  try {
+    var pr = await fetch("/api/provenance");
+    renderProv(await pr.json());
+  } catch (err) {
+    $("pv-grid").innerHTML = '<div class="prov__err">溯源接口不可达（不显示绿色格子）</div>';
+  }
+}
+
+/* ---------- 训练 / 测试切分点 ----------
+   读 /api/params/cutover（当前值 + 改动历史），写走同一条 POST。
+   前端不做准入判断：日期格式、by/reason 必填、同值不写痕，全部由
+   d.data_root.set_cutover() 判定 —— 规则只允许有一份，否则迟早不一致。 */
+function cutCell(k, v) {
+  return '<div><b class="mono">' + esc(v == null ? "—" : v) + '</b><span>' + esc(k) + '</span></div>';
+}
+
+async function loadCutover() {
+  var v = $("cut-verdict"), g = $("cut-grid");
+  try {
+    var r = await fetch("/api/params/cutover");
+    var j = await r.json();
+    var d = (j && j.data) || j || {};
+    if (!d.ok) {
+      v.textContent = "读不到";
+      g.innerHTML = '<div class="prov__err">' + esc(d.message || "切分点接口不可用") + '</div>';
+      return;
+    }
+    v.textContent = (d.mode === "dev" ? "dev 模式（只能看训练段）" : "prod 模式");
+    if (!$("cut-date").value) $("cut-date").value = d.cutover_date || "";
+    g.innerHTML = cutCell("当前切分点", d.cutover_date) +
+                  cutCell("数据读取上限", d.max_date) +
+                  cutCell("历史改动", (d.history_count || 0) + " 条");
+    var h = d.history || [];
+    $("cut-hist-sum").textContent = "改动历史（" + h.length + " 条，最近在前）";
+    $("cut-hist").innerHTML = h.length
+      ? '<table class="table table--tight"><thead><tr><th>时间</th><th>从</th><th>到</th><th>谁</th><th>为什么</th></tr></thead><tbody>' +
+        h.map(function (x) {
+          return '<tr><td class="mono">' + esc(x.changed_at) + '</td><td class="mono">' + esc(x.old) +
+                 '</td><td class="mono">' + esc(x.new) + '</td><td>' + esc(x.by) +
+                 '</td><td class="small">' + esc(x.reason) + '</td></tr>';
+        }).join("") + '</tbody></table>'
+      : '<div class="small t2" style="padding:6px 0">还没有改动记录</div>';
+  } catch (err) {
+    v.textContent = "接口不可达";
+    g.innerHTML = '<div class="prov__err">/api/params/cutover 不可达</div>';
+  }
+}
+
+async function saveCutover() {
+  var msg = $("cut-msg");
+  msg.hidden = false;
+  var body = {
+    cutover_date: $("cut-date").value.trim(),
+    by: $("cut-by").value.trim(),
+    reason: $("cut-reason").value.trim()
+  };
+  if (!body.cutover_date) { msg.textContent = "新切分点不能为空（YYYY-MM-DD）"; return; }
+  if (!body.by) { msg.textContent = "「谁改的」必须填 —— 无署名不留痕"; return; }
+  if (!body.reason) { msg.textContent = "「为什么改」必须填 —— 理由为空等于噪声"; return; }
+  if (!confirm("确认把切分点改到 " + body.cutover_date + " ？\n\n往更晚调 = 放宽防作弊，此操作会写进留痕账。")) return;
+  try {
+    var r = await fetch("/api/params/cutover", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    });
+    var j = await r.json();
+    var d = (j && j.data) || j || {};
+    msg.textContent = d.message || (d.ok ? "已保存" : "保存失败");
+    if (d.ok) { $("cut-reason").value = ""; loadCutover(); }
+  } catch (err) {
+    msg.textContent = "请求失败：" + (err && err.message ? err.message : err);
+  }
+}
+
+$("cut-save").addEventListener("click", saveCutover);
+
+/* ---------- HR-119 六段说明书 ---------- */
+function sixEsc(s) {
+  return String(s === null || s === undefined ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function loadSixIndex() {
+  var sel = $("six-pick");
+  fetch("/api/params/six").then(function (r) { return r.json(); }).then(function (j) {
+    var d = (j && j.data) || {};
+    var list = d.params || [];
+    $("six-right").textContent = list.length + " 个参数 · 逐条标「缺」";
+    sel.innerHTML = list.map(function (p) {
+      return '<option value="' + sixEsc(p.path) + '">' + sixEsc(p.name) + " · " + sixEsc(p.path) + "</option>";
+    }).join("");
+    if (list.length) renderSix(list[0].path);
+  }).catch(function (e) {
+    $("six-right").textContent = "索引加载失败";
+    $("six-out").innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
+function renderSix(path) {
+  if (!path) return;
+  var box = $("six-out");
+  box.innerHTML = '<div class="small muted">读取中…</div>';
+  fetch("/api/params/six?path=" + encodeURIComponent(path)).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  }).then(function (res) {
+    var d = (res.body && res.body.data) || {};
+    if (res.status !== 200 || !d.segments) {
+      box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+        sixEsc((res.body && res.body.error && res.body.error.message) || "取数失败") + "</div></div>";
+      return;
+    }
+    var rows = d.segments.map(function (s) {
+      var bad = s.missing;
+      return '<div style="padding:8px 0;border-bottom:1px solid var(--line,#eee)">' +
+        '<div class="small" style="font-weight:600;margin-bottom:3px">' + sixEsc(s.label) +
+        (bad ? ' <span class="tag3" style="color:#b42318">缺</span>' : "") + "</div>" +
+        '<div class="small" style="white-space:pre-wrap;' + (bad ? "color:#b42318" : "") + '">' +
+        sixEsc(bad ? (s.text || "抽不到（不是没写，是真没有）") : s.text) + "</div></div>";
+    }).join("");
+
+    var arrow = (d.arrows || []).map(function (a) {
+      return '<span class="mono small" style="display:inline-block;margin:0 6px 6px 0">' +
+        sixEsc(a.from) + ' --<span class="muted">' + sixEsc(a.label) + "</span>--> " +
+        sixEsc(a.to) + "</span>";
+    }).join('<span class="muted">｜</span>');
+
+    box.innerHTML =
+      '<div class="row"><b>' + sixEsc(d.name || d.path) + '</b>' +
+      '<span class="mono small muted" style="margin-left:8px">' + sixEsc(d.path) + "</span>" +
+      '<span class="spacer"></span><span class="pill-note">' + sixEsc(d.coverage) + "</span></div>" +
+      '<div style="margin-top:8px">' + rows + "</div>" +
+      '<div class="small" style="margin-top:10px"><b>依赖箭头（谁喂它 → 它算什么 → 喂给谁）</b>' +
+      '<div style="margin-top:6px">' + (arrow || '<span class="muted">没有可画的有证据边</span>') + "</div></div>";
+  }).catch(function (e) {
+    box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
+$("six-pick").addEventListener("change", function (ev) { renderSix(ev.target.value); });
+
+/* ---------- NF72 参数依赖图 ---------- */
+function drawGraph(doc) {
+  var W = 900, H = 620, cx = W / 2, cy = H / 2, R = 250;
+  var nodes = doc.nodes || [], edges = doc.edges || [];
+  var pos = {};
+  nodes.forEach(function (n, i) {
+    var a = (2 * Math.PI * i) / Math.max(nodes.length, 1) - Math.PI / 2;
+    pos[n.id] = [cx + R * Math.cos(a), cy + R * Math.sin(a)];
+  });
+  var lines = edges.map(function (e) {
+    var p1 = pos[e.a], p2 = pos[e.b];
+    if (!p1 || !p2) return "";
+    var declared = e.kind === "declared";
+    return '<line x1="' + p1[0].toFixed(1) + '" y1="' + p1[1].toFixed(1) +
+      '" x2="' + p2[0].toFixed(1) + '" y2="' + p2[1].toFixed(1) +
+      '" stroke="' + (declared ? "#0b6b53" : "#c9cdd4") + '" stroke-width="' +
+      (declared ? 1.6 : 1) + '"' + (declared ? "" : ' stroke-dasharray="3 4"') + "/>";
+  }).join("");
+  var dots = nodes.map(function (n) {
+    var p = pos[n.id];
+    var r = Math.min(4 + Math.sqrt(n.degree || 0) * 1.6, 9);
+    return '<g class="gnode" data-path="' + sixEsc(n.id) + '" style="cursor:pointer">' +
+      '<circle cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + r.toFixed(1) +
+      '" fill="' + (n.locked ? "#b42318" : "#1f6feb") + '" fill-opacity="0.85"/>' +
+      '<title>' + sixEsc(n.name + " · " + n.id + " · 度数 " + (n.degree || 0)) + "</title></g>";
+  }).join("");
+  return '<svg viewBox="0 0 ' + W + " " + H + '" style="width:100%;height:auto;background:' +
+    'var(--bg-2,#fafafa);border:1px solid var(--line,#e5e6eb);border-radius:8px">' +
+    lines + dots + "</svg>";
+}
+
+function loadGraph(path) {
+  var url = "/api/params/graph" + (path ? "?path=" + encodeURIComponent(path) : "");
+  var box = $("graph-out");
+  box.innerHTML = '<div class="small muted">绘制中…</div>';
+  fetch(url).then(function (r) {
+    return r.json().then(function (j) { return { status: r.status, body: j }; });
+  }).then(function (res) {
+    var d = (res.body && res.body.data) || {};
+    if (res.status !== 200 || !d.nodes) {
+      box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+        sixEsc((res.body && res.body.error && res.body.error.message) || "取图失败") + "</div></div>";
+      return;
+    }
+    var byKind = d.edges_by_kind || {};
+    $("graph-right").textContent = (d.center ? ("子图 · " + d.center + " · ") : "") +
+      (d.nodes_n || 0) + " 节点 / " + (d.edges_n || 0) + " 边（实 " + (byKind.declared || 0) +
+      " / 虚 " + (byKind.co_site || 0) + "）";
+    var warn = "";
+    if (d.dangling_n) {
+      warn = '<div class="banner banner--danger" style="margin-top:8px"><div class="banner__body">' +
+        '悬空边 ' + d.dangling_n + ' 条（端点不在 69 条里，说明 param_docs 有脏数据）：' +
+        sixEsc((d.dangling || []).map(function (x) { return x.edge + " 缺 " + x.missing; }).join("；")) +
+        "</div></div>";
+    }
+    var iso = d.isolated_n
+      ? '<div class="small muted" style="margin-top:8px">孤立节点 ' + d.isolated_n + " 个：" +
+        sixEsc((d.isolated || []).join("、")) + "</div>" : "";
+    box.innerHTML = drawGraph(d) + warn + iso +
+      (d.center ? '<div class="row" style="margin-top:8px"><button class="btn btn--sm" id="graph-all">看全图</button></div>' : "");
+    var back = $("graph-all");
+    if (back) back.addEventListener("click", function () { loadGraph(""); });
+    Array.prototype.forEach.call(box.querySelectorAll(".gnode"), function (g) {
+      g.addEventListener("click", function () { loadGraph(g.getAttribute("data-path")); });
+    });
+  }).catch(function (e) {
+    box.innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+      sixEsc(e && e.message ? e.message : e) + "</div></div>";
+  });
+}
+
+initTheme();
+boot();
+loadCutover();
+loadSixIndex();
+loadGraph("");
+</script>
+
+<div id="nj-offline-stamp" role="note"></div>
+<style>
+/* 离线版水印：可整段删除，不影响任何业务逻辑 */
+#nj-offline-stamp{position:fixed;right:14px;bottom:12px;z-index:60;font:500 11px/1.4 var(--mono,monospace);color:var(--t3,#7c8781);background:color-mix(in srgb,var(--card,#fff) 82%,transparent);border:1px solid var(--line2,rgba(0,0,0,.12));border-radius:999px;padding:4px 10px;backdrop-filter:blur(6px);pointer-events:none;opacity:.72}
+</style>
+<script>(function(){var el=document.getElementById('nj-offline-stamp');if(el)el.textContent='离线快照 · '+(window.__NJ_SNAP_AT__||'未知时间');})();</script>
+</body>
+</html>

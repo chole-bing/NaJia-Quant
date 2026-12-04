@@ -1,84 +1,130 @@
 #!/usr/bin/env python
 # -*- coding: utf-8 -*-
-"""生成「纳佳看板 · 离线版」。
+"""生成「纳佳工作台 · 离线全站」。
 
-作用：从正在运行的看板服务（默认 127.0.0.1:8877）抓一份 API 快照，并把
-总览页 + 静态资源派生成一个**不依赖任何服务、双击 index.html 就能看**的目录。
+作用：从正在运行的看板服务（默认 127.0.0.1:8877）抓取 GET 接口快照，把十屏
+派生成**不依赖任何服务**的静态站点，双击 index.html 即可进入，侧栏十项全可点。
 
 用法：
-    python tools/build.py                 # 抓最新快照并重建
-    python tools/build.py --base http://127.0.0.1:8877
-    python tools/build.py --no-fetch      # 只重建页面/资源，沿用已有 snapshot.js
+    python tools/build.py                       # 抓最新快照 + 重建十屏
+    python tools/build.py --no-fetch            # 沿用现有 snapshot.js
+    python tools/build.py --keep-pages          # 只更新数据，保留手改过的页面
+    python tools/build.py --sync-assets         # 强制同步线上 css/js（会冲掉美术改动）
 
-设计约束（改的时候别破坏）：
- 1. 快照存的是**服务端原始信封**（{ok, endpoint, data, ...}），不做任何裁剪或
-    改键。这样 nav_common.js 的 api() 解包逻辑与在线时逐字节一致。
- 2. index.html 只做三件事：改资源路径为相对、注入 snapshot+shim、去掉单屏用不
-    上的导航壳。页面自身的业务脚本一行不改 —— 免得以后与线上版本分叉。
- 3. 不 import 项目里的任何模块。这个目录要能被单独拷走。
+设计约束（改之前读完）：
+ 1. 快照存的是服务端**原始信封**（{ok, endpoint, data, ...}），不裁剪不改键。
+    nav_common.js 的 api() 解 .data，这样离线与在线逐字节同构。
+ 2. 页面只做四类机械改动：资源路径相对化、页内跳转相对化、注入三件套（快照/
+    shim/换肤）、加离线水印。**业务脚本一行不改**，避免与线上分叉。
+ 3. 导航的 href/key 映射在 assets/nav_common.js 副本里改，不在页面里改。
+ 4. 不 import 项目里的任何模块 —— 整个目录要能单独拷走。
+ 5. 护栏：assets/*.css 与已存在的页面默认都不覆盖；改动过就必须显式授权。
 """
 from __future__ import annotations
 
 import argparse
 import hashlib
 import json
+import re
 import shutil
 import sys
 import urllib.request
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent   # offline-board/（build.py 在 tools/ 里，退两层）
-ROOT = HERE.parent
 ASSETS = HERE / "assets"
-MANIFEST = HERE / ".build-manifest.json"        # 记录上次生成的 index.html 指纹，防手改被静默覆盖
+MANIFEST = HERE / ".build-manifest.json"
 
 PROJ = Path(r"E:\Deepseek Harness Project\纳佳量化工作台")
 SRC_STATIC = PROJ / "quant" / "ui" / "static"
 
-# 离线包需要哪些接口快照：路径 → 是否必需
-ENDPOINTS = {
-    "/api/overview": True,
-    "/api/loop/quality": True,
-    "/api/probes/latest": True,
-    "/api/meta/health": False,
-    "/api/meta/not_wired": False,
-    "/api/theme/list": False,
-    "/api/pref": False,
-    "/api/job": False,
-    "/api/a/tasks": False,
+# 十屏：源文件名 → 离线文件名（总览做首页）
+PAGES = {
+    "overview.html": "index.html",
+    "mining.html": "mining.html",
+    "convert.html": "convert.html",
+    "pitch.html": "pitch.html",
+    "risk.html": "risk.html",
+    "review.html": "review.html",
+    "params.html": "params.html",
+    "admin.html": "admin.html",
+    "trace.html": "trace.html",
+    "help.html": "help.html",
 }
 
-# 静态资源：源文件 → 目标文件名
+# 线上路由 → 离线文件名（nav_common.js 的 NAV.href 与页面内联链接都按这个改）
+HREF_MAP = {
+    "/": "index.html",
+    "/a": "mining.html", "/b": "convert.html", "/c": "pitch.html",
+    "/d": "risk.html", "/e": "review.html",
+    "/params": "params.html", "/admin": "admin.html",
+    "/trace": "trace.html", "/help": "help.html",
+}
+
+# 线上 NAV.key → 离线文件名（currentKey() 从 file:// 路径反推 key 用）
+KEY_BY_FILE = {
+    "index": "", "mining": "a", "convert": "b", "pitch": "c", "risk": "d",
+    "review": "e", "params": "params", "admin": "admin",
+    "trace": "trace", "help": "help",
+}
+
+# 抓全部 GET；核心接口抓不到直接失败，其余 SKIP 不致命（页面会显示「无法判定」）
+ENDPOINTS = [
+    "/api/job", "/api/meta/enums", "/api/meta/health", "/api/meta/not_wired",
+    "/api/theme/list", "/api/pref", "/api/provenance", "/api/overview",
+    "/api/overview/analysis", "/api/ask", "/api/a/tasks", "/api/a/form",
+    "/api/a/round", "/api/b/report", "/api/c/types", "/api/c/template",
+    "/api/c/preview", "/api/d/config", "/api/d/orders", "/api/d/conflicts",
+    "/api/e/report", "/api/e/interventions", "/api/admin/inspect",
+    "/api/admin/pipeline", "/api/admin/params", "/api/runs",
+    "/api/params/tiers", "/api/params/audit", "/api/params/explain",
+    "/api/params/cutover", "/api/trace", "/api/trace/runs",
+    "/api/probes/latest", "/api/loop/quality", "/api/c/methods",
+    "/api/mining/tools", "/api/mining/pipeline", "/api/params/six",
+    "/api/params/graph", "/api/factor/analyze", "/api/factor/series",
+    "/api/exposure/levels", "/api/exposure/chain", "/api/actions/preflight",
+]
+CORE = {
+    "/api/overview", "/api/loop/quality", "/api/probes/latest",
+    "/api/theme/list", "/api/pref", "/api/job", "/api/meta/health",
+    "/api/a/tasks", "/api/b/report", "/api/c/types", "/api/d/config",
+    "/api/e/report", "/api/admin/inspect", "/api/trace", "/api/params/tiers",
+}
+
+# 静态资源：源文件 → 目标文件名。offline-theme.js 是包内自有的，不在复制表。
 ASSETS_MAP = {
     "ui_common.css": "ui_common.css",
     "tokens.css": "tokens.css",
     "nav_common.js": "nav_common.js",
     "job_history.js": "job_history.js",
     "probe_banner.js": "probe_banner.js",
+    "pkg_gate.js": "pkg_gate.js",
 }
 
 
-def fetch_one(base: str, path: str, timeout: float = 8.0):
-    url = base.rstrip("/") + path
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+# --------------------------------------------------------------------------- 快照
+def fetch_one(base: str, path: str, timeout: float = 10.0):
+    req = urllib.request.Request(base.rstrip("/") + path,
+                                 headers={"Accept": "application/json"})
     with urllib.request.urlopen(req, timeout=timeout) as resp:
-        raw = resp.read().decode("utf-8")
-    return json.loads(raw)
+        return json.loads(resp.read().decode("utf-8"))
 
 
 def build_snapshot(base: str) -> dict:
     snap: dict = {}
-    for path, required in ENDPOINTS.items():
+    for path in ENDPOINTS:
+        core = path in CORE
         try:
             body = fetch_one(base, path)
             snap[path] = body
-            ok = body.get("ok") if isinstance(body, dict) else None
-            print(f"  [{'OK ' if ok else 'WARN'}] {path}  ({len(json.dumps(body))} B)")
+            print(f"  [{'OK ' if body.get('ok') else 'WARN'}] {path}")
         except Exception as exc:                       # noqa: BLE001
-            if required:
-                # 宪法一：必需项抓不到必须报错并指名，不许静默留空
-                raise SystemExit(f"FAIL: 必需接口取不到 {path} ← {type(exc).__name__}: {exc}")
-            print(f"  [SKIP] {path}  ← {type(exc).__name__}: {exc}")
+            if core:
+                raise SystemExit(
+                    f"FAIL: 必需接口取不到 {path} ← {type(exc).__name__}: {exc}\n"
+                    f"  离线全站不允许把核心数据静默留空；请确认 {base} 仍在运行。"
+                )
+            print(f"  [SKIP] {path} ← {type(exc).__name__}: {exc}")
     return snap
 
 
@@ -86,8 +132,7 @@ def write_snapshot(snap: dict) -> None:
     import datetime
     stamp = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     payload = json.dumps(snap, ensure_ascii=False, indent=0, sort_keys=True)
-    # `</` 只在字符串里可能出现，替换成 <\/ 后仍是合法 JSON，且不会提前闭合 <script>
-    payload = payload.replace("</", "<\\/")
+    payload = payload.replace("</", "<\\/")            # 防提前闭合 <script>
     body = (
         "/* 自动生成：tools/build.py —— 不要手改。\n"
         f"   快照时间：{stamp}\n"
@@ -96,76 +141,88 @@ def write_snapshot(snap: dict) -> None:
         f"window.__NJ_SNAP__ = {payload};\n"
         f"window.__NJ_SNAP_AT__ = {json.dumps(stamp)};\n"
     )
-    (ASSETS / "snapshot.js").write_text(body, encoding="utf-8")
-    print(f"  snapshot.js  {len(body.encode('utf-8'))} B / {len(snap)} 接口 / {stamp}")
+    out = ASSETS / "snapshot.js"
+    out.write_text(body, encoding="utf-8", newline="\n")
+    print(f"  snapshot.js  {out.stat().st_size} B / {len(snap)} 接口 / {stamp}")
+
+
+# --------------------------------------------------------------------------- 资源
+def patch_nav(js: str) -> str:
+    """改导航副本：相对 href、file:// 下的 currentKey、关掉需要后端的加载器。"""
+    for old, new in HREF_MAP.items():
+        needle = "href: '" + old + "'"
+        if needle in js:
+            js = js.replace(needle, "href: '" + new + "'")
+        else:
+            print(f"    [warn] NAV 里没找到 {needle}")
+    js = js.replace('<a class="snav__brand" href="/"',
+                    '<a class="snav__brand" href="index.html"')
+
+    # currentKey()：线上靠 pathname（/a），file:// 下 pathname 是 /E:/.../mining.html
+    pat = re.compile(r"  function currentKey\(\) \{.*?\n  \}", re.S)
+    mapping = json.dumps(KEY_BY_FILE, ensure_ascii=False)
+    repl = (
+        "  function currentKey() {\n"
+        "    // OFFLINE: file:// 下 pathname 带磁盘路径，改从文件名反推 NAV.key\n"
+        "    var m = String((global.location && global.location.pathname) || '')\n"
+        "      .split('/').pop().replace(/\\.html?$/, '');\n"
+        f"    var M = {mapping};\n"
+        "    return Object.prototype.hasOwnProperty.call(M, m) ? M[m] : '';\n"
+        "  }"
+    )
+    if not pat.search(js):
+        raise SystemExit("FAIL: nav_common.js 的 currentKey() 找不到，无法打离线补丁")
+    js = pat.sub(repl, js, count=1)
+
+    for call in ("    loadAsk();", "    loadTheme();"):
+        if call in js:
+            js = js.replace(call, "    /* " + call.strip() + "  [OFFLINE: 见 tools/build.py] */", 1)
+    return js
 
 
 def copy_assets(force: bool = False) -> None:
-    """复制静态资源。**默认不覆盖已存在的文件** —— 离线包是设计工作区，
-    assets/*.css 正是美术要改的东西；每次 build 都覆盖等于把人家的工作冲掉。
-    要拉线上最新版，显式加 --sync-assets。
-    """
+    """默认不覆盖已存在文件 —— assets/*.css 正是美术要改的东西。"""
     for src_name, dst_name in ASSETS_MAP.items():
         src = SRC_STATIC / src_name
         dst = ASSETS / dst_name
         if not src.exists():
-            raise SystemExit(f"FAIL: 静态资源缺失 {src}")
+            print(f"  [SKIP] 源资源缺失 {src}")
+            continue
         if dst.exists() and not force:
-            print(f"  {dst_name} 已存在 → 保留（--sync-assets 可强制同步线上版）")
+            print(f"  {dst_name} 已存在 → 保留")
             continue
         shutil.copyfile(src, dst)
         print(f"  {src_name} → assets/{dst_name}")
 
-    # nav_common.js 需要三处离线改造（只改导航壳，不动 UI 工具集）
     p = ASSETS / "nav_common.js"
     js = p.read_text(encoding="utf-8")
+    if "OFFLINE: file://" not in js:                 # 补丁幂等
+        js = patch_nav(js)
+        p.write_text(js, encoding="utf-8", newline="\n")
+        print("  nav_common.js 打补丁：相对 href / currentKey / 关 loadAsk+loadTheme")
 
-    guard = "function buildNav() {\n"
-    if guard not in js:
-        raise SystemExit("FAIL: nav_common.js 结构变了，buildNav 首行找不到；请人工核对")
-    if "OFFLINE-GUARD" not in js:
-        js = js.replace(
-            guard,
-            guard + "    // OFFLINE-GUARD：没有 [data-nav] 容器就不建侧栏（离线单屏版不需要）\n"
-                    "    if (!document.querySelector('[data-nav]')) return;\n",
-            1,
-        )
-    # 离线版不加载「问 dsh」与全站皮肤加载器（前者要后端，后者要 /static 绝对路径）
-    for call in ("    loadAsk();", "    loadTheme();"):
-        if call in js:
-            js = js.replace(call, "    /* " + call.strip() + "  [OFFLINE: 关闭，见 tools/build.py] */", 1)
-    p.write_text(js, encoding="utf-8")
-    print("  nav_common.js 打补丁：侧栏守卫 + 关掉 loadAsk/loadTheme")
+    # 包内自有的换肤脚本永远随包更新（它不是美术的工作文件）
+    print("  offline-theme.js 随包保留")
 
 
-def build_index() -> None:
-    src = SRC_STATIC / "pages" / "overview.html"
-    html = src.read_text(encoding="utf-8")
+# --------------------------------------------------------------------------- 页面
+def rel_hrefs(html: str) -> str:
+    """页内跳转相对化：href="/d" → href="risk.html"，保留 #hash 与引号形式。"""
+    def sub_q(m):
+        path, tail = m.group(1), (m.group(2) or "")
+        return 'href="' + HREF_MAP.get(path, path) + tail + '"'
 
-    # ① 资源绝对路径 → 相对
-    html = html.replace('href="/static/', 'href="assets/')
-    html = html.replace('src="/static/', 'src="assets/')
+    def sub_sq(m):
+        path, tail = m.group(1), (m.group(2) or "")
+        return "href='" + HREF_MAP.get(path, path) + tail + "'"
 
-    # ② 标题
-    html = html.replace("<title>总览</title>", "<title>纳佳看板 · 离线版</title>", 1)
+    html = re.sub(r'href="(/[a-z]*)(\#[^"]*)?"', sub_q, html)
+    html = re.sub(r"href='(/[a-z]*)(\#[^']*)?'", sub_sq, html)
+    return html
 
-    # ③ 注入 snapshot + shim（必须在任何业务脚本之前，且 shim 要在 snapshot 之后）
-    anchor = '<link rel="stylesheet" href="assets/tokens.css">'
-    if anchor not in html:
-        raise SystemExit("FAIL: index.html 注入锚点（tokens.css）找不到")
-    inject = (
-        anchor + "\n"
-        "<!-- 离线版注入：原始数据快照 + fetch 拦截层（见 assets/offline-shim.js 头注） -->\n"
-        '<script src="assets/snapshot.js"></script>\n'
-        '<script src="assets/offline-shim.js"></script>'
-    )
-    html = html.replace(anchor, inject, 1)
 
-    # ④ 去掉侧栏容器（单屏不需要；加回这行即可恢复，nav_common.js 有守卫）
-    html = html.replace("<div data-nav></div>\n", "")
-
-    # ⑤ 右下角快照水印（诚实标注这是快照，不是实时）
-    stamp = (
+def watermark() -> str:
+    return (
         '<div id="nj-offline-stamp" role="note"></div>\n'
         "<style>\n"
         "/* 离线版水印：可整段删除，不影响任何业务逻辑 */\n"
@@ -178,60 +235,90 @@ def build_index() -> None:
         "<script>(function(){var el=document.getElementById('nj-offline-stamp');"
         "if(el)el.textContent='离线快照 · '+(window.__NJ_SNAP_AT__||'未知时间');})();</script>\n"
     )
-    html = html.replace("</body>", stamp + "</body>", 1)
-
-    out = HERE / "index.html"
-    out.write_text(html, encoding="utf-8", newline="\n")   # 固定 LF：指纹必须与磁盘字节一致
-    MANIFEST.write_text(json.dumps({
-        "index_sha": hashlib.sha256(out.read_bytes()).hexdigest(),
-        "index_bytes": out.stat().st_size,
-    }, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(f"  index.html  {out.stat().st_size} B")
 
 
-def index_hand_edited() -> str | None:
-    """index.html 与上次生成的文件不同 → 返回说明；相同或没有记录 → None。
+def make_page(src_name: str, dst_name: str) -> str:
+    src = SRC_STATIC / "pages" / src_name
+    html = src.read_text(encoding="utf-8")
 
-    离线包是给人改样式的，重跑 build 会整份覆盖 index.html。宪法一（不许静默
-    覆盖用户的东西）在这里的落地方式：先比对指纹，改过就停下来要 --force。
-    """
-    idx = HERE / "index.html"
-    if not idx.exists() or not MANIFEST.exists():
-        return None
+    html = html.replace('href="/static/', 'href="assets/')
+    html = html.replace('src="/static/', 'src="assets/')
+    html = rel_hrefs(html)
+
+    # 标题标注
+    m = re.search(r"<title>(.*?)</title>", html, re.S)
+    if m and "离线版" not in m.group(1):
+        html = html[:m.start(1)] + m.group(1) + " · 离线版" + html[m.end(1):]
+
+    # 注入三件套：必须在本页任何业务脚本之前
+    inject = (
+        "<!-- 离线三件套：数据快照 + fetch 拦截 + 统一换肤（见 assets/ 下同名文件） -->\n"
+        '<script src="assets/snapshot.js"></script>\n'
+        '<script src="assets/offline-shim.js"></script>\n'
+        '<script src="assets/offline-theme.js" defer></script>\n'
+    )
+    idx = html.find("<script ")
+    if idx < 0:
+        idx = html.rfind("</head>")
+    if idx < 0:
+        raise SystemExit(f"FAIL: {src_name} 找不到注入点")
+    html = html[:idx] + inject + html[idx:]
+
+    html = html.replace("</body>", watermark() + "</body>", 1)
+    return html
+
+
+def load_manifest() -> dict:
+    if not MANIFEST.exists():
+        return {}
     try:
-        prev = json.loads(MANIFEST.read_text(encoding="utf-8")).get("index_sha")
-    except Exception:                              # noqa: BLE001
-        return None
-    if not prev:
-        return None
-    now = hashlib.sha256(idx.read_bytes()).hexdigest()
-    if now == prev:
-        return None
-    return ("index.html 已被手工改过（指纹与上次生成不一致）。\n"
-            "  → 只想更新数据：加 --keep-index（保留你的 index.html，只重抓 snapshot）\n"
-            "  → 确认丢弃页面改动：加 --force")
+        return json.loads(MANIFEST.read_text(encoding="utf-8"))
+    except Exception:                                  # noqa: BLE001
+        return {}
 
 
+def hand_edited(names: list[str]) -> list[str]:
+    mf = load_manifest()
+    pages = mf.get("pages", {})
+    out = []
+    for name in names:
+        p = HERE / name
+        if pages.get(name) and p.exists():
+            if hashlib.sha256(p.read_bytes()).hexdigest() != pages[name]:
+                out.append(name)
+    return out
+
+
+def write_pages(pages: dict[str, str], skip: bool = False) -> None:
+    mf = load_manifest()
+    recorded = dict(mf.get("pages", {}))
+    for dst, html in pages.items():
+        out = HERE / dst
+        if skip:
+            print(f"  {dst} 保留")
+            continue
+        out.write_text(html, encoding="utf-8", newline="\n")
+        recorded[dst] = hashlib.sha256(out.read_bytes()).hexdigest()
+        print(f"  {dst}  {out.stat().st_size} B")
+    MANIFEST.write_text(json.dumps({"pages": recorded}, ensure_ascii=False,
+                                   indent=2), encoding="utf-8")
+
+
+# --------------------------------------------------------------------------- main
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="http://127.0.0.1:8877")
     ap.add_argument("--no-fetch", action="store_true", help="沿用已有 snapshot.js")
-    ap.add_argument("--keep-index", action="store_true", help="只更新 snapshot，不动 index.html")
-    ap.add_argument("--force", action="store_true", help="丢弃 index.html 的手工改动，强制重生成")
+    ap.add_argument("--keep-pages", action="store_true", help="只更新数据，保留手改过的十屏")
+    ap.add_argument("--force", action="store_true", help="丢弃页面手工改动，强制重建")
     ap.add_argument("--sync-assets", action="store_true",
-                    help="强制用线上最新版覆盖 assets/*.css|js（会丢掉美术在离线包里的样式改动）")
+                    help="强制用线上版覆盖 assets css/js（会冲掉美术改动）")
     args = ap.parse_args()
 
-    (HERE / "assets").mkdir(parents=True, exist_ok=True)
-
-    guarded = index_hand_edited()
-    if guarded and not args.force and not args.keep_index:
-        raise SystemExit("FAIL: " + guarded)
-
-    print("[1/3] 静态资源")
+    print("[1/4] 静态资源")
     copy_assets(force=args.sync_assets)
 
-    print("[2/3] 数据快照")
+    print("[2/4] 数据快照")
     if args.no_fetch:
         if not (ASSETS / "snapshot.js").exists():
             raise SystemExit("FAIL: --no-fetch 但 assets/snapshot.js 不存在")
@@ -239,13 +326,28 @@ def main() -> int:
     else:
         write_snapshot(build_snapshot(args.base))
 
-    print("[3/3] 页面")
-    if args.keep_index:
-        print("  --keep-index：保留现有 index.html（注意：新增接口的 shim 无需重建页面）")
+    edited = hand_edited(list(PAGES.values()))
+    if args.keep_pages:
+        skip = True
+    elif edited and not args.force:
+        raise SystemExit(
+            "FAIL: 以下页面已被手工改过，拒绝覆盖：\n  " + "\n  ".join(edited) +
+            "\n  → 只更新数据：加 --keep-pages\n  → 确认丢弃改动：加 --force"
+        )
     else:
-        build_index()
+        skip = False
 
-    print("\n完成。直接双击 index.html 即可（file:// 可用，无需服务）。")
+    print("[3/4] 十屏派生")
+    built = {}
+    for src, dst in PAGES.items():
+        if skip and (HERE / dst).exists():
+            continue
+        built[dst] = make_page(src, dst)
+    write_pages(built, skip=skip)
+
+    print("[4/4] 完成")
+    print(f"  十屏 {len(PAGES)} 个 / 快照 {len((ASSETS/'snapshot.js').read_text(encoding='utf-8'))} 字符")
+    print("  双击 index.html 进入（file:// 可用，无需服务）")
     return 0
 
 

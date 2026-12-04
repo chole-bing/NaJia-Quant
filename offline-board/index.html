@@ -3,12 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>纳佳看板 · 离线版</title>
+<title>总览 · 离线版</title>
 <link rel="stylesheet" href="assets/ui_common.css">
 <link rel="stylesheet" href="assets/tokens.css">
-<!-- 离线版注入：原始数据快照 + fetch 拦截层（见 assets/offline-shim.js 头注） -->
-<script src="assets/snapshot.js"></script>
-<script src="assets/offline-shim.js"></script>
 <style>
 /* 今日看板：只加布局与状态色，配色取 ui_common.css 令牌（带 fallback）。
    tokens.css 已接入，兜底值与 ink 逐位一致，故 fallback 只是防御性写法。 */
@@ -134,11 +131,16 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
 #ov-seven .ov7__src b{color:var(--t2);font-weight:600}
 #ov-seven .ov7--missing .ov7__src{color:var(--sem-warn,var(--warn))}
 </style>
+<!-- 离线三件套：数据快照 + fetch 拦截 + 统一换肤（见 assets/ 下同名文件） -->
+<script src="assets/snapshot.js"></script>
+<script src="assets/offline-shim.js"></script>
+<script src="assets/offline-theme.js" defer></script>
 <script src="assets/job_history.js"></script>
 <script src="assets/nav_common.js"></script>
 <script src="assets/probe_banner.js"></script>
 </head>
 <body>
+<div data-nav></div>
 
 <!-- HR-67 风格选择器：5 套主题，选完写 localStorage + /api/pref -->
 <nav id="ov-theme" aria-label="风格选择">
@@ -294,7 +296,7 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
         <span class="tag tag--line" id="ov-src-tag">暂无</span>
         <span class="pill-note" id="ov-ts"></span>
         <span class="spacer"></span>
-        <a class="btn btn--sm" href="/help">看术语与版本说明</a>
+        <a class="btn btn--sm" href="help.html">看术语与版本说明</a>
       </div>
     </div>
   </footer>
@@ -566,7 +568,7 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       if (st === 'absent' || st === 'error' || st === 'failed') {
         // P-UI：首页只读，交互控件数必须为 0。这里用链接承载「生成研判」，
         // 无脚本时仍能跳到帮助页，脚本在时由 bindBrief 接管（preventDefault）。
-        h += '<a class="btn btn--ghost" data-brief-go="1" href="/help#brief" style="margin-top:9px">' +
+        h += '<a class="btn btn--ghost" data-brief-go="1" href="help.html#brief" style="margin-top:9px">' +
           '生成研判</a>';
       }
     }
@@ -702,7 +704,7 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       '<div class="kpi__label">待你动手</div>' +
       '<div class="kpi__value num ' + cls + '">' + UI.esc(att.length) + ' 项</div>' +
       '<div class="kpi__sub">策略预警 ' + UI.esc(att.length) + ' · 告警 ' + dval(d.alert_count_disp) + ' 条</div>' +
-      '<div class="row"><a class="btn btn--sm" href="/e">看策略</a><a class="btn btn--sm" href="/d">看告警</a></div>' +
+      '<div class="row"><a class="btn btn--sm" href="review.html">看策略</a><a class="btn btn--sm" href="risk.html">看告警</a></div>' +
       '</article>';
   }
 

@@ -1,4 +1,4 @@
-# 纳佳看板 · 视觉改造手册（给美术 / 视觉 Agent）
+# 纳佳工作台 · 离线全站视觉改造手册（给美术 / 视觉 Agent）
 
 > 配套：`offline-board/README.md`（怎么打开、怎么更新数据）
 > 参照图：`docs/screenshot-ink.png`（当前 ink 主题整页）
@@ -14,9 +14,10 @@
 
 ---
 
-## 1. 这一屏在回答什么
+## 1. 这一站在回答什么
 
-一句话：**「今天要不要动手，以及为什么」。**
+首页（总览）一句话：**「今天要不要动手，以及为什么」。**
+其余九屏各回答一个具体问题，见 §2.5。十屏共用同一套导航、设计令牌与组件库。
 
 它不是行情终端，也不是仪表盘大屏。读者只有一个场景：早上打开，30 秒内判断今天该不该交易、有没有东西坏了。所以视觉上真正要抢眼的是**结论**和**异常**，不是数据密度。
 
@@ -37,14 +38,39 @@
 |---|---|---|
 | `assets/tokens.css` | **5 套主题的配色**（`--bg/--card/--t1/--acc…` 覆盖） | 换肤主战场 |
 | `assets/ui_common.css` | **通用组件**（card / grid / badge / btn / banner / table） | 改版式主战场 |
-| `index.html` 的 `<style>`（第 12–136 行，文件头那个） | **本屏专属组件**：`.ov7` 七块、`.fresh` 数据日条、`.brief` 研判、`.sv` 策略榜、`#ov-theme` 皮肤按钮 | 只改这几个组件时才动这里 |
+| `index.html` 的 `<style>`（第 9–133 行，文件头那个） | **本屏专属组件**：`.ov7` 七块、`.fresh` 数据日条、`.brief` 研判、`.sv` 策略榜、`#ov-theme` 皮肤按钮 | 只改这几个组件时才动这里 |
 | `index.html` 的 `<script>`（第 301 行起） | 取数 + 填值 + 组装 HTML 字符串 | **只读不改**（要改也只能改里面拼出来的 class，不能改 id / 数据键） |
-| `assets/nav_common.js` | 导航壳 + `UI` 工具集（`esc/api/mount` 等） | 侧栏已关，一般不用动 |
+| `assets/nav_common.js` | 十屏共用导航壳（`SNAV_CSS`）+ `UI` 工具集（`esc/api/mount`） | 改导航样式就在这里；href/key 已离线化 |
+| `assets/offline-theme.js` | 九屏的统一换肤按钮（总览页用自带 `#ov-theme`） | 要统一按钮样式，这里 + 总览内联那段都要改 |
 | `assets/snapshot.js`、`assets/offline-shim.js` | 数据与管路 | **禁改** |
 
 > 一句话记法：**颜色去 tokens，零件去 ui_common，本屏特产在 index.html 的 style 块。**
 
 > **你的改动是安全的**：`tools/build.py` 默认不覆盖已存在的 `assets/*.css`，也会检测 `index.html` 被手改后拒绝重建（须显式 `--keep-index` 或 `--force`）。唯一会冲掉你工作的命令是 `--sync-assets`，别随手加。
+
+---
+
+## 2.5 十屏速查（全站版）
+
+| 导航 | 离线文件 | 这屏在回答什么 | 主要接口 | 主体锚点 / 零件 |
+|---|---|---|---|---|
+| 总览 | `index.html` | 今天要不要动手 | `/api/overview`、`/api/loop/quality`、`/api/probes/latest` | `.page-head`、`#ov-seven`、`.ov7`、`.brief`、`.sv` |
+| A 因子挖掘 | `mining.html` | 任务跑到哪一轮、因子过没过闸门 | `/api/a/tasks`、`/api/a/round`、`/api/factor/analyze` | 任务列表 + 运行进度 + 因子表 |
+| B 通达信转换 | `convert.html` | 公式翻译成了什么、校验过没过 | `/api/b/parse`、`/api/b/translate`、`/api/b/verify` | 输入 / 输出双栏 + 报告 |
+| C 盘感转策略 | `pitch.html` | 口述变成 config 了吗 | `/api/c/types`、`/api/c/preview`、`/api/c/methods` | 类型选择 + 问答 + 配置预览 |
+| D 风控网关 | `risk.html` | 九步传导链走到哪、指令表长什么样 | `/api/d/config`、`/api/d/preview`、`/api/exposure/*` | 参数组 + 传导链 + 指令表 |
+| E 绩效复盘 | `review.html` | 三通道入账对不对、干预批没批 | `/api/e/report`、`/api/e/interventions` | 报表 + 审批列表 |
+| P 参数台 | `params.html` | 66 项参数的三处真源一致吗 | `/api/params/tiers`、`/api/params/six`、`/api/params/graph` | 参数网格 + 风险条 + 变更历史 |
+| 控 控制台 | `admin.html` | 全链路巡检、参数总控 | `/api/admin/inspect`、`/api/admin/pipeline`、`/api/runs` | 巡检卡 + 流水线 |
+| T 运行追踪 | `trace.html` | 每一步用了哪些参数 | `/api/trace`、`/api/trace/runs` | 追踪表 |
+| ? 说明 | `help.html` | 术语与版本 | 静态文本（无接口） | 文档流 |
+
+### 十屏共用的两个东西
+
+1. **左侧导航**在 `assets/nav_common.js` 的 `SNAV_CSS` 字符串里（固定宽约 200px；`.snav` / `.snav__link` / `.snav__tag` / `.snav__label` / `.snav__head` / `.snav__foot`）。**改一处十屏全变**，这是好事也是风险：改完要至少抽查三页。当前页高亮由 `currentKey()` 从文件名反推（`index`→总览、`mining`→A…）。
+2. **右上换肤按钮**有两份实现：总览用页面内联 `#ov-theme`（第 100–117 行那套），其余九屏由 `assets/offline-theme.js` 注入同款。`offline-theme.js` 检测到 `#ov-theme` 已存在就跳过，所以总览不会变成两套；参数台（`params.html`）也自带换肤 UI，脚本按文件名跳过。**统一改样式时要改三处**（总览内联、参数台内联、`offline-theme.js`）；更省事的做法是删掉那两处内联，全部交给 `offline-theme.js`。
+
+> 十屏的 DOM 与线上逐字一致（只把 `/static/` 路径和页内 `href` 做了相对化）。所以线上截图、线上踩坑记录都能直接拿来对。
 
 ---
 
@@ -228,11 +254,12 @@
 
 ## 8. 验收（改完自己过一遍）
 
-1. **五主题各截一张**：`index.html?theme=ink|neon|tool|paper|ocean`。这个参数只预览、不写盘。
-2. **三档宽度**：1280（版心满）、1100（断点 `max-width:1100px`）、720（断点 `max-width:720px`，栅格塌成单列）。第二档以上不该出现横向滚动条。
-3. **对比度自查**：正文 ≥4.5:1、辅助 ≥3.0:1。尤其看浅色主题的卡片头、链接、黄/绿语义色。
-4. **空态别躲**：把 `snapshot.js` 里某个接口删掉再看 —— 页面应显示「无法判定」而不是空白或假数。（改完记得复原）
-5. **中文不换行错位**：`.pill-note` 那一排 6 个事实条在 1100px 下最容易挤成两行。
+1. **十屏全部点一遍**：导航十项逐个打开，确认没有 404、没有整页空白。当前页高亮要跟着走（总览 / A / B / C / D / E / P / 控 / T / ?）。
+2. **主题覆盖**：总览页用 `?theme=ink|neon|tool|paper|ocean` 各截一张（只预览、不写盘）；再挑两屏（建议参数台、风控网关）切 `paper` 看浅色是否漏了令牌。
+3. **三档宽度**：1280（版心满）、1100（断点 `max-width:1100px`）、720（断点 `max-width:720px`，栅格塌成单列）。第二档以上不该出现横向滚动条。
+4. **对比度自查**：正文 ≥4.5:1、辅助 ≥3.0:1。尤其看浅色主题的卡片头、链接、黄/绿语义色。
+5. **空态别躲**：把 `snapshot.js` 里某个接口删掉再看 —— 页面应显示「无法判定」而不是空白或假数。（改完记得复原）
+6. **中文不换行错位**：总览 `.pill-note` 那排 6 个事实条在 1100px 下最容易挤成两行。
 
 ---
 
@@ -243,7 +270,7 @@
 | 换主色 | `tokens.css` 各主题 `--acc` + `ui_common.css` `--p1` | 两处同步；顺带看 `--p2`（浅底）和 `--acc-soft` |
 | 加大呼吸感 | `ui_common.css` 的 `--pad` / `--gap` | 20/16 → 24/20；`--maxw` 若跟着加到 1360，注意七块会变 5 列 |
 | 换字体 | `--font` / `--mono` | 数字列一定保留 `tabular-nums`，否则金额对不齐 |
-| 七块改 3 列 | `index.html` 第 126 行 `#ov-seven .ov7-grid` | `minmax(280px,1fr)` → `minmax(360px,1fr)` 即自然变 3 列 |
+| 七块改 3 列 | `index.html` 第 123 行 `#ov-seven .ov7-grid` | `minmax(280px,1fr)` → `minmax(360px,1fr)` 即自然变 3 列 |
 | 一屏更聚焦 | `#ov-seven` 之后加 `display:none` 到区块 11–13 | 只留 P0–P2；但**别删 DOM**，脚本还在往里写 |
 | 皮肤按钮换形态 | `index.html` 内 `#ov-theme button` 那段 | 现在是有主色的圆点 + 24px 命中区；要改胶囊/色块都行，保留 `data-t` 和 `aria-pressed` |
 
@@ -251,5 +278,5 @@
 
 ## 10. 交付前一句话
 
-改完请在提报里写清：**改了哪个文件、哪几行、哪套主题、验过哪几档宽度**。
+改完请在提报里写清：**改了哪个文件、哪几行、影响哪几屏、哪套主题、验过哪几档宽度**。
 只说"优化了视觉"的改动，下一轮没人敢合并。

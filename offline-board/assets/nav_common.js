@@ -7,16 +7,16 @@
   'use strict';
 
   var NAV = [
-    { href: '/', key: '', label: '总览', tag: '读', hint: '今天要不要动手' },
-    { href: '/a', key: 'a', label: '因子挖掘', tag: 'A', hint: '建任务 · 跑轮次 · 过五闸门' },
-    { href: '/b', key: 'b', label: '通达信转换', tag: 'B', hint: '公式 → 代码 → 校验' },
-    { href: '/c', key: 'c', label: '盘感转策略', tag: 'C', hint: '问句式口述 → config.json' },
-    { href: '/d', key: 'd', label: '风控网关', tag: 'D', hint: '九步传导链 → 指令表' },
-    { href: '/e', key: 'e', label: '绩效复盘', tag: 'E', hint: '三通道入账 · 干预审批' },
-    { href: '/params', key: 'params', label: '参数台', tag: 'P', hint: '66 项参数 · 三处真源' },
-    { href: '/admin', key: 'admin', label: '控制台', tag: '控', hint: '全链路巡检 · 数据流 · 参数总控' },
-    { href: '/trace', key: 'trace', label: '运行追踪', tag: 'T', hint: 'HR-44 · 每步用了哪些参数 · 无记录显式标注' },
-    { href: '/help', key: 'help', label: '说明', tag: '?', hint: '术语表 · 不骗你' }
+    { href: 'index.html', key: '', label: '总览', tag: '读', hint: '今天要不要动手' },
+    { href: 'mining.html', key: 'a', label: '因子挖掘', tag: 'A', hint: '建任务 · 跑轮次 · 过五闸门' },
+    { href: 'convert.html', key: 'b', label: '通达信转换', tag: 'B', hint: '公式 → 代码 → 校验' },
+    { href: 'pitch.html', key: 'c', label: '盘感转策略', tag: 'C', hint: '问句式口述 → config.json' },
+    { href: 'risk.html', key: 'd', label: '风控网关', tag: 'D', hint: '九步传导链 → 指令表' },
+    { href: 'review.html', key: 'e', label: '绩效复盘', tag: 'E', hint: '三通道入账 · 干预审批' },
+    { href: 'params.html', key: 'params', label: '参数台', tag: 'P', hint: '66 项参数 · 三处真源' },
+    { href: 'admin.html', key: 'admin', label: '控制台', tag: '控', hint: '全链路巡检 · 数据流 · 参数总控' },
+    { href: 'trace.html', key: 'trace', label: '运行追踪', tag: 'T', hint: 'HR-44 · 每步用了哪些参数 · 无记录显式标注' },
+    { href: 'help.html', key: 'help', label: '说明', tag: '?', hint: '术语表 · 不骗你' }
   ];
 
   var state = {
@@ -404,11 +404,11 @@
   ].join('\n');
 
   function currentKey() {
-    var p = (global.location && global.location.pathname) || '/';
-    p = p.replace(/\/+$/, '');
-    if (p === '' || p === '/index.html') return '';
-    if (p === '/help') return 'help';
-    return p.replace(/^\//, '');
+    // OFFLINE: file:// 下 pathname 带磁盘路径，改从文件名反推 NAV.key
+    var m = String((global.location && global.location.pathname) || '')
+      .split('/').pop().replace(/\.html?$/, '');
+    var M = {"index": "", "mining": "a", "convert": "b", "pitch": "c", "risk": "d", "review": "e", "params": "params", "admin": "admin", "trace": "trace", "help": "help"};
+    return Object.prototype.hasOwnProperty.call(M, m) ? M[m] : '';
   }
 
   function injectSnavCss() {
@@ -466,7 +466,7 @@
     aside.id = 'ui-snav';
     aside.innerHTML =
       '<div class="snav__head">' +
-      '<a class="snav__brand" href="/" title="纳佳量化工作台 · 总览">' +
+      '<a class="snav__brand" href="index.html" title="纳佳量化工作台 · 总览">' +
       '<span class="snav__mark">纳</span>' +
       '<span class="snav__name">纳佳量化<small>工作台 · 九屏</small></span></a>' +
       '<button class="snav__toggle" data-snav-toggle type="button" aria-expanded="true" title="收起侧栏">‹</button>' +

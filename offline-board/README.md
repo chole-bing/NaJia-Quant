@@ -1,6 +1,6 @@
-# 纳佳看板 · 离线版
+# 纳佳工作台 · 离线全站
 
-一个**不依赖任何服务**的静态看板：双击 `index.html` 就能看，用 `file://` 打开即可，不需要 Python、不需要 8877 端口、不需要 DSH。
+**十屏全在里面。** 双击 `index.html` 进入总览，左侧导航十项全能点，不需要 Python、不需要 8877 端口、不需要 DSH，也不需要网络。
 
 用途：给视觉/设计迭代用（改配色、改版式、改信息层级），不必担心把线上工作台改坏。
 
@@ -10,14 +10,31 @@
 
 | 动作 | 做法 |
 |---|---|
-| 打开 | 双击 `index.html`（或拖进浏览器） |
-| 换主题 | 右上角 5 个圆点；选择记在 `localStorage`，下次打开还在 |
-| 指定主题直接开 | `index.html?theme=paper` 之类；**这只预览，不写盘** |
-| 改样式 | 改 `assets/ui_common.css`（组件层）/ `assets/tokens.css`（配色层）刷新即见 |
-| 更新数据 | 跑 `quant\.venv\Scripts\python.exe offline-board\tools\build.py`（需 8877 在跑） |
-| 既改样式又要更新数据 | `build.py --keep-index` —— 只重抓数据，保留你改过的 `index.html` |
+| 打开 | 双击 `index.html`；左侧十屏自由切换 |
+| 换主题 | 任意页右上角 5 个彩色圆点；选择记 `localStorage`，全站生效 |
+| 指定主题预览 | `index.html?theme=paper`（**不写盘**） |
+| 改样式 | `assets/ui_common.css`（组件层）/ `assets/tokens.css`（配色层），刷新即见 |
+| 更新数据 | `quant\.venv\Scripts\python.exe offline-board\tools\build.py`（需 8877 在跑） |
+| 既改样式又更新数据 | `build.py --keep-pages` —— 只重抓数据，保留你改过的十个页面 |
 | 拉线上最新样式 | `build.py --sync-assets` —— **会覆盖你在 `assets/` 里的改动**，谨慎 |
 | 拷走 | 整个 `offline-board/` 目录复制到任何机器，直接开 |
+
+---
+
+## 十屏一览
+
+| 导航 | 文件 | 这屏干什么 |
+|---|---|---|
+| 总览 | `index.html` | 今天要不要动手（首页） |
+| A 因子挖掘 | `mining.html` | 建任务 · 跑轮次 · 过五闸门 |
+| B 通达信转换 | `convert.html` | 公式 → 代码 → 校验 |
+| C 盘感转策略 | `pitch.html` | 口述 → config.json |
+| D 风控网关 | `risk.html` | 九步传导链 → 指令表 |
+| E 绩效复盘 | `review.html` | 三通道入账 · 干预审批 |
+| P 参数台 | `params.html` | 66 项参数 · 三处真源 |
+| 控 控制台 | `admin.html` | 全链路巡检 · 数据流 · 参数总控 |
+| T 运行追踪 | `trace.html` | 每步用了哪些参数 |
+| ? 说明 | `help.html` | 术语表 · 版本说明 |
 
 ---
 
@@ -25,49 +42,48 @@
 
 ```
 offline-board/
-  index.html                 页面（派生自 quant/ui/static/pages/overview.html）
+  index.html / mining.html / convert.html / pitch.html / risk.html
+  review.html / params.html / admin.html / trace.html / help.html
   assets/
     ui_common.css            组件层：card / grid / badge / btn / banner …（主战场）
     tokens.css               配色层：5 套主题的令牌覆盖（主战场）
-    snapshot.js              【禁改】数据快照，9 个接口的服务端原始响应
+    nav_common.js            十屏共用导航 + UI 工具集（已改相对 href/key）
+    offline-theme.js         九屏的统一换肤按钮（overview 用自带那套）
+    snapshot.js              【禁改】43 个 GET 接口的原始响应，约 897KB
     offline-shim.js          【禁改】fetch 拦截层，把 /api/* 指到 snapshot.js
-    nav_common.js            导航壳 + UI 工具集（侧栏已关，见文件内 OFFLINE-GUARD）
-    probe_banner.js          顶部红灯横幅（读 /api/probes/latest）
-    job_history.js           作业历史渲染（本屏未用到）
+    probe_banner.js / job_history.js / pkg_gate.js
   docs/
-    ART-BRIEF.md             ← 视觉改造手册，美术从这里开始
-    screenshot-ink.png       当前 ink 主题整页参照图
+    ART-BRIEF.md             ← 全站视觉改造手册，美术从这里开始
+    screenshot-ink.png       总览 ink 主题参照图
   tools/
-    build.py                 重新生成 index.html + snapshot.js
+    build.py                 重新生成十屏 + snapshot.js
+  .build-manifest.json       页面指纹（防手改被静默覆盖）
 ```
 
 ---
 
 ## 和线上版的差异（只有这 5 处，别当成 bug）
 
-1. **去掉了左侧导航栏**。单屏不需要；`index.html` 里加回 `<div data-nav></div>` 即恢复（但 NAV 只剩「总览」一项）。
-2. **数据是快照**，右下角有「离线快照 · 时间」角标。它不是实时数。
-3. **/api 请求走本地快照**，未收录的接口返回 503 + 明确说明，页面按自己的「无法判定」分支渲染 —— 不编假数。
-4. **写操作不落盘**（`/api/pref` 例外，只写 localStorage）。点「生成研判」这类按钮会失败，属预期。
-5. **关掉了「问 dsh」对话条**（`loadAsk` 需要后端）。
+1. **数据是快照**，右下角有「离线快照 · 时间」角标；43 个 GET 接口在生成时抓一次，之后不再变。
+2. **写操作不落盘**：点「开始轮次」「应用预设」「生成研判」等按钮会收到明确的离线失败提示。这是对的 —— 离线版不能真的跑作业。
+3. **/api 请求走本地快照**：快照未收录的接口返回 503 + 说明缺什么，页面按自己的「无法判定」分支渲染，不编假数。
+4. **关掉了「问 dsh」对话条**（它要后端）。
+5. **导航 href 改成相对文件名**（`index.html` 等），否则 `file://` 下点导航会跳到磁盘根目录。当前页高亮改由文件名反推（`nav_common.js` 里的 `currentKey()`）。
+
+除了这五处，页面 DOM、脚本、样式与线上逐字一致。
 
 ---
 
 ## 再加接口的步骤
 
-编辑 `tools/build.py` 顶部的 `ENDPOINTS`，加一行路径，重跑即可。抓不到会被记为 `[SKIP]`；标 `True` 的（必需项）抓不到会直接报错退出，不会静默留空。
+编辑 `tools/build.py` 顶部的 `ENDPOINTS` 列表加一行路径，重跑。抓不到会记 `[SKIP]`；`CORE` 集合里的核心接口抓不到会直接报错退出，不会静默留空。
 
-## 重跑会覆盖 index.html（已加护栏）
+## 护栏（别手删 `.build-manifest.json`）
 
-`build.py` 生成的是整份页面。为了不把美术改的东西冲掉，它会比对 `index.html` 的指纹：
-
-- 没改过 → 正常覆盖；
-- 改过 → **停下来报错**，并给两条路：`--keep-index`（保留页面、只更新数据）或 `--force`（确认丢弃页面改动）。
-
-指纹记在 `.build-manifest.json`，别手删 —— 删了等于"改过也不拦"。
-
-`assets/` 同理：`build.py` **默认不覆盖已存在的文件**，所以美术改的 css 是安全的；要拉线上最新版必须显式 `--sync-assets`。
+- **页面**：手改过就拒绝覆盖，必须显式 `--keep-pages`（保页面）或 `--force`（认了）。
+- **assets**：默认不覆盖已存在文件，美术改的 css 安全；要同步线上必须显式 `--sync-assets`。
+- 专门保护这两条，是因为上一版差一点就把两天的设计改动冲掉。
 
 ## 一句话提醒
 
-`assets/snapshot.js` 是数据、`assets/offline-shim.js` 是管路。这两个文件改坏了页面会显示「取不到」，不是显示错数 —— 但也别改。要改去看 `docs/ART-BRIEF.md`。
+`assets/snapshot.js` 是数据、`assets/offline-shim.js` 是管路，都别改。样式和版式见 `docs/ART-BRIEF.md`。
