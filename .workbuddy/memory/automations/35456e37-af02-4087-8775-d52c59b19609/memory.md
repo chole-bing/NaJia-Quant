@@ -138,3 +138,13 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
    完全可读），加控制组⑦专防过严。
 2. 「我跑通了」≠「体系认它」：P32 单独跑 GREEN，接进 run_probes 判 BROKEN（纯文本 vs JSON）。
 3. 我看错时间两次（10:19 估成 10:39），导致一度以为过了 G25 窗口。**查时间要用 date，不是脑算。**
+
+## 2026-12-04 14:49-16:16 · 第 58 轮（v2.8.33 · sweep · 87 分钟）
+- 版本闸 v2.8.33 ✓；preflight exit=0（C5 指纹无漂移）；开跑探针 37/37 全绿；卡 141 条正式转正（task_card_58.json）+ 老板亲提认领 TASK-6/TASK-8。
+- **blocker 7 条闭环 6 条**（全部带 cmd+exit）：TU 体检（distinct_pkg_sha=20>1）、TU-PKG-SHA、P11-F-DRY-HIST（HR-111 三侧一致：config/registry false、parquet 301 False+12 校准期）、G28-REGATE-OVERWRITE（selftest 3/3 + gate_57 regate=5 存活）、PT-运行追踪（check_run_trace exit=0 + 截图 + 反例 run 红）、PT-TRACE-E2E（HTTP 回读 recorded=true、override 差异标注）。
+- **抓出并修复两个真 bug**：① /api/factor/series 上线以来从未成功过（fn(params,payload) 约定 vs 旧签名 → TypeError 500），修复+固化 selftest_factor_series.py 8/8；② 13 动作两套判据打架（CLI 判前置不满足、API 只查锁），jobs.preflight_all 复用 check_actions.probe 修齐，控制台「为什么不能点」列第一次有真原因。
+- **TASK-8/HR-78 四页交付**（partial 待复核）：check_pages_usable.py 扩成五页+4 反例 exit=0；/a 因子 IC 表真渲染、/e 区间真重算（98→60 笔、基准同窗 -13.57%）、/admin 13 动作表、/trace E2E；启动实弹 a/task 回执 exit=0；未验：a/stop 实弹、物理改名反例。
+- 其他：HR-95 四项验收全过（missing_card exit=1 实测）；HR-112 三反例 8/8；HR-111/112 evidence 回写 implemented；5 条中文伪命令换可执行等价命令全 exit=0；HR-96 selftest 夹具过时修复（6/6）；别名路由 /mining 等 404→200 修复；问题单补 Q12/Q13。
+- **闸门终态 FAIL（25/4/2）**：G26（NF56-HR-56 需 3 个未来交易日，结构性）+ G28（r53 后无 PASS+regate 结构账）两条诚实红带回。round=58 不推进。诚实记录：a/run 实弹跑今日九步 exit=1（factors guard rc=4 源侧无当日数据——正确拒绝，P08 红立账 PROBE-P08）。
+- 坑：① bash heredoc 中文引号第三次翻车（改写 .py 文件）；② 管道吃退出码两次（$? 是 tail 的）；③ ui.server 重启需 PYTHONPATH 指向 venv site-packages（系统 python 无 pandas）；④ 截图路由 /mining 是 404 页（正规路由 /a）。
+- 下轮优先：NF56-HR-56（等交易日）→ R58-EVIDENCE-MISMATCH-5 剩余 5 条状态漂移逐条诊断 → HR-78/119/95 独立复核定 applied → G26/G28 随 PASS 收敛。

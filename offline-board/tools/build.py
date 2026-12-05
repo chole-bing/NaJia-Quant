@@ -300,7 +300,17 @@ def write_pages(pages: dict[str, str], skip: bool = False) -> None:
         out.write_text(html, encoding="utf-8", newline="\n")
         recorded[dst] = hashlib.sha256(out.read_bytes()).hexdigest()
         print(f"  {dst}  {out.stat().st_size} B")
-    MANIFEST.write_text(json.dumps({"pages": recorded}, ensure_ascii=False,
+    # 记录构建时的 git 版本，供 scripts/deploy_board.py --check 对账（无 git 时留空）
+    git_sha = ""
+    try:
+        r = subprocess.run(["git", "-C", str(PROJ), "rev-parse", "HEAD"],
+                           capture_output=True, text=True, timeout=10)
+        if r.returncode == 0:
+            git_sha = (r.stdout or "").strip()
+    except Exception:
+        pass
+    MANIFEST.write_text(json.dumps({"git_sha": git_sha, "built_at": __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+                                    "pages": recorded}, ensure_ascii=False,
                                    indent=2), encoding="utf-8")
 
 
