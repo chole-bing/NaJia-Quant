@@ -27,8 +27,10 @@ import hashlib
 import json
 import re
 import shutil
+import subprocess
 import sys
 import urllib.request
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent.parent   # offline-board/（build.py 在 tools/ 里，退两层）
@@ -307,9 +309,11 @@ def write_pages(pages: dict[str, str], skip: bool = False) -> None:
                            capture_output=True, text=True, timeout=10)
         if r.returncode == 0:
             git_sha = (r.stdout or "").strip()
-    except Exception:
-        pass
-    MANIFEST.write_text(json.dumps({"git_sha": git_sha, "built_at": __import__("datetime").datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+        else:
+            print(f"  [警告] git rev-parse 失败 rc={r.returncode}: {(r.stderr or '').strip()[:120]}")
+    except Exception as e:
+        print(f"  [警告] 无法读取 git 版本: {type(e).__name__}: {e}")
+    MANIFEST.write_text(json.dumps({"git_sha": git_sha, "built_at": datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
                                     "pages": recorded}, ensure_ascii=False,
                                    indent=2), encoding="utf-8")
 
