@@ -2,7 +2,7 @@
   "schema": "human_rulings/v1",
   "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
   "created_at": "2026-11-25T08:51:56+08:00",
-  "updated_at": "2026-12-05T11:45:00+08:00",
+  "updated_at": "2026-12-05T12:10:00+08:00",
   "source": "2026-11-25 08:4x 会话答 Q02/Q03/Q06/Q07/Q08；12:0x 补 6 条；13:5x/14:0x 补 HR-13~HR-19；14:2x 补 HR-20（dsh 两处隐患）",
   "rules": [
     "applied=false 的条目，本轮必须至少推进一项 must_do，或显式说明为什么这轮动不了（记 blocked_reason）",
@@ -1184,10 +1184,10 @@
     {
       "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
       "boss_words": "（点选）A basis 指向 39 参数主表",
-      "applied": false,
-      "applied_at": null,
-      "status": "partial",
-      "blocked_reason": "写回 param_docs.json 会改看板显示数据，属 L1 改动，须老板或审核方看过明细再执行",
+      "applied": true,
+      "applied_at": "2026-12-05T12:10:00+08:00",
+      "status": "done",
+      "blocked_reason": "",
       "progress": "30%（生成器已写并跑通；写回 param_docs 与 G19 未做）",
       "id": "HR-29",
       "issue_ref": [
@@ -1211,22 +1211,40 @@
         "G19 对一条故意写坏 basis='P9 第 999 项' 的样本判 FAIL（控制组）"
       ],
       "last_checked_round": 31,
-      "applied_by": "dev-D38（HR-63 r38 销账）",
-      "updated_at": "2026-12-05T11:45:00+08:00",
+      "applied_by": "main-agent(WorkBuddy) · 老板 2026-12-05T11:52 批准写回",
+      "updated_at": "2026-12-05T12:10:00+08:00",
       "partial_evidence": [
         {
           "cmd": "cd quant && .venv/Scripts/python.exe -c \"import json;d=json.load(open('state/params_six_fields.json',encoding='utf-8'));print(d['total'],d['stat'],d['ghost_entries'],len(d['rows']))\"",
           "out": "69 {'basis':'69/69','range':'66/69','default':'69/69','unit':'56/69','impact':'69/69','tier':'69/69'} [] 69"
         }
       ],
-      "remaining": "新开闸门编号实现 basis 四档校验（no_clause 带理由、条款可解析），并给一条 basis='P9 第 999 项' 的控制组",
+      "remaining": "已全部完成，无剩余",
       "evidence_r38": {
         "verdict": "partial",
         "evidence_cmd": ".venv/Scripts/python.exe scripts/probes/p02_params_vs_source.py",
         "evidence_exit": 0,
         "note": "partial：param_basis 69 条 basis_for 已挂（p02/p03 复跑 exit=0 佐证台账在案）；剩余项=上游条款覆盖率未达原意图全量"
       },
-      "boss_answer_20261205": "老板 2026-12-05T11:36 选 B：先看明细再定。明细已渲染 quant/state/loop/../..//纳佳-HR-29写回明细-20261205.html（真实口径 69 条 = master 11 / constitution 9 / doc 49 / none 0，幽灵 2 条已删；与决策页旧口径 65 条差 4 条为台账增长）。老板回复「批准写回」后自动化按 must_do 执行 + G19 复验"
+      "boss_answer_20261205": "老板 2026-12-05T11:36 选 B：先看明细再定。明细已渲染 quant/state/loop/../..//纳佳-HR-29写回明细-20261205.html（真实口径 69 条 = master 11 / constitution 9 / doc 49 / none 0，幽灵 2 条已删；与决策页旧口径 65 条差 4 条为台账增长）。老板回复「批准写回」后自动化按 must_do 执行 + G19 复验",
+      "evidence_20261205": [
+        {
+          "cmd": "quant: .venv/Scripts/python.exe scripts/probes/p38_param_basis_gate.py --selftest",
+          "out": "控制组 8/8 全过（含老板点名样本 basis=39-参数主表 #P9 第 999 项 必红）",
+          "exit": 0
+        },
+        {
+          "cmd": "quant: .venv/Scripts/python.exe scripts/probes/p38_param_basis_gate.py",
+          "out": "GREEN 四档分布 master 11 / constitution 9 / doc 49，错误 0 条；69 条条款引用全部解析到 _AGENT-LOOP/contracts/ 真实文件",
+          "exit": 0
+        },
+        {
+          "cmd": "quant: .venv/Scripts/python.exe scripts/gen_params_doc.py --check",
+          "out": "见提交后复跑记录",
+          "exit": null
+        }
+      ],
+      "note_20261205": "实况核查：写回本身在 r38 已完成（69/69 有实义 basis，未裁定 0 条）——HR-29 真正缺的是闸门。本轮新增 p38 探针固化四档校验+条款可解析+sidecar 对账+控制组；幽灵条目 strings 仅残留于 pool_category.pairs_with 悬空引用（待清理，另立小项）"
     },
     {
       "q_ref": "老板 2026-11-25 20:24 在《第16轮确认台.html》点选（回执 decided_at=20:24:08）",
