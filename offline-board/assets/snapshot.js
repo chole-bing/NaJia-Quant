@@ -1,5 +1,5 @@
 /* 自动生成：tools/build.py —— 不要手改。
-   快照时间：2026-12-04 15:47:18
+   快照时间：2026-12-05 11:11:23
    接口数：43；键为 path（不含 query）。
    值是服务端原始信封 {ok, endpoint, data, ...}，api() 会解包成 .data。 */
 window.__NJ_SNAP__ = {
@@ -724,7 +724,7 @@ window.__NJ_SNAP__ = {
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/a/round": {
 "data": {
@@ -859,12 +859,12 @@ window.__NJ_SNAP__ = {
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/a/tasks": {
 "data": {
 "_adapter": "ledger.duckdb:trials",
-"as_of": "2026-12-04 15:47:16",
+"as_of": "2026-12-05 11:11:22",
 "budget": {
 "left": null,
 "total": null,
@@ -1081,7 +1081,7 @@ window.__NJ_SNAP__ = {
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/actions/preflight": {
 "data": {
@@ -1192,7 +1192,7 @@ window.__NJ_SNAP__ = {
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:18"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/admin/inspect": {
 "data": {
@@ -1245,7 +1245,7 @@ window.__NJ_SNAP__ = {
 },
 "total": 42
 },
-"as_of": "2026-12-04T15:47:17+08:00",
+"as_of": "2026-12-05T11:11:22+08:00",
 "daily_gaps": {
 "accepted_days": 6,
 "accepted_list": [
@@ -1881,54 +1881,75 @@ window.__NJ_SNAP__ = {
 ],
 "gap_summary": {
 "P0": 0,
-"P1": 7,
+"P1": 10,
 "P2": 0
 },
 "gaps": [
 {
-"detail": "runs/RUN-001/rounds 距今 425.9 小时（阈值 168）",
+"detail": "runs/RUN-001/rounds 距今 445.3 小时（阈值 168）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W2",
 "title": "W2 产物过期：轮次结果"
 },
 {
-"detail": "runs/RUN-001/gate_report.json 距今 219.1 小时（阈值 168）",
+"detail": "runs/RUN-001/gate_report.json 距今 238.5 小时（阈值 168）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W2",
 "title": "W2 产物过期：闸门报告"
 },
 {
-"detail": "runs/RUN-001/pool_snapshot.parquet 距今 429.7 小时（阈值 168）",
+"detail": "runs/RUN-001/pool_snapshot.parquet 距今 449.1 小时（阈值 168）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W2",
 "title": "W2 产物过期：池快照"
 },
 {
-"detail": "runs/RUN-001/params_lock_audit.json 距今 399.3 小时（阈值 168）",
+"detail": "runs/RUN-001/params_lock_audit.json 距今 418.7 小时（阈值 168）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W2",
 "title": "W2 产物过期：参数锁审计"
 },
 {
-"detail": "b/_ledger/INBOX.csv 距今 89.2 小时（阈值 24）",
+"detail": "b/_ledger/INBOX.csv 距今 108.6 小时（阈值 24）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W3",
 "title": "W3 产物过期：入库台账 INBOX"
 },
 {
-"detail": "c/packages 距今 337.5 小时（阈值 168）",
+"detail": "c/packages 距今 356.9 小时（阈值 168）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W4",
 "title": "W4 产物过期：已出包"
 },
 {
-"detail": "e/out/health_report_live.json 距今 408.8 小时（阈值 48）",
+"detail": "d/out 距今 25.9 小时（阈值 24）",
+"fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
+"level": "P1",
+"stage": "W5",
+"title": "W5 产物过期：分值表 scores_*"
+},
+{
+"detail": "d/out 距今 25.9 小时（阈值 24）",
+"fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
+"level": "P1",
+"stage": "W5",
+"title": "W5 产物过期：指令表 orders_*"
+},
+{
+"detail": "d/out 距今 25.9 小时（阈值 24）",
+"fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
+"level": "P1",
+"stage": "W5",
+"title": "W5 产物过期：告警 alerts_*"
+},
+{
+"detail": "e/out/health_report_live.json 距今 428.2 小时（阈值 48）",
 "fix": "确认日更/批跑调度是否还在跑（当前无调度器，需手工或补 cron）",
 "level": "P1",
 "stage": "W6",
@@ -1981,7 +2002,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 438.1,
+"age_hours": 457.5,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -1998,7 +2019,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 226.8,
+"age_hours": 246.2,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2030,7 +2051,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 432.7,
+"age_hours": 452.1,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2047,7 +2068,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 429.7,
+"age_hours": 449.1,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2064,7 +2085,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 219.1,
+"age_hours": 238.5,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2081,7 +2102,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 432.7,
+"age_hours": 452.1,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2098,7 +2119,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2134,7 +2155,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 425.9,
+"age_hours": 445.3,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2151,7 +2172,7 @@ window.__NJ_SNAP__ = {
 "state": "stale"
 },
 {
-"age_hours": 219.1,
+"age_hours": 238.5,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2168,7 +2189,7 @@ window.__NJ_SNAP__ = {
 "state": "stale"
 },
 {
-"age_hours": 429.7,
+"age_hours": 449.1,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2185,7 +2206,7 @@ window.__NJ_SNAP__ = {
 "state": "stale"
 },
 {
-"age_hours": 399.3,
+"age_hours": 418.7,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2225,7 +2246,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 89.2,
+"age_hours": 108.6,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2242,7 +2263,7 @@ window.__NJ_SNAP__ = {
 "state": "stale"
 },
 {
-"age_hours": 79.7,
+"age_hours": 99.1,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2281,7 +2302,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 24.2,
+"age_hours": 43.6,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2298,7 +2319,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 337.5,
+"age_hours": 356.9,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2338,7 +2359,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 0.0,
+"age_hours": 19.3,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2346,7 +2367,7 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 720,
 "kind": "file",
 "label": "参数真源 config.yaml",
-"mtime": "2026-12-04T15:44:18+08:00",
+"mtime": "2026-12-04T15:53:14+08:00",
 "note": "",
 "path": "d/config.yaml",
 "rows": null,
@@ -2355,7 +2376,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2369,10 +2390,10 @@ window.__NJ_SNAP__ = {
 "rows": 434,
 "rows_unit": "行",
 "size_kb": 47.4,
-"state": "fresh"
+"state": "stale"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {
 "emitted": 2
 },
@@ -2388,10 +2409,10 @@ window.__NJ_SNAP__ = {
 "rows": 434,
 "rows_unit": "行",
 "size_kb": 94.6,
-"state": "fresh"
+"state": "stale"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2405,10 +2426,10 @@ window.__NJ_SNAP__ = {
 "rows": 10,
 "rows_unit": "个文件",
 "size_kb": 7.0,
-"state": "fresh"
+"state": "stale"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2425,7 +2446,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 6.2,
+"age_hours": 19.2,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2433,16 +2454,16 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 24,
 "kind": "newest_parquet",
 "label": "事件层 events_*",
-"mtime": "2026-12-04T09:35:44+08:00",
+"mtime": "2026-12-04T16:00:53+08:00",
 "note": "最新 events_20261204.parquet（共 7 个）",
 "path": "d/out",
-"rows": 20,
+"rows": 40,
 "rows_unit": "行",
-"size_kb": 16.2,
+"size_kb": 23.5,
 "state": "fresh"
 },
 {
-"age_hours": 6.7,
+"age_hours": 26.1,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2459,7 +2480,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 6.2,
+"age_hours": 19.2,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2467,12 +2488,12 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 24,
 "kind": "newest_parquet",
 "label": "资金流 flow_*",
-"mtime": "2026-12-04T09:35:44+08:00",
+"mtime": "2026-12-04T16:00:52+08:00",
 "note": "最新 flow_20261204.parquet（共 7 个）",
 "path": "d/out",
-"rows": 305,
+"rows": 310,
 "rows_unit": "行",
-"size_kb": 17.2,
+"size_kb": 19.5,
 "state": "fresh"
 }
 ],
@@ -2487,17 +2508,17 @@ window.__NJ_SNAP__ = {
 "intro": "九步传导链。今天真正落地的产物是分值与指令表，因子/事件/宽度是它们的输入。",
 "missing_critical": [],
 "n_missing": 0,
-"n_ok": 8,
-"n_stale": 0,
+"n_ok": 5,
+"n_stale": 3,
 "name": "风控（D）",
 "page": "/d",
 "page_label": "风控网关",
-"verdict": "ok"
+"verdict": "stale"
 },
 {
 "checks": [
 {
-"age_hours": 0.1,
+"age_hours": 19.4,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2505,7 +2526,7 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 48,
 "kind": "file",
 "label": "健康度（模拟）",
-"mtime": "2026-12-04T15:41:35+08:00",
+"mtime": "2026-12-04T15:47:29+08:00",
 "note": "",
 "path": "e/out/health_report.json",
 "rows": null,
@@ -2514,7 +2535,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 408.8,
+"age_hours": 428.2,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2531,7 +2552,7 @@ window.__NJ_SNAP__ = {
 "state": "stale"
 },
 {
-"age_hours": 0.1,
+"age_hours": 19.4,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2539,7 +2560,7 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 168,
 "kind": "file",
 "label": "干预账本",
-"mtime": "2026-12-04T15:41:35+08:00",
+"mtime": "2026-12-04T15:47:29+08:00",
 "note": "",
 "path": "e/out/interventions.json",
 "rows": null,
@@ -2556,7 +2577,7 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 720,
 "kind": "file",
 "label": "复盘库 e.db",
-"mtime": "2026-12-04T15:47:17+08:00",
+"mtime": "2026-12-05T11:11:22+08:00",
 "note": "",
 "path": "e/e.db",
 "rows": null,
@@ -2586,7 +2607,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 5.4,
+"age_hours": 24.8,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2603,7 +2624,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 29.0,
+"age_hours": 48.4,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2620,7 +2641,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 5.4,
+"age_hours": 24.8,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2637,7 +2658,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 0.1,
+"age_hours": 19.3,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2645,12 +2666,12 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 720,
 "kind": "file",
 "label": "本地服务",
-"mtime": "2026-12-04T15:42:12+08:00",
+"mtime": "2026-12-04T15:56:11+08:00",
 "note": "",
 "path": "ui/server.py",
 "rows": null,
 "rows_unit": "",
-"size_kb": 67.0,
+"size_kb": 68.5,
 "state": "fresh"
 }
 ],
@@ -2672,7 +2693,7 @@ window.__NJ_SNAP__ = {
 {
 "checks": [
 {
-"age_hours": 53.4,
+"age_hours": 72.8,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2689,7 +2710,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 0.5,
+"age_hours": 19.1,
 "counts": {},
 "critical": true,
 "exists": true,
@@ -2697,16 +2718,16 @@ window.__NJ_SNAP__ = {
 "fresh_hours": 168,
 "kind": "file",
 "label": "最近一次结果",
-"mtime": "2026-12-04T15:19:52+08:00",
+"mtime": "2026-12-04T16:08:10+08:00",
 "note": "",
 "path": "accept/_last_check.json",
 "rows": null,
 "rows_unit": "",
-"size_kb": 13.8,
+"size_kb": 14.4,
 "state": "fresh"
 },
 {
-"age_hours": 40.7,
+"age_hours": 60.1,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2723,7 +2744,7 @@ window.__NJ_SNAP__ = {
 "state": "fresh"
 },
 {
-"age_hours": 69.8,
+"age_hours": 89.2,
 "counts": {},
 "critical": false,
 "exists": true,
@@ -2755,9 +2776,9 @@ window.__NJ_SNAP__ = {
 ],
 "summary": {
 "gap": 0,
-"ok": 5,
+"ok": 4,
 "stages": 9,
-"stale": 4
+"stale": 5
 },
 "threshold_note": "阈值按产物节奏设定：日更 24h / 周迭代 168h / 冻结源 720h"
 },
@@ -2767,11 +2788,11 @@ window.__NJ_SNAP__ = {
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/admin/params": {
 "data": {
-"as_of": "2026-12-04T15:47:17+08:00",
+"as_of": "2026-12-05T11:11:22+08:00",
 "daily_gaps": {
 "accepted_days": 6,
 "accepted_list": [
@@ -5906,9 +5927,9 @@ false
 }
 ],
 "source": {
-"age_hours": 0.0,
+"age_hours": 19.3,
 "error": null,
-"mtime": "2026-12-04T15:44:18+08:00",
+"mtime": "2026-12-04T15:53:14+08:00",
 "path": "d/config.yaml",
 "warning_count": 8,
 "warnings": [
@@ -5938,11 +5959,11 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/admin/pipeline": {
 "data": {
-"as_of": "2026-12-04T15:47:17+08:00",
+"as_of": "2026-12-05T11:11:22+08:00",
 "chain": "S₀ → 事件 → 名单 → F → 宽度 → 资金流 → S_final → 准入门槛 → 指令表",
 "daily_gaps": {
 "accepted_days": 6,
@@ -6629,14 +6650,14 @@ false
 {
 "checks": [
 {
-"age_hours": 0.0,
+"age_hours": 19.3,
 "counts": {},
 "exists": true,
 "files": null,
 "fresh_hours": 720,
 "kind": "file",
 "label": "信号源配置",
-"mtime": "2026-12-04T15:44:18+08:00",
+"mtime": "2026-12-04T15:53:14+08:00",
 "note": "",
 "path": "d/config.yaml",
 "rows": null,
@@ -6656,23 +6677,23 @@ false
 {
 "checks": [
 {
-"age_hours": 6.2,
+"age_hours": 19.2,
 "counts": {},
 "exists": true,
 "files": 7,
 "fresh_hours": 24,
 "kind": "newest_parquet",
 "label": "事件结果",
-"mtime": "2026-12-04T09:35:44+08:00",
+"mtime": "2026-12-04T16:00:53+08:00",
 "note": "最新 events_20261204.parquet（共 7 个）",
 "path": "d/out",
-"rows": 20,
+"rows": 40,
 "rows_unit": "行",
-"size_kb": 16.2,
+"size_kb": 23.5,
 "state": "fresh"
 },
 {
-"age_hours": 411.8,
+"age_hours": 431.2,
 "counts": {},
 "exists": true,
 "files": null,
@@ -6688,7 +6709,7 @@ false
 "state": "fresh"
 }
 ],
-"headline": "20 行 · 最新 events_20261204.parquet（共 7 个）",
+"headline": "40 行 · 最新 events_20261204.parquet（共 7 个）",
 "how": "抓取 → 归簇 → 主题折减（cap_ratio / recur_base / daily_base）",
 "n": 2,
 "name": "事件层 E_score",
@@ -6726,7 +6747,7 @@ false
 {
 "checks": [
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "exists": true,
 "files": null,
@@ -6742,14 +6763,14 @@ false
 "state": "fresh"
 },
 {
-"age_hours": 0.5,
+"age_hours": 19.3,
 "counts": {},
 "exists": true,
 "files": null,
 "fresh_hours": 720,
 "kind": "file",
 "label": "因子注册表",
-"mtime": "2026-12-04T15:20:01+08:00",
+"mtime": "2026-12-04T15:53:14+08:00",
 "note": "",
 "path": "d/f/registry.yaml",
 "rows": null,
@@ -6769,7 +6790,7 @@ false
 {
 "checks": [
 {
-"age_hours": 6.7,
+"age_hours": 26.1,
 "counts": {},
 "exists": true,
 "files": null,
@@ -6796,23 +6817,23 @@ false
 {
 "checks": [
 {
-"age_hours": 6.2,
+"age_hours": 19.2,
 "counts": {},
 "exists": true,
 "files": 7,
 "fresh_hours": 24,
 "kind": "newest_parquet",
 "label": "资金流",
-"mtime": "2026-12-04T09:35:44+08:00",
+"mtime": "2026-12-04T16:00:52+08:00",
 "note": "最新 flow_20261204.parquet（共 7 个）",
 "path": "d/out",
-"rows": 305,
+"rows": 310,
 "rows_unit": "行",
-"size_kb": 17.2,
+"size_kb": 19.5,
 "state": "fresh"
 }
 ],
-"headline": "305 行 · 最新 flow_20261204.parquet（共 7 个）",
+"headline": "310 行 · 最新 flow_20261204.parquet（共 7 个）",
 "how": "板块/个股资金流向，供 F_volume 与事件强度参考",
 "n": 6,
 "name": "资金流",
@@ -6823,7 +6844,7 @@ false
 {
 "checks": [
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {},
 "exists": true,
 "files": 10,
@@ -6836,7 +6857,7 @@ false
 "rows": 434,
 "rows_unit": "行",
 "size_kb": 47.4,
-"state": "fresh"
+"state": "stale"
 }
 ],
 "headline": "434 行 · 最新 scores_20261203.parquet（共 10 个）",
@@ -6845,19 +6866,19 @@ false
 "name": "S_final 合成",
 "note": "控制台只报行数与时间；逐标的分数请到 D 屏看",
 "optional": false,
-"state": "ok"
+"state": "stale"
 },
 {
 "checks": [
 {
-"age_hours": 0.1,
+"age_hours": 19.4,
 "counts": {},
 "exists": true,
 "files": null,
 "fresh_hours": 48,
 "kind": "file",
 "label": "健康度（进入 6b）",
-"mtime": "2026-12-04T15:41:35+08:00",
+"mtime": "2026-12-04T15:47:29+08:00",
 "note": "",
 "path": "e/out/health_report.json",
 "rows": null,
@@ -6866,14 +6887,14 @@ false
 "state": "fresh"
 },
 {
-"age_hours": 0.0,
+"age_hours": 19.3,
 "counts": {},
 "exists": true,
 "files": null,
 "fresh_hours": 720,
 "kind": "file",
 "label": "参数",
-"mtime": "2026-12-04T15:44:18+08:00",
+"mtime": "2026-12-04T15:53:14+08:00",
 "note": "",
 "path": "d/config.yaml",
 "rows": null,
@@ -6893,7 +6914,7 @@ false
 {
 "checks": [
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "counts": {
 "emitted": 2
 },
@@ -6908,7 +6929,7 @@ false
 "rows": 434,
 "rows_unit": "行",
 "size_kb": 94.6,
-"state": "fresh"
+"state": "stale"
 }
 ],
 "headline": "434 行 · emitted=2 · 最新 orders_20261203.csv（共 12 个）",
@@ -6917,17 +6938,17 @@ false
 "name": "指令表",
 "note": "",
 "optional": false,
-"state": "ok"
+"state": "stale"
 }
 ],
 "summary": {
 "missing": 0,
-"ok": 8,
+"ok": 6,
 "optional_skipped": 1,
 "required": 8,
-"stale": 0,
+"stale": 2,
 "steps": 9,
-"verdict": "九步全部就绪"
+"verdict": "6/8 步产物就绪（灰色为可选步）"
 }
 },
 "endpoint": "admin/pipeline",
@@ -6936,7 +6957,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/ask": {
 "data": {
@@ -8200,17 +8221,17 @@ false
 "summary": {
 "channel": "file-ticket",
 "consumer": {
-"age_s": 3,
-"alive": true,
-"last_event_at": "2026-12-04T07:43:28.902Z",
+"age_s": 64729,
+"alive": false,
+"last_event_at": "2026-12-04T09:00:15.279Z",
 "mode": "watch",
-"note": "",
+"note": "心跳已过期（64729s）→ dsh 可能已关闭或插件未加载",
 "pid": 9568,
 "processed": 1
 },
 "dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\ask",
 "dir_exists": true,
-"note": "消费者在线（watch）",
+"note": "离线：心跳已过期（64729s）→ dsh 可能已关闭或插件未加载。工单会存着，dsh 一开就立刻排空——不会丢，但不会及时",
 "pending": 0,
 "recent": 9
 }
@@ -8221,7 +8242,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/b/report": {
 "data": {
@@ -8327,7 +8348,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/c/methods": {
 "data": {
@@ -8661,7 +8682,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/c/preview": {
 "data": {
@@ -10535,7 +10556,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/c/template": {
 "data": {
@@ -10602,7 +10623,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/c/types": {
 "data": {
@@ -10951,7 +10972,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/d/config": {
 "data": {
@@ -16359,7 +16380,7 @@ false
 "t_low": 0.26
 },
 "trial_id": null,
-"updated_at": "2026-12-04T15:47:16+08:00"
+"updated_at": "2026-12-05T11:11:22+08:00"
 },
 "endpoint": "d/config",
 "job_id": null,
@@ -16367,12 +16388,12 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/d/conflicts": {
 "data": {
 "_adapter": "e.db 三通道持仓（口径 = perf.reconcile_rate）",
-"_generated_at": "2026-12-04 15:47:16",
+"_generated_at": "2026-12-05 11:11:22",
 "as_of": "2026-11-19",
 "conflicts": [
 {
@@ -16714,7 +16735,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/d/orders": {
 "data": {
@@ -23491,7 +23512,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/e/interventions": {
 "data": {
@@ -23505,9 +23526,9 @@ false
 "proposed": 3,
 "suppressed": 3
 },
-"generated_at": "2026-12-04T07:41:35+00:00",
+"generated_at": "2026-12-04T07:47:29+00:00",
 "locked": false,
-"note": "队列来自 e/out/interventions.json（generated_at=2026-12-04T07:41:35+00:00）。冷却阈值取 e/config.py::COOLDOWN_HOURS；配额与三闸门明细产物未落盘，对应位置显式留空，不填样例数。",
+"note": "队列来自 e/out/interventions.json（generated_at=2026-12-04T07:47:29+00:00）。冷却阈值取 e/config.py::COOLDOWN_HOURS；配额与三闸门明细产物未落盘，对应位置显式留空，不填样例数。",
 "queue": [
 {
 "action": "adjust_weight",
@@ -23523,7 +23544,7 @@ false
 "key": "cooling",
 "label": "冷却期已满",
 "note": "按 created_at 实时计算",
-"ok": false
+"ok": true
 },
 {
 "key": "quota",
@@ -23533,17 +23554,17 @@ false
 }
 ],
 "cooling": {
-"elapsed": 0.1,
-"elapsed_disp": "0",
+"elapsed": 19.4,
+"elapsed_disp": "19",
 "need": 4.0,
 "need_disp": "4",
 "note": "阈值 e/config.py::COOLDOWN_HOURS=4.0h",
-"ok": false,
+"ok": true,
 "unit": "hour"
 },
-"created_at": "2026-12-04T07:41:35+00:00",
-"expire_at": "2026-12-05T07:41:35+00:00",
-"id": "IV-3d3d043995b4",
+"created_at": "2026-12-04T07:47:29+00:00",
+"expire_at": "2026-12-05T07:47:29+00:00",
+"id": "IV-bb76a189f487",
 "params": {
 "from": 1.0,
 "verdict": "broken",
@@ -23557,7 +23578,7 @@ false
 "used": null,
 "used_disp": null
 },
-"reason": "verdict=broken，已于 2026-12-04T07:41:34+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升",
+"reason": "verdict=broken，已于 2026-12-04T07:47:29+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升",
 "source_channel": "paper",
 "status": "pending",
 "status_badge": "pending",
@@ -23579,7 +23600,7 @@ false
 "key": "cooling",
 "label": "冷却期已满",
 "note": "按 created_at 实时计算",
-"ok": false
+"ok": true
 },
 {
 "key": "quota",
@@ -23589,17 +23610,17 @@ false
 }
 ],
 "cooling": {
-"elapsed": 0.1,
-"elapsed_disp": "0",
+"elapsed": 19.4,
+"elapsed_disp": "19",
 "need": 4.0,
 "need_disp": "4",
 "note": "阈值 e/config.py::COOLDOWN_HOURS=4.0h",
-"ok": false,
+"ok": true,
 "unit": "hour"
 },
-"created_at": "2026-12-04T07:41:35+00:00",
-"expire_at": "2026-12-05T07:41:35+00:00",
-"id": "IV-4a3c8d81bd3a",
+"created_at": "2026-12-04T07:47:29+00:00",
+"expire_at": "2026-12-05T07:47:29+00:00",
+"id": "IV-a141f11c3a71",
 "params": {
 "from": 1.0,
 "verdict": "watch",
@@ -23635,7 +23656,7 @@ false
 "key": "cooling",
 "label": "冷却期已满",
 "note": "按 created_at 实时计算",
-"ok": false
+"ok": true
 },
 {
 "key": "quota",
@@ -23645,17 +23666,17 @@ false
 }
 ],
 "cooling": {
-"elapsed": 0.1,
-"elapsed_disp": "0",
+"elapsed": 19.4,
+"elapsed_disp": "19",
 "need": 4.0,
 "need_disp": "4",
 "note": "阈值 e/config.py::COOLDOWN_HOURS=4.0h",
-"ok": false,
+"ok": true,
 "unit": "hour"
 },
-"created_at": "2026-12-04T07:41:35+00:00",
-"expire_at": "2026-12-05T07:41:35+00:00",
-"id": "IV-4945fa97572e",
+"created_at": "2026-12-04T07:47:29+00:00",
+"expire_at": "2026-12-05T07:47:29+00:00",
+"id": "IV-23a144f57a89",
 "params": {
 "from": 1.0,
 "verdict": "degraded",
@@ -23699,12 +23720,12 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/e/report": {
 "data": {
 "_adapter": "e.db + e/metrics/perf.metrics",
-"_generated_at": "2026-12-04 15:47:17",
+"_generated_at": "2026-12-05 11:11:22",
 "accounting_warning": {
 "basis": "e/e.db trades(account='sim', side='buy') 只读汇总 + e.config.INIT_CAPITAL",
 "capital": 100000.0,
@@ -24274,7 +24295,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/exposure/chain": {
 "data": {
@@ -24439,12 +24460,12 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:18"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/exposure/levels": {
 "data": {
 "days_observed": 7,
-"generated_at": "2026-12-04T15:45:36",
+"generated_at": "2026-12-04T15:51:28",
 "levels": [
 0.4,
 0.3,
@@ -24616,7 +24637,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/factor/analyze": {
 "data": {
@@ -24722,7 +24743,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/factor/series": {
 "data": {
@@ -24738,7 +24759,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/job": {
 "actions": [
@@ -24757,6 +24778,30 @@ false
 "d/liquidate"
 ],
 "jobs": [
+{
+"action": "a/run",
+"argv": [
+"E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\.venv\\Scripts\\python.exe",
+"-m",
+"d.pipeline",
+"--as-of",
+"2026-12-04"
+],
+"created_at": "2026-12-04T16:00:09",
+"date": "2026-12-04",
+"error_summary": "factors  failed        49.9s       -  RuntimeError: rc=4：[guard] 请求 end=2026-12-04（交易日），但产出末日 2026\nconfig   ok             0.0s      57  \nchain    skipped        0.0s       -  依赖未完成：factors\naccept   skipped        0.0s       -  依赖未完成：chain\n------------------------------------------------------------------------------\n合计 ok=6 failed=1 skipped=2  耗时 116.3s  → state\\pipeline\\2026-12-04.json\n运行追踪 → state\\run_trace\\RUN-20261204-160206.json\n[job] status=failed exit_code=1 finished_at=2026-12-04T16:02:06",
+"exclusive": true,
+"exit_code": 1,
+"finished_at": "2026-12-04T16:02:06",
+"job_id": "a-run-20261204-160009-af90",
+"label": "跑 A 线九步（真实执行）",
+"log_path": "state\\jobs\\a-run-20261204-160009-af90.log",
+"pid": 47036,
+"requested_by": "ui/api/job",
+"started_at": "2026-12-04T16:00:09",
+"status": "failed",
+"timeout": 900
+},
 {
 "action": "a/task",
 "argv": [
@@ -25155,25 +25200,6 @@ false
 "started_at": "2026-12-01T05:03:05",
 "status": "stopped",
 "timeout": 900
-},
-{
-"action": "a/stop",
-"argv": [
-"builtin:a/stop"
-],
-"created_at": "2026-12-01T04:34:38",
-"date": "2026-12-01",
-"exclusive": false,
-"exit_code": 0,
-"finished_at": "2026-12-01T04:34:38",
-"job_id": "a-stop-20261201-043438-75ee",
-"label": "停止正在跑的 a/run",
-"log_path": "state\\jobs\\a-stop-20261201-043438-75ee.log",
-"pid": null,
-"requested_by": "ui/api/job",
-"started_at": "2026-12-01T04:34:38",
-"status": "success",
-"timeout": 120
 }
 ],
 "ok": true
@@ -25184,11 +25210,11 @@ false
 "note": "本卡只陈述机器判据：探针 exit 由 red/blocked 现场推、裁定欠账只数机读清单、TU 只报体检结论。缺源显示 null 与 missing，不显示任何默认绿。",
 "probe": {
 "blocked": 0,
-"exit": 0,
-"green": 37,
-"red": 0,
-"round": 57,
-"src": "state\\loop\\probe_report_57.json",
+"exit": 1,
+"green": 35,
+"red": 2,
+"round": 58,
+"src": "state\\loop\\probe_report_58.json",
 "total": 37
 },
 "rulings": {
@@ -25232,7 +25258,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/meta/enums": {
 "data": {
@@ -25613,7 +25639,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/meta/health": {
 "data": {
@@ -25915,10 +25941,10 @@ false
 ],
 "backend": "http.server（标准库）",
 "build_files": 41,
-"build_id": "20261204-151318-0a6f85e3",
-"build_id_now": "20261204-154212-235bdffe",
-"build_latest_mtime": "2026-12-04T15:13:18",
-"build_stale": true,
+"build_id": "20261204-155611-38cac565",
+"build_id_now": "20261204-155611-38cac565",
+"build_latest_mtime": "2026-12-04T15:56:11",
+"build_stale": false,
 "calendar_source": "trade_cal",
 "checks": [
 {
@@ -25942,13 +25968,13 @@ false
 ],
 "dsh": {
 "_source": "real",
-"banner": false,
-"detail": "浮层可用（status 探通，心跳 7 秒前）",
-"heartbeat_age_s": 6.5,
-"heartbeat_stale": false,
-"probe_error": null,
-"reachable": true,
-"text": ""
+"banner": true,
+"detail": "status 探不通；心跳停更 1078 分钟。看板本身可用，浮层入口/浮层动作在重启 dsh 前点不动。",
+"heartbeat_age_s": 64678.7,
+"heartbeat_stale": true,
+"probe_error": "URLError: <urlopen error timed out>",
+"reachable": false,
+"text": "浮层不可用（dsh 未运行，等重启）"
 },
 "endpoints": 75,
 "freshness": {
@@ -25956,14 +25982,14 @@ false
 "calendar_expired": false,
 "calendar_lag_days": 0,
 "calendar_source": "trade_cal",
-"checked_at": "2026-12-04T15:47:16",
+"checked_at": "2026-12-05T11:11:22",
 "evidence": {
 "daily_ext": "2026-12-03",
 "scores": "2026-12-03",
 "strategy": "2026-12-03"
 },
-"lag_trading_days": 0,
-"last_trade_date": "2026-12-03",
+"lag_trading_days": 1,
+"last_trade_date": "2026-12-04",
 "latest_available": "2026-12-03",
 "latest_source": "strategy_product",
 "message": "可用于当日决策",
@@ -25986,8 +26012,8 @@ false
 "/params",
 "/trace"
 ],
-"pid": 13460,
-"process_start": "2026-12-04T15:13:51",
+"pid": 30456,
+"process_start": "2026-12-05T11:10:30",
 "python": "3.x",
 "routes": 70,
 "service": "纳佳量化工作台 · UI",
@@ -25999,7 +26025,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/meta/not_wired": {
 "data": {
@@ -26023,7 +26049,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/mining/pipeline": {
 "data": {
@@ -26037,7 +26063,7 @@ false
 "exists": true,
 "lines": 407,
 "missing_files": [],
-"mtime": "2026-12-04 15:44:18",
+"mtime": "2026-12-04 15:53:14",
 "path": "d/config.yaml"
 },
 "artifact_broken": false,
@@ -26071,11 +26097,11 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/mining/tools": {
 "data": {
-"as_of": "2026-12-04 15:47:17",
+"as_of": "2026-12-05 11:11:23",
 "doc_missing": 52,
 "files": [
 {
@@ -27828,13 +27854,13 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/overview": {
 "data": {
 "_adapter": "overview_today.build_real + state/pipeline + d.data_root.etf_daily",
-"alert_count": 4,
-"alert_count_disp": "4",
+"alert_count": 5,
+"alert_count_disp": "5",
 "alerts": [
 {
 "at": "2026-11-16",
@@ -27842,7 +27868,7 @@ false
 "id": "P20260803-A-0004",
 "level": "broken",
 "level_label": "broken",
-"title": "sim · P20260803-A-0004：已于 2026-12-04T07:41:34+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升",
+"title": "sim · P20260803-A-0004：已于 2026-12-04T07:47:29+00:00 判 broken，需人工恢复（写 operator 执行 resume）后才回升",
 "tone": "bad"
 },
 {
@@ -27862,6 +27888,15 @@ false
 "level_label": "degraded",
 "title": "sim · P20260803-C-0003：连亏4笔",
 "tone": "warn"
+},
+{
+"at": "2026-12-04T16:02:06",
+"href": "/admin#job-a-run-20261204-160009-af90",
+"id": "job:a/run",
+"level": "broken",
+"level_label": "broken",
+"title": "动作 a/run 上次作业失败：[job] status=failed exit_code=1 finished_at=2026-12-04T16:02:06",
+"tone": "bad"
 },
 {
 "at": "2026-12-01T04:34:20",
@@ -27886,7 +27921,7 @@ false
 "href": "/e",
 "key": "pnl",
 "label": "最近交易日盈亏（sim·2026-11-16）",
-"sub": "策略日 2026-12-03（落后 1 个交易日，盘中·应收日 2026-12-03·今日数据未到 · 行情块 参考·非策略日（切片 2026-12-03）） · -0.03% · 估值日 2026-11-16（滞后 18 天，mark_to_last）",
+"sub": "策略日 2026-12-03（落后 1 个交易日，日历未覆盖今日 20261205，交易日状态未知 · 行情块 参考·非策略日（切片 2026-12-03）） · -0.03% · 估值日 2026-11-16（滞后 19 天，mark_to_last）",
 "tone": "num-down",
 "unit": "元"
 },
@@ -27895,7 +27930,7 @@ false
 "href": "/d",
 "key": "breadth",
 "label": "涨跌家数",
-"sub": "策略日 2026-12-03（落后 1 个交易日，盘中·应收日 2026-12-03·今日数据未到 · 行情块 参考·非策略日（切片 2026-12-03）） · 涨跌比 1.89 · 涨停 105 · 炸板率 +36.0% · as_of 2026-12-03",
+"sub": "策略日 2026-12-03（落后 1 个交易日，日历未覆盖今日 20261205，交易日状态未知 · 行情块 参考·非策略日（切片 2026-12-03）） · 涨跌比 1.89 · 涨停 105 · 炸板率 +36.0% · as_of 2026-12-03",
 "tone": "num-up",
 "unit": ""
 },
@@ -27904,22 +27939,22 @@ false
 "href": "/d",
 "key": "factors",
 "label": "F 因子覆盖",
-"sub": "策略日 2026-12-03（落后 1 个交易日，盘中·应收日 2026-12-03·今日数据未到 · 行情块 参考·非策略日（切片 2026-12-03）） · f_total 0.9 · 13 个源无数据",
+"sub": "策略日 2026-12-03（落后 1 个交易日，日历未覆盖今日 20261205，交易日状态未知 · 行情块 参考·非策略日（切片 2026-12-03）） · f_total 0.9 · 13 个源无数据",
 "tone": "bad",
 "unit": "个"
 },
 {
-"disp": "4",
+"disp": "5",
 "href": "/e",
 "key": "alerts",
 "label": "告警条数",
-"sub": "策略日 2026-12-03（落后 1 个交易日，盘中·应收日 2026-12-03·今日数据未到 · 行情块 参考·非策略日（切片 2026-12-03）） · 2 条需人工处理 · 其余为观察/降权",
+"sub": "策略日 2026-12-03（落后 1 个交易日，日历未覆盖今日 20261205，交易日状态未知 · 行情块 参考·非策略日（切片 2026-12-03）） · 3 条需人工处理 · 其余为观察/降权",
 "tone": "bad",
 "unit": "条"
 }
 ],
 "data_state": "latest_available",
-"headline": "今日 20261204 无产物，以下为策略日 2026-12-03（落后 1 个交易日，盘中·应收日 2026-12-03·今日数据未到 · 行情块 参考·非策略日（切片 2026-12-03））：4 条告警（2 条需人工处理）；sim 盈亏 -28.00 元；涨跌 3534 / 1868",
+"headline": "今日 20261205 无产物，以下为策略日 2026-12-03（落后 1 个交易日，日历未覆盖今日 20261205，交易日状态未知 · 行情块 参考·非策略日（切片 2026-12-03））：5 条告警（3 条需人工处理）；sim 盈亏 -28.00 元；涨跌 3534 / 1868",
 "latest_artifact_date": "2026-12-03",
 "market": [
 {
@@ -27946,6 +27981,13 @@ false
 {
 "code": "flow",
 "disp_chg": "",
+"disp_last": "频准激光 2.08亿",
+"name": "龙虎榜",
+"tone": "num-flat"
+},
+{
+"code": "flow",
+"disp_chg": "",
 "disp_last": "建设工业 1.44亿",
 "name": "龙虎榜",
 "tone": "num-flat"
@@ -27953,28 +27995,21 @@ false
 {
 "code": "flow",
 "disp_chg": "",
-"disp_last": "多氟多 -2232.90万",
-"name": "龙虎榜",
-"tone": "num-flat"
-},
-{
-"code": "flow",
-"disp_chg": "",
-"disp_last": "933.90亿 元",
+"disp_last": "9341.60亿 元",
 "name": "上证指数",
 "tone": "num-flat"
 },
 {
 "code": "flow",
 "disp_chg": "",
-"disp_last": "1154.13亿 元",
+"disp_last": "10891.00亿 元",
 "name": "深证综指",
 "tone": "num-flat"
 },
 {
 "code": "flow",
 "disp_chg": "",
-"disp_last": "2088.03亿 元",
+"disp_last": "20232.61亿 元",
 "name": "两市成交额合计",
 "tone": "num-flat"
 }
@@ -28004,7 +28039,7 @@ false
 "snapshot_state": "not_recorded",
 "source": "real",
 "sources": {
-"as_of": "2026-12-04T15:47:16",
+"as_of": "2026-12-05T11:11:22",
 "blocks": {
 "ov-advice": {
 "behind_days": 6,
@@ -28050,13 +28085,13 @@ false
 "themes",
 "items"
 ],
-"freshness": "today",
+"freshness": "lagged",
 "label": "事件",
 "source": "d/out/events_<date>.parquet（d/events/resolve.py）",
 "source_path": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\events_20261204.parquet",
 "status": "ok",
-"today_data": true,
-"updated_at": "2026-12-04T09:35:44"
+"today_data": false,
+"updated_at": "2026-12-04T16:00:53"
 },
 "ov-market": {
 "behind_days": -1,
@@ -28068,12 +28103,12 @@ false
 "limit_up",
 "zhaban_ratio"
 ],
-"freshness": "today",
+"freshness": "lagged",
 "label": "今日市场数据",
 "source": "d/out/breadth_daily.parquet",
 "source_path": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\breadth_daily.parquet",
 "status": "ok",
-"today_data": true,
+"today_data": false,
 "updated_at": "2026-12-04T09:06:50"
 },
 "ov-market-analysis": {
@@ -28085,12 +28120,12 @@ false
 "covered",
 "universe"
 ],
-"freshness": "today",
+"freshness": "lagged",
 "label": "市场数据分析",
 "source": "d/out/f_daily.parquet",
 "source_path": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\f_daily.parquet",
 "status": "ok",
-"today_data": true,
+"today_data": false,
 "updated_at": "2026-12-04T09:15:35"
 },
 "ov-strategy-brief": {
@@ -28118,48 +28153,51 @@ false
 "steps",
 "status"
 ],
-"freshness": "today",
+"freshness": "lagged",
 "label": "策略运行情况",
 "source": "state/pipeline/<date>.json",
 "source_path": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\pipeline\\2026-12-04.partial.json",
 "status": "ok",
-"today_data": true,
+"today_data": false,
 "updated_at": "2026-12-04T09:21:27"
 }
 },
 "blocks_without_today": [
 "ov-advice",
 "ov-event-analysis",
-"ov-strategy-brief"
+"ov-events",
+"ov-market",
+"ov-market-analysis",
+"ov-strategy-brief",
+"ov-strategy-run"
 ],
 "count": 7,
 "lagged_blocks": [
 "ov-advice",
 "ov-event-analysis",
-"ov-strategy-brief"
+"ov-events",
+"ov-market",
+"ov-market-analysis",
+"ov-strategy-brief",
+"ov-strategy-run"
 ],
 "ref_date": "2026-12-03",
 "schema": "r53+per-block-staleness",
 "status_semantics": "ok = 源声明存在且可读，不代表今天有数据；判断今天请读 today_data",
-"today_data_blocks": [
-"ov-events",
-"ov-market",
-"ov-market-analysis",
-"ov-strategy-run"
-],
-"today_data_count": 4,
-"today_note": "4/7 块有今日数据；其余按最新可用日显示，不冒充今天",
+"today_data_blocks": [],
+"today_data_count": 0,
+"today_note": "0/7 块有今日数据；其余按最新可用日显示，不冒充今天",
 "worst_behind_days": 8,
 "worst_block": "ov-event-analysis"
 },
 "staleness": {
-"behind_days": 1,
+"behind_days": 2,
 "latest_available": "2026-12-03",
 "market_date": "2026-12-03",
-"reason": "今日无数据：d/out 下没有 scores_20261204.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
 "render_available": "2026-12-03",
 "strategy_date": "2026-12-03",
-"today": "20261204"
+"today": "20261205"
 },
 "strategy_verdict": {
 "account_level": {
@@ -28296,157 +28334,16 @@ false
 "as_of": null,
 "data_state": "no_data",
 "events": {
-"escore": {
-"as_of": "2026-12-04",
-"disp": "1.0000",
-"effective": false,
-"note": "当日无生效事件 → E_score=1.0（无事件的层从乘积省略）",
-"value": 1.0
-},
-"funnel": {
-"candidates": 20,
-"clustered": 0,
-"themes": 0
-},
-"items": [
-{
-"at": "09:35",
-"source": "cls",
-"title": "国家消防工作“十五五”规划发布"
-},
-{
-"at": "09:35",
-"source": "cls",
-"title": "电子特气概念震荡走弱 华特气体跌超10%"
-},
-{
-"at": "09:31",
-"source": "cls",
-"title": "存储芯片概念震荡反弹 国芯科技涨超10%"
-},
-{
-"at": "09:31",
-"source": "cls",
-"title": "财联社12月4日电，港股Minimax涨幅迅速扩大至40%。"
-},
-{
-"at": "09:31",
-"source": "cls",
-"title": "【盘中宝·记者一线】AI算力需求驱动需求增加，该行业扩产积极，这家企业产品满产满销，新产线预计年底投产试用"
-},
-{
-"at": "09:28",
-"source": "cls",
-"title": "港股AI相关个股走强 MINIMAX涨近15%"
-},
-{
-"at": "09:27",
-"source": "cls",
-"title": "竞价看龙头"
-},
-{
-"at": "09:26",
-"source": "cls",
-"title": "网络安全、量子科技概念大幅高开 格尔软件等多股涨停"
-},
-{
-"at": "09:25",
-"source": "cls",
-"title": "三大指数集体高开"
-},
-{
-"at": "09:21",
-"source": "cls",
-"title": "财联社12月4日电，央行今日进行2,230亿元人民币隔夜逆回购操作，操作利率1.25%。"
-},
-{
-"at": "09:21",
-"source": "cls",
-"title": "香港恒生指数开盘跌0.34% MIniMax大涨超14%"
-},
-{
-"at": "09:19",
-"source": "cls",
-"title": "今起中东部大范围雨雪上线 南方“先暖后冷”前后温差极大"
-},
-{
-"at": "09:16",
-"source": "cls",
-"title": "财联社12月4日电，人民币兑美元中间价报6.7050，上调2点。"
-},
-{
-"at": "09:14",
-"source": "cls",
-"title": "12月3日股票型ETF份额变动前三"
-},
-{
-"at": "09:13",
-"source": "cls",
-"title": "12月3日ETF资金整体净申购69.87亿元"
-},
-{
-"at": "09:12",
-"source": "cls",
-"title": "ETF两市融资融券余额1228.92亿元 增加0.31亿元"
-},
-{
-"at": "09:08",
-"source": "cls",
-"title": "MiniMax发布3T级开源旗舰M4 已在国产芯片超节点上推理部署"
-},
-{
-"at": "09:06",
-"source": "cls",
-"title": "11月中国物流业景气指数为50.9% 连续7个月保持扩张"
-},
-{
-"at": "09:01",
-"source": "cls",
-"title": "Anthropic将于12月21日纳入纳斯达克100指数"
-},
-{
-"at": "09:00",
-"source": "cls",
-"title": "财联社12月4日电，台交所加权股价指数上涨1%至42,466.63点。"
-}
-],
-"levels": [],
-"mode": "candidate_only",
+"items": [],
 "not_for_escore": true,
-"reason": "今日实时采集 events_20261204.parquet",
-"status": "ok"
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"status": "empty"
 },
 "flow": {
-"date_source": "源未提供日期",
-"items": [
-{
-"title": "沪股通 最新 -9.28（15:00，源未标注）"
-},
-{
-"title": "深股通 最新 379.75（09:44，源未标注）"
-},
-{
-"title": "龙虎榜 启明星辰 2.80亿"
-},
-{
-"title": "龙虎榜 建设工业 1.44亿"
-},
-{
-"title": "龙虎榜 多氟多 -2232.90万"
-},
-{
-"title": "上证指数 933.90亿 元"
-},
-{
-"title": "深证综指 1154.13亿 元"
-},
-{
-"title": "两市成交额合计 2088.03亿 元"
-}
-],
+"items": [],
 "not_for_escore": false,
-"reason": "今日实时采集 flow_20261204.parquet",
-"status": "ok"
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"status": "empty"
 },
 "is_demo": false,
 "is_today": false,
@@ -28499,7 +28396,7 @@ false
 "f_raw_disp": null,
 "f_total": null,
 "f_total_disp": null,
-"reason": "今日无数据：d/out 下没有 scores_20261204.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
 "status": "empty"
 },
 "pnl": {
@@ -28524,7 +28421,7 @@ false
 "valuation": "mark_to_last"
 },
 "note": "按最后成交价估值（mark_to_last），非收盘价；无成交日不建净值点",
-"reason": "今日无数据：d/out 下没有 scores_20261204.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
 "sim": {
 "amount": null,
 "amount_disp": null,
@@ -28547,7 +28444,7 @@ false
 },
 "status": "empty"
 },
-"reason": "今日无数据：d/out 下没有 scores_20261204.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
 "shell_version": "today-shell/0.3.0",
 "source": "empty",
 "status": "empty",
@@ -28564,7 +28461,7 @@ false
 "total": null,
 "total_disp": null
 },
-"reason": "今日无数据：d/out 下没有 scores_20261204.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
+"reason": "今日无数据：d/out 下没有 scores_20261205.parquet，e/e.db 也没有今天的成交；最新可用数据 2026-12-03，各块按该日显示，不冒充今天",
 "sim": {
 "as_of": null,
 "by_verdict": {},
@@ -28587,11 +28484,11 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/overview/analysis": {
 "data": {
-"as_of": "2026-12-03",
+"as_of": "2026-12-04",
 "history": [
 {
 "analysis": null,
@@ -28660,7 +28557,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/params/audit": {
 "data": {
@@ -28681,7 +28578,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/params/cutover": {
 "data": {
@@ -28715,7 +28612,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/params/graph": {
 "data": {
@@ -29836,7 +29733,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/params/six": {
 "data": {
@@ -30196,7 +30093,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/params/tiers": {
 "data": {
@@ -32077,7 +31974,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/pref": {
 "data": {
@@ -32098,26 +31995,42 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/probes/latest": {
 "data": {
 "banner": {
 "numbers": null,
 "show": true,
-"source": "state\\loop\\probe_report_57.json",
+"source": "state\\loop\\probe_report_58.json",
 "text": "【无法判定】F 折减状态：P11 没给出结构化数字（缺 dry_days, calib, overdue），不拿 fact 中文里的数字凑",
 "tone": "unknown"
 },
 "counts": {
 "blocked": 0,
-"green": 37,
-"red": 0,
+"green": 35,
+"red": 2,
 "total": 37
 },
-"generated_at": "2026-12-04T14:42:14+08:00",
+"generated_at": "2026-12-04T16:06:48+08:00",
 "ok": true,
 "probes": [
+{
+"fact": "最新已收盘交易日 T=2026-12-04（阈值：now > T 15:30，now=2026-12-04 16:06）；f_daily 最新行 2026-12-03（共 313 行）；日历交易日 3623 天",
+"facts": null,
+"probe": "P08",
+"repro": "python scripts/probes/p08_f_daily_freshness.py",
+"title": "f_daily 缺最新已收盘交易日（d/f 步静默少行）",
+"verdict": "RED"
+},
+{
+"fact": "① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=58）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 FAIL，无本轮通过时刻可锚；快照 generated_at=2026-12-04T16:04:19+08:00（0 条 regate）→ 不据此声称 PASS 有效，改由判据① 判 FAIL 是否留痕）；③ 有写入必有更晚的 regate → FAIL（最后写入 2026-12-04T10:33:22+08:00 / 最后 regate 无（写入 82 条 / regate 0 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
+"facts": null,
+"probe": "P24",
+"repro": "python scripts/probes/p24_g28_bookkeeping.py",
+"title": "G28 的账没人维护，「PASS 对应最新快照」是空话",
+"verdict": "RED"
+},
 {
 "fact": "本金 100,000.00；真成交 69 笔（status=filled）；台账中被风控拦掉 145 笔（status=suppressed，不参与回放）；独立复算现金 61,698.00；负持仓 无；对外声明 cash=61698.0 negative_positions={}",
 "facts": null,
@@ -32175,19 +32088,11 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "解析 11 个登记文件 2513 条记录（坏行跳过 0），31 个真源、1756 条可比间隔：baidu_gst: 可比0/最低间隔None/声明1.0, bse: 可比15/最低间隔1.0/声明1.0, cctv: 可比0/最低间隔None/声明1.0, cffex: 可比4/最低间隔1.0/声明1.0, chinabond: 可比0/最低间隔None/声明1.0, chinamoney: 可比15/最低间隔1.0/声明1.0, cls: 可比8/最低间隔17.781/声明1.0, cnindex: 可比30/最低间隔1.0/声明1.0, cninfo: 可比1/最低间隔10.875/声明1.0, csindex: 可比0/最低间隔None/声明1.0, czce: 可比4/最低间隔1.0/声明1.0, em_datacenter: 可比8/最低间隔15.531/声明1.5, em_push2: 可比18/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5), em_reportapi: 可比0/最低间隔None/声明1.5, gfex: 可比4/最低间隔1.0/声明1.0, ine: 可比1/最低间隔1.0/声明1.0, pbc: 可比0/最低间隔None/声明1.0, sge: 可比0/最低间隔None/声明1.0, shfe: 可比1/最低间隔1.0/声明1.0, sina: 可比18/最低间隔0.297/声明0.3/违规3(2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3), sse: 可比0/最低间隔None/声明1.0, sseinfo: 可比30/最低间隔1.0/声明1.0, stats: 可比0/最低间隔None/声明1.0, sw: 可比0/最低间隔None/声明1.0, szse: 可比1303/最低间隔0.985/声明1.0/违规1(2026-11-30.jsonl:gap=0.985<mi=1.0), tdx: 可比30/最低间隔0.047/声明0.0, tencent: 可比258/最低间隔0.25/声明0.25, ths_basic: 可比0/最低间隔None/声明1.0, ths_hot: 可比0/最低间隔None/声明1.0, ths_hsgt: 可比8/最低间隔5.594/声明1.0, wallstreetcn: 可比0/最低间隔None/声明1.0；其中 6 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×2（2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5）；sina×3（2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3）；szse×1（2026-11-30.jsonl:gap=0.985<mi=1.0）",
+"fact": "解析 11 个登记文件 2633 条记录（坏行跳过 0），31 个真源、1821 条可比间隔：baidu_gst: 可比0/最低间隔None/声明1.0, bse: 可比16/最低间隔1.0/声明1.0, cctv: 可比0/最低间隔None/声明1.0, cffex: 可比5/最低间隔1.0/声明1.0, chinabond: 可比0/最低间隔None/声明1.0, chinamoney: 可比16/最低间隔1.0/声明1.0, cls: 可比9/最低间隔17.781/声明1.0, cnindex: 可比32/最低间隔1.0/声明1.0, cninfo: 可比1/最低间隔10.875/声明1.0, csindex: 可比0/最低间隔None/声明1.0, czce: 可比4/最低间隔1.0/声明1.0, em_datacenter: 可比9/最低间隔15.531/声明1.5, em_push2: 可比19/最低间隔1.36/声明1.5/违规2(2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5), em_reportapi: 可比0/最低间隔None/声明1.5, gfex: 可比4/最低间隔1.0/声明1.0, ine: 可比1/最低间隔1.0/声明1.0, pbc: 可比0/最低间隔None/声明1.0, sge: 可比0/最低间隔None/声明1.0, shfe: 可比1/最低间隔1.0/声明1.0, sina: 可比19/最低间隔0.297/声明0.3/违规3(2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3), sse: 可比0/最低间隔None/声明1.0, sseinfo: 可比32/最低间隔1.0/声明1.0, stats: 可比0/最低间隔None/声明1.0, sw: 可比0/最低间隔None/声明1.0, szse: 可比1353/最低间隔0.985/声明1.0/违规1(2026-11-30.jsonl:gap=0.985<mi=1.0), tdx: 可比31/最低间隔0.047/声明0.0, tencent: 可比260/最低间隔0.25/声明0.25, ths_basic: 可比0/最低间隔None/声明1.0, ths_hot: 可比0/最低间隔None/声明1.0, ths_hsgt: 可比9/最低间隔5.594/声明1.0, wallstreetcn: 可比0/最低间隔None/声明1.0；其中 6 条为修复前历史违规，已按（文件名,sid）登记豁免（logs/ratelimit/_historical_waiver.json，条目带 reason+evidence+accepted_by）：em_push2×2（2026-11-30.jsonl:gap=1.36<mi=1.5;2026-11-30.jsonl:gap=1.391<mi=1.5）；sina×3（2026-11-30.jsonl:gap=0.297<mi=0.3;2026-11-30.jsonl:gap=0.297<mi=0.3）；szse×1（2026-11-30.jsonl:gap=0.985<mi=1.0）",
 "facts": null,
 "probe": "P07",
 "repro": "python scripts/probes/p07_ingest_rate_audit.py",
 "title": "采集端限速审计（实际间隔 ≥ min_interval）",
-"verdict": "GREEN"
-},
-{
-"fact": "最新已收盘交易日 T=2026-12-03（阈值：now > T 15:30，now=2026-12-04 14:41）；f_daily 最新行 2026-12-03（共 313 行）；日历交易日 3623 天",
-"facts": null,
-"probe": "P08",
-"repro": "python scripts/probes/p08_f_daily_freshness.py",
-"title": "f_daily 覆盖最新已收盘交易日",
 "verdict": "GREEN"
 },
 {
@@ -32220,7 +32125,7 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "loop_state.must_carry 19 条（str 形态 19 条）：['HR109-SELL-SIDE', 'HR43-C3-NOEVID', 'HR69-EVIDENCE-RUNTIME', 'LEDGER-C2-INVERSION', 'LEDGER-P04-NONDELIV', 'MC-P11-OBS', 'NF56-HR-56', 'R50-06', 'R50-07', 'R56-CAL-SELFPROOF-REST', 'R56-DAILY-HIST-CAP', 'R56-G28-SELFREF', 'R56-HR107-112-CONTRA', 'R56-HR32-KHPLAN-SHA', 'R56-HR37-FRESH-BYPASS', 'R56-HR68-OVERVIEW-PROOF', 'R56-NEW-SCRIPTS-UNWIRED', 'R56-P11-F-DRY-HIST', 'RULING-EVIDENCE-22']；上轮 result must_carry_next 0 条：[]；check_lost_issues：str 形态分支在（兼容修复已落）；G17 loop_gate：str 形态分支在（兼容修复已落）；端到端：19 条 must_carry 全部在账（issues_57.json 或上轮 closed）",
+"fact": "loop_state.must_carry 9 条（str 形态 9 条）：['NF56-HR-56', 'R58-NF56-CONSECUTIVE-0', 'R56-HR107-112-CONTRA', 'R57-EVIDENCE-TWO-STANDARDS', 'R50-03', 'R50-07', 'HR-78', 'HR-119', 'PROBE-P08']；上轮 result must_carry_next 0 条：[]；check_lost_issues：str 形态分支在（兼容修复已落）；G17 loop_gate：str 形态分支在（兼容修复已落）；端到端：9 条 must_carry 全部在账（issues_58.json 或上轮 closed）",
 "facts": null,
 "probe": "P12",
 "repro": "python scripts/probes/p12_must_carry_wiring.py",
@@ -32326,19 +32231,11 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "① 首屏 p50 ≤ 阈值 → ok（p50=94.0 ms（阈值 300）；5 次=94/89/93/101/99）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-03/2026-12-04/stale=1 vs fresh=2026-12-03/2026-12-04/stale=1）",
+"fact": "① 首屏 p50 ≤ 阈值 → ok（p50=101.2 ms（阈值 300）；5 次=90/107/101/100/102）；② 缓存真命中 → ok（连续 3 次调用 hits +3（要求 ≥2））；③ 缓存值 = 现场重算值 → ok（cached=2026-12-03/2026-12-04/stale=1 vs fresh=2026-12-03/2026-12-04/stale=1）",
 "facts": null,
 "probe": "P23",
 "repro": "python scripts/probes/p23_overview_latency.py",
 "title": "总览首屏走指纹缓存，且缓存值等于现场重算值",
-"verdict": "GREEN"
-},
-{
-"fact": "① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=57）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 FAIL，无本轮通过时刻可锚；快照 generated_at=2026-12-04T12:40:24+08:00（3 条 regate）→ 不据此声称 PASS 有效，改由判据① 判 FAIL 是否留痕）；③ 有写入必有更晚的 regate → ok（最后写入 2026-12-04T10:33:22+08:00 / 最后 regate 2026-12-04T12:40:24+08:00（写入 82 条 / regate 3 条））；④ 收口工具轮次无关 → ok（close_round_postwrite.py：--round 参数=True；代码里写死的轮次路径=无）",
-"facts": null,
-"probe": "P24",
-"repro": "python scripts/probes/p24_g28_bookkeeping.py",
-"title": "G28 的账有轮次无关的工具维护，且通过时刻锚在本轮窗口",
 "verdict": "GREEN"
 },
 {
@@ -32389,7 +32286,7 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "round=57；卡片 blocker 里的 PROBE：无；probe_report_57.json 的红集合：空",
+"fact": "round=58；卡片 blocker 里的 PROBE：无；probe_report.json 的红集合：['P04', 'P24']",
 "facts": null,
 "probe": "P30",
 "repro": "python scripts/probes/p30_card_probe_sync.py",
@@ -32397,7 +32294,7 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "scheduler 调 ensure_fresh=在；现场 check_due：is_trade=True can_trigger=False；calendar='skip（日历今天已构建，末日 2026-12-04）'",
+"fact": "scheduler 调 ensure_fresh=在；现场 check_due：is_trade=True can_trigger=True；calendar='skip（日历今天已构建，末日 2026-12-04）'",
 "facts": null,
 "probe": "P31",
 "repro": "python scripts/probes/p31_scheduler_calendar.py",
@@ -32405,7 +32302,7 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "端口 49724：200 + 中文命中 + 端口已释放，0.79s",
+"fact": "端口 51676：200 + 中文命中 + 端口已释放，0.78s",
 "facts": null,
 "probe": "p32_board_launcher",
 "repro": "python scripts/probes/p32_board_launcher.py",
@@ -32437,7 +32334,7 @@ false
 "verdict": "GREEN"
 },
 {
-"fact": "run_trace 共 8 条：真跑件 1 条['RUN-20261204-121039']；手造/非真跑 7 条；callsite 失效 0 条",
+"fact": "run_trace 共 9 条：真跑件 2 条['RUN-20261204-121039', 'RUN-20261204-160206']；手造/非真跑 7 条；callsite 失效 0 条",
 "facts": null,
 "probe": "P36",
 "repro": "python scripts/probes/p36_run_trace_live.py",
@@ -32453,8 +32350,8 @@ false
 "verdict": "GREEN"
 }
 ],
-"round": 57,
-"source": "state\\loop\\probe_report_57.json"
+"round": 58,
+"source": "state\\loop\\probe_report_58.json"
 },
 "endpoint": "probes/latest",
 "job_id": null,
@@ -32462,14 +32359,14 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/provenance": {
 "data": {
-"as_of": "2026-12-04T15:47:16+08:00",
+"as_of": "2026-12-05T11:11:22+08:00",
 "items": [
 {
-"age_hours": 89.2,
+"age_hours": 108.6,
 "count": 4,
 "count_unit": "行",
 "desc": "每条 batch ingest 的幂等账本，缺它就无法追溯公式来源",
@@ -32484,7 +32381,7 @@ false
 "state": "stale"
 },
 {
-"age_hours": 79.7,
+"age_hours": 99.1,
 "count": 1,
 "count_unit": "项",
 "desc": "通达信转换产物；目录不存在说明还没有包通过 check_pkg",
@@ -32499,7 +32396,7 @@ false
 "state": "fresh"
 },
 {
-"age_hours": 24.2,
+"age_hours": 43.6,
 "count": 31,
 "count_unit": "项",
 "desc": "盘感转策略的 config 真源，cfg_id = config 内容 sha 前 12 位",
@@ -32514,7 +32411,7 @@ false
 "state": "fresh"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "count": 12,
 "count_unit": "项",
 "desc": "风控网关输出；文件名带日期，页面显示的持仓/委托来自这里",
@@ -32526,10 +32423,10 @@ false
 "mtime": "2026-12-04T09:16:02+08:00",
 "note": "最新: orders_20261203.csv",
 "path": "d/out",
-"state": "fresh"
+"state": "stale"
 },
 {
-"age_hours": 6.5,
+"age_hours": 25.9,
 "count": 13.6,
 "count_unit": "KB",
 "desc": "因子落地文件（只读 mtime，不解析内容）",
@@ -32544,7 +32441,7 @@ false
 "state": "fresh"
 },
 {
-"age_hours": 6.4,
+"age_hours": 25.8,
 "count": 23,
 "count_unit": "文件",
 "desc": "取目录下最新文件的 mtime 作为快照新鲜度",
@@ -32560,12 +32457,12 @@ false
 }
 ],
 "summary": {
-"fresh": 5,
+"fresh": 4,
 "missing": 0,
-"stale": 1,
+"stale": 2,
 "total": 6,
-"verdict": "1 项过期 · 0 项缺失",
-"worst_age_hours": 89.2
+"verdict": "2 项过期 · 0 项缺失",
+"worst_age_hours": 108.6
 }
 },
 "endpoint": "provenance",
@@ -32574,7 +32471,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/runs": {
 "data": {
@@ -32694,7 +32591,7 @@ false
 "source": "state\\pipeline\\2026-12-04.json",
 "steps": [
 {
-"duration_s": 70.6,
+"duration_s": 41.8,
 "error": null,
 "key": "probe",
 "name": "数据源连通性",
@@ -32714,7 +32611,7 @@ false
 "status_label": "完成"
 },
 {
-"duration_s": 0.3,
+"duration_s": 0.4,
 "error": null,
 "key": "ingest",
 "name": "事件候选采集",
@@ -32734,7 +32631,7 @@ false
 "status_label": "完成"
 },
 {
-"duration_s": 23.1,
+"duration_s": 23.3,
 "error": null,
 "key": "breadth",
 "name": "市场广度",
@@ -32744,7 +32641,7 @@ false
 "status_label": "完成"
 },
 {
-"duration_s": 40.0,
+"duration_s": 49.9,
 "error": "RuntimeError: rc=4：[guard] 请求 end=2026-12-04（交易日），但产出末日 2026-12-03，缺 1 个交易日：['2026-12-04'] —— 源数据未发布？少一行就是假成功 | [guard] 不写盘、不返回 0：f 步不许在被要求的日子上静默少行",
 "key": "factors",
 "name": "F 因子",
@@ -32786,7 +32683,7 @@ false
 ],
 "steps_total": 9,
 "tone": "ok",
-"updated_at": "2026-12-04T12:10:39"
+"updated_at": "2026-12-04T16:02:06"
 },
 {
 "as_of": "2026-12-03",
@@ -33612,7 +33509,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/theme/list": {
 "data": {
@@ -33657,11 +33554,12 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:16"
+"ts": "2026-12-05 11:11:22"
 },
 "/api/trace": {
 "data": {
 "available_runs": [
+"RUN-20261204-160206",
 "PT-R49-C2-legal-asset",
 "PT-R49-C1-illegal-asset",
 "RUN-20261204-121039",
@@ -33672,7 +33570,7 @@ false
 "PT-R34-001-normal"
 ],
 "error_code": "MISSING_RUN_ID",
-"message": "缺 run_id 参数。可用 run_id：PT-R49-C2-legal-asset, PT-R49-C1-illegal-asset, RUN-20261204-121039, PT-R45-002-bad-default-total-asset, PT-R45-001-override-total-asset, PT-R45-002-illegal-total-asset, PT-R34-002-illegal-total-asset, PT-R34-001-normal",
+"message": "缺 run_id 参数。可用 run_id：RUN-20261204-160206, PT-R49-C2-legal-asset, PT-R49-C1-illegal-asset, RUN-20261204-121039, PT-R45-002-bad-default-total-asset, PT-R45-001-override-total-asset, PT-R45-002-illegal-total-asset, PT-R34-002-illegal-total-asset, PT-R34-001-normal",
 "ok": false,
 "recorded": false
 },
@@ -33682,15 +33580,27 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 },
 "/api/trace/runs": {
 "data": {
-"count": 8,
+"count": 9,
 "dir_exists": true,
 "note": null,
 "ok": true,
 "runs": [
+{
+"file": "state\\run_trace\\RUN-20261204-160206.json",
+"generated_at": null,
+"invalid_reasons": [
+"factors: RuntimeError: rc=4：[guard] 请求 end=2026-12-04（交易日），但产出末日 2026-12-03，缺 1 个交易日：['2026-12-04'] —— 源数据未发布？少一行就是假成功 | [guard] 不写盘、不返回 0：f 步不许在被要求的日子上静默少行"
+],
+"params_count": 57,
+"readable": true,
+"run_id": "RUN-20261204-160206",
+"steps_count": 9,
+"verdict": "red"
+},
 {
 "file": "state\\run_trace\\PT-R49-C2-legal-asset.json",
 "generated_at": null,
@@ -33793,7 +33703,7 @@ false
 "method": "GET",
 "ok": true,
 "source": "real",
-"ts": "2026-12-04 15:47:17"
+"ts": "2026-12-05 11:11:23"
 }
 };
-window.__NJ_SNAP_AT__ = "2026-12-04 15:47:18";
+window.__NJ_SNAP_AT__ = "2026-12-05 11:11:23";
