@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>纳佳量化工作台 · 协同管理方案（WorkBuddy × TRAE × 老板）</title>
+<style>
+:root{--bg:#141a22;--card:#1b2330;--line:#2c3746;--tx:#d8dee7;--dim:#8a94a3;--gold:#e8b45a;--green:#7ec8a9;--blue:#8fb8de;--red:#c96a6a}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--tx);font-family:'Microsoft YaHei',sans-serif;max-width:1060px;margin:0 auto;padding:30px 24px;line-height:1.7;font-size:14.5px}
+h1{font-size:23px;margin:6px 0 4px}
+.meta{color:var(--dim);font-size:12.5px;margin-bottom:26px}
+h2{font-size:18px;color:var(--gold);margin:40px 0 12px;border-bottom:1px solid var(--line);padding-bottom:6px}
+h3{font-size:15px;margin:22px 0 8px;color:#cfd8e3}
+code{background:#1e2633;padding:1px 6px;border-radius:3px;font-size:12.5px;color:#a9c4e0;font-family:Consolas,monospace}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:10px 0}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:#1e2633;color:#b9c4d2}
+.box{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:16px 20px;margin:14px 0}
+.warn{border-left:4px solid var(--gold)}
+.good{border-left:4px solid var(--green)}
+.rec{color:var(--green);font-weight:bold}
+.flow{display:flex;gap:8px;align-items:stretch;margin:16px 0;flex-wrap:wrap}
+.node{flex:1;min-width:200px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px 14px;text-align:center}
+.node b{display:block;font-size:14px;margin-bottom:6px}
+.node small{color:var(--dim);font-size:12px;line-height:1.5;display:block}
+.arrow{align-self:center;color:var(--gold);font-size:20px}
+ol.steps{padding-left:22px}
+ol.steps li{margin:8px 0}
+.tag{display:inline-block;background:#24304a;color:#a9c4e0;border-radius:10px;padding:1px 10px;font-size:12px;margin-right:6px}
+</style>
+</head>
+<body>
+
+<h1>协同管理方案：WorkBuddy × TRAE × 老板</h1>
+<div class="meta">2026-12-05 11:50 · 应老板要求制定 · 分工取舍权已授权给 AI，本方案为定稿；有不同意的条目指出来即可改</div>
+
+<h2>〇、一句话总纲</h2>
+<div class="box good">
+<b>WorkBuddy 管「账、闸、轮」，TRAE 管「写、改、调」，老板管「拍板、验收」。</b><br>
+两个 AI 各干各擅长的：WorkBuddy 自动化每 2 小时跑一轮（闸门、探针、看板回执、还账）；TRAE 是你手边的交互式 IDE，改代码、跑测试、看 diff 最顺手；所有「动钱、改判据、改宪法」的决定仍然只认裁定册。
+</div>
+
+<h2>一、三方分工边界（谁的手伸到哪里）</h2>
+<table>
+<tr><th style="width:16%">角色</th><th>负责</th><th style="width:28%">绝对不碰</th></tr>
+<tr><td><b>WorkBuddy<br>（我 + 自动化）</b></td><td>① 自动化轮次：闸门/探针/裁定册执行/看板回执；② 裁定册记账与人机确认台；③ <code>quant/state/loop/</code>、<code>accept/</code>、闸门探针脚本；④ 部署 <code>deploy_board.py</code>；⑤ 对账审计（谁改了什么、有没有真做到）</td><td>runtime 三副本手工改动；绕过闸门直接改账</td></tr>
+<tr><td><b>TRAE<br>（你操作）</b></td><td>① 功能开发：UI 页面、API、策略研究代码；② bug 修复：读报错、改代码、当场跑测试；③ 代码审查：看 diff、读历史；④ 临时实验（在 feature 分支上，坏了就丢）</td><td>不直接改 <code>state/loop/</code> 账本；不在 master 上直接提交</td></tr>
+<tr><td><b>老板</b></td><td>① 拍板（裁定册唯一入口）；② 验收：打开看板看效果、核对报告数字；③ 决定优先级（哪张卡先做）</td><td>不需要记任何命令——想动手时问一句就行</td></tr>
+</table>
+<div class="box warn"><b>冲突规则</b>：两边都要改同一个文件时，<b>代码文件归 TRAE，账本和闸门归 WorkBuddy</b>。TRAE 改完代码由 WorkBuddy 的闸门和探针验一遍再部署——谁写的不重要，谁过闸门才算数。</div>
+
+<h2>二、版本管理定稿（Git 流）</h2>
+
+<div class="flow">
+<div class="node"><b>feature/* 分支</b><small>TRAE 里做任何开发的起点<br>改坏了一扔了之</small></div>
+<div class="arrow">→</div>
+<div class="node"><b>dev 分支</b><small>日常集成线<br>功能在这里合流、跑闸门</small></div>
+<div class="arrow">→</div>
+<div class="node"><b>master 分支</b><small>已部署基线<br>每个上线版本打 tag</small></div>
+<div class="arrow">→</div>
+<div class="node"><b>origin（GitHub）</b><small>云端备份<br>未来多人协作的同步点</small></div>
+</div>
+
+<h3>四条铁律</h3>
+<ol class="steps">
+<li><b>master 永远是「能跑的版本」</b>：只接受从 dev 的 fast-forward 合并，任何人不许在 master 上直接提交。部署（<code>deploy_board.py</code>）只从 master 出。</li>
+<li><b>开发必开分支</b>：TRAE 里开工前 <code>git switch -c feature/xxx</code>（feature 分支命名：功能用 <code>feature/</code>、修 bug 用 <code>fix/</code>）。做完合回 dev，删掉 feature 分支。</li>
+<li><b>提交信息写人话</b>：格式 <code>类型(范围): 一句话说明</code>，类型只用 fix/feat/docs/refactor/test/chore。例如 <code>fix(risk): 单票硬顶 40% 落地 config</code>。</li>
+<li><b>部署必须 git 干净</b>：<code>deploy_board.py</code> 已强制——工作区有未提交改动就拒绝部署。这条防的是「改了但不知道改了什么」。</li>
+</ol>
+
+<h3>与自动化共存的提交纪律</h3>
+<table>
+<tr><th>场景</th><th>动作</th></tr>
+<tr><td>自动化每轮收口时提交</td><td>它自己 commit 到 dev（现状已如此），不 push</td></tr>
+<tr><td>你在 TRAE / GitHub Desktop 提交前</td><td>先 <b>Fetch + Pull</b>（拉下自动化的新提交），再提交，避免分叉</td></tr>
+<tr><td>push 时发现被拒（non-fast-forward）</td><td>先 Pull 合并解决冲突，再 Push。拿不准就停下来问我</td></tr>
+<tr><td>谁也不许做的</td><td><code>force push</code>、<code>reset --hard</code> 后强推、改写已推送的历史</td></tr>
+</table>
+
+<h2>三、云端备份与多人开发路线</h2>
+<h3>现在（本周）：单人 + 双 AI</h3>
+<ol class="steps">
+<li>你已建好 GitHub 仓库 → <b>把仓库地址发我</b>（浏览器地址栏里 <code>https://github.com/你的用户名/仓库名</code> 整串复制）</li>
+<li>我配置 remote → 首次 push dev + master + tag → 之后自动化每轮收口自动 push（我会把 push 挂进轮次脚本）</li>
+<li>仓库设置里确认是 <b>Private</b>（有策略逻辑和账户参数，绝不公开）</li>
+</ol>
+<h3>下一步（W2 起）：多人开发规则（现在不启用，规则先立好）</h3>
+<table>
+<tr><th>机制</th><th>做法</th><th>为什么</th></tr>
+<tr><td>分支保护</td><td>GitHub 设置里把 master 设为 protected：禁止直接 push、只许 PR 合入</td><td>防手滑毁基线</td></tr>
+<tr><td>PR 审查</td><td>改动一律走 Pull Request；金融相关文件（config/风控/账本）指定必须我审过后合</td><td>多一双眼睛，闸门之外加一道人审</td></tr>
+<tr><td>每人一个分支</td><td>开发者各自 <code>feature/姓名-功能</code>，互不覆盖</td><td>并行不冲突</td></tr>
+<tr><td>CI 位置</td><td>GitHub Actions 跑 <code>preflight + 闸门 + 探针</code>，红的不许合</td><td>把闸门搬到云端，本地忘了跑也拦得住</td></tr>
+</table>
+
+<h2>四、TRAE 工作流（六步，已写进 .trae/rules 自动加载）</h2>
+<ol class="steps">
+<li><b>开工</b>：TRAE 打开 <code>E:\Deepseek Harness Project\纳佳量化工作台</code> → 终端确认 <code>git switch dev && git pull</code></li>
+<li><b>开分支</b>：<code>git switch -c fix/xxx</code></li>
+<li><b>改代码</b>：Python 一律用 <code>quant\.venv\Scripts\python.exe</code>（不在项目根）；改完先跑对应验证命令（交接明细里有速查表）</li>
+<li><b>提交</b>：源代码管理面板 → 写人话提交信息 → commit 到 feature 分支</li>
+<li><b>合流</b>：<code>git switch dev → git merge fix/xxx → git branch -d fix/xxx</code></li>
+<li><b>部署</b>：交给 WorkBuddy 或自己跑 <code>quant\.venv\Scripts\python.exe quant\scripts\deploy_board.py --deploy</code>（会先验 git 干净，再同步三副本 + 离线版对账）</li>
+</ol>
+<div class="box"><b>TRAE 修复状态</b>：<code>git.path</code> 已指向 <code>E:\Git\cmd\git.exe</code>。<b>你需要完全退出 TRAE 再重开一次</b>（文件(F)→退出），左侧源代码管理就会出现。</div>
+
+<h2>五、日常运转节奏（谁在什么时候干什么）</h2>
+<table>
+<tr><th style="width:14%">时间</th><th>发生什么</th></tr>
+<tr><td>每 2 小时</td><td>WorkBuddy 自动化跑一轮：认领看板待办 → 干活 → 闸门+探针 → 回执看板 → commit dev</td></tr>
+<tr><td>你随时</td><td>TRAE 开发（不受轮次约束）；想催自动化就更新看板卡的优先级</td></tr>
+<tr><td>每天一次（建议）</td><td>GitHub Desktop：Fetch → Pull → Push，完成云端备份</td></tr>
+<tr><td>每有拍板</td><td>会话里告诉我 → 落裁定册 → 下轮自动化执行 + 回写证据</td></tr>
+<tr><td>每上线一次</td><td>master 合并 + 打 tag（<code>vYYYY.MM.DD-说明</code>）→ deploy</td></tr>
+</table>
+
+<h2>六、当前欠账如何塞进这套流程（优先级已排好）</h2>
+<table>
+<tr><th>#</th><th>事项</th><th>谁做</th><th>什么时候</th></tr>
+<tr><td>1</td><td><b>HR-117 风控两道门落 config</b>（单票 40% + 档位生效）——最要紧，资金参数还瘫着</td><td>自动化</td><td>下一轮</td></tr>
+<tr><td>2</td><td>裁定册 applied 回写机制（干活不留账治本）</td><td>自动化 + 我</td><td>W1</td></tr>
+<tr><td>3</td><td>GitHub remote 配置 + 首次 push + 自动 push 挂进轮次</td><td>我（等你发地址）</td><td>本周</td></tr>
+<tr><td>4</td><td>P06 判据放宽执行（你今天勾的 B，同轮升协议版本）</td><td>自动化</td><td>下一轮</td></tr>
+<tr><td>5</td><td>HR-29 写回（等你批准明细）</td><td>自动化</td><td>批准后</td></tr>
+<tr><td>6</td><td>P08 日线缺最新交易日（11-30 同款缺陷复发）</td><td>TRAE 或自动化</td><td>W1</td></tr>
+</table>
+
+<h2>七、你需要做的全部事（清单会随进度缩短）</h2>
+<div class="box good">
+<ol class="steps">
+<li><b>完全退出并重开 TRAE</b>（一次）——Git 就认了</li>
+<li><b>发我 GitHub 仓库地址</b>（浏览器里仓库页面的完整网址）</li>
+<li><b>看完 HR-29 明细页</b>，回一句「批准写回」或指出要改的条目</li>
+<li>以后每条新决策：会话里直接说，我落账</li>
+</ol>
+</div>
+
+<p class="meta" style="margin-top:40px">方案定稿 · 有异议指条目改 · 无异议即按此执行，不再另行确认</p>
+</body>
+</html>
