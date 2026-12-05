@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>纳佳量化工作台 · 未决定事项 2026-12-05</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2d3748;--tx:#e6edf3;--tx2:#9aa4b2;--acc:#58a6ff;--green:#3fb950;--red:#f85149;--yellow:#d29922;--mono:'Consolas',monospace;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--tx);font:15px/1.75 'Microsoft YaHei',sans-serif;padding:0 0 80px;}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px;}
+  header{border-bottom:1px solid var(--line);padding:34px 0 20px;margin-bottom:24px;}
+  h1{font-size:25px;letter-spacing:1px;}
+  .meta{color:var(--tx2);font-size:13px;margin-top:8px;}
+  h2{font-size:19px;margin:34px 0 14px;padding-left:12px;border-left:4px solid var(--acc);}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:14px 0;}
+  .sec{font-size:12.5px;color:var(--tx2);text-transform:uppercase;letter-spacing:1px;margin-bottom:4px;}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:18px 22px;margin:16px 0;}
+  .card h3{font-size:16.5px;color:var(--acc);margin-bottom:8px;}
+  .num{display:inline-block;background:var(--acc);color:#0d1117;border-radius:6px;padding:0 9px;margin-right:8px;font-weight:700;}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px;}
+  th{background:var(--panel2);text-align:left;padding:7px 10px;border:1px solid var(--line);color:var(--tx2);}
+  td{padding:7px 10px;border:1px solid var(--line);vertical-align:top;}
+  code{font-family:var(--mono);background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;font-size:12.5px;color:#79c0ff;}
+  .opt{border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin:8px 0;background:var(--panel2);}
+  .opt b{color:var(--acc);}
+  .rec{color:var(--green);font-size:12.5px;margin-left:8px;}
+  .why{color:var(--tx2);font-size:13.5px;margin-top:4px;}
+  .urgent{color:var(--red);font-weight:700;}
+  .soon{color:var(--yellow);font-weight:700;}
+  .box{border:1px dashed var(--line);border-radius:8px;padding:10px 14px;margin-top:10px;font-size:13.5px;color:var(--tx2);}
+  .footer{color:var(--tx2);font-size:12.5px;margin-top:44px;border-top:1px solid var(--line);padding-top:14px;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>未决定事项（等你拍板）</h1>
+  <div class="meta">2026-12-05 11:35 · 从裁定册（127 条）+ 积压队列（57 条）+ 本轮工作里逐条筛出 · <b style="color:var(--red)">真未决只有 4 项</b>，其余都已有裁定在案只是还没执行</div>
+</header>
+
+<div class="card">
+  <div class="sec">决策 1 · 判据放宽（裁定册 HR-56 内挂起的子问题）</div>
+  <h3><span class="num">1</span>日更九步「达标」判据要不要放宽？</h3>
+  <p><b>前因：</b>看板数据日更链要求每天九步全绿。现判据是「<b>全部历史</b>每天都 9/9」——11-20/26/27/28 四天已有缺口（各有真实原因且已登记），照现判据这条永远红着。</p>
+  <div class="opt"><b>方案 A · 维持严判据</b>：全部历史 9/9。最严格，但历史缺口永远背着，探针 P06 长期黄/红。</div>
+  <div class="opt"><b>方案 B · 放宽为「最近 3 个交易日连续 9/9」<span class="rec">← 自动化建议</span></b>：只看近期连续达标，历史缺口保留登记不删账。</div>
+  <div class="why">注意：这属「改判据」，按 HR-74 的规矩必须由你勾选才生效，开发方不许自行放宽。</div>
+</div>
+
+<div class="card">
+  <div class="sec">决策 2 · 执行授权（HR-29 收尾卡在你这）</div>
+  <h3><span class="num">2</span>批准把参数六字段写回看板数据吗？</h3>
+  <p><b>前因：</b>11-25 你已拍「A · basis 指向 39 参数主表」。生成器已写好跑通，sidecar 已生成（<code>quant/state/params_six_fields.json</code>），但<b>写回 <code>param_docs.json</code> 属 L1 改动（会改看板显示数据），按规矩必须你看过明细授权才能执行</b>。目前进度 30%。</p>
+  <div class="opt"><b>方案 A · 批准写回</b><span class="rec">← 建议（明细已四档分类：11 主表 / 8 宪法 / 44 文档 / 2 无条款）</span>：自动化按四档执行写回 + G19 复验。</div>
+  <div class="opt"><b>方案 B · 先看明细再定</b>：我把四档分类清单渲染出来给你过目后再批。</div>
+  <div class="why">不批的后果：54 条参数在页面上出处空白且不报错（「空 basis 就是空白」——没人会发现的那种坑）。</div>
+</div>
+
+<div class="card">
+  <div class="sec">决策 3 · 远程备份（昨天交接时新立的待决项）</div>
+  <h3><span class="num">3</span>Git 远程仓库建在哪？</h3>
+  <p><b>前因：</b>项目目前是<b>纯本地单副本 git</b>——机器一坏全部历史归零。你已装好 Git（E:\Git）和 GitHub Desktop，就差一个远程。</p>
+  <div class="opt"><b>方案 A · GitHub 私有仓库<span class="rec">← 建议（GitHub Desktop 你已在用）</span></b>：你建好空仓库把地址给我；或你自己按我给你的教程 push。优点：与 GitHub Desktop 无缝。</div>
+  <div class="opt"><b>方案 B · Gitee 私有仓库</b>：国内访问快、不用代理；界面中文。</div>
+  <div class="opt"><b>方案 C · 双远程</b>：GitHub 主 + Gitee 备，push 两次。</div>
+  <div class="box">⚠ 仓库必须<b>私有（Private）</b>——里面有策略逻辑和账户参数，公开等于裸奔。</div>
+</div>
+
+<div class="card">
+  <div class="sec">决策 4 · 执行方式选择（G31 死循环怎么解）</div>
+  <h3><span class="num">4</span>轮次对齐的鸡生蛋死循环，选哪种解法？</h3>
+  <p><b>前因：</b>HR-124 定的规则是「闸门 PASS 才对齐 <code>loop_state.round</code>」，但闸门连续两轮 FAIL → 对齐永远不执行 → G31 一致性闸门一直报警。</p>
+  <div class="opt"><b>方案 A · 人工跑一次</b> <code>align_loop_round.py --write</code><span class="rec">← 建议（最快，一次到位 56→58）</span>：解开后 G31 恢复正常监督。</div>
+  <div class="opt"><b>方案 B · 改规则为「收轮即对齐」</b>：不再依赖闸门 PASS。一劳永逸但要改自动化协议（协议升版）。</div>
+  <div class="opt"><b>方案 C · A+B 都做</b>：先人工解一次，协议下次升版时改成收轮即对齐。</div>
+</div>
+
+<h2>即将到来、暂不用你拍</h2>
+<div class="panel">
+  <table>
+    <tr><th style="width:180px">事项</th><th>什么时候来找你</th></tr>
+    <tr><td class="soon">12-15 里程碑缺口取舍</td><td>W2（约 12-10）自动化产出「里程碑差距表」后，你按表勾选取舍（HR-52 已定 12-15 交付）</td></tr>
+    <tr><td class="soon">M-E 策略研究启动范围</td><td>12-15 之后（HR-76 已定排期）；启动前先补原理说明与技术选型，<b>测试版回测数不能证明策略好坏</b></td></tr>
+    <tr><td>HR-117 风控参数</td><td class="urgent">不算决策——你 12-04 已拍，等 r59 执行；若下轮再不动我会人工干预</td></tr>
+  </table>
+</div>
+
+<h2>已有裁定、不要再拍（防重复决策清单）</h2>
+<div class="panel" style="font-size:13.5px;color:var(--tx2)">
+  里程碑改 12-15（HR-52）· M-E 排 12-15 后（HR-76）· 见底加仓窗口预留（HR-108）· 单票派生公式（HR-110）· 风控层独立任务（HR-103）· 单票≤40%+全局口径（HR-117，12-04）· 轮次以 result 为准（HR-124）· 启动器探针加（HR-125，预算 60s）· r56 假红先查再定（HR-123，已查实）
+</div>
+
+<div class="footer">纳佳量化工作台 · 未决定事项 2026-12-05 · 筛选口径：裁定册全量 127 条逐条过 + backlog 拍板卡 + 本轮工作新立 · 拍板方式：直接在会话里说「1 选 B、3 选 A」即可，我写进裁定册</div>
+</div>
+</body>
+</html>

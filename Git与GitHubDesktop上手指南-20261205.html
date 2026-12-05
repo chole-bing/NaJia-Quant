@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Git 与 GitHub Desktop 上手指南 2026-12-05</title>
+<style>
+  :root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2d3748;--tx:#e6edf3;--tx2:#9aa4b2;--acc:#58a6ff;--green:#3fb950;--red:#f85149;--yellow:#d29922;--mono:'Consolas',monospace;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--tx);font:15px/1.75 'Microsoft YaHei',sans-serif;padding:0 0 80px;}
+  .wrap{max-width:1020px;margin:0 auto;padding:0 28px;}
+  header{border-bottom:1px solid var(--line);padding:34px 0 20px;margin-bottom:22px;}
+  h1{font-size:25px;}
+  .meta{color:var(--tx2);font-size:13px;margin-top:8px;}
+  h2{font-size:19px;margin:32px 0 12px;padding-left:12px;border-left:4px solid var(--acc);}
+  h3{font-size:16px;color:var(--acc);margin:20px 0 8px;}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 20px;margin:12px 0;}
+  .ok{background:rgba(63,185,80,.07);border-color:rgba(63,185,80,.4);}
+  .warn{background:rgba(248,81,73,.07);border-color:rgba(248,81,73,.45);}
+  table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13.5px;}
+  th{background:var(--panel2);text-align:left;padding:7px 10px;border:1px solid var(--line);color:var(--tx2);}
+  td{padding:7px 10px;border:1px solid var(--line);vertical-align:top;}
+  code,pre{font-family:var(--mono);font-size:13px;}
+  code{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:1px 6px;color:#79c0ff;word-break:break-all;}
+  pre{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:12px 16px;overflow-x:auto;line-height:1.6;margin:10px 0;}
+  ol.steps{margin:8px 0 8px 26px;}
+  ol.steps li{margin:9px 0;}
+  ul{margin:8px 0 8px 24px;}
+  li{margin:6px 0;}
+  .flow{display:flex;flex-wrap:wrap;gap:0;margin:14px 0;align-items:stretch;}
+  .flow .node{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:10px 14px;flex:1;min-width:150px;}
+  .flow .node b{color:var(--acc);display:block;margin-bottom:4px;font-size:14px;}
+  .flow .node small{color:var(--tx2);font-size:12px;line-height:1.6;display:block;}
+  .flow .arr{display:flex;align-items:center;padding:0 8px;color:var(--tx2);font-size:18px;}
+  .kbd{display:inline-block;background:#21262d;border:1px solid #444c56;border-bottom-width:3px;border-radius:5px;padding:0 7px;font-family:var(--mono);font-size:12px;margin:0 2px;}
+  .footer{color:var(--tx2);font-size:12.5px;margin-top:40px;border-top:1px solid var(--line);padding-top:14px;}
+  .en{color:var(--yellow);}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Git 与 GitHub Desktop 上手指南</h1>
+  <div class="meta">2026-12-05 · 为「纳佳量化工作台」量身写 · 你现在的装备：Git 2.56.1（E:\Git，已进系统 PATH）+ GitHub Desktop（已在管理 najia-ai-course）✓</div>
+</header>
+
+<h2>〇、先把 TRAE 的问题修掉（已完成）</h2>
+<div class="panel ok">
+  <b>病因：</b>Git 是装在 <code>E:\Git</code>，安装器已把它写进<b>系统 PATH</b>——但 TRAE 是在装 Git <b>之前</b>启动的，它进程里的 PATH 还是旧的，所以「源代码管理」一直喊「下载 Git」。<br>
+  <b>已修：</b>我在 TRAE 的配置里显式指定了 Git 路径（不依赖 PATH）：<code>C:\Users\14997\AppData\Roaming\Trae CN\User\settings.json</code> 已加 <code>"git.path": "E:\\Git\\cmd\\git.exe"</code>。<br>
+  <b>你要做的一步：</b>TRAE 菜单 <span class="kbd">文件(F)</span> → <span class="kbd">退出</span>，重新打开 TRAE（要<b>完全退出</b>，不是关窗口）。左侧「源代码管理」就会认出仓库。
+</div>
+
+<h2>一、五个概念，五分钟</h2>
+<div class="flow">
+  <div class="node"><b>工作区</b><small>你正在改的文件（TRAE/资源管理器里看到的）</small></div>
+  <div class="arr">→</div>
+  <div class="node"><b>暂存</b><small>「这次提交我要包含哪些改动」的购物车</small></div>
+  <div class="arr">→</div>
+  <div class="node"><b>提交 commit</b><small>本地存档点，带说明，可随时回跳</small></div>
+  <div class="arr">→</div>
+  <div class="node"><b>推送 push</b><small>把存档点上传到 GitHub（云端备份）</small></div>
+  <div class="arr">←</div>
+  <div class="node"><b>拉取 pull</b><small>把云端的新进度下载到本地</small></div>
+</div>
+<table>
+  <tr><th style="width:150px">词</th><th>大白话</th></tr>
+  <tr><td><b>仓库 repository</b></td><td>一个被 git 管理的项目文件夹（纳佳量化工作台就是一个仓库，历史已 4000+ 提交）</td></tr>
+  <tr><td><b>分支 branch</b></td><td>平行世界。本项目：<code>master</code>=已部署的稳定版；<code>dev</code>=日常开发。在 dev 上乱改不影响 master</td></tr>
+  <tr><td><b>远程 remote</b></td><td>云端的仓库副本（GitHub 上）。现在<b>还没有</b>——这就是「机器坏了全丢」的隐患，第一件事就是补上它</td></tr>
+  <tr><td><b>克隆 clone</b></td><td>把云端仓库整个下载到一台新电脑</td></tr>
+  <tr><td><b>冲突 conflict</b></td><td>两台机器改了同一处，git 拿不准要哪个，让你选</td></tr>
+</table>
+
+<h2>二、给纳佳量化工作台补上云端备份（10 分钟，一次性）</h2>
+<div class="panel warn">
+  <b>为什么最优先：</b>这个仓库有 4000+ 次提交、全部策略与风控参数，目前<b>只存在你这台机器上</b>。GitHub Desktop 你已经在用（najia-ai-course 那个仓库就是它管的），所以 easiest 路径是它。
+</div>
+<ol class="steps">
+  <li>GitHub Desktop → 菜单 <span class="kbd">File</span> → <span class="kbd">Add local repository...</span>（添加现有仓库）</li>
+  <li>点 <span class="kbd">Choose...</span> 选 <code>E:\Deepseek Harness Project\纳佳量化工作台</code> → <span class="kbd">Add repository</span><br>
+  <small style="color:var(--tx2)">如果它说 "This directory does not appear to be a Git repository"——说明选错了目录，别点初始化，回来问我。</small></li>
+  <li>左侧仓库切到它后，顶部菜单 <span class="kbd">Repository</span> → <span class="kbd">Push</span> 会提示没有远程 → 点 <span class="kbd">Publish repository</span>（发布仓库）</li>
+  <li>弹窗里：<b>名字</b>保持 <code>纳佳量化工作台</code> 或改成 <code>najia-quant</code>；<b>务必勾选 <span class="en">Keep this code private</span></b>（里面有策略逻辑和账户参数！）→ <span class="kbd">Publish</span></li>
+  <li>等进度条走完。验证：菜单 <span class="kbd">Repository</span> → <span class="kbd">View on GitHub</span> 能打开网页 = 成功</li>
+  <li><b>把仓库地址（形如 <code>https://github.com/你的用户名/najia-quant</code>）发我</b>——我把它配成正式 remote，并给命令行 git 也配好，以后每次部署后自动 push。</li>
+</ol>
+<div class="panel">
+  <b>之后日常节奏（我或自动化做，你不用管）：</b>每次 <code>deploy_board.py --deploy</code> 后 push 一次；你自己在 TRAE 改完东西 commit 后，GitHub Desktop 里点一下 <span class="kbd">Push origin</span> 即可。
+</div>
+
+<h2>三、GitHub Desktop 日常四件事（ covers 95% 场景）</h2>
+<table>
+  <tr><th style="width:190px">想干什么</th><th>操作</th></tr>
+  <tr><td>看看改了什么</td><td>左侧 <span class="en">Changes</span> 页——绿色=新增，橙色=修改；右侧显示每处改动内容</td></tr>
+  <tr><td><b>存档（提交）</b></td><td>Changes 页勾选要存的文件（或点左上角全选）→ 左下角 <span class="en">Summary</span> 必填一句话（如「风控参数按HR-117落地」）→ 点 <span class="kbd">Commit to dev</span></td></tr>
+  <tr><td>上传云端</td><td>提交后顶部 <span class="kbd">Push origin</span>（有数字角标=有几个存档没传）</td></tr>
+  <tr><td>下载云端进度</td><td>顶部 <span class="kbd">Fetch origin</span> 先看看云端有没有新的；有就 <span class="kbd">Pull origin</span></td></tr>
+  <tr><td>回看历史</td><td>左侧 <span class="en">History</span> 页——每个存档点都可以右键 <span class="en">Revert Commit</span>（撤销）</td></tr>
+  <tr><td>切分支</td><td>顶部 <span class="en">Current branch</span> 下拉 → 选 dev/master。改代码前<b>先看一眼在哪个分支</b></td></tr>
+</table>
+
+<h2>四、TRAE 里怎么用 git（和 GitHub Desktop 二选一即可）</h2>
+<div class="panel">
+  TRAE 左侧第三个图标 = <b>源代码管理</b>（重启后可用）：
+  <ul>
+    <li><b>改过的文件</b>会列在 Changes 里，文件名旁 <span class="en">M</span>=修改 <span class="en">U</span>=新增</li>
+    <li>悬停文件点 <span class="kbd">+</span> = 暂存（进购物车）；输入框写说明 → 点 <span class="kbd">提交</span></li>
+    <li>推送/拉取：提交按钮旁的 <span class="kbd">…</span> 菜单 → <span class="en">拉取/推送</span></li>
+    <li>切分支：左下角状态栏的分支名，点它切换/新建</li>
+    <li>**连 AI 一起用**：让 TRAE 的 AI 改完代码后，你到源代码管理页<b>逐个文件看 diff 再提交</b>——AI 改的也要过你的眼</li>
+  </ul>
+</div>
+
+<h2>五、命令行对照（想用命令时；TRAE 终端 <span class="kbd">Ctrl+`</span>）</h2>
+<pre><code>:: 本项目专用（先设变量，后面复制粘贴即可）
+set GIT=E:\Git\cmd\git.exe
+set PY=quant\.venv\Scripts\python.exe
+cd /d "E:\Deepseek Harness Project\纳佳量化工作台"
+
+%GIT% status              :: 现在有什么改动（最常用，无副作用）
+%GIT% log --oneline -10   :: 最近10个存档点
+%GIT% checkout dev        :: 切到开发分支
+%GIT% add 文件名           :: 暂存某个文件（精确，别用 -A）
+%GIT% commit -m "fix(风控): 按HR-117落地两道门"
+%GIT% push                :: 上传云端
+%GIT% pull                :: 下载云端
+
+:: 部署到看板使用环境（git干净才允许）
+%PY% scripts\deploy_board.py --check
+%PY% scripts\deploy_board.py --deploy</code></pre>
+
+<h2>六、三种常见事故与自救</h2>
+<table>
+  <tr><th style="width:230px">症状</th><th>自救</th></tr>
+  <tr><td>Push 被拒 <span class="en">rejected</span></td><td>云端有你没有的新提交 → 先 <span class="kbd">Pull origin</span> 再 Push。GitHub Desktop 会自动合并</td></tr>
+  <tr><td>冲突 <span class="en">Conflict</span></td><td>GitHub Desktop 会列出冲突文件 → 双击打开，找 <code>&lt;&lt;&lt;&lt;&lt;&lt;&lt;</code> 标记，两段代码里<b>人工挑一版或手工融合</b>，保存后在 Changes 里点 <span class="en">Mark as resolved</span> → Commit。<b>拿不准就截图问我，别盲选</b></td></tr>
+  <tr><td>改错了想反悔</td><td>没 commit：Changes 里右键文件 <span class="en">Discard changes</span>（丢弃，<b>不可恢复，慎用</b>）<br>已 commit 没 push：History 里右键该提交 <span class="en">Revert</span><br>已 push：同样 Revert 再 push，<b>绝不用 force push</b></td></tr>
+</table>
+<div class="panel warn">
+  <b>本项目三条额外纪律：</b>① 别把 <code>.venv/</code>、<code>data/</code>、<code>_BACKUP/</code> 里的东西加进来（它们在忽略名单里，但如果用命令 <code>add -f</code> 强加会中招）；② 自动化 Agent 每 2 小时提交一次——你 push 前先 <span class="kbd">Fetch origin</span>，避免和它撞车；③ 仓库保持 <b>Private</b>，永远。
+</div>
+
+<div class="footer">Git 与 GitHub Desktop 上手指南 · 2026-12-05 · 配套文档：《TRAE-交接明细-20261205.md》《纳佳-未决定事项-20261205.html》《纳佳-交接文档与计划书-20261205.html》</div>
+</div>
+</body>
+</html>
