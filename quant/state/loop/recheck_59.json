@@ -1,7 +1,7 @@
 {
  "round": 59,
- "generated_at": "2026-12-06T20:52:56+08:00",
- "closed": 16,
+ "generated_at": "2026-12-06T21:55:25+08:00",
+ "closed": 21,
  "closed_ids": [
   "FIX-R56-P11-F-DRY-HIST",
   "FIX-R57-G28-REGATE-OVERWRITE",
@@ -16,11 +16,16 @@
   "PROBE-P27",
   "PROBE-p32_board_launcher",
   "PT-运行追踪最小闭环",
+  "R50-03",
+  "R50-07",
   "R56-HR107-112-CONTRA",
   "R58-EVIDENCE-MISMATCH-5",
+  "R59-8991-DUP-LISTEN",
+  "R59-F4-POSTCAP-RATIO",
+  "R59-P12-GLOB-BAK",
   "TU-调优前置体检"
  ],
- "still_open": 17,
+ "still_open": 16,
  "still_open_ids": [
   "PROBE-P24",
   "NF56-HR-56",
@@ -148,13 +153,15 @@
   },
   {
    "id": "R50-03",
-   "verdict": "still_open",
-   "why": "待独立复核或结构性等待（NF56-HR-56 需未来交易日 / R50-03/07 等老板）"
+   "verdict": "closed",
+   "why": "待独立复核或结构性等待（NF56-HR-56 需未来交易日 / R50-03/07 等老板）",
+   "how": "决策执行轮复核：rrule INTERVAL=2 已在位（决策1=1A），调度互斥销账"
   },
   {
    "id": "R50-07",
-   "verdict": "still_open",
-   "why": "待独立复核或结构性等待（NF56-HR-56 需未来交易日 / R50-03/07 等老板）"
+   "verdict": "closed",
+   "why": "待独立复核或结构性等待（NF56-HR-56 需未来交易日 / R50-03/07 等老板）",
+   "how": "决策执行轮实做复核：基线重签 33c4ca24→5afbe999，assert exit 0，备份 accept/_drills/20261206_r59_resign/；boss_decisions_20261206.json 决策2=2A"
   },
   {
    "id": "HR-78",
@@ -203,9 +210,30 @@
   },
   {
    "id": "R59-F4-POSTCAP-RATIO",
+   "verdict": "closed",
+   "why": "段2 新发现真退化（T4 ratio 越界），下轮先修",
+   "how": "seg3 独立复跑：check_f_apply_mode.py 5 PASS exit=0（T4=0.8991）；12-04 泛化 _r59_f4_diag.py 2026-12-04 → ratio=0.8997；verify_r59_checklist 16/16 另行覆盖 r58 遗留项"
+  },
+  {
+   "id": "R59-8991-DUP-LISTEN",
+   "verdict": "closed",
+   "how": "seg3 独立复跑：check_f_apply_mode.py 5 PASS exit=0（T4=0.8991）+ 12-04 泛化 0.8997；p32 RED(4 pid)→GREEN + run_probes 38/38"
+  },
+  {
+   "id": "LOST-ISSUES-SWEEP-175",
    "verdict": "still_open",
-   "why": "段2 新发现真退化（T4 ratio 越界），下轮先修"
+   "how": "seg3 新立专项：失联 175 条逐条二选一（真活→issues+must_carry / 销账→human_rulings 留痕），本轮只立账未清扫，下轮按 criterion 执行；check_lost_issues 实测 exit=1"
+  },
+  {
+   "id": "R59-PREEXISTING-REDS-2",
+   "verdict": "still_open",
+   "how": "seg3 新立：verify_throttle_wiring 既有红（A/B 对拍旧码同败）+ test_guard BLOCKED 缺测试集；下轮夹具化修复"
+  },
+  {
+   "id": "R59-P12-GLOB-BAK",
+   "verdict": "closed",
+   "how": "修前 RED（实况）→ 修后 GREEN（8 条全兑现）；探针文件筛选修复"
   }
  ],
- "note": "r59 复核快照 v3（段2）：closed 与 result_59.closed 一致（16 条）；新退化 R59-F4-POSTCAP-RATIO 已入册"
+ "note": "r59 复核快照 v6（段3 终版）：G02/G08/G11 归宿补齐；closed 与 result_59.closed 一致"
 }

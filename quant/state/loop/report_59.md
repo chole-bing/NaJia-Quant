@@ -21,3 +21,13 @@
 - **underload=true**：elapsed 27.4 < 70。非提前收口（队列 111 条未吃），根因 R50-03 结构冲突（automation 每小时触发 vs 105 分钟盒），本轮为同号续跑第 1 段，elapsed_segments 已记，下轮同号累计。
 - must_carry 8 条纯 id；deferred 空（L2 在 issues 层）；min_per_close=1.61 ≥1.5。
 - 未触：HR-121（API 层 115 工具在线已确认，页面三层点入未验）、HR-119 全量（64/69）。
+
+
+## 段3（2026-12-06 21:24:42 → 21:44:06）· 同号续跑
+
+- 开跑：版本闸 v2.8.33 ✓；preflight exit=0（C5 指纹无漂移）；探针 38/38 GREEN；服务 8877/8990/8991 全在；backlog_claim 认领 TASK-6/TASK-8。
+- **闭环 1：R59-F4-POSTCAP-RATIO（真退化 blocker）**。根因：post_cap 口径总敞口门记账累计了乘 F 后的权重，每票 ×0.9 后门放进下一只票把敞口重新填满（F=1.0 4 票/84839 → F=0.9 5 票/83867，ratio=0.9885）；现金预算=1.0 全程不约束，守卫旧注释「现金约束票会被补满」被实测证伪并已在守卫内勘误。修复：d/gate/__init__.py 门记账改用乘 F 前权重（w_pre_f），shadow_f_compare.py 同步修齐；备份 .bak_r59f4。验证：守卫 5 PASS exit=0（T4=0.8991）；accept/check.py --all 42/42 exit=0；test_exposure_trim 17/17；12-04 泛化 ratio=0.8997。
+- **闭环 2：R59-8991-DUP-LISTEN**。8991 同时 4 个 python LISTENING（SO_REUSEADDR 静默共享）。修：board_proxy.py 防重入（allow_reuse_address=False + 幂等复用预检）+ p32 探针新增生产端口重复监听判据（RED 实抓 4 pid → 清理单例重启 → GREEN）+ 幂等路径实测。
+- 失联检测 exit=1（失联 175 条）→ 按「二选一」立 LOST-ISSUES-SWEEP-175 进 issues+must_carry，专项清扫留待后续轮。
+- verify_r59_checklist.py 16/16 PASS exit=0（recheck_r59_review.json 刷新）。
+- 终值：closed=18 / equivalent_closed=18 / 累计工时 67.0 分钟（段3 19.4）/ min_per_close=3.72 / underload=False。

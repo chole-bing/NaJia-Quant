@@ -68,6 +68,10 @@ def main():
     issues_ids = set()
     iss_files = sorted(glob.glob(os.path.join(LOOP, "issues_*.json")),
                        key=lambda p: int(re.search(r"issues_(\d+)", p).group(1)))
+    # R59-P12-GLOB-BAK（2026-12-06 实测）：glob 会把 issues_59_bak_*.json 备份文件
+    # 排在 issues_59.json 之后，[-1] 取到备份 → 新立条目被判「未兑现」假红。
+    # 只认 issues_<纯数字>.json。
+    iss_files = [p for p in iss_files if re.search(r"issues_\d+\.json$", os.path.basename(p))]
     if iss_files:
         for it in load(iss_files[-1]).get("issues") or []:
             issues_ids.add(str(it.get("id") or "").strip())

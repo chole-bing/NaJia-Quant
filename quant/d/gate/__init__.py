@@ -1002,6 +1002,13 @@ def run_day(as_of: str | None = None, total_asset: float | None = None,
         # 必须放在这里而不是 S_final 或 w_target 上：入选票的 s_final 中位数 0.50，
         # 乘 0.9 之后仍 > 单票上限 0.20，前置乘法会被 min() 全部吃掉（实测零影响）。
         # 也不放在 cap_weight 之前：那样整笔权重变小，总敞口门更宽松，宽松处正是风险所在。
+        # R59-F4（2026-12-06）：总敞口门的记账必须用**乘 F 前**的权重（w_pre_f）。
+        #   旧实现把乘 F 后的权重累计进 total_used → 门看到敞口被折减腾空，
+        #   就放进下一只票把总敞口重新填满（实测 F=0.9 聚合比 0.9885，传导失效）。
+        #   修正后：门与 F=1.0 用同一包络（不被折减放松），实际敞口只会更紧
+        #   （0.9×target），逐票 0.9、聚合 0.9，传导连续——符合元规则 45
+        #   「风险调节挂暴露层、只收紧不放大」。
+        w_pre_f = w_final
         if f_apply == "post_cap":
             w_final = w_final * float(fst["f_total"])
 
@@ -1030,7 +1037,8 @@ def run_day(as_of: str | None = None, total_asset: float | None = None,
             emitted = False
         if emitted:
             cash_left -= o["amount"]
-            total_used += w_final
+            # R59-F4：post_cap 口径下敞口门记账用乘 F 前的权重（见上方 w_pre_f 注释）。
+            total_used += w_pre_f if f_apply == "post_cap" else w_final
             n_emitted += 1
         capped.append(w_final)
         reasons.append(reason)

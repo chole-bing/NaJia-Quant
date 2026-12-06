@@ -38,6 +38,9 @@ QUANT = Path(__file__).resolve().parents[2]
 PROXY = QUANT / "scripts" / "board_proxy.py"
 UPSTREAM = ("127.0.0.1", 8990)
 BUDGET_S = 60.0
+# R59-8991：生产端口同一端口被多个进程同时 LISTENING = SO_REUSEADDR 静默共享，
+# 请求由内核任意分发，行为不可复现。实测曾 4 个 python.exe 同挂 8991。
+PROD_PORT = 8991
 # 代理翻译后界面上必然出现的词。挑「任务」是因为它同时出现在标题与筛选器里，
 # 不依赖某个具体任务名——任务列表空了也不会误判。
 CN_MARKERS = ("任务", "看板", "搜索")
@@ -98,6 +101,26 @@ def upstream_alive() -> bool:
         s.close()
 
 
+def prod_listeners(port: int = PROD_PORT) -> list[int]:
+    """数生产端口上有几个不同进程在 LISTENING（netstat 解析；非 Windows 返回 []）。"""
+    try:
+        # 中文 Windows 的 netstat 输出是 GBK：用 errors="replace" 容错，
+        # LISTENING 行是纯 ASCII，不受影响。
+        out = subprocess.run(["netstat", "-ano"], capture_output=True, text=True,
+                             encoding="utf-8", errors="replace", timeout=10).stdout or ""
+    except Exception:                                        # noqa: BLE001
+        return []
+    pids: set[int] = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 5 and parts[3] == "LISTENING" and parts[1].endswith(f":{port}"):
+            try:
+                pids.add(int(parts[4]))
+            except ValueError:
+                pass
+    return sorted(pids)
+
+
 def emit(verdict: str, fact: str) -> None:
     """run_probes 只认 stdout 里最后一个带 verdict 的 JSON 对象（纯文本会被判 BROKEN）。"""
     import json
@@ -123,6 +146,13 @@ def main() -> int:
         emit("BLOCKED", f"上游 backlog 服务 {UPSTREAM[0]}:{UPSTREAM[1]} 不在，"
                         f"代理起来也只会 502，判不出启动器好坏（BLOCKED 不当绿）")
         return 2
+
+    # R59-8991：生产端口重复监听必须先红——多进程共享端口时请求分发不可复现。
+    dups = prod_listeners()
+    if len(dups) > 1:
+        emit("RED", f"生产端口 {PROD_PORT} 有 {len(dups)} 个进程同时 LISTENING（pid={dups}）"
+                    f"→ SO_REUSEADDR 静默共享，请求分发不可复现；只留一个，其余清掉")
+        return 1
 
     port = free_port()
     t0 = time.time()

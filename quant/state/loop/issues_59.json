@@ -421,12 +421,97 @@
    "severity": "blocker",
    "area": "F 因子应用 · post_cap 传导",
    "claim": "check_f_apply_mode.py T4 红：post_cap 口径 F=0.9 真实传导 ratio=0.9885 越界 [0.85,0.98]（84839→83867）。HR-102 台账旧 exit=0 已过期；r59-seg2 复跑抓到，判「真退化」非环境态。",
-   "evidence": ".venv/Scripts/python.exe scripts/check_f_apply_mode.py → 4 PASS / 1 FAIL exit=1（r59-seg2 实跑）",
+   "evidence": [
+    "修前复现：.venv/Scripts/python.exe scripts/check_f_apply_mode.py → 4 PASS / 1 FAIL（T4 ratio=0.9885）exit=1",
+    "逐票归因：.venv/Scripts/python.exe scripts/_r59_f4_diag.py（F=1.0 4 票/84839；F=0.9 5 票/83867，第 5 票 exposure_trim）",
+    "修后验证：.venv/Scripts/python.exe scripts/check_f_apply_mode.py → 5 PASS / 0 FAIL exit=0（T4 ratio=0.8991）",
+    "回归：accept/check.py --all → 42 PASS / 0 FAIL exit=0（67.4s）；test_exposure_trim.py → 17/17 PASS",
+    "对拍：shadow_f_compare.py --mode post_cap --levels 1.0,0.9 → 金额 -10.0%，名单不变"
+   ],
    "criterion": "T4 ratio 回到 [0.85,0.98] 且 T1-T5 全 PASS exit=0；修后必须给根因（为何现金约束票被补满）",
-   "status": "open",
+   "status": "closed_by_dev",
    "created_in": "r59",
    "escalate": "L1",
-   "note": "修复优先级最高（真退化）；下轮同号续跑先吃这条"
+   "note": "修复优先级最高（真退化）；下轮同号续跑先吃这条",
+   "fixed_in": "r59-seg3",
+   "root_cause": "post_cap 口径下总敞口门记账累计了乘 F 后的权重：每票 x0.9 后门看到敞口被腾空，放进下一只票（exposure_trim 0.085）把总敞口重新填满 → F=1.0 发 4 票 84839 元，F=0.9 发 5 票 83867 元，聚合比 0.9885，传导失效。现金预算=1.0 全程不约束，守卫旧注释「现金约束票会被补满」的解释被实测证伪。",
+   "fix": "d/gate/__init__.py：门记账改用乘 F 前权重（w_pre_f），门与 F=1.0 同包络不被放松，实际敞口只会更紧（0.9x target）；scripts/shadow_f_compare.py post_cap 分支同步修齐保口径零漂移。备份：d/gate/__init__.py.bak_r59f4、scripts/shadow_f_compare.py.bak_r59f4。",
+   "closed_at": "2026-12-06T21:42:00+08:00"
+  },
+  {
+   "id": "LOST-ISSUES-SWEEP-175",
+   "severity": "major",
+   "area": "账本卫生",
+   "claim": "check_lost_issues.py 实测失联 175 条（既不收口、也不在当轮 issues/consecutive_open/human_rulings），exit=1。含 r13-r31 旧编号、PKG-SHA 碎片、MC-*、UNFREEZE-*、NF*/FIX* doing 残留。",
+   "evidence": ".venv/Scripts/python.exe scripts/check_lost_issues.py → 失联 175，exit=1（r59-seg3 实跑）",
+   "criterion": "逐条二选一：真有活 → 进 issues+must_carry；不做了 → human_rulings 留痕销账。清零后 check_lost_issues exit=0。",
+   "status": "open",
+   "created_in": "r59",
+   "note": "按检测器「二选一」要求登记专项；不与 G17 现有 must_carry 混算。",
+   "escalate": "L2"
+  },
+  {
+   "id": "R59-8991-DUP-LISTEN",
+   "severity": "major",
+   "area": "看板通道 · 端口卫生",
+   "claim": "生产端口 8991 同时挂 4 个 python.exe LISTENING（pid=524/4720/19708/23688）：ThreadingHTTPServer 默认 allow_reuse_address=1，Windows 下=SO_REUSEADDR，重复 bind 不报错、请求由内核任意分发，看板行为不可复现。历段起服不检查旧实例所致。",
+   "root_cause": "http.server 默认 allow_reuse_address=1 在 Windows 上允许同端口多进程静默共享；board_proxy.py 无防重入预检。",
+   "fix": "① board_proxy.py：新增 ProxyServer(allow_reuse_address=False) + _already_serving 幂等预检（已在跑 → 复用实例 exit 0；端口被占但 HTTP 不通 → FATAL exit 1）。② p32 探针新增生产端口重复监听判据（netstat 解析，>1 个 pid → RED）。③ 清掉 4 个僵尸进程，单实例重启（pid=14004），幂等复用路径被第二次起服实测命中。备份：scripts/board_proxy.py 无既有 bak（本次为新增守卫不改既有逻辑）。",
+   "evidence": [
+    "修前抓红：python scripts/probes/p32_board_launcher.py → RED（4 个 LISTENING pid=[524,4720,19708,23688]）exit=1",
+    "清理+单例：taskkill 4 pid → netstat LISTENING=0 → board_proxy.py 起服 → LISTENING=1（pid=14004）+ curl 200",
+    "幂等实测：第二次 board_proxy.py → 「复用既有实例，不重复起（R59-8991）」exit=0",
+    "修后转绿：p32 → GREEN（200+中文+端口释放 2.62s）exit=0；--selftest 6/6",
+    "回归：run_probes.py → 38/38 GREEN exit=0"
+   ],
+   "status": "closed_by_dev",
+   "created_in": "r59",
+   "fixed_in": "r59-seg3",
+   "closed_at": "2026-12-06T21:43:28+08:00",
+   "escalate": "L1"
+  },
+  {
+   "id": "R59-PREEXISTING-REDS-2",
+   "severity": "major",
+   "area": "回归测试卫生 · 既有红对拍基线",
+   "claim": "两条从未登记的既有红/阻塞（r59-seg3 收尾回归时新发现，非本次改动引入——已用备份 d/gate/__init__.py.bak_r59f4 做 A/B 对拍，旧代码同样失败）：",
+   "items_detail": [
+    {
+     "id": "verify_throttle_wiring.py",
+     "state": "RED exit=1（新旧代码均失败）",
+     "fact": "旧码：L1 trim 49.5% / L3×1.0 84.15% / L3×0.5 42.08% 突破 40% 门；新码（F4 修复后）：45.0% / 76.5% / 反例失效一条——F4 修复反而改善 7.65pp，但测试整体仍红，疑似测试用当日实况池数据而非固定夹具，数据漂移导致判据失配。近几轮无人跑过它，属静默既有红。"
+    },
+    {
+     "id": "d/test_guard.py",
+     "state": "BLOCKED exit=2（既有环境缺件）",
+     "fact": "缺 data/_test/etf_daily_test.parquet 测试集（stderr GBK 乱码顺带记录）；与本次改动无关。"
+    }
+   ],
+   "criterion": "① verify_throttle_wiring：改成固定夹具数据（不随当日池漂移）且五条断言在新码下 exit=0，同时保留「突破门必须红」的反例语义；② test_guard：补齐测试集或显式登记长期 BLOCKED 的豁免理由。两者都须留 A/B 基线（本条 evidence 已带）。",
+   "status": "open",
+   "created_in": "r59",
+   "evidence": [
+    "A/B 对拍：bak_r59f4(旧) exit=1（84.15%）vs 新 exit=1（76.5%）→ 非回归、系既有红",
+    "d/test_guard.py exit=2 BLOCKED（缺 data/_test/etf_daily_test.parquet）"
+   ],
+   "note": "宪法 8：发现即立账。下轮优先排 verify_throttle_wiring 夹具化（风控接线守卫长期红比假绿更危险）。",
+   "escalate": "L2"
+  },
+  {
+   "id": "R59-P12-GLOB-BAK",
+   "severity": "minor",
+   "area": "探针卫生",
+   "escalate": "L3",
+   "claim": "p12_must_carry_wiring.py 的 glob(\"issues_*.json\") 把备份 issues_59_bak_dec_210758.json 排在 issues_59.json 之后当最新（[-1] 取尾），备份里没有新立条目 → must_carry 兑现检查假红。",
+   "fix": "探针加 iss_files 过滤：只认 issues_<纯数字>.json（正则 issues_\\d+\\.json$）。",
+   "evidence": [
+    "修前实跑：p12 → RED miss=[LOST-ISSUES-SWEEP-175]（实况抓到，非构造）",
+    "修后实跑：p12 → GREEN 8 条全兑现 消费者兼容 2/2"
+   ],
+   "status": "closed_by_dev",
+   "created_in": "r59",
+   "fixed_in": "r59-seg3",
+   "closed_at": "2026-12-06T21:59:37+08:00"
   }
  ]
 }

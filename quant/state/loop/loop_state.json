@@ -67,7 +67,8 @@
   "R59-PATCH-SCRIPT-DROP-BLOCK": 2,
   "R59-RENAME-CRITERIA-BUG": 2,
   "HR-121": 2,
-  "R59-F4-POSTCAP-RATIO": 1
+  "LOST-ISSUES-SWEEP-175": 1,
+  "R59-PREEXISTING-REDS-2": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -1391,11 +1392,10 @@
   "R58-NF56-CONSECUTIVE-0",
   "R56-HR107-112-CONTRA",
   "R57-EVIDENCE-TWO-STANDARDS",
-  "R50-03",
-  "R50-07",
   "HR-78",
   "HR-119",
-  "PROBE-P08"
+  "PROBE-P08",
+  "LOST-ISSUES-SWEEP-175"
  ],
  "protocol_version": "v2.8.29",
  "protocol_v280": {
@@ -2461,6 +2461,15 @@
     "MC-LOST11-REGLOST42"
    ],
    "reason": "check_lost_issues exit=0 失联10→0 真兑现"
+  },
+  {
+   "removed_at": "2026-12-06T21:43:28+08:00",
+   "round": 59,
+   "ids": [
+    "R50-03",
+    "R50-07"
+   ],
+   "why": "老板 2026-12-06 决策执行轮拍板：决策1=rrule INTERVAL=2 已在位（R50-03 销账）；决策2=基线重签 33c4ca24→5afbe999 已 assert exit 0（R50-07 销账）。二者在 issues_59 均 closed_by_dev，G17 留痕后移出。"
   }
  ],
  "round22_summary": {
@@ -4064,8 +4073,8 @@
  },
  "gate_last_round": 59,
  "gate_last_verdict": "FAIL",
- "gate_last_exit": null,
- "gate_last_at": "2026-12-06T20:56:09.828863+08:00",
+ "gate_last_exit": 1,
+ "gate_last_at": "2026-12-06T22:00:36+08:00",
  "gate_last_no_pass_note": "第 59 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
  "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。",
  "round56_final": {
@@ -4103,14 +4112,19 @@
   "G26: 卡上 blocker NF56-HR-56 未闭环（时间已用≥70 分钟）——结构性，需连续 3 个交易日九步全 ok，原样带回",
   "G28: gate_passed_at=2026-12-03T16:34:25（第 53 轮）后 82 条写入无 regate——PASS 后 close_round_postwrite --regate 收敛，不许为变绿重跑抹账"
  ],
- "consecutive_open_note_r59": "r59 补计：recheck 判 still_open 的 8 条计入 consecutive_open（修 G12），幂等累加",
+ "consecutive_open_note_r59": "r59 补计：recheck 判 still_open 的 8 条计入 consecutive_open（修 G12），幂等累加 | r59-seg3：R59-F4-POSTCAP-RATIO 闭环（门记账改乘 F 前权重，T4 0.8991）移出 consecutive_open。",
  "gate_59_open_red": {
-  "gate_result": "FAIL (PASS=28 WARN=2 FAIL=1) exit=1（段2 终跑）",
+  "gate_result": "FAIL (PASS=28 WARN=2 FAIL=1) exit=1（seg3 终跑，regate=4 条在册）",
   "red_lines": [
-   "G24 单轮实质工作须撑到 70 分钟以上：累计 round_elapsed_min=51.0 < 70（段1 27.4 + 段2 23.6），判 underload——队列非真空（backlog 未解冻>0 / HR 未 applied=38 / 新真退化 R59-F4-POSTCAP-RATIO 在册）"
+   "G26 卡上 blocker NF56-HR-56 未闭环：连续 3 交易日 9/9 结构性未到（12-05/12-06 周末无交易日，计数 1/3）——下轮（12-07 交易日收盘九步后）原样带回，优先级最高"
   ],
-  "regate": 2,
-  "note": "r59 同号续跑第 2 段收尾；下轮不推 round，从 59 第 3 段继续累计；R50-03 等老板二选一（已写进未决定事项-20261206 决策1）",
-  "written_at": "2026-12-06T20:56:28+08:00"
- }
+  "warn_lines": [
+   "G22 min_per_close=3.66 >2.7（效率偏低，非造假）",
+   "G31 loop_state.round=58 < max(result)=59 差 1（正常时序；闸门 PASS 才允许 align --write）"
+  ],
+  "regate": 4,
+  "note": "r59 同号续跑第 3 段收尾；round 不推进（G26 结构性红）。seg3 真闭环 3 条：R59-F4-POSTCAP-RATIO（post_cap 门记账改乘 F 前权重：T4 0.9885→0.8991，12-04 泛化 0.8997；accept 42/42 回归；守卫内根因勘误——真机制是敞口门记账被重新填满，非旧注释所称现金约束补满）+ R59-8991-DUP-LISTEN（8991 四进程 SO_REUSEADDR 重复监听：board_proxy 防重入 + p32 探针固化 RED→GREEN + 单例重启）+ R59-P12-GLOB-BAK（p12 glob 把 bak 备份当最新 issues 的探针 bug）。新立 LOST-ISSUES-SWEEP-175（失联 175 条专项，进 must_carry）与 R59-PREEXISTING-REDS-2（verify_throttle_wiring 既有红 A/B 对拍 + test_guard BLOCKED）。equivalent_closed=21 / closed=21 / 工时 76.8 分钟 / underload=False / 探针 38/38 GREEN / G30 sync --check exit=0。",
+  "written_at": "2026-12-06T22:00:36+08:00"
+ },
+ "gate_59_open_red_seg3_carry": "r59-seg3 开跑带回国两红处理：G24 由本段工时补足（累计口径见 result_59.elapsed_segments）；G28 regate 在收轮后由 close_round_postwrite 落章。开跑探针 38/38 GREEN；本段新修 R59-F4-POSTCAP-RATIO 与 R59-8991-DUP-LISTEN 两条 closed_by_dev。"
 }

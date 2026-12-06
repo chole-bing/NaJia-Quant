@@ -14,6 +14,7 @@ import http.client
 import select
 import socket
 import sys
+import urllib.request
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 UPSTREAM_HOST = "127.0.0.1"
@@ -204,6 +205,23 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
+class ProxyServer(ThreadingHTTPServer):
+    # R59-8991（2026-12-06）：默认 allow_reuse_address=1 在 Windows 上= SO_REUSEADDR，
+    # 允许多个进程同时 bind 同一端口 → 请求被内核任意分发，行为不可复现。
+    # 实测 8991 曾同时挂着 4 个 LISTENING 进程（历段起服不检查旧实例）。
+    # 改 False：重复绑定必须硬失败，不许静默共享。
+    allow_reuse_address = False
+
+
+def _already_serving(port: int) -> bool:
+    """生产端口已有活着的代理 → 幂等复用，不再起第二个（R59-8991）。"""
+    try:
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/", timeout=3) as r:
+            return r.getcode() == 200
+    except Exception:                                        # noqa: BLE001
+        return False
+
+
 def main() -> int:
     global UPSTREAM_PORT
     ap = argparse.ArgumentParser(description="Backlog.md 看板中文翻译代理")
@@ -211,7 +229,16 @@ def main() -> int:
     ap.add_argument("--port", type=int, default=8991)
     args = ap.parse_args()
     UPSTREAM_PORT = int(args.upstream.rsplit(":", 1)[1])
-    srv = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    if _already_serving(args.port):
+        print("看板中文代理已在 http://127.0.0.1:%d 运行 → 复用既有实例，不重复起（R59-8991）"
+              % args.port, flush=True)
+        return 0
+    try:
+        srv = ProxyServer(("127.0.0.1", args.port), Handler)
+    except OSError as e:
+        print("FATAL: 端口 %d 绑定失败（%s）；端口被占但 HTTP 不通 = 僵尸监听，"
+              "先清掉占用进程再起（不许静默共享端口）" % (args.port, e), flush=True)
+        return 1
     print("看板中文代理已启动：http://127.0.0.1:%d （上游 %s）" % (args.port, args.upstream), flush=True)
     srv.serve_forever()
     return 0

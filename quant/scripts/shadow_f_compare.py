@@ -96,8 +96,14 @@ def simulate(df: pd.DataFrame, f_total: float, cfg: dict, mode: str = "score") -
             reason = gate["gate"]
 
         if mode == "post_cap":
-            # 候选修法三：先按单票/总敞口截断，再把 F 乘上去 —— 连续压缩，不跳变
+            # 候选修法三：先按单票/总敞口截断，再把 F 乘上去 —— 连续压缩，不跳变。
+            # R59-F4（2026-12-06）：敞口门记账用乘 F 前的权重，与 run_day 修正保持
+            # 同一口径——否则门看到折减腾出的敞口会放进新票把总敞口重新填满，
+            # 传导被吃掉（实测聚合比 0.9885）。
+            w_pre_f = w_final
             w_final = w_final * f_total
+        else:
+            w_pre_f = w_final
         o = order_layer(w_capped=w_final, total_asset=asset, price=float(r.price),
                         lot=lot, min_order_amount=min_amt)
         emitted = o["emitted"]
@@ -110,7 +116,7 @@ def simulate(df: pd.DataFrame, f_total: float, cfg: dict, mode: str = "score") -
             emitted, sup = False, "out_of_top_n"
         if emitted:
             cash_left -= o["amount"]
-            total_used += w_final
+            total_used += w_pre_f if mode == "post_cap" else w_final
             n_emit += 1
         out.append({"code": r.code, "name": r.name, "s_final": r.s_final,
                     "t_low_pass": bool(r.t_low_pass),

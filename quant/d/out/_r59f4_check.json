@@ -1,0 +1,299 @@
+{
+  "generated_at": "2026-12-06T21:35:03",
+  "quant": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant",
+  "checker_sha256": "5afbe999e4bcf75a388a81f54d38a30a092d082e50297d4fe63ff3b4f066b9b1",
+  "checker_path": "accept/check.py",
+  "results": [
+    {
+      "id": "A1",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "trials=106 = results=106"
+    },
+    {
+      "id": "A2",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "runs/RUN-001/gate_report.json n_trials=98 = RUN-001 账本 98；账本 106"
+    },
+    {
+      "id": "A3",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "trials 无 split 列，按 P-A 分段语义用 (expr_hash,start_date,end_date,snapshot_id) 作 split 代理；重复 0 组（106 条唯一）"
+    },
+    {
+      "id": "A4",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "2 个 expr_hash 在正式 run 内有多行记录，rank_ic_mean 全部一致（不一致 0 处）；历史差异（探索期 run，已被取代，不计入正式统计）：021877b3… 跨 run 有 2 种结果（3 行）；7c80fae9… 跨 run 有 2 种结果（2 行）"
+    },
+    {
+      "id": "A5",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "在役 102 条全部有 snapshot_id；distinct=['pool_snapshot:v2-2019#repro-20261119T163550', 'pool_snapshot:v2-2019', 'pool_snapshot:v2-2019#repro-20261119T163550#repro-20261119T164320']；另有 4 条 RETIRED 已排除（其中 2 条无快照，按退役口径不计入）"
+    },
+    {
+      "id": "A6",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "正式 run RUN-003 锁 2026-11-19T16:42:45 早于其首条 trial 2026-11-19 16:43:20（该 run 已记 2 条 trial；账本按 run_id 作用域判定）；历史例外：RUN-001(2026-11-18T00:25:34 晚于首跑 2026-11-16 18:05:51)（探索期，不入正式统计）；参数可重放：每 run 内 (expr_hash+params+起止日+快照) 唯一组数/条数 = R10G8-20261125T045904 2/2、RUN-001 98/98、RUN-002 4/4、RUN-003 2/2，无重复参数组合（即不存在同一条因子反复调参挑好结果）；⚠ 已知限制（如实记录，非豁免）：结论 run RUN-001（98 条 trial）的锁 2026-11-18T00:25:34 晚于其首跑 2026-11-16 18:05:51，属事后补写，期间假设池扩过一次；详见 runs/RUN-001/params_lock_audit.json，其合规性由「参数可重放」承担而非锁时间戳"
+    },
+    {
+      "id": "A7",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "2 条 dryrun 的 results 全 NULL"
+    },
+    {
+      "id": "A8",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "扫描 902 个 .py（排除 ui/presenter.py / .venv / __pycache__ / _bak / state）；字面 [*/]100 命中 104 处，其中代码级 67 处、分数链（t_low/F_*/S_final/w_*）转换 0 处；白名单：allowed(presenter.py·宪法唯一允许点)×4, checker(验收器自身正则/统计)×9, display(百分比格式化)×2, formula/fixture(公式字符串/夹具/审计打印)×45, lot(整手换算)×3, unit(pct_chg 百分比列)×1, unit(手→股)×1, unit(日期/整数拆分)×2"
+    },
+    {
+      "id": "A9",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "DSR 双口径逐值一致（|Δ|≤1e-12）；反证：退化口径差 0.597325。online=0.373412 offline=0.373412 naive(var=0)=0.970737；N_trials 出现在 reason=True"
+    },
+    {
+      "id": "A10",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "缺门草稿 promote 被 ContractGap 拦下；脚本 rc=0，PASS 7 / FAIL 0（坏输入用例在 scripts/t2_r103_promote_gate.py 内构造）"
+    },
+    {
+      "id": "A11",
+      "group": "A",
+      "status": "PASS",
+      "evidence": "PBO 块内统计量=夏普；脚本 rc=0，PASS 7 / FAIL 0，含 legacy(nanmean) 反证用例"
+    },
+    {
+      "id": "B1",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "16 个 official 包 gates 均 8 键且 G2=RETIRED/null"
+    },
+    {
+      "id": "B2",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "runs/RUN-001/gate_report.json N_trials=[98]（RUN-001）"
+    },
+    {
+      "id": "B3",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "gate_report 中未过闸门 98 条，全部仍在 trials（账本共 106 条，含淘汰者）"
+    },
+    {
+      "id": "B4",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "1 个 B 包 Q9 记录齐全且 ≥90%"
+    },
+    {
+      "id": "B5",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "24 个 C 包 gate_extra.Q11 均落了两次 sha256 且一致，C6 重渲亦一致"
+    },
+    {
+      "id": "B6",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "e/out/health_report.json 顶层 4 键齐、6 个策略各 8 字段齐；sha256=d2b17ca307195c64"
+    },
+    {
+      "id": "B7",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "扩展文件 ['golden_case_ext_tdx_ma_cross_20261201.json'] 已复核"
+    },
+    {
+      "id": "B8",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "结论级 N 唯一=[98]（runs/RUN-001/W2-收口报告.md=[98]; runs/RUN-001/audit/dsr_detail.csv=[98]; runs/RUN-001/gate_report.json=[98]）"
+    },
+    {
+      "id": "B9",
+      "group": "B",
+      "status": "PASS",
+      "evidence": "blacklist_force_liquidate 成对断言守住：default=false → force_liquidate=False；true → True（block_buy 两侧均为 True）；越界拦截：watchlist.blacklist_force_liquidate='yes' → ConfigError: 参数 watchlist.blacklist_force_liquidate 的 default='yes' 不在允许集合 [True, False] 内"
+    },
+    {
+      "id": "C1",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "访问日志 49 条，未登记 0 条（不可归因 2 条，口径见 check_test_isolation.classify_access_log）"
+    },
+    {
+      "id": "C2",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "上限 2023-12-29（来源 yaml，3623 个交易日）；扫描 75 个文件（已排除 ('d2_injection', '_fixture') 负向夹具）；越界 end_date 0 处；25 处终点经规范化（YYYYMMDD→YYYY-MM-DD / 自然日→交易日）（['runs\\\\RUN-001\\\\pool_stats.json: out_end=2023-12-31→2023-12-29', 'c\\\\packages\\\\P20261130-C-0001\\\\kh_plan.json: end_time=2023-12-29→2023-12-29', 'c\\\\packages\\\\P20261130-C-0002\\\\kh_plan.json: end_time=2023-12-29→2023-12-29']）"
+    },
+    {
+      "id": "C4",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "测试集在工作区内，但已建立锁 + 访问登记机制（登记制读保护）；更强方案见 P-Z §3.3 路径 B（移出工作区）"
+    },
+    {
+      "id": "C5",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "开锁 0/1；history 1 条"
+    },
+    {
+      "id": "C3",
+      "group": "C",
+      "status": "PASS",
+      "evidence": "研发输入的行情数据无切分点 2023-12-29（来源 yaml） 之后的日期；主链路代码字面量里另有 26 个文件含该区间日期，逐条核过均为夹具样本/业务截止常量/裁定说明，非写死回测区间（回测终点越界由 C2 机械判定）；夹具/工具脚本另有 112 个文件、339 处已单列；扫描 3866 个文件；待核清单 Top: c/w4/run_kh_c.py×4（如 2024-01-01, 2024-01-02, 2024-01-03）; d/ingest/scheduler.py×4（如 2026-11-26, 2026-11-27, 2026-11-29）; d/tests_r41/nf64_waiver_counterexamples.py×3（如 2026-11-30, 2026-12-01, 2026-12-02）; ui/api/overview_today.py×3（如 2026-11-16）; b/batch.py×2（如 2026-11-16, 2026-11-19）; e/order_contract.py×2（如 2026-11-26, 2026-12-31）; d/sources/s_baostock.py×2（如 2026-11-01, 2026-11-16）; d/sources/s_chinamoney.py×2（如 2026-11-01, 2026-11-16）"
+    },
+    {
+      "id": "D1",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "12 个源可证间隔合规（每源 ≥2 次可比请求、0 违规）：baidu_gst: 0次可比/最低间隔None/声明1.0, bse: 16次可比/最低间隔1.0/声明1.0, cctv: 0次可比/最低间隔None/声明1.0, cffex: 5次可比/最低间隔1.0/声明1.0, chinabond: 0次可比/最低间隔None/声明1.0, chinamoney: 16次可比/最低间隔1.0/声明1.0, cls: 9次可比/最低间隔17.781/声明1.0, cnindex: 32次可比/最低间隔1.0/声明1.0, cninfo: 1次可比/最低间隔10.875/声明1.0, csindex: 0次可比/最低间隔None/声明1.0, czce: 4次可比/最低间隔1.0/声明1.0, em_datacenter: 9次可比/最低间隔15.531/声明1.5, em_push2: 19次可比/最低间隔1.36/声明1.5/违规2, em_reportapi: 0次可比/最低间隔None/声明1.5, gfex: 4次可比/最低间隔1.0/声明1.0, ine: 1次可比/最低间隔1.0/声明1.0, pbc: 0次可比/最低间隔None/声明1.0, sge: 0次可比/最低间隔None/声明1.0, shfe: 1次可比/最低间隔1.0/声明1.0, sina: 19次可比/最低间隔0.297/声明0.3/违规3, sse: 0次可比/最低间隔None/声明1.0, sseinfo: 32次可比/最低间隔1.0/声明1.0, stats: 0次可比/最低间隔None/声明1.0, sw: 0次可比/最低间隔None/声明1.0, szse: 1384次可比/最低间隔0.985/声明1.0/违规1, tdx: 33次可比/最低间隔0.047/声明0.0, tencent: 269次可比/最低间隔0.25/声明0.25, ths_basic: 0次可比/最低间隔None/声明1.0, ths_hot: 0次可比/最低间隔None/声明1.0, ths_hsgt: 9次可比/最低间隔5.594/声明1.0, wallstreetcn: 0次可比/最低间隔None/声明1.0；登记 2689 条 / 12 个文件"
+    },
+    {
+      "id": "D2",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "闸门实装且路径被真实触发（注入 drill）：runs/RUN-001/audit/d2_injection_20261119T164815/evidence.json：注入 ['510010'] 越界 → 丢弃 1 行、越界码未进 scores（池 436 只）、干净重跑 suspect 归 0、目录逐字节复原 True"
+    },
+    {
+      "id": "D3",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "f_dry_run=true 共 12 行，f_total 全 1.0；f_raw 有 98 行非 1.0（min=0.8500）→ 『照常算、折减强制 1.0』成立；⚠ dry 已持续 12 个交易日（2025-08-19~2026-12-04），远超 P0 第 25 项的 3 个月校准期 → F 折减实际长期未生效"
+    },
+    {
+      "id": "D4",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "baostock login 15 次 ≤ 任务数 1221（单会话批量，未见逐任务重登）"
+    },
+    {
+      "id": "D5",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "1 份对账产物交易日数一致；样本 runs/RUN-001/audit/parity_20261119.json a=b=317（archive × tencent_kline+breadth_panel，窗口 2025-07-24~2026-11-13）"
+    },
+    {
+      "id": "D6",
+      "group": "D",
+      "status": "PASS",
+      "evidence": "runs/RUN-001/audit/parity_20261119.json 收益差 0.1027pp / MDD 差 0.1191pp（阈值 2pp / 1pp）"
+    },
+    {
+      "id": "E1",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "3 条 pending 全部有 source_channel（['paper']）；suppressed 3 条"
+    },
+    {
+      "id": "E2",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "队列无 ocr_screenshot 指令（pending=3 全 paper）；OCR 侧 can_drive_intervention=False、backend=sidecar_text；e.selftest 另有 PermissionError 拦截用例"
+    },
+    {
+      "id": "E3",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "e/store.py 的 _query 强制 account 条件（缺则 PermissionError）；e/ 下无 UNION / 跨账户聚合；e.selftest §九-3 另有『混算守卫 E_ACCOUNT_MIX_FORBIDDEN』用例"
+    },
+    {
+      "id": "E4",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "账本 2 条发生过下发（其中 2 条已回滚），e/snapshots 有 2 份快照 → 每次 applied 前都有快照；导出文件里的 pending=3 只是未决队列，不含已关闭记录"
+    },
+    {
+      "id": "E5",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "e.selftest §九-6 PASS：锁 on/off 两次 run 的 health_report 完全一致（6 策略），锁下新增指令 0 条、建议全记 suppressed；正式产物 lock.global=False"
+    },
+    {
+      "id": "E6",
+      "group": "E",
+      "status": "PASS",
+      "evidence": "3 个降权策略（['P20260803-A-0004', 'P20260803-B-0002', 'P20260803-C-0003']）reasons 全部非空；suppressed 也逐条带 reason"
+    },
+    {
+      "id": "F1",
+      "group": "F",
+      "status": "PASS",
+      "evidence": "run_golden_f1.py 11/11 PASS（含 NaN 保持、rank 并列、截断负向自检）"
+    },
+    {
+      "id": "F2",
+      "group": "F",
+      "status": "PASS",
+      "evidence": "F2 10 项 PASS / 0 FAIL，INDET 2（该 case 折减后未跌破 t_low，断言无区分力，由 F5 覆盖）（总计 40 项 40 PASS 0 FAIL，rc=0）"
+    },
+    {
+      "id": "F3",
+      "group": "F",
+      "status": "PASS",
+      "evidence": "F3 8 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）"
+    },
+    {
+      "id": "F4",
+      "group": "F",
+      "status": "PASS",
+      "evidence": "F4 10 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）"
+    },
+    {
+      "id": "F5",
+      "group": "F",
+      "status": "PASS",
+      "evidence": "F5 12 项 PASS / 0 FAIL（总计 40 项 40 PASS 0 FAIL，rc=0）"
+    }
+  ],
+  "modules": [],
+  "summary": {
+    "A": {
+      "PASS": 11,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "B": {
+      "PASS": 9,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "C": {
+      "PASS": 5,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "D": {
+      "PASS": 6,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "E": {
+      "PASS": 6,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    },
+    "F": {
+      "PASS": 5,
+      "WARN": 0,
+      "FAIL": 0,
+      "BLOCKED": 0
+    }
+  }
+}
