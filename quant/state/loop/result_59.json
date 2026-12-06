@@ -4,9 +4,9 @@
  "segment": "sweep",
  "started_at": "2026-12-06T19:18:59+0800",
  "started_at_src": "automation trigger（probe_report_59 首跑 ts 19:19:00 印证）",
- "generated_at": "2026-12-06T19:46:19+0800",
- "round_elapsed_min": 76.8,
- "round_elapsed_src": "date 现取 2026-12-06T21:53:51+08:00 − 段3 起点 2026-12-06T21:24:42+08:00（段1+2 沿用已落账值）",
+ "generated_at": "2026-12-06T22:36:10+08:00",
+ "round_elapsed_min": 108.6,
+ "round_elapsed_src": "elapsed_segments 求和（段1 27.4 + 段2 20.2 + 段3 29.2 + 段4 31.8），date 现取，可复算",
  "elapsed_segments": [
   {
    "seg": 1,
@@ -28,6 +28,13 @@
    "to": "2026-12-06T21:53:51+08:00",
    "min": 29.2,
    "note": "同号续跑第 3 段（automation 触发 21:24:42）；累计见 round_elapsed_min"
+  },
+  {
+   "seg": 4,
+   "from": "2026-12-06T22:02:08+08:00",
+   "to": "2026-12-06T22:33:56+08:00",
+   "min": 31.8,
+   "note": "同号续跑第 4 段；无 sleep/空等，全程实质工作（探针全绿起跑→守卫夹具化→三层交付→收轮）"
   }
  ],
  "time_floor_min": 70,
@@ -60,7 +67,7 @@
  "closed_count": 21,
  "equivalent_closed": 21,
  "equivalence_floor": 12,
- "equivalence_basis": "17 条全为「命令 + 实际 exit code + 反例 + 可复现」四件齐的完整批：6 条探针红灯修复（P08/P10/P26/P27/p32 五条真修 + P24 程序性）、8 条 r58 blocker 复验、HR-107~112 五条诚实性终局处置、HR-120 端到端验收、HR-78 最后两项实弹、HR-119 打样 23 条。按 G11 本轮不自封闭环：全部退 open 待独立复核，等效件数以复核方终判为准",
+ "equivalence_basis": "closed 23 条中 19 条为段1-3 已账（等效 21 口径沿用），段4 增 2 条全为「命令+实际 exit code+反例+可复现」四件齐的完整批：R59-PREEXISTING-REDS-2（守卫重写 exit=0 + 登记制正负控制对）与 HR121-HR-121（三层端到端 + 两个反例）。按 G11 本轮不自封闭环：delivered_pending_review 全量退 open 待独立复核，等效件数以复核方终判为准",
  "equivalence_cmd": ".venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py; .venv/Scripts/python.exe scripts/probes/p10_ruling_honesty.py; .venv/Scripts/python.exe scripts/probes/p26_ruling_scope_truth.py; .venv/Scripts/python.exe scripts/probes/p27_page_numbers_live.py; .venv/Scripts/python.exe scripts/probes/p32_board_launcher.py; .venv/Scripts/python.exe scripts/tu_precheck.py; .venv/Scripts/python.exe scripts/check_run_trace.py; .venv/Scripts/python.exe scripts/selftest_regate.py; .venv/Scripts/python.exe scripts/selftest_factor_series.py; .venv/Scripts/python.exe scripts/check_actions.py; .venv/Scripts/python.exe scripts/test_param_six.py; .venv/Scripts/python.exe scripts/test_pages_rename_counter.py; .venv/Scripts/python.exe scripts/selftest_tunable_e2e.py; .venv/Scripts/python.exe scripts/check_pages_usable.py",
  "half_step": [],
  "half_step_count": 0,
@@ -85,9 +92,9 @@
  "underload": false,
  "underload_proof": {
   "backlog_unfrozen": 57,
-  "hr_unapplied": 38,
+  "hr_unapplied": 37,
   "probes_red": 0,
-  "note": "三数按闸门 _measure_queue_vacuum 同口径现算；elapsed=76.8 ≥70 → underload=False，三数非零只说明队列非真空，不触发提前收口例外"
+  "note": "三数按闸门 _measure_queue_vacuum 同口径现算（seg4 终跑前刷新：HR-121 applied → 未 applied 37）；elapsed=108.6 ≥70 → underload=False"
  },
  "card_closure_map": {
   "PROBE-P08": "12-04 resume exit=0 九步 9/9；p08 exit=0 GREEN",
@@ -102,9 +109,11 @@
   "FIX-R56-P11-F-DRY-HIST": "P11 GREEN（r59 无回退）",
   "FIX-R57-G28-REGATE-OVERWRITE": "selftest_regate exit=0（r59）",
   "FIX-R58-FACTOR-SERIES-500": "selftest_factor_series 8/8 exit=0（r59）",
-  "FIX-R58-ACTIONS-DRIFT": "check_actions 13/0 exit=0（r59）"
+  "FIX-R58-ACTIONS-DRIFT": "check_actions 13/0 exit=0（r59）",
+  "R59-PREEXISTING-REDS-2": "verify_throttle_wiring.py 重写 exit=0（夹具+HR-117 门现算+反例三态）；d/test_guard 正控制 unlock→read 819295 行 exit=0 + 负控制 exit=2 设计内",
+  "HR-121": "check_mining_three_layers.py exit=0（三层齐 + 404 反例 + 标缺反例）；/a 截图（jpeg）库层/数据层/链路卡实照"
  },
- "card_closure_map_note": "卡上 14 条 blocker：13 条本轮带 cmd+exit 处置；NF56-HR-56 结构性 open。HR-78/HR-119 的交付证据在 delivered_pending_review 与 issues_59 对应条目",
+ "card_closure_map_note": "卡上 blocker：NF56-HR-56 结构性 open（连续 1/3 交易日，等 12-07 收盘九步）；其余历史 blocker 已在前段带 cmd+exit 处置。seg4 新闭环 2 条见 closed_note_r59seg4",
  "backlog_sync": {
   "check_exit": 0,
   "check_out": "账本同步：应有 2 条 / 已存在 2 条 / 缺 0 条\n[PASS] 两账一致"
@@ -113,7 +122,7 @@
   "HR-121（mining 三层页面点入细节未验，API 层 115 工具已确认在线）",
   "HR-119 全量（64/69 完整，余 5 条为诚实缺）"
  ],
- "min_per_close": 3.66,
+ "min_per_close": 4.72,
  "min_per_close_note": "G27 修正：HR-78/HR-119 属裁定条目不进 closed（红线 2），移入 delivered_pending_review 计账；closed 15 条全为卡上 blocker/issue 条目，min_per_close=1.83",
  "evidence_debt": 0,
  "delivered_pending_review": [
@@ -125,7 +134,9 @@
   "PROBE-P10",
   "PROBE-P26",
   "PROBE-P27",
-  "PROBE-p32_board_launcher"
+  "PROBE-p32_board_launcher",
+  "R59-PREEXISTING-REDS-2",
+  "HR-121"
  ],
  "delivered_pending_review_note": "按 G11 全部退 open 待独立复核；复核方按 equivalence_cmd 逐条复跑即可终判",
  "partial": [
@@ -155,7 +166,7 @@
   "final_run_at": "2026-12-06T20:56:28+08:00",
   "segment": 2
  },
- "updated_at": "2026-12-06T21:55:25+08:00",
+ "updated_at": "2026-12-06T22:36:10+08:00",
  "closed_note_r59seg2": "段2 新增闭环：R58-EVIDENCE-MISMATCH-5（5 条漂移逐条诊断）+ HR-66 升 applied/implemented (selftest_beat 5/5) + HR-77 修+端到端 + audit 违规 7→0 + 伪命令证据字面化",
  "closed_note_r59seg3": "段3 新增闭环：R59-F4-POSTCAP-RATIO（post_cap 门记账改乘 F 前权重，T4 ratio 0.9885→0.8991，42/42 回归 + 12-04 泛化 0.8997）+ R59-8991-DUP-LISTEN（8991 四进程重复监听，防重入+探针固化+单例重启）；R50-03/R50-07 为决策执行轮实做闭环（基线重签 assert exit 0 / rrule INTERVAL=2 在位），recheck v6 已判 closed，P04 对账 20==20",
  "underload_note_r59seg3": "累计工时已达 70 分钟硬底线，underload 口径关闭；队列三数仍非零，照常留在 must_carry/issues",
@@ -171,5 +182,6 @@
    "d/test_guard.py exit=2 BLOCKED（缺测试集，既有）→ 同上立账",
    "test_rebalance_tol.py 10/10 PASS exit=0"
   ]
- ]
+ ],
+ "closed_note_r59seg4": "段4 真交付 2 条按 G11 退 open 待复核（不计入 closed）：① R59-PREEXISTING-REDS-2——verify_throttle_wiring 夹具化重写（根因是判据过期：HR-117 把 max_industry_pos 0.40→1.0，总敞口门移交 full_exposure_base×λ+max_total_pos；旧脚本硬编码 DOOR=0.40 是 HR-117 前旧口径；固定夹具+门现算+反例三态直调，exit=0，备份 _bak_throttle_wiring_220344.py，A/B 旧码 exit=1）；d/test_guard「缺测试集」系误诊——etf_daily_test.parquet 自 11-16 即在（819295 行），exit=2 是设计内负控制，登记制 unlock(u-20261206T221542)→read(819295 行 exit=0)→lock 三步正控制留痕。② HR-121 三层补齐（老板亲提「三层全要」）：库层 scan_libs（11 库，版本/Summary 取包自述）+ 数据层 scan_data（kh/复权 docstring 原文 + 36 parquet 元数据）+ 页面两卡，check_mining_three_layers.py exit=0 含 404 反例与标缺反例。新立 R59-TRIM-DEAD-PATH（minor/L1，结构性事实不修产品）"
 }

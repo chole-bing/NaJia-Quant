@@ -4786,11 +4786,11 @@
   },
   {
    "source": "老板 2026-12-03 10:39 四问回执（主Agent逐项核查后提问）",
-   "applied": false,
-   "applied_by": null,
-   "applied_at": null,
+   "applied": true,
+   "applied_by": "r59-seg4",
+   "applied_at": "2026-12-06T22:33:56+08:00",
    "asked_at": "2026-12-03T10:39:00+08:00",
-   "updated_at": "2026-12-03T17:11:53+08:00",
+   "updated_at": "2026-12-06T22:32:30+0800",
    "feeds_card": true,
    "batch": "第1批",
    "id": "HR-121",
@@ -4800,10 +4800,38 @@
    "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。",
    "status": "done",
    "status_source": "r54_driver_triage",
-   "status_note": "接口 200；ast 扫出 104 工具（45 条无 docstring 显式标缺），链路读真实 pipeline 记录",
+   "status_note": "r59-seg4 三层补齐（老板 2026-12-03 拍板「三层全要」）：①脚本层原样保留；②库层 scan_libs（import AST 聚合，版本/Summary 取包自述）；③数据层 scan_data（kh/复权 docstring 原文 + pyarrow 元数据）。按 G11 退 open 待独立复核，等效件数以复核方终判为准",
    "triage_cmd": "curl -s -o /dev/null -w %{http_code} http://127.0.0.1:8877/api/mining/tools",
    "triage_exit": 0,
-   "last_checked_round": 54
+   "last_checked_round": 54,
+   "evidence": {
+    "at": "2026-12-06T22:32:30+0800",
+    "by": "自动化 r59",
+    "measured": "[PASS] 三层齐：脚本层 115 工具四字段 0 缺；库层 11 个第三方库 pandas 3.1.1 引用位置全真实；数据层 3 口径模块 docstring 原文 + 36 parquet 元数据；页面三卡 id 齐；反例 R1 未知端点 404、R2 不存在模块显式标缺——exit=0",
+    "repro": ".venv/Scripts/python.exe scripts/check_mining_three_layers.py"
+   },
+   "evidence_r59seg4": [
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_mining_three_layers.py",
+     "exit": 0,
+     "fact": "三层齐：脚本层 115 工具四字段 0 缺；库层 11 个第三方库（pandas 3.1.1）引用位置全真实；数据层 3 口径模块 docstring 原文 + 36 parquet 元数据；页面三卡 id 齐；反例 R1 未知端点 404 / R2 不存在模块显式标缺"
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/mining/libs",
+     "exit": 0,
+     "fact": "ok=true libs_n=11（pandas/numpy/yaml/baostock/duckdb/akshare/pyarrow/scipy/urllib3/requests/mootdx）"
+    },
+    {
+     "cmd": "curl -s http://127.0.0.1:8877/api/mining/data",
+     "exit": 0,
+     "fact": "ok=true modules_n=3（kh_paths/factor_store/panel 口径原文）parquet=36"
+    },
+    {
+     "cmd": "GET /a 截图（jpeg）",
+     "exit": 0,
+     "fact": "库层卡实照：pandas 行含版本/PyPI Summary/目录步骤语义/136 引用文件/「前 40 处」details；数据层卡实照：kh_paths/factor_store docstring 原文 + parquet 行列数；日更链路卡实照：state/pipeline/2026-12-04.partial.json 历史 11 天真记录"
+    }
+   ]
   },
   {
    "id": "HR-122",

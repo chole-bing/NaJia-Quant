@@ -356,6 +356,9 @@ ADAPTERS: Dict[str, Callable[[Dict[str, Any]], Optional[Dict[str, Any]]]] = {
     # HR-70：工具目录（ast 扫描）+ 九步链路（读 state/pipeline 真实记录）
     "mining/tools": mining_api.get_tools,
     "mining/pipeline": mining_api.get_pipeline,
+    # HR-121 三层：库层（import AST 聚合）+ 数据层（kh/复权 docstring + parquet 元数据）
+    "mining/libs": mining_api.get_libs,
+    "mining/data": mining_api.get_data,
     # HR-119：六段说明书（悬停气泡只够快查，这里是要能交付的完整说明）
     "params/six": param_six.get_six,
     "params/graph": param_graph.get_graph,
@@ -650,6 +653,9 @@ ROUTES: Dict[str, Dict[str, Endpoint]] = {
     # ---- HR-70 因子挖掘工具目录 + 九步链路（状态读 state/pipeline，产物只做加严）----
     "/api/mining/tools": {"GET": ("mining/tools", mining_api.get_tools)},
     "/api/mining/pipeline": {"GET": ("mining/pipeline", mining_api.get_pipeline)},
+    # ---- HR-121 三层：库层 + 数据层 ----
+    "/api/mining/libs": {"GET": ("mining/libs", mining_api.get_libs)},
+    "/api/mining/data": {"GET": ("mining/data", mining_api.get_data)},
     # ---- HR-119 参数六段说明书（缺失段逐段标 missing，不编）----
     "/api/params/six": {"GET": ("params/six", param_six.get_six)},
     # ---- NF72 参数依赖图（全图 / 1 跳子图）----

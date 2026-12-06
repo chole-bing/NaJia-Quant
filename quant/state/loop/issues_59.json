@@ -414,7 +414,7 @@
    "criterion": "mining.html 三层卡各有条目与来源路径；点任一工具显用途/输入/输出/失败后果；链路时间轴读 state/ 真记录",
    "status": "open",
    "carried_in": "r59",
-   "note": "r59 记 not_reached（本轮时间盒给了探针红灯与 HR-119 打样）"
+   "note": "r59 记 not_reached（本轮时间盒给了探针红灯与 HR-119 打样）｜seg4 三层补齐待复核（delivered_pending_review）：check_mining_three_layers.py exit=0（115 工具四字段 0 缺 / 11 库 / 3 口径模块 / 36 parquet / 页面三卡 id 齐；反例 404 + 标缺）；human_rulings HR-121 evidence_r59seg4 四条结构化证据"
   },
   {
    "id": "R59-F4-POSTCAP-RATIO",
@@ -492,10 +492,18 @@
    "created_in": "r59",
    "evidence": [
     "A/B 对拍：bak_r59f4(旧) exit=1（84.15%）vs 新 exit=1（76.5%）→ 非回归、系既有红",
-    "d/test_guard.py exit=2 BLOCKED（缺 data/_test/etf_daily_test.parquet）"
+    "d/test_guard.py exit=2 BLOCKED（缺 data/_test/etf_daily_test.parquet）",
+    ".venv/Scripts/python.exe scripts/verify_throttle_wiring.py → [PASS] exit=0（夹具 4 票 / L3 76.50% / L2 58.50% / L1 45.00% / L0 0 / 反例四态 / 两层相乘 / 缺波动率抛错）",
+    "python d/test_guard.py → exit=2（设计内负控制 BLOCKED）；NAJIA_TESTSET_ALLOW=1+unlock_id → read 819295 行 exit=0（正控制）"
    ],
-   "note": "宪法 8：发现即立账。下轮优先排 verify_throttle_wiring 夹具化（风控接线守卫长期红比假绿更危险）。",
-   "escalate": "L2"
+   "note": "宪法 8：发现即立账。下轮优先排 verify_throttle_wiring 夹具化（风控接线守卫长期红比假绿更危险）。｜seg4 已实现待复核（delivered_pending_review）：守卫重写 exit=0 + 登记制 unlock→read→lock 正控制 exit=0 / 负控制 exit=2 设计内。复核方按 scripts/verify_throttle_wiring.py 复跑即可终判",
+   "escalate": "L2",
+   "resolved_in": "r59-seg4",
+   "resolution": {
+    "① verify_throttle_wiring 夹具化": "根因不是接线 bug，是判据过期：HR-117（老板 2026-12-04）把 chain.max_industry_pos 0.40→1.0 不启用，总敞口门移交 full_exposure_base×λ + max_total_pos 双门；旧脚本硬编码 DOOR=0.40 是 HR-117 前旧口径。重写为固定夹具（池/F/E/Watch/持仓 monkeypatch 钉死，4 票 sh510010 等，F=0.9），门改现算 base×λ，单票断言 base×λ÷N×F；反例语义保留在闸门函数直调层（放行/削减/拒单三态 + reject 机械差异），配置 sha 前后一致断言保留。实测 exit=0（备份 _bak_throttle_wiring_220344.py，A/B：旧码 exit=1）",
+    "② d/test_guard.py": "seg3「缺测试集」是误诊：data/_test/etf_daily_test.parquet 自 11-16 即存在（819295 行）；exit=2 是设计内默认拒绝（负控制）。本轮走登记制 unlock→read→lock 三步正控制：unlock_id=u-20261206T221542，read_test_parquet 读 819295 行 exit=0，两份日志 authorized=true 留痕，锁已复位（unlock_count 1/1）",
+    "新发现": "R59-TRIM-DEAD-PATH（minor）：h=1.0 且 t_low=0.26>λ/N=0.2125 → 准入票全部顶单票上限，N×λ/N=λ 恰好填满门，trim 部分放行在 run_day 端到端结构不可达；已在守卫脚本固化事实陈述"
+   }
   },
   {
    "id": "R59-P12-GLOB-BAK",
@@ -512,6 +520,20 @@
    "created_in": "r59",
    "fixed_in": "r59-seg3",
    "closed_at": "2026-12-06T21:59:37+08:00"
+  },
+  {
+   "id": "R59-TRIM-DEAD-PATH",
+   "severity": "minor",
+   "area": "风控传导 · 结构性事实",
+   "claim": "trim「比例放行」在当前配置下端到端结构不可达：h_strategy×h_regime=1.0 且 t_low=0.26 > λ/N（L3 0.2125），凡准入票 w_target=s0≥0.26 全部顶在单票上限 λ/N，N 票×λ/N=λ 恰好填满门 → 每档要么全放行到门、要么 room=0 整笔拒，0<room<w 的部分削减在 run_day 永不触发",
+   "criterion": "判据与机械差异演示固化在 scripts/verify_throttle_wiring.py 直调层（已做）；若将来 h<λ/N÷t_low 或 t_low 下调，端到端差异重新可达，届时守卫脚本的结构性事实陈述会自动翻转。不修产品：数学必然非 bug",
+   "status": "open",
+   "created_in": "r59-seg4",
+   "evidence": [
+    "verify_throttle_wiring.py 输出：结构性事实 h=1.0 t_low=0.26 vs λ/N=0.2125 → 部分放行不可达；直调层 ② granted=0.05 kind=trim 证明闸门函数本身支持削减"
+   ],
+   "escalate": "L1",
+   "note": "｜结构性事实（数学必然非 bug），判据已固化在守卫脚本直调层，不修产品；挂 must_carry 让下一轮带着，防止事实被遗忘"
   }
  ]
 }

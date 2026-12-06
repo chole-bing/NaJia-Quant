@@ -14,11 +14,28 @@
    这才是「上次成功何时 / 上次失败原因」的唯一来源。
    产物文件只用来做**加严**：记录说 ok、产物却不在 → 判 failed 并点名缺哪个文件
    （反例控制组就是靠这一条能真的变红，而不是页面永远一片绿）。
+
+三层扩展（HR-121，老板 2026-12-03 拍板「三层全要，分层展示」）
+=============================================================
+老板定义：①脚本层 engine/hypotheses*.py 各自干什么；②库层 pandas/numpy/回测框架
+是什么、在本项目负责哪一步；③数据层 kh 接口/parquet/复权因子怎么取、口径差异在哪。
+每层都要能点进去看细节。
+
+* ``scan_libs()``（库层）：AST 扫全仓 import，按**第三方顶层包名**聚合；「是什么」
+  取该包自己的 PyPI Summary（importlib.metadata，不手编）；「负责哪一步」取引用
+  文件所在目录的语义（engine→挖掘/回测，d/gate→风控九步……目录→步骤是仓库结构
+  事实，不是编造条目）；引用位置 file:line 全部真实。
+* ``scan_data()``（数据层）：三张卡各有真源——
+  · kh 接口：``d/kh_paths.py`` 模块 docstring + 公开常量/函数（AST，同脚本层判据）；
+  · 复权口径：``d/factor_store.py`` / ``engine/panel.py`` 模块 docstring（口径原文照抄）；
+  · parquet 清单：pyarrow 元数据（rows/cols/bytes/mtime），**不读全表**。
+  扫不到的照样显式标缺，不许拿「文件存在」冒充「口径已写」。
 """
 from __future__ import annotations
 
 import ast
 import json
+import sys
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -356,3 +373,235 @@ def _arg_names(node: ast.AST) -> str:
     if getattr(a, "kwarg", None):
         names.append("**" + a.kwarg.arg)
     return ", ".join(names)
+
+
+# ---------------------------------------------------------------------------
+# 三、库层（HR-121 ②）：AST 扫 import，第三方包聚合
+# ---------------------------------------------------------------------------
+LIB_SCAN_ROOTS = ("engine", "d", "scripts", "ui", "accept")
+_LIB_SKIP_MARKS = SKIP_MARKS + ("__pycache__", "migrations", "_bak")
+#: 项目本地顶层包名（不算「库」；判据：仓库里真实存在的目录/包）
+_PROJECT_TOPS = {"engine", "d", "c", "b", "e", "scripts", "ui", "accept", "quant"}
+#: 第三方 import 名 → PyPI 发行名别名（import 名 ≠ 发行名的已知几例；其余取不到就标缺）
+_DIST_NAME_ALIAS = {"yaml": "PyYAML", "cv2": "opencv-python", "sklearn": "scikit-learn",
+                    "PIL": "pillow", "dateutil": "python-dateutil", "jwt": "pyjwt"}
+
+
+def _is_project_local(top: str) -> bool:
+    """顶层名在仓库里能解析成真实目录/文件 → 项目本地，不是第三方库。
+
+    脚本常把自身目录塞进 sys.path 再裸名 import（scripts/probes/xxx.py →
+    import xxx），所以判据用**全仓 .py 文件名 + 目录名**集合，一次算好缓存。
+    """
+    global _REPO_NAMES
+    if _REPO_NAMES is None:
+        skip_marks = ("__pycache__", ".venv", "_设计交接包", "node_modules", "_bak")
+        names = set()
+        for p in ROOT.rglob("*.py"):
+            if not any(m in str(p) for m in skip_marks):
+                names.add(p.stem)
+        for d in ROOT.rglob("*"):
+            if d.is_dir() and not any(m in d.name or m in str(d) for m in skip_marks) \
+                    and not d.name.startswith("."):
+                names.add(d.name)
+        _REPO_NAMES = names
+    return top in _REPO_NAMES
+
+
+_REPO_NAMES: Optional[set] = None
+
+
+def _third_party_summary(top: str) -> Dict[str, Any]:
+    """「是什么」取包自己的 PyPI Summary——不手编。取不到就显式标缺。"""
+    try:
+        from importlib import metadata as ilm
+        dist = _DIST_NAME_ALIAS.get(top, top)
+        try:
+            ver, md = ilm.version(dist), ilm.metadata(dist) or {}
+        except Exception:                                # noqa: BLE001
+            ver, md = ilm.version(top), ilm.metadata(top) or {}
+        return {"version": ver, "summary": md.get("Summary") or ""}
+    except Exception:                                # noqa: BLE001
+        return {"version": None, "summary": ""}
+#: 目录 → 本项目步骤语义（仓库结构事实：引用发生在哪个目录，就归哪一步）
+_DIR_STEP = [
+    ("engine", "挖掘/回测引擎（候选生成·回测·评估）"),
+    ("d/gate", "风控九步·发单门（F/E/W·敞口档位·M2 组合限额）"),
+    ("d/f", "因子实现（F 系列）"),
+    ("d/out", "产物落盘区"),
+    ("scripts", "运维与校验脚本（探针·闸门·收轮）"),
+    ("ui", "看板（HTTP 服务与页面）"),
+    ("accept", "验收判据（契约·参数真源）"),
+    ("d/", "数据与流水线"),
+]
+
+
+def _dir_semantic(rel_dir: str) -> str:
+    rel = rel_dir.replace("\\", "/")
+    for pref, label in _DIR_STEP:
+        if rel.startswith(pref):
+            return label
+    return "其他"
+
+
+def _stdlib_names() -> set:
+    try:
+        return set(sys.stdlib_module_names)          # py≥3.10
+    except AttributeError:                           # pragma: no cover
+        return {"json", "ast", "sys", "os", "re", "math", "pathlib", "typing",
+                "datetime", "collections", "itertools", "functools", "logging",
+                "sqlite3", "unittest", "argparse", "hashlib", "shutil", "time"}
+
+
+def scan_libs() -> Dict[str, Any]:
+    std = _stdlib_names()
+    agg: Dict[str, Dict[str, Any]] = {}
+    files_n = 0
+    for rel in LIB_SCAN_ROOTS:
+        base = ROOT / rel
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*.py")):
+            if any(m in str(path) for m in _LIB_SKIP_MARKS):
+                continue
+            try:
+                tree = ast.parse(path.read_text(encoding="utf-8-sig"))
+            except Exception:                            # noqa: BLE001
+                continue
+            files_n += 1
+            rel_posix = str(path.relative_to(ROOT)).replace("\\", "/")
+            rel_dir = str(path.parent.relative_to(ROOT))
+            sem = _dir_semantic(rel_dir)
+            for node in ast.walk(tree):
+                tops: List[str] = []
+                if isinstance(node, ast.Import):
+                    tops = [a.name.split(".")[0] for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.module and node.level == 0:
+                    tops = [node.module.split(".")[0]]
+                for t in tops:
+                    if not t or t in std or t in _PROJECT_TOPS or t == "_" or _is_project_local(t):
+                        continue
+                    rec = agg.setdefault(t, {"name": t, "sites": [], "steps": set(),
+                                             "files": set()})
+                    if len(rec["sites"]) < 40:
+                        rec["sites"].append({"file": rel_posix, "line": node.lineno})
+                    rec["steps"].add(sem)
+                    rec["files"].add(rel_posix)
+    libs: List[Dict[str, Any]] = []
+    for name, rec in sorted(agg.items(), key=lambda kv: -len(kv[1]["files"])):
+        meta = _third_party_summary(name)
+        libs.append({
+            "name": name,
+            "version": meta["version"],
+            "summary": meta["summary"] or "未标注（该包未安装或无 PyPI Summary）",
+            "summary_missing": not meta["summary"],
+            "files_n": len(rec["files"]),
+            "sites_n": len(rec["sites"]),
+            "sites": rec["sites"],
+            "steps": sorted(rec["steps"]),
+            "on_error": "第三方库：本项目不做 raise 扫描，错误语义以官方文档为准；"
+                        "本项目调用处的显式 raise 见脚本层对应条目",
+        })
+    return {
+        "_source": "real",
+        "scanned_roots": list(LIB_SCAN_ROOTS),
+        "files_scanned": files_n,
+        "libs_n": len(libs),
+        "libs": libs,
+        "note": "import AST 扫描聚合：顶层包名→版本/Summary 取 importlib.metadata（包自述，不手编）；"
+                "「负责哪一步」取引用文件所在目录的结构语义；引用位置全部真实 file:line",
+        "as_of": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+def get_libs(_params: Optional[Dict[str, Any]] = None,
+             _payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    return scan_libs()
+
+
+# ---------------------------------------------------------------------------
+# 四、数据层（HR-121 ③）：kh 接口 / 复权口径 / parquet 清单，全部扫真源
+# ---------------------------------------------------------------------------
+#: 数据层模块卡：kh 接口与复权口径的真源文件（模块 docstring 里就有口径原文）
+DATA_MODULES = ("d/kh_paths.py", "d/factor_store.py", "engine/panel.py")
+#: parquet 清单扫描目录（真数据 + 产物区；不递归 archive 大目录）
+DATA_DIRS = ("data", "d/out")
+
+
+def _module_card(rel: str) -> Dict[str, Any]:
+    """模块 docstring 首段 + 公开函数签名/raise，判据与脚本层完全一致。"""
+    p = ROOT / rel
+    if not p.is_file():
+        return {"module": rel, "exists": False,
+                "note": "文件不在：显式标缺，不许拿旧缓存冒充"}
+    try:
+        tree = ast.parse(p.read_text(encoding="utf-8-sig"))
+    except Exception as exc:                             # noqa: BLE001
+        return {"module": rel, "exists": False,
+                "note": "{0}: {1}".format(type(exc).__name__, exc)}
+    doc = ast.get_docstring(tree) or ""
+    head = " ".join(s.strip() for s in doc.splitlines()[:8] if s.strip())
+    funcs = []
+    for node in tree.body:
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        if node.name.startswith("_"):
+            continue
+        funcs.append({
+            "name": node.name, "line": node.lineno,
+            "purpose": _doc_first_line(node) or "未标注（函数无 docstring）",
+            "inputs": _sig(node),
+            "raises": _raises(node),
+        })
+    return {"module": rel, "exists": True,
+            "file": rel,
+            "doc_head": head or "未标注（模块无 docstring）",
+            "doc_missing": not doc,
+            "functions": funcs,
+            "functions_n": len(funcs)}
+
+
+def _parquet_meta(p: Path) -> Dict[str, Any]:
+    st = p.stat()
+    rows = cols = None
+    err = None
+    try:
+        import pyarrow.parquet as pq
+        md = pq.ParquetFile(p).metadata
+        rows, cols = md.num_rows, md.num_columns
+    except Exception as exc:                             # noqa: BLE001
+        err = "{0}: {1}".format(type(exc).__name__, exc)
+    return {"path": str(p.relative_to(ROOT)).replace("\\", "/"),
+            "bytes": st.st_size,
+            "mtime": datetime.fromtimestamp(st.st_mtime).strftime("%Y-%m-%d %H:%M:%S"),
+            "rows": rows, "cols": cols,
+            "meta_error": err}
+
+
+def scan_data() -> Dict[str, Any]:
+    modules = [_module_card(rel) for rel in DATA_MODULES]
+    files: List[Dict[str, Any]] = []
+    scanned = 0
+    for rel in DATA_DIRS:
+        base = ROOT / rel
+        if not base.is_dir():
+            continue
+        for p in sorted(base.glob("*.parquet")):
+            scanned += 1
+            files.append(_parquet_meta(p))
+    files.sort(key=lambda x: -x["bytes"])
+    return {
+        "_source": "real",
+        "modules": modules,
+        "modules_n": sum(1 for m in modules if m.get("exists")),
+        "parquet_scanned": scanned,
+        "parquet": files,
+        "note": "kh/复权口径照抄模块 docstring 原文（AST 扫描，不手编）；"
+                "parquet 行列数取 pyarrow 元数据，不读全表；口径差异以 docstring 原文为准",
+        "as_of": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+    }
+
+
+def get_data(_params: Optional[Dict[str, Any]] = None,
+             _payload: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    return scan_data()

@@ -4,7 +4,7 @@ title: '[HR-78] 老板原话「剩下的好多模块都没法直接用！！！�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:16:03Z'
-updated_date: '2026-12-06T11:44:46Z'
+updated_date: '2026-12-06T14:32:30Z'
 labels:
   - 老板亲提
 dependencies: []
@@ -30,5 +30,5 @@ ordinal: 8000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-[执行回执 r59 · HR-78] ｜ 命令：.venv/Scripts/python.exe scripts/test_pages_rename_counter.py; a/stop 实弹（a-run-20261206-194258-56ec） ｜ 输出：物理改名反例 4/4（data.ok=False+FACTOR_SOURCE_MISSING 显式报缺、sha 无损、还原后恢复）；a/stop 实弹 pid=7936 exit=-15 finished_reason=人工停止，P06 仍绿 ｜ 时间：2026-12-06T19:44:45+0800
+[执行回执 r59 · HR-121] ｜ 命令：.venv/Scripts/python.exe scripts/check_mining_three_layers.py ｜ 输出：[PASS] 三层齐：脚本层 115 工具四字段 0 缺；库层 11 个第三方库 pandas 3.1.1 引用位置全真实；数据层 3 口径模块 docstring 原文 + 36 parquet 元数据；页面三卡 id 齐；反例 R1 未知端点 404、R2 不存在模块显式标缺——exit=0 ｜ 时间：2026-12-06T22:32:29+0800
 <!-- SECTION:NOTES:END -->

@@ -129,6 +129,28 @@
         </div>
       </article>
 
+      <!-- HR-121 ②：库层。import AST 扫描聚合，版本/摘要取包自述，不手编 -->
+      <article class="card" id="a-libscard">
+        <div class="card__head"><h2>库层 · 第三方库在本项目负责哪一步</h2>
+          <div class="card__head-right" id="a-libs-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">import 全仓 AST 扫描按包名聚合；「是什么」取该包自己的 PyPI Summary，
+            「负责哪一步」取引用文件所在目录的结构语义，引用位置全部真实 file:line。点开一行看全部引用点。</div>
+          <div id="a-libs" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- HR-121 ③：数据层。kh 接口/复权口径照抄 docstring 原文；parquet 取 pyarrow 元数据 -->
+      <article class="card" id="a-datacard">
+        <div class="card__head"><h2>数据层 · 行情怎么取、口径在哪</h2>
+          <div class="card__head-right" id="a-data-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">kh 接口与复权口径照抄模块 docstring 原文（AST 扫描，不手编）；
+            parquet 行列数取 pyarrow 元数据，不读全表。文件不在就显式标缺。</div>
+          <div id="a-data" style="margin-top:10px"></div>
+        </div>
+      </article>
+
       <!-- HR-70 ②：链路。状态与耗时读 state/pipeline 真实记录；产物只用于加严 -->
       <article class="card" id="a-pipecard">
         <div class="card__head"><h2>日更链路 · 每步可追踪</h2>
@@ -511,6 +533,75 @@
       }).join('') + '</tbody></table></div>';
   }
 
+  /* ---------------- HR-121 ②：库层 ---------------- */
+  function loadLibs() {
+    $('a-libs').innerHTML = UI.loadingHtml('扫描全仓 import');
+    UI.api('/api/mining/libs').then(function (d) {
+      $('a-libs-right').textContent = d.libs_n + ' 个第三方库 · ' + d.files_scanned + ' 个文件';
+      if (!d.libs || !d.libs.length) {
+        $('a-libs').innerHTML = UI.emptyHtml({ title: '没有扫到第三方 import', hint: d.note || '' });
+        return;
+      }
+      $('a-libs').innerHTML = '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>库（版本）</th><th>是什么（包自述）</th><th>在本项目负责哪一步</th>' +
+        '<th class="num">引用文件</th><th>引用位置（点开看全部）</th></tr></thead><tbody>' +
+        d.libs.map(function (lib) {
+          var sites = (lib.sites || []).map(function (s) {
+            return '<div class="mono" style="font-size:11px">' + UI.esc(s.file) + ':' + s.line + '</div>';
+          }).join('');
+          return '<tr><td class="mono small"><b>' + UI.esc(lib.name) + '</b>' +
+            '<div class="muted" style="font-size:11px">' + UI.esc(lib.version || '未安装') + '</div></td>' +
+            '<td class="small">' + UI.esc(lib.summary) + '</td>' +
+            '<td class="small">' + (lib.steps || []).map(UI.esc).join('<br>') + '</td>' +
+            '<td class="num mono-num">' + lib.files_n + '</td>' +
+            '<td><details><summary class="small" style="cursor:pointer">前 ' + (lib.sites || []).length +
+              ' 处</summary>' + sites + '</details>' +
+            '<div class="muted" style="font-size:11px;margin-top:4px">' + UI.esc(lib.on_error || '') + '</div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }).catch(function (e) {
+      UI.renderError($('a-libs'), e, loadLibs, { title: '库层加载失败' });
+    });
+  }
+
+  /* ---------------- HR-121 ③：数据层 ---------------- */
+  function loadData() {
+    $('a-data').innerHTML = UI.loadingHtml('扫描 kh/复权模块与 parquet 元数据');
+    UI.api('/api/mining/data').then(function (d) {
+      $('a-data-right').textContent = d.modules_n + ' 个口径模块 · ' + d.parquet_scanned + ' 个 parquet';
+      var modHtml = (d.modules || []).map(function (m) {
+        var fns = (m.functions || []).map(function (f) {
+          return '<div class="mono" style="font-size:11px;margin-top:2px">' + UI.esc(f.name) +
+            UI.esc(f.inputs) + ' — ' + UI.esc(f.purpose) +
+            (f.raises && f.raises.length ? '（抛 ' + UI.esc(f.raises.join('/')) + '）' : '') + '</div>';
+        }).join('');
+        if (!m.exists) {
+          return '<div class="banner banner--danger"><div class="banner__title">' + UI.esc(m.module) +
+            ' 文件不在</div><div class="banner__body small">' + UI.esc(m.note || '') + '</div></div>';
+        }
+        return '<div style="margin-bottom:10px"><div class="mono small"><b>' + UI.esc(m.file) + '</b></div>' +
+          '<div class="small" style="margin-top:4px">' + UI.esc(m.doc_head) + '</div>' +
+          (m.doc_missing ? '<div class="muted" style="font-size:11px">模块无 docstring（显式标缺）</div>' : '') +
+          fns + '</div>';
+      }).join('');
+      var pqRows = (d.parquet || []).slice(0, 40).map(function (p) {
+        return '<tr><td class="mono small">' + UI.esc(p.path) + '</td>' +
+          '<td class="num mono-num">' + (p.rows === null ? '—' : p.rows.toLocaleString()) + '</td>' +
+          '<td class="num mono-num">' + (p.cols === null ? '—' : p.cols) + '</td>' +
+          '<td class="num mono-num">' + (p.bytes / 1048576).toFixed(1) + ' MB</td>' +
+          '<td class="small muted">' + UI.esc(p.mtime || '') + '</td>' +
+          '<td class="small">' + (p.meta_error ? '<span style="color:#b42318">' + UI.esc(p.meta_error) + '</span>' : '') + '</td></tr>';
+      }).join('');
+      $('a-data').innerHTML = modHtml +
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>数据文件</th><th class="num">行数</th><th class="num">列</th>' +
+        '<th class="num">大小</th><th>修改时间</th><th></th></tr></thead><tbody>' + pqRows +
+        '</tbody></table></div>' +
+        ((d.parquet || []).length > 40 ? '<div class="small muted">只列最大的 40 个 / 共 ' + d.parquet.length + '</div>' : '');
+    }).catch(function (e) {
+      UI.renderError($('a-data'), e, loadData, { title: '数据层加载失败' });
+    });
+  }
+
   /* ---------------- HR-70 ②：日更链路（读真实记录） ---------------- */
   var ST_COLOR = { ok: 'ok', failed: 'danger', skipped: 'warn', unknown: '' };
 
@@ -690,6 +781,8 @@
   document.addEventListener('DOMContentLoaded', function () {
     loadTasks();
     loadTools();
+    loadLibs();
+    loadData();
     loadPipe();
     loadFactorIndex();
     $('a-f-go').addEventListener('click', runFactor);

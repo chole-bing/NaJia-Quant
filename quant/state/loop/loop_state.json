@@ -68,7 +68,8 @@
   "R59-RENAME-CRITERIA-BUG": 2,
   "HR-121": 2,
   "LOST-ISSUES-SWEEP-175": 1,
-  "R59-PREEXISTING-REDS-2": 1
+  "R59-PREEXISTING-REDS-2": 2,
+  "R59-TRIM-DEAD-PATH": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -3907,6 +3908,12 @@
    "round": 57,
    "file": "state/loop/loop_state.json",
    "what": "闸门通过后的收口写入（state/loop/loop_state.json）"
+  },
+  {
+   "at": "2026-12-06T22:37:19+08:00",
+   "round": 59,
+   "file": "state/loop/report_59.md",
+   "what": "闸门通过后的收口写入（state/loop/report_59.md）"
   }
  ],
  "round48_note": "r48c：第三次尝试。G24 三数闸门自测、P11 按 HR-102 改判并升 v2.8.28、HR-103 第一层与容差带、主题对比度、全站皮肤、作业锁三修、参数送审页、九步 9/9、三本账自纠。闸门 PASS 27/2/0 exit0；2 WARN 为 G23（closed 与 equivalent 差 13，系历史销账类）与本条写入后复跑。",
@@ -3954,7 +3961,7 @@
   "round_elapsed_min": 70.2,
   "note": "闸门 PASS 后才推进 round；依据 .venv/Scripts/python.exe accept/_loop_gate.py --round 49 的 exit code=0"
  },
- "consecutive_open_src": "scripts/update_consecutive_open.py --write 现算：issues_56.json(open 19) → issues_57.json(open 21)；化石 1 条已剔除",
+ "consecutive_open_src": "recheck_59.json still_open_ids（seg4 gatefix3 现算）",
  "round50_silent_dropped": [
   "HR103-HR-103",
   "MC-P11-OBS",
@@ -4073,8 +4080,8 @@
  },
  "gate_last_round": 59,
  "gate_last_verdict": "FAIL",
- "gate_last_exit": 1,
- "gate_last_at": "2026-12-06T22:00:36+08:00",
+ "gate_last_exit": null,
+ "gate_last_at": "2026-12-06T22:37:47.205559+08:00",
  "gate_last_no_pass_note": "第 59 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
  "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。",
  "round56_final": {
@@ -4114,17 +4121,19 @@
  ],
  "consecutive_open_note_r59": "r59 补计：recheck 判 still_open 的 8 条计入 consecutive_open（修 G12），幂等累加 | r59-seg3：R59-F4-POSTCAP-RATIO 闭环（门记账改乘 F 前权重，T4 0.8991）移出 consecutive_open。",
  "gate_59_open_red": {
-  "gate_result": "FAIL (PASS=28 WARN=2 FAIL=1) exit=1（seg3 终跑，regate=4 条在册）",
+  "gate_result": "FAIL (PASS=27 WARN=3 FAIL=1) exit=1（seg4 终跑；唯一 FAIL=G26 结构性）",
   "red_lines": [
    "G26 卡上 blocker NF56-HR-56 未闭环：连续 3 交易日 9/9 结构性未到（12-05/12-06 周末无交易日，计数 1/3）——下轮（12-07 交易日收盘九步后）原样带回，优先级最高"
   ],
   "warn_lines": [
-   "G22 min_per_close=3.66 >2.7（效率偏低，非造假）",
+   "G22 min_per_close=4.72 >2.7（效率偏低：closed 21 条含大量跨段对账条目，非造假）",
+   "G24 累计 108.6 分钟 > 时间盒 105（同号续跑四段跨自动化触发窗口；已登记 skip_log）",
    "G31 loop_state.round=58 < max(result)=59 差 1（正常时序；闸门 PASS 才允许 align --write）"
   ],
-  "regate": 4,
-  "note": "r59 同号续跑第 3 段收尾；round 不推进（G26 结构性红）。seg3 真闭环 3 条：R59-F4-POSTCAP-RATIO（post_cap 门记账改乘 F 前权重：T4 0.9885→0.8991，12-04 泛化 0.8997；accept 42/42 回归；守卫内根因勘误——真机制是敞口门记账被重新填满，非旧注释所称现金约束补满）+ R59-8991-DUP-LISTEN（8991 四进程 SO_REUSEADDR 重复监听：board_proxy 防重入 + p32 探针固化 RED→GREEN + 单例重启）+ R59-P12-GLOB-BAK（p12 glob 把 bak 备份当最新 issues 的探针 bug）。新立 LOST-ISSUES-SWEEP-175（失联 175 条专项，进 must_carry）与 R59-PREEXISTING-REDS-2（verify_throttle_wiring 既有红 A/B 对拍 + test_guard BLOCKED）。equivalent_closed=21 / closed=21 / 工时 76.8 分钟 / underload=False / 探针 38/38 GREEN / G30 sync --check exit=0。",
-  "written_at": "2026-12-06T22:00:36+08:00"
+  "regate": "见 gate_59.json（seg4 收口后 postwrite 复跑）",
+  "note": "r59 同号续跑第 4 段收尾。seg4 真交付 2 条（按 G11 退 open 待复核）：① R59-PREEXISTING-REDS-2——verify_throttle_wiring 夹具化重写（根因=HR-117 判据过期：总敞口门已移交 base×λ+max_total_pos，旧脚本硬编码 0.40；固定夹具+门现算+反例三态直调 exit=0，A/B 旧码 exit=1）；d/test_guard「缺测试集」系误诊（parquet 自 11-16 即在，exit=2 是设计内负控制；登记制 unlock u-20261206T221542→read 819295 行 exit=0→lock）。② HR-121 三层补齐（老板亲提）：库层 scan_libs 11 库 + 数据层 scan_data kh/复权 docstring 原文 + 36 parquet 元数据 + /a 两卡，check_mining_three_layers.py exit=0 含 404/标缺反例。新立 R59-TRIM-DEAD-PATH（minor/L1 结构性事实不修产品）。equivalent_closed=21 / closed=21 / 累计工时 108.6 分钟 / underload=False / 探针 38/38 GREEN / G30 sync --check exit=0 / HR 未 applied 37/126。",
+  "written_at": "2026-12-06T22:37:18+08:00"
  },
- "gate_59_open_red_seg3_carry": "r59-seg3 开跑带回国两红处理：G24 由本段工时补足（累计口径见 result_59.elapsed_segments）；G28 regate 在收轮后由 close_round_postwrite 落章。开跑探针 38/38 GREEN；本段新修 R59-F4-POSTCAP-RATIO 与 R59-8991-DUP-LISTEN 两条 closed_by_dev。"
+ "gate_59_open_red_seg3_carry": "r59-seg3 开跑带回国两红处理：G24 由本段工时补足（累计口径见 result_59.elapsed_segments）；G28 regate 在收轮后由 close_round_postwrite 落章。开跑探针 38/38 GREEN；本段新修 R59-F4-POSTCAP-RATIO 与 R59-8991-DUP-LISTEN 两条 closed_by_dev。",
+ "consecutive_open_note_r59seg4": "seg4 新增计数：R59-TRIM-DEAD-PATH（结构性事实，不修产品，挂账防遗忘）+ R59-PREEXISTING-REDS-2（seg4 实现待复核，G11 退 open）；计数从 1 起算（承 seg3 账本）"
 }

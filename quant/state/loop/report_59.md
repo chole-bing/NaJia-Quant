@@ -31,3 +31,32 @@
 - 失联检测 exit=1（失联 175 条）→ 按「二选一」立 LOST-ISSUES-SWEEP-175 进 issues+must_carry，专项清扫留待后续轮。
 - verify_r59_checklist.py 16/16 PASS exit=0（recheck_r59_review.json 刷新）。
 - 终值：closed=18 / equivalent_closed=18 / 累计工时 67.0 分钟（段3 19.4）/ min_per_close=3.72 / underload=False。
+
+
+## 段4（2026-12-06 22:02–22:33 · v2.8.33 · 同号续跑）
+
+**真闭环 2 条**（四件齐，G11 退 open 待复核）：
+
+1. **R59-PREEXISTING-REDS-2**（seg3 立账的既有红专项）
+   - ① `scripts/verify_throttle_wiring.py` 夹具化重写：根因是**判据过期**而非接线 bug——HR-117
+     （老板 2026-12-04）把 `chain.max_industry_pos` 0.40→1.0（不启用），总敞口门移交
+     `full_exposure_base×λ` + `max_total_pos` 双门；旧脚本硬编码 `DOOR=0.40` 是 HR-117 前旧口径。
+     重写为：固定夹具（池/F/E/Watch/持仓 monkeypatch 钉死，4 票 sh510010 等，F=0.9）+
+     门现算 `base×λ` + 单票断言 `base×λ÷N×F` + 反例三态直调（放行/削减/拒单 + reject 机械差异）。
+     实测 `[PASS] exit=0`；A/B：旧码（_bak_throttle_wiring_220344.py）exit=1。
+   - ② `d/test_guard.py` BLOCKED 系**误诊**：`etf_daily_test.parquet` 自 11-16 即在（819295 行）；
+     exit=2 是设计内默认拒绝（负控制）。登记制正控制：unlock `u-20261206T221542` →
+     `read_test_parquet` 读 819295 行 exit=0 → lock 复位（unlock_count 1/1），两份日志 authorized=true。
+   - 新立 **R59-TRIM-DEAD-PATH**（minor）：h=1.0 且 t_low=0.26 > λ/N=0.2125 ⇒ 准入票全顶单票上限、
+     N×λ/N=λ 恰好填满门 ⇒ trim 部分放行在 run_day 端到端结构不可达（数学必然，非 bug，不修产品）。
+2. **HR121-HR-121**（老板亲提「三层全要，分层展示」补齐）
+   - 库层 `scan_libs`：import 全仓 AST 扫描聚合 11 个第三方库；版本/Summary 取 importlib.metadata
+     （包自述，不手编）；「负责哪一步」取引用文件目录的结构语义；引用位置全真实 file:line。
+   - 数据层 `scan_data`：`d/kh_paths.py`/`d/factor_store.py`/`engine/panel.py` 模块 docstring 原文
+     （口径照抄）+ 36 个 parquet 的 pyarrow 元数据（行列数/大小/mtime，不读全表）。
+   - 页面 `/a` 新增两卡（a-libscard/a-datacard）+ 两条路由；`scripts/check_mining_three_layers.py`
+     exit=0（115 工具四字段 0 缺 / 11 库 / 3 口径模块 / 36 parquet / 页面 id 齐；
+     反例：未知端点 404、不存在模块显式标缺）。截图（jpeg）留档：库层/数据层/链路卡实照。
+
+**闸门**：seg4 终跑结果见 gate_59.json（G26 NF56-HR-56 结构性红原样带回，等 12-07 收盘九步）。
+**工时**：段4 31.8 分钟；累计 108.6 分钟。

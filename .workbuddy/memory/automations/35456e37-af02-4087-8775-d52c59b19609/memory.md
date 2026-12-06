@@ -171,3 +171,10 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
 - 决策3：push 成功 23abbfa→1b0b40f（dev），github:443 间歇不通，独立回读部分未完成；决策4：写回早已在位，本轮批准+复验（三检查器 exit 0 / basis 69/69）；决策5：复核清单 r59 + verify_r59_checklist.py（16/16 PASS），AGENTS.md §6 加复核入口。
 - 探针收敛 38/38 全绿。HR-126 仍 applied=false（④ 等闸门 PASS 后 align --write）。
 - **下轮注意**：① 每轮开工先确认 8877/8990/8991 服务在；② P04/P30 有一次性运行延迟，收敛要「对齐上一份报告→清空→重建卡」三步，别盲试；③ 页面旧数字（11/8/44/2=54）已证伪，真源 11/9/49/0=69。
+
+## 2026-12-06 21:24-22:00 · 第 59 轮第 3 段（v2.8.33 · 同号续跑 · 提交 1f20231）
+- preflight exit=0；探针开跑 38/38 GREEN；闭环 3 条：R59-F4-POSTCAP-RATIO（真退化：post_cap 门记账改乘 F 前权重，T4 0.9885→0.8991，12-04 泛化 0.8997，守卫根因注释勘误——真机制是敞口门记账被重新填满非现金补满）、R59-8991-DUP-LISTEN（8991 四进程 SO_REUSEADDR 重复监听，board_proxy 防重入 + p32 探针固化 RED→GREEN + 单例重启）、R59-P12-GLOB-BAK（p12 探针 glob 取 bak 假红）。
+- 新立 LOST-ISSUES-SWEEP-175（失联 175 专项进 must_carry）+ R59-PREEXISTING-REDS-2（verify_throttle_wiring 既有红 A/B 对拍非回归）。
+- 闸门终态 FAIL(28/2/1) exit=1：唯一红 G26 结构性（NF56-HR-56 需 3 连续交易日，周末计数 1/3）；G30 sync exit=0；regate=4；round 不推进（58）。
+- 终值 closed=21 / equivalent_closed=21 / 工时 76.8 分钟 / underload=False / 探针 38/38。
+- 下轮：NF56-HR-56（等 12-07 九步）→ 失联专项 → throttle_wiring 夹具化 → 闸门 PASS 后 align --write。
