@@ -164,3 +164,10 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
 - **新发现真退化 R59-F4-POSTCAP-RATIO**（check_f_apply_mode T4 ratio=0.9885 越界 [0.85,0.98]），已登记 blocker，下轮先修。HR-20/38 判环境态（dsh 心跳停 12-04）。
 - 产出「纳佳-未决定事项-20261206.html」五项决断：R50-03 调度互斥（最急）、R50-07 基线重签、HR-126③ 仓址催办、HR-126② 明细批复、G11 复核指派；知会：F4 真退化 / HR-56 连续 1/3 / 12-15 里程碑。
 - 闸门终态 FAIL(28/2/1)：唯一红 G24 累计 51<70（R50-03）；G12 修（17 条 still_open 入 consecutive_open）；G13 自踩（手写心跳超前 4 分钟→改现取）；G30 sync exit=0。提交 23abbfa。下轮：59 第 3 段先修 F4，等老板拍 R50-03。
+
+## 2026-12-06 21:02-21:25 · 决策执行轮（老板拍板五项，非新 round）
+- 老板答复 1A/2A/3=chole-bing/-/4A/5B，已落 `state/loop/boss_decisions_20261206.json`。
+- 决策1：rrule 已是 INTERVAL=2（在位，只核对）→ R50-03 销账；决策2：基线重签 33c4ca24→5afbe999，assert exit 0，备份 accept/_drills/20261206_r59_resign/ → R50-07 销账。
+- 决策3：push 成功 23abbfa→1b0b40f（dev），github:443 间歇不通，独立回读部分未完成；决策4：写回早已在位，本轮批准+复验（三检查器 exit 0 / basis 69/69）；决策5：复核清单 r59 + verify_r59_checklist.py（16/16 PASS），AGENTS.md §6 加复核入口。
+- 探针收敛 38/38 全绿。HR-126 仍 applied=false（④ 等闸门 PASS 后 align --write）。
+- **下轮注意**：① 每轮开工先确认 8877/8990/8991 服务在；② P04/P30 有一次性运行延迟，收敛要「对齐上一份报告→清空→重建卡」三步，别盲试；③ 页面旧数字（11/8/44/2=54）已证伪，真源 11/9/49/0=69。

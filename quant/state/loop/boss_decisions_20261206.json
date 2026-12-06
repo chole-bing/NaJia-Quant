@@ -34,8 +34,8 @@
    "action": "配 remote + push + 回读验证",
    "status": "done",
    "evidence_kind": "runtime",
-   "evidence": "git remote -v → origin https://github.com/chole-bing/-.git；git -c http.version=HTTP/1.1 push -u origin dev → 26e87dc..23abbfa dev -> dev, exit=0；回读 git ls-remote origin refs/heads/dev → 23abbfa56cf4 与本地 git rev-parse dev 完全一致",
-   "note": "首次两次 ls-remote 超时（github.com:443 不通）属本机链路抖动；改 HTTP/1.1 + 低速率超时后推送成功。main 是 dev 的祖先，历史已全部在 dev 内。"
+   "evidence": "git remote -v → origin https://github.com/chole-bing/-.git；push #1 23abbfa：exit 0，随后 ls-remote 回读 23abbfa56cf4 == 本地（已验证）；push #2 1b0b40f（本次决策提交）：exit 0，输出 23abbfa..1b0b40f dev -> dev（服务端已接收）；此后两次 ls-remote 被 Connection reset / 443 超时阻断，独立回读未完成",
+   "note": "本机到 github.com:443 链路间歇性不通（curl 首页 200 但仓库路径超时），非配置错误。push 成功以 git 输出「refs updated」为准；如需强证据可在网络好时补一次 ls-remote。main 是 dev 的祖先，历史已全在 dev 内。"
   },
   {
    "no": 4,
