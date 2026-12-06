@@ -4,7 +4,7 @@ title: '[HR-78] 老板原话「剩下的好多模块都没法直接用！！！�
 status: 待办
 assignee: []
 created_date: '2026-12-03T03:16:03Z'
-updated_date: '2026-12-04T07:18:14Z'
+updated_date: '2026-12-06T11:44:46Z'
 labels:
   - 老板亲提
 dependencies: []
@@ -30,5 +30,5 @@ ordinal: 8000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-[执行回执 r58 · HR-78] ｜ 命令：.venv/Scripts/python.exe scripts/check_pages_usable.py ｜ 输出：五页通5/不通0（含4反例）exit=0；/a因子表IC实算、/e区间真重算(98→60笔)、/admin 13动作表带前置原因、/trace E2E回读；factor/series 500修复后首通 ｜ 时间：2026-12-04T15:18:13+0800
+[执行回执 r59 · HR-78] ｜ 命令：.venv/Scripts/python.exe scripts/test_pages_rename_counter.py; a/stop 实弹（a-run-20261206-194258-56ec） ｜ 输出：物理改名反例 4/4（data.ok=False+FACTOR_SOURCE_MISSING 显式报缺、sha 无损、还原后恢复）；a/stop 实弹 pid=7936 exit=-15 finished_reason=人工停止，P06 仍绿 ｜ 时间：2026-12-06T19:44:45+0800
 <!-- SECTION:NOTES:END -->

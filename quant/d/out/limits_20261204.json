@@ -1,0 +1,200 @@
+{
+  "schema": 1,
+  "as_of": "2026-12-04",
+  "generated_at": "2026-12-06T19:25:53",
+  "limits": {
+    "hard": {
+      "max_total_pos": 1.0,
+      "max_industry_pos": 1.0,
+      "max_symbol_pos": 0.4
+    },
+    "effective": {
+      "max_industry_pos": 1.0,
+      "max_symbol_pos": 0.25
+    },
+    "truncated": null
+  },
+  "throttle": {
+    "level": "L4",
+    "exposure": 1.0,
+    "base_cap": 1.0,
+    "tested": true,
+    "basis": "f_raw=1.00 → 阈值 1.00",
+    "mode": "trim",
+    "full_exposure_base": 1.0,
+    "holdings_n": 4,
+    "lambda": 1.0,
+    "derived_symbol_cap": 0.25,
+    "derived_symbol_cap_raw": 0.25,
+    "derived_capped_by_floor": false,
+    "derived_formula": "1.00 × 1.00 ÷ 4",
+    "upside_window": {
+      "enabled": false,
+      "trigger": null,
+      "coefficient": null,
+      "tested": false,
+      "untested_reason": "老板 2026-12-02 要求预留窗口、之后再做；本轮无信号定义、无系数、无历史验证"
+    },
+    "rebalance": {
+      "current": 0.389528,
+      "target": 1.0,
+      "gap": 0.610472,
+      "abs_gap": 0.610472,
+      "tol": 0.02,
+      "act": true,
+      "direction": "加仓",
+      "reason": "差 61.05% ≥ 容差 2.00% → 执行"
+    },
+    "exposure_input": {
+      "current_exposure": 0.389528,
+      "available": true,
+      "tolerance_engaged": false,
+      "note": "持仓口径取自模拟账户 state/sim.json；无模拟账户时为 None，2pp 容差带不参与判定并如实登记，target 仍按 档位×波动率 计算。"
+    }
+  },
+  "ladder_effect": {
+    "available": true,
+    "base": 1.0,
+    "hard_cap": 1.0,
+    "holdings_n": 4,
+    "rows": [
+      {
+        "level": "L4",
+        "label": "正常",
+        "lambda": 1.0,
+        "intended_exposure": 1.0,
+        "applied_exposure": 1.0,
+        "symbol_cap": 0.25,
+        "truncated": false
+      },
+      {
+        "level": "L3",
+        "label": "偏冷",
+        "lambda": 0.85,
+        "intended_exposure": 0.85,
+        "applied_exposure": 0.85,
+        "symbol_cap": 0.2125,
+        "truncated": false
+      },
+      {
+        "level": "L2",
+        "label": "冷",
+        "lambda": 0.65,
+        "intended_exposure": 0.65,
+        "applied_exposure": 0.65,
+        "symbol_cap": 0.1625,
+        "truncated": false
+      },
+      {
+        "level": "L1",
+        "label": "很冷",
+        "lambda": 0.5,
+        "intended_exposure": 0.5,
+        "applied_exposure": 0.5,
+        "symbol_cap": 0.125,
+        "truncated": false
+      }
+    ],
+    "ladder_effective": true,
+    "distinct_applied": [
+      1.0,
+      0.85,
+      0.65,
+      0.5
+    ]
+  },
+  "account": {
+    "total_asset": 100000.0,
+    "cash_left": 117.2,
+    "current_exposure": 0.389528,
+    "current_exposure_disp": "39.0%"
+  },
+  "plan": {
+    "buy_count": 4,
+    "buy_amount": 99882.8,
+    "sell_count": 0,
+    "sell_amount": 0,
+    "ticket_count": 4,
+    "top_n": 5,
+    "suppressed_by_reason": {
+      "cash_exhausted": 318,
+      "zero_weight": 112
+    },
+    "note": "买单来自九步链、卖单来自主动调仓；通道当前为 local_csv，两份 CSV 都需人工下单，系统不会自动发出委托。"
+  },
+  "sell_plan": {
+    "act": false,
+    "direction": "无需减仓",
+    "plan": {
+      "reason": "当前敞口 39.0% 未高于目标 100.0%"
+    }
+  },
+  "broker": {
+    "channel": "local_csv",
+    "live": false,
+    "configured": true,
+    "execution": "manual",
+    "adapter": null,
+    "label": "本机 CSV（人工下单）",
+    "note": "指令落 d/out/orders_*.csv，由人拿到券商 App/柜台下单。系统不会自动发出任何委托。",
+    "missing": [],
+    "config_sha8": "4fdb241a",
+    "receipt": {
+      "at": "2026-12-06T19:25:53",
+      "as_of": "2026-12-04",
+      "channel": "local_csv",
+      "live": false,
+      "execution": "manual",
+      "accepted": 4,
+      "rejected": 0,
+      "amount": 99882.8,
+      "ticket_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\orders_20261204.csv",
+      "instruction": "打开 orders_20261204.csv 逐笔人工下单；成交后到看板「成交导入」登记，否则持仓口径不会更新（容差带与主动调仓会按旧持仓算）。",
+      "configured": true,
+      "adapter": null,
+      "label": "本机 CSV（人工下单）",
+      "note": "指令落 d/out/orders_*.csv，由人拿到券商 App/柜台下单。系统不会自动发出任何委托。",
+      "missing": [],
+      "config_sha8": "4fdb241a",
+      "receipt_file": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\d\\out\\exec_receipt_20261204.json"
+    }
+  },
+  "analysis": [
+    {
+      "key": "档位",
+      "value": "L4",
+      "why": "f_raw=1.00 → 阈值 1.00"
+    },
+    {
+      "key": "档位系数 λ",
+      "value": "1.0",
+      "why": "满仓基准 1.0 × λ = 意图总敞口 100%；硬顶 100% → 实际 100%"
+    },
+    {
+      "key": "单票上限",
+      "value": "25.00%",
+      "why": "base 1.00 × λ ÷ N4 = 1.00 × 1.00 ÷ 4"
+    },
+    {
+      "key": "持仓只数 N",
+      "value": "4",
+      "why": "控制台可调（chain.holdings_n）；N 决定单票上限的分母"
+    },
+    {
+      "key": "总敞口硬顶",
+      "value": "100%",
+      "why": "accept/params.yaml 的 chain.max_industry_pos（全局累计口径，DR23-01=B）；它高于档位目标时不起作用，低于时截断"
+    },
+    {
+      "key": "账户资金口径",
+      "value": "100,000 元",
+      "why": "可用现金 117 元；当前敞口 39.0%"
+    },
+    {
+      "key": "主动调仓",
+      "value": "不动",
+      "why": "当前敞口 39.0% 未高于目标 100.0%"
+    }
+  ],
+  "price_source": "archive+tdx_today"
+}

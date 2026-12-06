@@ -43,11 +43,11 @@ chain:
     locked_value: 0.26
     desc: "准入门槛（0–1 存储，UI 显示 26）。第 6 步只在乘 H 之前判一次；折减后不再判第二次（W-1 定夺）。改 value 需重走 P0"
   max_symbol_pos:
-    default: 0.50
+    default: 0.40
     range: [0.05, 1.0]
     kind: structural
     derived: true
-    desc: "单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 base×λ÷N 覆盖；此处 default 是未开启档位时的兜底上限。老板授权改宪法：原 locked=0.20 / range[0.15,0.25] 已废。"
+    desc: "单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 min(本值, base×λ÷N) 覆盖；此处 default 是未开启档位时的兜底上限，也是单票硬顶。老板授权 改宪法：原 locked=0.20 / range[0.15,0.25] 已废。【v2.8.31 / HR-117 老板 2026-12-04 两点口径】① 单票占比不能超过总仓位（所有资金）的 40% → default 0.50→0.40，档位派生值同样被本值截顶（N=2 满仓 0.50→0.40）；② 全局累计口径由 full_exposure_base×λ 与 max_total_pos(1.0 禁杠杆) 双门接管。"
   holdings_n:
     default: 4
     range: [1, 20]
@@ -91,10 +91,10 @@ chain:
     kind: structural
     desc: "组合总仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。持仓市值/账户权益超过该值即拒单；1.0 = 不允许加杠杆"
   max_industry_pos:
-    default: 0.40
+    default: 1.0
     range: [0.1, 1.0]
     kind: structural
-    desc: "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；默认 40%，行业口径见 d/gate/limits.py"
+    desc: "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；行业口径见 d/gate/limits.py。【v2.8.31 / HR-117 老板 2026-12-04 口径】default 0.40→1.0=不启用：原 0.40 的「总敞口门」角色移交 full_exposure_base×λ （全局累计口径，四档 100%/85%/65%/50% 真正生效）与 max_total_pos 双门接管；一期 ETF 无权威行业分类字段，行业分散不启用，将来启用必须先补权威行业分类源并另立裁定。"
   top_n:
     default: 5
     range: [1, 20]

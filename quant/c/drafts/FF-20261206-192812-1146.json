@@ -1,0 +1,42 @@
+{
+ "schema": "njquant.freeform_draft/v1",
+ "draft_id": "FF-20261206-192812-1146",
+ "created_at": "2026-12-06T19:28:12",
+ "status": "draft",
+ "input_text": "我喜欢的票是那种缩量回踩二十日均线之后放量拉大阳突破前高的，回踩不破均线就拿住，破了就走",
+ "skeleton": {
+  "pool": null,
+  "entry": "post_close > rolling_max(high, lookback)",
+  "exit": null,
+  "sizing": null,
+  "stop_loss_pct": null,
+  "timeframe": null
+ },
+ "mapped": [
+  {
+   "field": "entry",
+   "rule_id": "E-BREAKOUT",
+   "matched": "突破"
+  }
+ ],
+ "unresolved": [
+  "出场条件没认出来：写「跌破 N 日线」或「止损 N%」",
+  "仓位没认出来：写「满仓/半仓/三成/仓位 20%」"
+ ],
+ "missing_required": [
+  "pool",
+  "exit",
+  "sizing"
+ ],
+ "source": "自由文本",
+ "unverified": true,
+ "recognizer": "keyword-rules/v1（不是语义理解，认错是常态，务必人工核）",
+ "gate": {
+  "can_backtest": false,
+  "blocked_reason": "未校验的自由文本产物，必须先人工确认再落 config",
+  "next": [
+   "confirm",
+   "materialize"
+  ]
+ }
+}

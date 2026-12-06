@@ -49,29 +49,52 @@ def _sha256_bytes(b: bytes) -> str:
     return hashlib.sha256(b).hexdigest()
 
 
-def _call_sites(leaf: str, cap: int = 8) -> list[str]:
-    """在 d/ 生产代码里 grep 该参数叶子名的调用点（文件:行），自动派生 inputs。
+def _call_sites(leaf: str, cap: int = 8, full_path: str = "") -> list[str]:
+    """在生产代码里 grep 该参数的调用点（文件:行），自动派生 inputs。
 
     为什么 grep 叶子名而不是全路径：config 读法是 _v(cfg, "chain.t_low")，
     也有模块直接读 leaf 常量；两者都算调用点。命中 _meta/_scratch/测试不算。
+
+    r59 修（HR-119 打样）：四类**真实调用形态**此前被漏掉，页面 28 条假「缺」：
+      ① 全路径出现（如 v['io.scores_prefix']）——不要求同行还有 config/cfg；
+      ② 字典键读取 p["vol_pct"] / limits["max_total_pos"]——因子引擎与限额表
+         的标准读法，同行没有 config 字样；
+      ③ 动态键族 W_L0…W_L3 —— 代码写 f"W_L{lv}"，字面量 W_L0 永远搜不到；
+      ④ 目录只扫了 d/，cost.* 的真源引用在 c/kh_plan.py（c/param_ref.py 消费）。
+    扫描目录扩为 d/ + c/ + a/；_bak/test/_meta/_scratch 照旧排除。
     """
     if not leaf:
         return []
+    # 动态键族：叶子名以数字结尾（W_L0）时，同时搜 f"{stem}{" / "{stem}%d" 形态
+    stem = leaf.rstrip("0123456789")
+    family_dynamic = stem != leaf and len(stem) >= 2
     hits: list[str] = []
-    for py in (QUANT / "d").rglob("*.py"):
-        rel = py.relative_to(QUANT).as_posix()
-        if any(seg in rel for seg in ("_meta", "_scratch", "test")):
+    roots = [QUANT / "d", QUANT / "c", QUANT / "a", QUANT / "e"]
+    for root in roots:
+        if not root.is_dir():
             continue
-        try:
-            text = py.read_text(encoding="utf-8", errors="ignore")
-        except OSError:
-            continue
-        for i, line in enumerate(text.splitlines(), 1):
-            if leaf in line and ("config" in line or "cfg" in line or "_v(" in line
-                                 or "yaml" in line or leaf == line.strip().split(":")[0]):
-                hits.append(f"{rel}:{i}")
-                if len(hits) >= cap:
-                    return hits
+        for py in root.rglob("*.py"):
+            rel = py.relative_to(QUANT).as_posix()
+            if any(seg in rel for seg in ("_meta", "_scratch", "test", "_bak")):
+                continue
+            try:
+                text = py.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            for i, line in enumerate(text.splitlines(), 1):
+                full_hit = full_path and full_path in line
+                dict_hit = ('"%s"' % leaf in line or "'%s'" % leaf in line)
+                ctx_hit = (leaf in line and ("config" in line or "cfg" in line
+                                             or "_v(" in line or "yaml" in line))
+                fam_hit = (family_dynamic and stem in line
+                           and ('f"%s{' % stem in line or "'%s{" % stem in line
+                                or '"%s%%d"' % stem in line))
+                if full_hit or dict_hit or ctx_hit or fam_hit:
+                    hits.append(f"{rel}:{i}")
+                    if len(hits) >= cap:
+                        return hits
+        if hits:
+            break
     return hits
 
 
@@ -215,7 +238,7 @@ def render() -> tuple[bytes, dict]:
         item["name_cn"] = row.get("name_cn") or ""
         item["runtime"] = row.get("runtime") or ""
         # 真源没有就自动派生（只认 return 语句这件事实），派生不出就保持空 → 页面标「缺」
-        _cs = _call_sites(path.split(".")[-1])
+        _cs = _call_sites(path.split(".")[-1], full_path=path)
         item["outputs"] = row.get("outputs") or _derive_outputs(_cs)
         item["basis"] = str(row.get("basis") or "").strip() or NO_BASIS
         item["inputs"] = {"call_sites": _cs,

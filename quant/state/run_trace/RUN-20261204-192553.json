@@ -1,0 +1,476 @@
+{
+  "schema": "njquant.run_trace/v1",
+  "run_id": "RUN-20261204-192553",
+  "created_at": "2026-12-06T19:25:53+08:00",
+  "generator": "d/pipeline.py::_write_run_trace",
+  "entrypoint": "python -m d.pipeline --as-of 2026-12-04",
+  "driver_source": "d/pipeline.py",
+  "counterfactual": false,
+  "verdict": "green",
+  "invalid": false,
+  "invalid_reasons": [],
+  "steps": [
+    {
+      "seq": 1,
+      "name": "probe",
+      "name_cn": "数据源连通性",
+      "callsite": "d/pipeline.py:131"
+    },
+    {
+      "seq": 2,
+      "name": "flow",
+      "name_cn": "资金流落盘",
+      "callsite": "d/pipeline.py:164"
+    },
+    {
+      "seq": 3,
+      "name": "ingest",
+      "name_cn": "事件候选采集",
+      "callsite": "d/pipeline.py:182"
+    },
+    {
+      "seq": 4,
+      "name": "events",
+      "name_cn": "事件层 E_score",
+      "callsite": "d/pipeline.py:200"
+    },
+    {
+      "seq": 5,
+      "name": "breadth",
+      "name_cn": "市场广度",
+      "callsite": "d/pipeline.py:212"
+    },
+    {
+      "seq": 6,
+      "name": "factors",
+      "name_cn": "F 因子",
+      "callsite": "d/pipeline.py:226"
+    },
+    {
+      "seq": 7,
+      "name": "config",
+      "name_cn": "配置闸门",
+      "callsite": "d/pipeline.py:237"
+    },
+    {
+      "seq": 8,
+      "name": "chain",
+      "name_cn": "九步传导链",
+      "callsite": "d/pipeline.py:250"
+    },
+    {
+      "seq": 9,
+      "name": "accept",
+      "name_cn": "验收 D 组",
+      "callsite": "d/pipeline.py:267"
+    }
+  ],
+  "effective_params": [
+    {
+      "path": "anomaly.cusum_h",
+      "value": 4.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:301",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.cusum_k",
+      "value": 0.5,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:294",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.drift_n",
+      "value": 20,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:306",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.drift_threshold",
+      "value": 3.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:314",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.sources_registry",
+      "value": "d/sources/registry.yaml",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:339",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.tracking_fast",
+      "value": 3,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:319",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.tracking_mid",
+      "value": 5,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:324",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.tracking_slow",
+      "value": 10,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:329",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.tracking_very_slow",
+      "value": 20,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:334",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.z_threshold",
+      "value": 3.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:289",
+      "line_exact": true
+    },
+    {
+      "path": "anomaly.z_window",
+      "value": 60,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:282",
+      "line_exact": true
+    },
+    {
+      "path": "chain.cash_budget",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:79",
+      "line_exact": true
+    },
+    {
+      "path": "chain.full_exposure_base",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:57",
+      "line_exact": true
+    },
+    {
+      "path": "chain.holdings_n",
+      "value": 4,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:52",
+      "line_exact": true
+    },
+    {
+      "path": "chain.industry_cap",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:84",
+      "line_exact": true
+    },
+    {
+      "path": "chain.lot",
+      "value": 100,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:69",
+      "line_exact": true
+    },
+    {
+      "path": "chain.max_industry_pos",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:94",
+      "line_exact": true
+    },
+    {
+      "path": "chain.max_symbol_pos",
+      "value": 0.4,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:46",
+      "line_exact": true
+    },
+    {
+      "path": "chain.max_total_pos",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:89",
+      "line_exact": true
+    },
+    {
+      "path": "chain.min_order_amount",
+      "value": 2000,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:62",
+      "line_exact": true
+    },
+    {
+      "path": "chain.t_low",
+      "value": 0.26,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:39",
+      "line_exact": true
+    },
+    {
+      "path": "chain.top_n",
+      "value": 5,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:99",
+      "line_exact": true
+    },
+    {
+      "path": "chain.total_asset",
+      "value": 100000,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:74",
+      "line_exact": true
+    },
+    {
+      "path": "cost.COMMISSION_RATE",
+      "value": 0.0003,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:380",
+      "line_exact": true
+    },
+    {
+      "path": "cost.INIT_CAPITAL",
+      "value": 100000.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:401",
+      "line_exact": true
+    },
+    {
+      "path": "cost.MIN_COMMISSION",
+      "value": 5.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:394",
+      "line_exact": true
+    },
+    {
+      "path": "cost.SLIPPAGE_TICKS",
+      "value": 1,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:387",
+      "line_exact": true
+    },
+    {
+      "path": "data.etf_daily_path",
+      "value": "data/etf_daily.parquet",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:347",
+      "line_exact": true
+    },
+    {
+      "path": "dry.f_apply_mode",
+      "value": "post_cap",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:115",
+      "line_exact": true
+    },
+    {
+      "path": "dry.f_dry_run",
+      "value": false,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:107",
+      "line_exact": true
+    },
+    {
+      "path": "events.cap_ratio",
+      "value": 1.2,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:172",
+      "line_exact": true
+    },
+    {
+      "path": "events.daily_base",
+      "value": 0.9,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:186",
+      "line_exact": true
+    },
+    {
+      "path": "events.decay_unit",
+      "value": "natural_day",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:167",
+      "line_exact": true
+    },
+    {
+      "path": "events.recur_base",
+      "value": 0.8,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:179",
+      "line_exact": true
+    },
+    {
+      "path": "events.w_min",
+      "value": 0.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:193",
+      "line_exact": true
+    },
+    {
+      "path": "f_factors.daily_days",
+      "value": 300,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:273",
+      "line_exact": true
+    },
+    {
+      "path": "f_factors.f_daily_path",
+      "value": "d/out/f_daily.parquet",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:268",
+      "line_exact": true
+    },
+    {
+      "path": "f_factors.total_rule",
+      "value": "min",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:263",
+      "line_exact": true
+    },
+    {
+      "path": "health.h_regime",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:254",
+      "line_exact": true
+    },
+    {
+      "path": "health.h_strategy",
+      "value": 1.0,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:248",
+      "line_exact": true
+    },
+    {
+      "path": "io.alerts_prefix",
+      "value": "alerts_",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:370",
+      "line_exact": true
+    },
+    {
+      "path": "io.orders_prefix",
+      "value": "orders_",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:365",
+      "line_exact": true
+    },
+    {
+      "path": "io.out_dir",
+      "value": "d/out",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:355",
+      "line_exact": true
+    },
+    {
+      "path": "io.scores_prefix",
+      "value": "scores_",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:360",
+      "line_exact": true
+    },
+    {
+      "path": "levels.W_L0",
+      "value": 0.8,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:131",
+      "line_exact": true
+    },
+    {
+      "path": "levels.W_L1",
+      "value": 0.4,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:138",
+      "line_exact": true
+    },
+    {
+      "path": "levels.W_L2",
+      "value": 0.2,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:145",
+      "line_exact": true
+    },
+    {
+      "path": "levels.W_L3",
+      "value": 0.1,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:152",
+      "line_exact": true
+    },
+    {
+      "path": "levels.enforce_monotone",
+      "value": true,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:159",
+      "line_exact": true
+    },
+    {
+      "path": "signal.min_history",
+      "value": 21,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:217",
+      "line_exact": true
+    },
+    {
+      "path": "signal.momentum_window",
+      "value": 20,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:207",
+      "line_exact": true
+    },
+    {
+      "path": "signal.pool_category",
+      "value": "股票",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:212",
+      "line_exact": true
+    },
+    {
+      "path": "signal.source",
+      "value": "proxy_momentum_rank",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:202",
+      "line_exact": true
+    },
+    {
+      "path": "watchlist.blacklist_block_buy",
+      "value": true,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:235",
+      "line_exact": true
+    },
+    {
+      "path": "watchlist.blacklist_force_liquidate",
+      "value": false,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:240",
+      "line_exact": true
+    },
+    {
+      "path": "watchlist.source",
+      "value": "none",
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:225",
+      "line_exact": true
+    },
+    {
+      "path": "watchlist.watch_coeff",
+      "value": 0.5,
+      "source": "yaml_default",
+      "callsite": "d/config.yaml:230",
+      "line_exact": true
+    }
+  ],
+  "run_evidence": {
+    "as_of": "2026-12-04",
+    "n_ok": 9,
+    "n_failed": 0,
+    "n_skipped": 0
+  },
+  "no_silent_fallback": true
+}

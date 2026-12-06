@@ -61,20 +61,28 @@ def main() -> int:
         code == 200 and len(segs) == 6 and x.get("missing_n") == 0 and "读取点" in inp,
         "coverage={0} input={1}".format(x.get("coverage"), inp[:60]))
 
-    # S3 缺段（找一条没有 outputs 的）
+    # S3 缺段（r59 修夹具：HR-119 打样后 0 条缺 outputs，改用「任一缺段参数」验同一条
+    # 「缺」路径——现在缺的都是 input 段且 runtime 段写明真实原因（F_liquid 未接线等），
+    # 正是 HR-119「缺则显式标缺，不许编」要显示的东西。判据不变：该段 missing=True）。
     docs = json.loads((ROOT / "d" / "param_docs.json").read_text(encoding="utf-8-sig"))
-    no_out = [k for k, v in docs.items() if not str(k).startswith("_") and not (v or {}).get("outputs")]
-    if not no_out:
-        rec("S3 缺段必须标缺", False, "d/param_docs.json 里没有缺 outputs 的参数，无法验证「缺」路径")
+    cand = []
+    for k, v in docs.items():
+        if str(k).startswith("_") or not isinstance(v, dict):
+            continue
+        ins = v.get("inputs") or {}
+        if not (v.get("outputs") or "") or not (ins.get("call_sites") or []):
+            cand.append(k)
+    if not cand:
+        rec("S3 缺段必须标缺", False, "d/param_docs.json 里没有任何缺段参数，「缺」路径无夹具可验")
     else:
-        target = no_out[0]
+        target = cand[0]
         code, d = call("/api/params/six?path=" + target)
         y = d.get("data") or {}
-        seg_o = next((s for s in (y.get("segments") or []) if s["key"] == "output"), {})
+        miss_seg = next((s for s in (y.get("segments") or []) if s.get("missing")), {})
         rec("S3 缺段必须标缺（不许空字符串糊）",
-            code == 200 and seg_o.get("missing") is True and (y.get("missing_n") or 0) >= 1,
-            "{0}：output.missing={1} coverage={2}（全库缺 outputs 的参数 {3} 条）".format(
-                target, seg_o.get("missing"), y.get("coverage"), len(no_out)))
+            code == 200 and bool(miss_seg) and (y.get("missing_n") or 0) >= 1,
+            "{0}：{1}.missing=True coverage={2}（全库缺段参数 {3} 条，缺段已显式标出）".format(
+                target, miss_seg.get("key"), y.get("coverage"), len(cand)))
 
     # S4 反例
     code, d = call("/api/params/six?path=nope.xx")

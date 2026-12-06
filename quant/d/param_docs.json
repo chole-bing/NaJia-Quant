@@ -3,7 +3,7 @@
     "version": "2.0",
     "generated_by": "scripts/gen_params_doc.py",
     "generated_from": "accept/params.yaml",
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d",
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662",
     "purpose": "参数悬停说明。值与单位来自 accept/params.yaml，说明文字来自人工维护段落。",
     "count": 69,
     "ghost_dropped": [],
@@ -38,8 +38,8 @@
         "chain.holdings_n"
       ],
       "name_cn": 18,
-      "runtime": 18,
-      "outputs": 18,
+      "runtime": 25,
+      "outputs": 28,
       "basis": 69,
       "note": "首批 18 条按 HR-69 must_do 3 验收；其余 51 条 inputs/basis 已自动就位，name_cn/runtime/outputs 待人工撰写（如实计数，不虚报）"
     }
@@ -75,10 +75,10 @@
         "d/pipeline.py:413",
         "d/gate/score.py:17",
         "d/gate/score.py:31",
-        "d/gate/score.py:41",
+        "d/gate/score.py:35",
+        "d/gate/score.py:68",
         "d/gate/score.py:90",
         "d/gate/score.py:92",
-        "d/gate/score.py:108",
         "d/gate/score.py:114"
       ],
       "unit": "次",
@@ -87,7 +87,7 @@
         0.35
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.max_symbol_pos": {
     "value": 0.4,
@@ -117,14 +117,14 @@
     "basis": "39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.40（40%）· v2.8.31/HR-117 老板 2026-12-04：单票≤总仓位 40%，0.50→0.40，原宪法 locked=0.20 已废）",
     "inputs": {
       "call_sites": [
-        "d/gate/score.py:17",
-        "d/gate/score.py:31",
-        "d/gate/score.py:80",
-        "d/gate/score.py:94",
-        "d/gate/score.py:109",
-        "d/gate/score.py:118",
-        "d/gate/__init__.py:417",
-        "d/gate/__init__.py:432"
+        "d/gate/exposure.py:82",
+        "d/gate/exposure.py:105",
+        "d/gate/limits.py:45",
+        "d/gate/plan_snapshot.py:21",
+        "d/gate/plan_snapshot.py:98",
+        "d/gate/plan_snapshot.py:167",
+        "d/gate/plan_snapshot.py:169",
+        "d/gate/score.py:17"
       ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
@@ -132,7 +132,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.min_order_amount": {
     "value": 2000,
@@ -158,10 +158,12 @@
     "chain": "①在 10 万本金、437 只池子的情况下，每只均摊仅约 228 元，本参数是决定「能不能发得出单」的关键闸门；②suppressed_reason 会区分 below_min_order_amount（真碎单）与 cash_exhausted（账户剩余不足），调它只影响前者。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run_case（d/gate/__init__.py:419）返回 out；run_case（d/gate/__init__.py:446）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：plan_sell_down（d/gate/active_rebalance.py:92）返回 {'act': True, 'direction': '减仓', 'plan': plan, 'current': cur, 'target': tgt, 'cut_rati...；{'act': False, 'direction': '无持仓', 'orders': [], 'suppressed': [], 'plan': {'reason': '...；order_layer（d/gate/orders.py:82）返回 {'qty': qty, 'amount': amount, 'emitted': emitted, 'order_count': 1 if emitted else 0, ...",
     "basis": "39-参数主表 #min_order_amount（05-提示词/P0-公共宪法.md；现行值 2000 元）；P0-公共宪法 §2 第 10 项；分水岭 F5",
     "inputs": {
       "call_sites": [
+        "d/gate/active_rebalance.py:92",
+        "d/gate/orders.py:82",
         "d/gate/__init__.py:419",
         "d/gate/__init__.py:446",
         "d/gate/__init__.py:847"
@@ -172,7 +174,7 @@
         5000
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.lot": {
     "value": 100,
@@ -197,12 +199,11 @@
     "chain": "①lot 与 lot×价格 的乘积决定最低成单金额，二者与 min_order_amount 存在隐式耦合；②qty 列的变化会连带变化 amount 列。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：plan_sell_down（d/gate/active_rebalance.py:38）返回 {'act': True, 'direction': '减仓', 'plan': plan, 'current': cur, 'target': tgt, 'cut_rati...；{'act': False, 'direction': '无持仓', 'orders': [], 'suppressed': [], 'plan': {'reason': '...；order_layer（d/gate/orders.py:34）返回 {'qty': qty, 'amount': amount, 'emitted': emitted, 'order_count': 1 if emitted else 0, ...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：order_layer（d/gate/orders.py:83）返回 {'qty': qty, 'amount': amount, 'emitted': emitted, 'order_count': 1 if emitted else 0, ...；run_case（d/gate/__init__.py:418）返回 out",
     "basis": "39-参数主表 #lot_size（09-契约-统一Schema.md；现行值 100 份/手（ETF））",
     "inputs": {
       "call_sites": [
-        "d/gate/active_rebalance.py:38",
-        "d/gate/orders.py:34",
+        "d/gate/orders.py:83",
         "d/gate/__init__.py:418",
         "d/gate/__init__.py:445",
         "d/gate/__init__.py:846"
@@ -213,7 +214,7 @@
         1000
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.total_asset": {
     "value": 100000,
@@ -239,11 +240,17 @@
     "chain": "①它是纯分母，不改任何权重比例；②但它与 min_order_amount 的比值决定了「能发几只」——本金越少，能发出的单越少；③改它不改历史产物口径，因为产物记录的是绝对金额。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:843）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：build_snapshot（d/gate/plan_snapshot.py:147）返回 {'schema': SCHEMA, 'as_of': as_of, 'generated_at': _now(), 'limits': {'hard': {'max_tot...；run_case（d/gate/__init__.py:442）返回 out",
     "basis": "P0-公共宪法 §1",
     "inputs": {
       "call_sites": [
-        "d/gate/__init__.py:843"
+        "d/gate/plan_snapshot.py:147",
+        "d/gate/__init__.py:442",
+        "d/gate/__init__.py:444",
+        "d/gate/__init__.py:843",
+        "d/gate/__init__.py:1163",
+        "d/gate/__init__.py:1201",
+        "d/gate/__init__.py:1278"
       ],
       "unit": "元",
       "range": [
@@ -251,7 +258,7 @@
         100000000
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.cash_budget": {
     "value": 1.0,
@@ -288,7 +295,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.industry_cap": {
     "value": 1.0,
@@ -317,7 +324,8 @@
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/__init__.py:849"
+        "d/gate/__init__.py:849",
+        "d/gate/__init__.py:962"
       ],
       "unit": "只",
       "range": [
@@ -325,7 +333,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.max_total_pos": {
     "value": 1.0,
@@ -350,14 +358,23 @@
     "outputs": "超限单 suppressed_reason=max_total_pos，发单数为 0",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/limits.py:22",
+        "d/gate/limits.py:45",
+        "d/gate/limits.py:109",
+        "d/gate/limits.py:112",
+        "d/gate/limits.py:166",
+        "d/gate/limits.py:172",
+        "d/gate/limits.py:237",
+        "d/gate/limits.py:238"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.2,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.max_industry_pos": {
     "value": 1.0,
@@ -383,7 +400,14 @@
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/plan_snapshot.py:145"
+        "d/gate/exposure.py:195",
+        "d/gate/exposure.py:244",
+        "d/gate/limits.py:45",
+        "d/gate/limits.py:110",
+        "d/gate/limits.py:117",
+        "d/gate/limits.py:167",
+        "d/gate/limits.py:189",
+        "d/gate/limits.py:194"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -391,7 +415,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.top_n": {
     "value": 5,
@@ -416,11 +440,12 @@
     "chain": "①它只截断，不重算权重，被截断的资金不会分给别人（cash_left 按新资产重算）；②改它不影响 scores 里任何分数列，只影响 orders 的条数与 emitted 标志。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:851）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:851）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...；run_day（d/gate/__init__.py:1157）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/__init__.py:851"
+        "d/gate/__init__.py:851",
+        "d/gate/__init__.py:1157"
       ],
       "unit": "条",
       "range": [
@@ -428,7 +453,7 @@
         20
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "dry.f_dry_run": {
     "value": false,
@@ -453,17 +478,18 @@
     "chain": "①改 false 会让 scores 的 s_final 与 s_final_if_live 收敛为同一个值；②验收 D3 会检查 dry 期间 f_total 是否全为 1.0，改它有明确断言拦着；③实测 dry 已持续 300 个交易日（2025-08-19~2026-11-16），远超原定 3 个月校准期。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run（d/f/compute.py:303）返回 out[keep]；run（d/f/_bak_compute_090526.py:303）返回 out[keep]",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run（d/f/compute.py:303）返回 out[keep]；run（d/f/compute.py:337）返回 out[keep]",
     "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）",
     "inputs": {
       "call_sites": [
         "d/f/compute.py:303",
-        "d/f/_bak_compute_090526.py:303",
+        "d/f/compute.py:337",
+        "d/f/compute.py:345",
+        "d/f/compute.py:518",
         "d/gate/__init__.py:290",
         "d/gate/__init__.py:299",
         "d/gate/__init__.py:300",
-        "d/gate/__init__.py:303",
-        "d/gate/__init__.py:718"
+        "d/gate/__init__.py:303"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -471,7 +497,7 @@
         false
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "dry.f_apply_mode": {
     "value": "post_cap",
@@ -498,7 +524,8 @@
     "inputs": {
       "call_sites": [
         "d/gate/__init__.py:867",
-        "d/gate/__init__.py:868"
+        "d/gate/__init__.py:868",
+        "d/gate/__init__.py:936"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -506,7 +533,7 @@
         "post_cap"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "levels.W_L0": {
     "value": 0.8,
@@ -536,14 +563,18 @@
     "outputs": "S_final 进 t_low 准入与权重链",
     "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:184",
+        "d/gate/__init__.py:196",
+        "d/gate/__init__.py:212"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.0,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "levels.W_L1": {
     "value": 0.4,
@@ -572,14 +603,18 @@
     "outputs": "S_final 进 t_low 准入与权重链",
     "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:184",
+        "d/gate/__init__.py:196",
+        "d/gate/__init__.py:212"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.0,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "levels.W_L2": {
     "value": 0.2,
@@ -608,14 +643,18 @@
     "outputs": "S_final 进 t_low 准入与权重链",
     "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:184",
+        "d/gate/__init__.py:196",
+        "d/gate/__init__.py:212"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.0,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "levels.W_L3": {
     "value": 0.1,
@@ -643,14 +682,18 @@
     "outputs": "S_final 进 t_low 准入与权重链",
     "basis": "39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:184",
+        "d/gate/__init__.py:196",
+        "d/gate/__init__.py:212"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.0,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "levels.enforce_monotone": {
     "value": true,
@@ -689,7 +732,7 @@
         false
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "events.decay_unit": {
     "value": "natural_day",
@@ -727,7 +770,7 @@
         "trading_day"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "events.cap_ratio": {
     "value": 1.2,
@@ -754,17 +797,20 @@
     "chain": "①改了等于换公式，历史 E_score 全部不可比，属锁定项；②它与四层 W_Lx 联动，是「折减上限的上限」。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_check_events_consistency（d/gate/__init__.py:217）无 return（副作用型）",
     "basis": "P0-公共宪法 §2 第 18 项",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:217",
+        "d/gate/__init__.py:239"
+      ],
       "unit": "项",
       "range": [
         1.0,
         2.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "events.recur_base": {
     "value": 0.8,
@@ -789,17 +835,20 @@
     "chain": "①改它等于换公式；②与 daily_base 一起决定「旧闻还剩多少分」，两者共同构成事件层时间衰减。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_check_events_consistency（d/gate/__init__.py:217）无 return（副作用型）",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:217",
+        "d/gate/__init__.py:240"
+      ],
       "unit": "次",
       "range": [
         0.5,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "events.daily_base": {
     "value": 0.9,
@@ -824,17 +873,20 @@
     "chain": "①与 decay_unit 是乘法关系，两个一起改影响是平方级；②改它等于换公式，历史 E_score 不可比。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_check_events_consistency（d/gate/__init__.py:218）无 return（副作用型）",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:218",
+        "d/gate/__init__.py:241"
+      ],
       "unit": "次",
       "range": [
         0.5,
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "events.w_min": {
     "value": 0.0,
@@ -867,8 +919,9 @@
         "d/events/resolve.py:47",
         "d/events/resolve.py:48",
         "d/events/resolve.py:56",
-        "d/events/resolve.py:109",
-        "d/events/resolve.py:115"
+        "d/events/resolve.py:115",
+        "d/events/resolve.py:129",
+        "d/events/resolve.py:210"
       ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
@@ -876,7 +929,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "signal.source": {
     "value": "proxy_momentum_rank",
@@ -902,18 +955,18 @@
     "chain": "①切换后 proxy 相关的 momentum_window / min_history 立即失效；②当前全链路所有分数都建立在「动量占位」之上，这是一个必须知道的前提。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；_effective_params（d/pipeline.py:449）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；cutover_source（d/data_root.py:113）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/data_root.py:109",
-        "d/pipeline.py:449",
-        "d/pipeline.py:463",
-        "d/schedule.py:180",
-        "d/trade_cal.py:76",
-        "d/f/anomaly.py:23",
-        "d/f/anomaly.py:39",
-        "d/f/anomaly.py:40"
+        "d/data_root.py:113",
+        "d/data_root.py:114",
+        "d/factor_store.py:129",
+        "d/frontier.py:11",
+        "d/frontier.py:237",
+        "d/kh_paths.py:212",
+        "d/kh_paths.py:215"
       ],
       "unit": "分位（0–1）",
       "range": [
@@ -921,7 +974,7 @@
         "proxy_momentum_rank"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "signal.momentum_window": {
     "value": 20,
@@ -958,7 +1011,7 @@
         120
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "signal.pool_category": {
     "value": "股票",
@@ -992,7 +1045,7 @@
         "全部"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "signal.min_history": {
     "value": 21,
@@ -1028,7 +1081,7 @@
         260
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "watchlist.source": {
     "value": "none",
@@ -1053,18 +1106,18 @@
     "chain": "①⚠ 当前仅支持 none，填其它值会抛 NotImplementedError（一期无观察名单产物）；②名单功能接通前，watchlist.watch_coeff 改了也没用。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；_effective_params（d/pipeline.py:449）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：cutover_source（d/data_root.py:109）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...；cutover_source（d/data_root.py:113）返回 {'source': 'fallback', 'reason': f'{SPLIT_YAML.name} 无 cutover_date 键'}；{'source': 'yaml', 'path': str(SPLIT_YAML.relative_to(ROOT)), 'note': cfg.get('note'), ...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/data_root.py:109",
-        "d/pipeline.py:449",
-        "d/pipeline.py:463",
-        "d/schedule.py:180",
-        "d/trade_cal.py:76",
-        "d/f/anomaly.py:23",
-        "d/f/anomaly.py:39",
-        "d/f/anomaly.py:40"
+        "d/data_root.py:113",
+        "d/data_root.py:114",
+        "d/factor_store.py:129",
+        "d/frontier.py:11",
+        "d/frontier.py:237",
+        "d/kh_paths.py:212",
+        "d/kh_paths.py:215"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -1072,7 +1125,7 @@
         "d/out/watchlist.csv"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "watchlist.watch_coeff": {
     "value": 0.5,
@@ -1109,7 +1162,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "watchlist.blacklist_block_buy": {
     "value": true,
@@ -1145,7 +1198,7 @@
         false
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "watchlist.blacklist_force_liquidate": {
     "value": false,
@@ -1182,7 +1235,7 @@
         false
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "health.h_strategy": {
     "value": 1.0,
@@ -1207,11 +1260,12 @@
     "chain": "①它是全局系数，不是逐标的判断，改它等于对所有标的无差别折减；②⚠ W6 策略健康度模块未接，当前只能手工填常数；③因为不进 S_final，对候选池大小无影响，只影响后续权重。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:852）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:852）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...；run_day（d/gate/__init__.py:940）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/__init__.py:852"
+        "d/gate/__init__.py:852",
+        "d/gate/__init__.py:940"
       ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
@@ -1219,7 +1273,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "health.h_regime": {
     "value": 1.0,
@@ -1243,11 +1297,12 @@
     "chain": "①与 h_strategy 同为全局乘数，两个都调低是叠乘（0.8×0.5=0.4）；②⚠ W6 未接，当前是手工常数。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:853）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:853）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...；run_day（d/gate/__init__.py:940）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/__init__.py:853"
+        "d/gate/__init__.py:853",
+        "d/gate/__init__.py:940"
       ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
@@ -1255,7 +1310,7 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f_factors.total_rule": {
     "value": "min",
@@ -1279,7 +1334,7 @@
     "chain": "①这是产品硬约束（P-D §八 第 2 条），不该改；②改它会改变 f_daily 的 f_total 列，历史不可比。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "F_total 聚合硬锁 min：d/f/compute.py:335 df[enabled_cols].min(axis=1)（禁连乘，W-1 定夺）；gate selftest G1.6 校验镜像一致（本参数与代码写死口径不许分叉）",
     "basis": "39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）；P-D-风控网关 §八；契约 §八",
     "inputs": {
       "call_sites": [],
@@ -1288,7 +1343,7 @@
         "min"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f_factors.f_daily_path": {
     "value": "d/out/f_daily.parquet",
@@ -1326,7 +1381,7 @@
         "d/out/f_daily.parquet"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f_factors.daily_days": {
     "value": 300,
@@ -1356,10 +1411,7 @@
       "call_sites": [
         "d/f/compute.py:351",
         "d/f/compute.py:355",
-        "d/f/compute.py:444",
-        "d/f/_bak_compute_090526.py:351",
-        "d/f/_bak_compute_090526.py:355",
-        "d/f/_bak_compute_090526.py:394"
+        "d/f/compute.py:444"
       ],
       "unit": "交易日",
       "range": [
@@ -1367,7 +1419,7 @@
         3000
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.z_window": {
     "value": 60,
@@ -1397,7 +1449,9 @@
     "inputs": {
       "call_sites": [
         "d/f/anomaly.py:11",
-        "d/f/anomaly.py:98"
+        "d/f/anomaly.py:98",
+        "d/gate/__init__.py:242",
+        "d/gate/__init__.py:1254"
       ],
       "unit": "天",
       "range": [
@@ -1405,7 +1459,7 @@
         250
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.z_threshold": {
     "value": 3.0,
@@ -1431,11 +1485,12 @@
     "chain": "①三条告警通道（single/cusum/drift）用的是同一批序列，任一阈值调低都会让 alerts 总量上升；②告警是「数据突变提示」，不是交易信号，改它不影响 scores。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:99）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:99）返回 out；build_alerts（d/gate/__init__.py:1254）返回 {'as_of': as_of, 'generated_at': dt.datetime.now().isoformat(timespec='seconds'), 'note...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/f/anomaly.py:99"
+        "d/f/anomaly.py:99",
+        "d/gate/__init__.py:1254"
       ],
       "unit": null,
       "range": [
@@ -1443,7 +1498,7 @@
         10.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.cusum_k": {
     "value": 0.5,
@@ -1468,12 +1523,13 @@
     "chain": "①它与 cusum_h 共同决定「多偏、多久才报」；②改它等于换公式。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:94）返回 out；three_layer（d/f/anomaly.py:100）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:100）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/f/anomaly.py:94",
-        "d/f/anomaly.py:100"
+        "d/f/anomaly.py:100",
+        "d/gate/__init__.py:243",
+        "d/gate/__init__.py:1254"
       ],
       "unit": null,
       "range": [
@@ -1481,7 +1537,7 @@
         3.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.cusum_h": {
     "value": 4.0,
@@ -1506,11 +1562,12 @@
     "chain": "①与 single 告警互补：single 抓单日尖峰，cusum 抓连续小偏；②只影响 alerts，不影响评分。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:101）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:101）返回 out；build_alerts（d/gate/__init__.py:1254）返回 {'as_of': as_of, 'generated_at': dt.datetime.now().isoformat(timespec='seconds'), 'note...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/f/anomaly.py:101"
+        "d/f/anomaly.py:101",
+        "d/gate/__init__.py:1254"
       ],
       "unit": null,
       "range": [
@@ -1518,7 +1575,7 @@
         20.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.drift_n": {
     "value": 20,
@@ -1542,12 +1599,13 @@
     "chain": "①改它等于换公式，drift 告警历史不可比；②σ_daily·√N 是标准化的关键，N 变化会同时改变分子与分母。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:95）返回 out；three_layer（d/f/anomaly.py:102）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:102）返回 out",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/f/anomaly.py:95",
-        "d/f/anomaly.py:102"
+        "d/f/anomaly.py:102",
+        "d/gate/__init__.py:244",
+        "d/gate/__init__.py:1255"
       ],
       "unit": "只",
       "range": [
@@ -1555,7 +1613,7 @@
         120
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.drift_threshold": {
     "value": 3.0,
@@ -1580,11 +1638,12 @@
     "chain": "①与 drift_n 是「窗口与刻度」的关系；②只影响 alerts。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:104）返回 out",
+    "outputs": "自动派生（读代码得出，非人工撰写）：three_layer（d/f/anomaly.py:104）返回 out；build_alerts（d/gate/__init__.py:1255）返回 {'as_of': as_of, 'generated_at': dt.datetime.now().isoformat(timespec='seconds'), 'note...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/f/anomaly.py:104"
+        "d/f/anomaly.py:104",
+        "d/gate/__init__.py:1255"
       ],
       "unit": null,
       "range": [
@@ -1592,7 +1651,7 @@
         10.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.tracking_fast": {
     "value": 3,
@@ -1632,7 +1691,7 @@
         60
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.tracking_mid": {
     "value": 5,
@@ -1669,7 +1728,7 @@
         60
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.tracking_slow": {
     "value": 10,
@@ -1706,7 +1765,7 @@
         60
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.tracking_very_slow": {
     "value": 20,
@@ -1742,7 +1801,7 @@
         60
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "anomaly.sources_registry": {
     "value": "d/sources/registry.yaml",
@@ -1768,11 +1827,12 @@
     "chain": "①registry 里的 per-source tracking_days 优先级高于这里的默认档位；②改路径不改变数据，只改变「从哪里读分档」。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：_sources_reg_path（d/f/anomaly.py:54）返回 p if p.is_absolute() else ROOT / p",
+    "outputs": "自动派生（读代码得出，非人工撰写）：_sources_reg_path（d/f/anomaly.py:50）返回 p if p.is_absolute() else ROOT / p",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/f/anomaly.py:39",
+        "d/f/anomaly.py:50",
         "d/f/anomaly.py:54",
         "d/f/anomaly.py:62"
       ],
@@ -1781,7 +1841,7 @@
         "d/sources/registry.yaml"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "data.etf_daily_path": {
     "value": "data/etf_daily.parquet",
@@ -1821,7 +1881,7 @@
         "data/etf_daily_full_archive.parquet"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "io.out_dir": {
     "value": "d/out",
@@ -1852,16 +1912,14 @@
       "call_sites": [
         "d/kh_paths.py:134",
         "d/gate/broker.py:136",
-        "d/gate/broker.py:249",
-        "d/gate/broker.py:253",
-        "d/ingest/scheduler.py:444"
+        "d/gate/broker.py:253"
       ],
       "unit": "条",
       "range": [
         "d/out"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "io.scores_prefix": {
     "value": "scores_",
@@ -1885,16 +1943,18 @@
     "chain": "①前后端、验收脚本都按前缀 glob，改它需要同步改三处；②不建议改。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:1175）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:1175"
+      ],
       "unit": null,
       "range": [
         "scores_"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "io.orders_prefix": {
     "value": "orders_",
@@ -1918,16 +1978,18 @@
     "chain": "①同上，多处硬编码依赖。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:1176）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:1176"
+      ],
       "unit": null,
       "range": [
         "orders_"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "io.alerts_prefix": {
     "value": "alerts_",
@@ -1951,16 +2013,18 @@
     "chain": "①accept/check.py 的 D2 与 D3 按 alerts_*.json 扫描，改它会让那两条验收失效。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：run_day（d/gate/__init__.py:1177）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/gate/__init__.py:1177"
+      ],
       "unit": null,
       "range": [
         "alerts_"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_volume.vol_pct": {
     "value": 0.2,
@@ -1989,14 +2053,16 @@
     "outputs": "F 档位标签 → f_total 合成（f_daily.parquet）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:247"
+      ],
       "unit": "分位（0–1）",
       "range": [
         0.05,
         0.4
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_volume.vol_drop": {
     "value": -0.3,
@@ -2023,14 +2089,16 @@
     "outputs": "F 档位标签 → f_total 合成（f_daily.parquet）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:248"
+      ],
       "unit": null,
       "range": [
         -0.6,
         -0.1
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_volume.vol_diverge": {
     "value": 0.2,
@@ -2058,14 +2126,16 @@
     "outputs": "F 档位标签 → f_total 合成（f_daily.parquet）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:249"
+      ],
       "unit": "%",
       "range": [
         0.1,
         0.5
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_volume.vol_panic_pct": {
     "value": 0.97,
@@ -2092,14 +2162,16 @@
     "outputs": "F 档位标签 → f_total 合成（f_daily.parquet）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:250"
+      ],
       "unit": "%",
       "range": [
         0.9,
         0.99
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_volume.vol_panic_drop": {
     "value": -0.03,
@@ -2126,14 +2198,16 @@
     "outputs": "F 档位标签 → f_total 合成（f_daily.parquet）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:250"
+      ],
       "unit": null,
       "range": [
         -0.08,
         -0.01
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_breadth.breadth_ratio": {
     "value": 0.5,
@@ -2157,18 +2231,21 @@
     "final_effect": "调高到 0.8 → 大部分时间都判恶化；调低到 0.3 → 只有普跌才判。",
     "chain": "①依赖全市场涨跌家数（breadth_daily），数据缺失时该因子为 NULL 不是 0；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "d/f/compute.py:278-280：5 日涨跌家数比均值 ma5 与本阈值比较，ma5 < breadth_ratio → F_breadth=0.85，且该日 alerts 计 1；广度底座缺列时整列 NULL 不编造（compute.py:327）",
+    "outputs": "F_breadth 列（0.85/1.0/NaN）与 alerts 的 breadth 位写进 f_daily.parquet，经 f_raw min 聚合进 f_total",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:278",
+        "d/f/compute.py:280"
+      ],
       "unit": "家（计数）",
       "range": [
         0.2,
         0.8
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_limit.limit_up_cnt": {
     "value": 20,
@@ -2192,18 +2269,20 @@
     "final_effect": "调高到 50 → 只有强市才达标，弱市长期触发折减。",
     "chain": "①依赖涨停家数统计，与 breadth_daily 同源；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "d/f/compute.py:289：当日涨停家数 lu < limit_up_cnt → 条件 m1 参与 F_limit 判定；源头列 limit_up 来自 breadth 底座（compute.py:316-318 merge）",
+    "outputs": "F_limit 列（0.85/1.0/NaN）与 alerts 的 limit 位写进 f_daily.parquet，经 f_raw min 聚合进 f_total",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:289"
+      ],
       "unit": "家（计数）",
       "range": [
         5.0,
         60.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_limit.zhaban_rate": {
     "value": 0.4,
@@ -2226,18 +2305,20 @@
     "final_effect": "调低到 0.2 → 轻微炸板就报，可能过于敏感。",
     "chain": "①与涨停家数互补：一个看赚钱效应，一个看赚钱效应的稳定性；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "d/f/compute.py:290：炸板率 zb_rate > zhaban_rate → 条件 m2 参与 F_limit 判定；zb_rate=炸板/(涨停+炸板)，由 breadth 底座提供",
+    "outputs": "同 F_limit 输出（F_limit 列 + alerts limit 位 → f_raw → f_total）",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "d/f/compute.py:290"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.2,
         0.7
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_liquid.L1_pct": {
     "value": 0.1,
@@ -2261,8 +2342,8 @@
     "final_effect": "调高到 0.3 → 更多标的被判流动性差，折减面扩大。",
     "chain": "①L1/L2/L3 是三个并列判据，命中任一即按对应档折减；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "当前未接线：F_liquid 在 d/f/registry.yaml:151 有定义（pct_self < L1_pct → 0.70），但 compute.run() 只算 F_volume/F_breadth/F_limit 三源，F_liquid 走 compute.py:326 「无源 → NULL」分支。参数为预留档位，标 untested（元规则 46），不许拿设计值当验证值陈述",
+    "outputs": "当前无输出（列强制 NaN）；接线后应产出 F_liquid 列并经 f_raw min 聚合",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
       "call_sites": [],
@@ -2272,7 +2353,7 @@
         0.2
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_liquid.L2_ratio": {
     "value": 0.5,
@@ -2296,8 +2377,8 @@
     "final_effect": "调高到 0.8 → 大部分标的都算缩量，折减面扩大。",
     "chain": "①与 L1 是不同维度（历史分位 vs 近期均值比）；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "当前未接线：同 L1_pct——registry.yaml:152 定义 cond amount / ma20_amount < L2_ratio → 0.50，run() 未消费，列强制 NaN（compute.py:326）。标 untested",
+    "outputs": "当前无输出（列强制 NaN）；接线后同 F_liquid 输出路径",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
       "call_sites": [],
@@ -2307,7 +2388,7 @@
         0.7
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.F_liquid.L3_vs_median": {
     "value": 0.3,
@@ -2331,8 +2412,8 @@
     "final_effect": "调高到 0.8 → 只要低于池内中位 20% 就折减，影响面大。",
     "chain": "①它是横截面相对判据，池子构成变化会直接影响命中率；②真源在 d/f/registry.yaml。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "当前未接线：同 L1_pct——registry.yaml:153 定义 cond amount / pool_median < L3_vs_median → 0.60，run() 未消费，列强制 NaN（compute.py:326）。标 untested",
+    "outputs": "当前无输出（列强制 NaN）；接线后同 F_liquid 输出路径",
     "basis": "desc:d/f/registry.yaml",
     "inputs": {
       "call_sites": [],
@@ -2342,7 +2423,7 @@
         0.5
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "f.__enabled__": {
     "value": "F_volume,F_breadth,F_limit",
@@ -2380,8 +2461,8 @@
     "final_effect": "加启用项 → F_total 取更多因子的 min，折减更狠；去掉 → 只剩少数因子，风险识别面变窄。",
     "chain": "①必须写 NULL 不能写 0——写 0 会让 250 日分位把「没开」当成「值=0」，直接污染统计；②启用项越多，F_total 越容易被压到最低的那个拖住。",
     "name_cn": "",
-    "runtime": "",
-    "outputs": "",
+    "runtime": "聚合开关镜像：d/f/compute.py:56 enabled_ids(cfg) 读 registry factors[].enabled，run():302 据此取启用列做 min 聚合；ui/api/config_bridge.py:178 把启用集合镜像成本参数（值为逗号分隔因子名），关掉的因子列写 NULL 不写 0（compute.py:330）",
+    "outputs": "决定 f_raw/f_total 的聚合列集合（间接输出到 f_daily.parquet）；不单独落列",
     "basis": "39-参数主表 #F_default_on（05-提示词/P0-公共宪法.md；现行值 3 个（F_volume / F_breadth / F）",
     "inputs": {
       "call_sites": [],
@@ -2405,7 +2486,7 @@
         "F_volume"
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "cost.COMMISSION_RATE": {
     "value": 0.0003,
@@ -2427,17 +2508,20 @@
     "chain": "第 9 步落账（e/ingest/paper.py）算成交费用时用到；不参与选股打分——它不决定买哪只，只决定买完账上还剩多少。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：commission_rate（c/param_ref.py:59）返回 float(_first(('cost.COMMISSION_RATE', 'e.config.COMMISSION_RATE')))；commission_rate（c/param_ref.py:60）返回 float(_first(('cost.COMMISSION_RATE', 'e.config.COMMISSION_RATE')))",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "c/param_ref.py:59",
+        "c/param_ref.py:60"
+      ],
       "unit": "比例（0–1，由 range 推得）",
       "range": [
         0.0,
         0.01
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "cost.SLIPPAGE_TICKS": {
     "value": 1,
@@ -2459,17 +2543,19 @@
     "chain": "第 9 步落账（e/ingest/paper.py:345 取 slippage_ticks）算成交价时使用；不参与选股。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "自动派生（读代码得出，非人工撰写）：slippage_ticks（c/param_ref.py:69）返回 int(_first(('cost.SLIPPAGE_TICKS', 'e.config.SLIPPAGE_TICKS')))",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "c/param_ref.py:69"
+      ],
       "unit": "tick",
       "range": [
         0,
         10
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "cost.MIN_COMMISSION": {
     "value": 5.0,
@@ -2491,17 +2577,20 @@
     "chain": "第 9 步落账（e/ingest/paper.py:458）与佣金费率一起取 max；不参与选股。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "成交回报里的 fee 字段（e/ingest/paper.py:458 max(amount*rate, MIN_COMMISSION) 与 e/run_daily.py:85 同口径），落 trades parquet 的每笔成本列",
     "basis": "desc:d/config.yaml",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "e/config.py:43",
+        "e/config.py:66"
+      ],
       "unit": "元",
       "range": [
         0.0,
         50.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "cost.INIT_CAPITAL": {
     "value": 100000.0,
@@ -2523,17 +2612,20 @@
     "chain": "第 1 步建账（e/config.py:31）时确定起始现金；后续每步读账户权益做仓位判断。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "",
+    "outputs": "模拟账户初始权益（c/kh_plan.py:215 init_capital 兜底；回测与绩效复盘的权益曲线起点）",
     "basis": "契约 §五",
     "inputs": {
-      "call_sites": [],
+      "call_sites": [
+        "e/config.py:43",
+        "e/config.py:63"
+      ],
       "unit": "元",
       "range": [
         10000.0,
         100000000.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.holdings_n": {
     "value": 4,
@@ -2563,8 +2655,9 @@
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/exposure.py:182",
-        "d/gate/plan_snapshot.py:48",
+        "d/gate/exposure.py:223",
+        "d/gate/plan_snapshot.py:71",
+        "d/gate/plan_snapshot.py:133",
         "d/gate/__init__.py:886",
         "d/gate/__init__.py:893",
         "d/gate/__init__.py:913"
@@ -2575,7 +2668,7 @@
         20
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   },
   "chain.full_exposure_base": {
     "value": 1.0,
@@ -2600,11 +2693,13 @@
     "chain": "实际生效敞口 = min(硬顶, 基准 × λ)。硬顶更低时本参数被截断。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：effective_limits（d/gate/exposure.py:196）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)；run_day（d/gate/__init__.py:892）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：effective_limits（d/gate/exposure.py:196）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)；effective_limits（d/gate/exposure.py:223）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
         "d/gate/exposure.py:196",
+        "d/gate/exposure.py:223",
+        "d/gate/plan_snapshot.py:121",
         "d/gate/__init__.py:892"
       ],
       "unit": "%",
@@ -2613,6 +2708,6 @@
         1.0
       ]
     },
-    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
+    "source_sha256": "1364fdb6d2f56f0a13ed0ac0a114b619eb8db80150c6175b4aceec5357110662"
   }
 }

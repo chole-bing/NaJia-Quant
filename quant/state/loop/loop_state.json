@@ -1,7 +1,7 @@
 {
  "round": 58,
  "status": "gate_done",
- "last_round_verdict": "fail",
+ "last_round_verdict": "FAIL",
  "stop_reason": null,
  "paused_since": null,
  "last_full_check_round": 48,
@@ -57,7 +57,16 @@
   "R58-EVIDENCE-MISMATCH-5": 1,
   "HR-78": 1,
   "HR-119": 1,
-  "PROBE-P08": 1
+  "PROBE-P08": 1,
+  "HR-112-REVERIFY": 1,
+  "NF95-HR-95-VERIFY": 1,
+  "R50-03": 1,
+  "R58-EVIDENCE-PSEUDO-CMD-5": 1,
+  "R58-HR96-G23-SELFTEST-FIX": 1,
+  "R58-PAGE-ROUTE-404": 1,
+  "R59-PATCH-SCRIPT-DROP-BLOCK": 1,
+  "R59-RENAME-CRITERIA-BUG": 1,
+  "HR-121": 1
  },
  "empty_rounds": 0,
  "queue_state": {
@@ -311,7 +320,7 @@
   ]
  },
  "started_at": "2026-12-02T09:38:27+08:00",
- "heartbeat_at": "2026-12-04T09:24:52+08:00",
+ "heartbeat_at": "2026-12-06T19:58:00+0800",
  "round4_gate": {
   "exit_code": 1,
   "verdict": "FAIL",
@@ -4052,11 +4061,11 @@
   ],
   "note": "三条真红：碎活(1.36 分/条)、等效闭环 7<12、工时 19<70 判 underload。round 不推进。"
  },
- "gate_last_round": 58,
+ "gate_last_round": 59,
  "gate_last_verdict": "FAIL",
  "gate_last_exit": null,
- "gate_last_at": "2026-12-04T16:15:25.158995+08:00",
- "gate_last_no_pass_note": "第 58 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
+ "gate_last_at": "2026-12-06T19:55:51.402663+08:00",
+ "gate_last_no_pass_note": "第 59 轮闸门 verdict=FAIL（exit=None），gate_passed_at 仍指第 ? 轮，不是本轮",
  "round56_note": "同号续跑（09:0x 实例中断）。真交付：f 步缺行改硬失败（exit=4，三控制组）、G28 账本落账器并接进闸门、交易日历第 0 步重建、子集运行不写当日账、卡片探针新鲜度闸；12-03 日更补跑到 7/9（chain 434 行/2 单）。探针 28/28 GREEN。closed=15 / equivalent=12 / 半步 3。",
  "round56_final": {
   "at": "2026-12-04T10:13:30+08:00",
@@ -4092,5 +4101,15 @@
  "gate_58_open_red": [
   "G26: 卡上 blocker NF56-HR-56 未闭环（时间已用≥70 分钟）——结构性，需连续 3 个交易日九步全 ok，原样带回",
   "G28: gate_passed_at=2026-12-03T16:34:25（第 53 轮）后 82 条写入无 regate——PASS 后 close_round_postwrite --regate 收敛，不许为变绿重跑抹账"
- ]
+ ],
+ "consecutive_open_note_r59": "r59 补计：recheck 判 still_open 的 8 条计入 consecutive_open（修 G12），幂等累加",
+ "gate_59_open_red": {
+  "gate_result": "FAIL (PASS=28 WARN=2 FAIL=1) exit=1",
+  "red_lines": [
+   "G24 单轮实质工作须撑到 70 分钟以上：round_elapsed_min=27.4 < 70，判 underload（队列非真空：backlog 未解冻=57 / HR 未 applied=39 / 探针 RED+BLOCKED=1[P24 已随 regate 转绿，属收口程序位]）"
+  ],
+  "regate": 1,
+  "note": "r59 同号续跑第 1 段；下轮不推 round，从 59 继续，elapsed_segments 累计",
+  "written_at": "2026-12-06T19:58:00+0800"
+ }
 }

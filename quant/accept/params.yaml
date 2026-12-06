@@ -555,6 +555,8 @@ params:
   locked: false
   basis: '39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）；P-D-风控网关 §八；契约 §八'
   desc: F_total 合成规则。**硬锁 min**，禁止连乘、禁止按顺序截断、禁止设下限（P-D §八 第 2 条）
+  outputs: >-
+    F_total 聚合硬锁 min：d/f/compute.py:335 df[enabled_cols].min(axis=1)（禁连乘，W-1 定夺）；gate selftest G1.6 校验镜像一致（本参数与代码写死口径不许分叉）
 - path: f_factors.f_daily_path
   source: d/config.yaml
   locator: f_factors.f_daily_path.default
@@ -926,6 +928,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 5 日涨跌家数比（涨÷跌）均值低于此值
+  runtime: >-
+    d/f/compute.py:278-280：5 日涨跌家数比均值 ma5 与本阈值比较，ma5 < breadth_ratio → F_breadth=0.85，且该日 alerts 计 1；广度底座缺列时整列 NULL 不编造（compute.py:327）
+  outputs: >-
+    F_breadth 列（0.85/1.0/NaN）与 alerts 的 breadth 位写进 f_daily.parquet，经 f_raw min 聚合进 f_total
 - path: f.F_limit.limit_up_cnt
   source: d/f/registry.yaml
   locator: factors[F_limit].params.limit_up_cnt.value
@@ -941,6 +947,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 全市场涨停家数低于此值
+  runtime: >-
+    d/f/compute.py:289：当日涨停家数 lu < limit_up_cnt → 条件 m1 参与 F_limit 判定；源头列 limit_up 来自 breadth 底座（compute.py:316-318 merge）
+  outputs: >-
+    F_limit 列（0.85/1.0/NaN）与 alerts 的 limit 位写进 f_daily.parquet，经 f_raw min 聚合进 f_total
 - path: f.F_limit.zhaban_rate
   source: d/f/registry.yaml
   locator: factors[F_limit].params.zhaban_rate.value
@@ -956,6 +966,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 炸板率高于此值
+  runtime: >-
+    d/f/compute.py:290：炸板率 zb_rate > zhaban_rate → 条件 m2 参与 F_limit 判定；zb_rate=炸板/(涨停+炸板)，由 breadth 底座提供
+  outputs: >-
+    同 F_limit 输出（F_limit 列 + alerts limit 位 → f_raw → f_total）
 - path: f.F_liquid.L1_pct
   source: d/f/registry.yaml
   locator: factors[F_liquid].params.L1_pct.value
@@ -971,6 +985,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 自身分位低于此值 → 0.70
+  runtime: >-
+    当前未接线：F_liquid 在 d/f/registry.yaml:151 有定义（pct_self < L1_pct → 0.70），但 compute.run() 只算 F_volume/F_breadth/F_limit 三源，F_liquid 走 compute.py:326 「无源 → NULL」分支。参数为预留档位，标 untested（元规则 46），不许拿设计值当验证值陈述
+  outputs: >-
+    当前无输出（列强制 NaN）；接线后应产出 F_liquid 列并经 f_raw min 聚合
 - path: f.F_liquid.L2_ratio
   source: d/f/registry.yaml
   locator: factors[F_liquid].params.L2_ratio.value
@@ -986,6 +1004,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 当日/20 日均 < 此值 → 0.50
+  runtime: >-
+    当前未接线：同 L1_pct——registry.yaml:152 定义 cond amount / ma20_amount < L2_ratio → 0.50，run() 未消费，列强制 NaN（compute.py:326）。标 untested
+  outputs: >-
+    当前无输出（列强制 NaN）；接线后同 F_liquid 输出路径
 - path: f.F_liquid.L3_vs_median
   source: d/f/registry.yaml
   locator: factors[F_liquid].params.L3_vs_median.value
@@ -1001,6 +1023,10 @@ params:
   locked: false
   basis: desc:d/f/registry.yaml
   desc: 当日/池内中位 < 此值 → 0.60
+  runtime: >-
+    当前未接线：同 L1_pct——registry.yaml:153 定义 cond amount / pool_median < L3_vs_median → 0.60，run() 未消费，列强制 NaN（compute.py:326）。标 untested
+  outputs: >-
+    当前无输出（列强制 NaN）；接线后同 F_liquid 输出路径
 - path: f.__enabled__
   source: d/f/registry.yaml
   locator: factors[].enabled==true
@@ -1030,6 +1056,10 @@ params:
   locked: false
   basis: '39-参数主表 #F_default_on（05-提示词/P0-公共宪法.md；现行值 3 个（F_volume / F_breadth / F）'
   desc: ''
+  runtime: >-
+    聚合开关镜像：d/f/compute.py:56 enabled_ids(cfg) 读 registry factors[].enabled，run():302 据此取启用列做 min 聚合；ui/api/config_bridge.py:178 把启用集合镜像成本参数（值为逗号分隔因子名），关掉的因子列写 NULL 不写 0（compute.py:330）
+  outputs: >-
+    决定 f_raw/f_total 的聚合列集合（间接输出到 f_daily.parquet）；不单独落列
 - path: cost.COMMISSION_RATE
   source: d/config.yaml
   locator: cost.COMMISSION_RATE.default
@@ -1075,6 +1105,8 @@ params:
   locked: true
   basis: desc:d/config.yaml
   desc: 券商最低佣金（元/笔，佣金不足此值按此值收）。改它 = 改小单成本，需重走 P0
+  outputs: >-
+    成交回报里的 fee 字段（e/ingest/paper.py:458 max(amount*rate, MIN_COMMISSION) 与 e/run_daily.py:85 同口径），落 trades parquet 的每笔成本列
 - path: cost.INIT_CAPITAL
   source: d/config.yaml
   locator: cost.INIT_CAPITAL.default
@@ -1090,6 +1122,8 @@ params:
   locked: true
   basis: 契约 §五
   desc: 纸面记账初始本金（元，P-E §五）。与 chain.total_asset 同值；改它 = 改所有收益率分母，需重走 P0
+  outputs: >-
+    模拟账户初始权益（c/kh_plan.py:215 init_capital 兜底；回测与绩效复盘的权益曲线起点）
 - path: chain.holdings_n
   source: d/config.yaml
   locator: chain.holdings_n.default

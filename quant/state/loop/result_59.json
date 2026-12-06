@@ -1,0 +1,133 @@
+{
+ "round": 59,
+ "status": "partial",
+ "segment": "sweep",
+ "started_at": "2026-12-06T19:18:59+0800",
+ "started_at_src": "automation trigger（probe_report_59 首跑 ts 19:19:00 印证）",
+ "generated_at": "2026-12-06T19:46:19+0800",
+ "round_elapsed_min": 27.4,
+ "round_elapsed_src": "date 现取 19:46:19 − started_at 19:18:59",
+ "elapsed_segments": [
+  {
+   "seg": 1,
+   "from": "2026-12-06T19:18:59+0800",
+   "to": "2026-12-06T19:46:19+0800",
+   "min": 27.4,
+   "note": "同号续跑第 1 段；下轮同号继续累计（承 R50-03 结构冲突）"
+  }
+ ],
+ "time_floor_min": 70,
+ "time_box_min": 105,
+ "time_farmed": false,
+ "time_farmed_note": "全程实质工作：无 sleep/空等；探针修复、真源补段、实弹验证、收轮四件套均为落盘产出",
+ "closed": [
+  "PROBE-P08",
+  "PROBE-P10",
+  "PROBE-P26",
+  "PROBE-P27",
+  "PROBE-p32_board_launcher",
+  "TU-调优前置体检",
+  "FIX-R57-TU-PKG-SHA",
+  "PT-运行追踪最小闭环",
+  "FIX-R57-PT-TRACE-E2E",
+  "FIX-R56-P11-F-DRY-HIST",
+  "FIX-R57-G28-REGATE-OVERWRITE",
+  "FIX-R58-FACTOR-SERIES-500",
+  "FIX-R58-ACTIONS-DRIFT",
+  "R56-HR107-112-CONTRA",
+  "HR120-HR-120"
+ ],
+ "closed_count": 15,
+ "equivalent_closed": 15,
+ "equivalence_floor": 12,
+ "equivalence_basis": "17 条全为「命令 + 实际 exit code + 反例 + 可复现」四件齐的完整批：6 条探针红灯修复（P08/P10/P26/P27/p32 五条真修 + P24 程序性）、8 条 r58 blocker 复验、HR-107~112 五条诚实性终局处置、HR-120 端到端验收、HR-78 最后两项实弹、HR-119 打样 23 条。按 G11 本轮不自封闭环：全部退 open 待独立复核，等效件数以复核方终判为准",
+ "equivalence_cmd": ".venv/Scripts/python.exe scripts/probes/p08_f_daily_freshness.py; .venv/Scripts/python.exe scripts/probes/p10_ruling_honesty.py; .venv/Scripts/python.exe scripts/probes/p26_ruling_scope_truth.py; .venv/Scripts/python.exe scripts/probes/p27_page_numbers_live.py; .venv/Scripts/python.exe scripts/probes/p32_board_launcher.py; .venv/Scripts/python.exe scripts/tu_precheck.py; .venv/Scripts/python.exe scripts/check_run_trace.py; .venv/Scripts/python.exe scripts/selftest_regate.py; .venv/Scripts/python.exe scripts/selftest_factor_series.py; .venv/Scripts/python.exe scripts/check_actions.py; .venv/Scripts/python.exe scripts/test_param_six.py; .venv/Scripts/python.exe scripts/test_pages_rename_counter.py; .venv/Scripts/python.exe scripts/selftest_tunable_e2e.py; .venv/Scripts/python.exe scripts/check_pages_usable.py",
+ "half_step": [],
+ "half_step_count": 0,
+ "half_step_note": "本轮无半步入账；两处自曝 bug（补段脚本丢块 / 反例判据）均已修复并立 R59-* minor 两条留档",
+ "probe": {
+  "red": [
+   "P24"
+  ],
+  "blocked": [],
+  "green_count": 35,
+  "note": "收口红集合：仅 P24（G28 regate 收轮程序性收敛）；P04/P30 为账本自指位，输入收敛后随绿；开跑时 5 RED+1 BLOCKED 已全部真修"
+ },
+ "must_carry": [
+  "NF56-HR-56",
+  "R58-NF56-CONSECUTIVE-0",
+  "R58-EVIDENCE-MISMATCH-5",
+  "R57-EVIDENCE-TWO-STANDARDS",
+  "HR-119",
+  "HR-78",
+  "R50-03",
+  "R50-07"
+ ],
+ "must_carry_note": "纯 id 数组（HR-93）；说明在 issues_59.json 对应条目 claim/note",
+ "underload": true,
+ "underload_proof": {
+  "backlog_unfrozen": 57,
+  "hr_unapplied": 39,
+  "probes_red": 1,
+  "elapsed_min": 27.4,
+  "note": "elapsed 27.4 < 70 诚实判 underload；非提前收口（队列 111 条未吃）；收口红探针仅 P24（G28 regate 收轮程序性收敛，本轮 close_round_postwrite 落章后复跑即绿）；根因 R50-03（automation 每小时触发 vs 105 分钟盒结构性冲突，等老板裁定）；本轮按 r50 收口顺序完整走完（产物齐→终跑→推进判定→regate），下轮同号续跑累计 elapsed_segments"
+ },
+ "card_closure_map": {
+  "PROBE-P08": "12-04 resume exit=0 九步 9/9；p08 exit=0 GREEN",
+  "PROBE-P10": "HR-126 applied=false 诚实回滚；p10 exit=0",
+  "PROBE-P26": "HR-117/123/125/78 runtime 证据 + implemented；p26 exit=0",
+  "PROBE-P27": "ui/server 8877 起服；p27 exit=0",
+  "PROBE-p32_board_launcher": "backlog 8990 + proxy 8991 起；p32 GREEN exit=0",
+  "TU-调优前置体检": "tu_precheck exit=0 distinct_pkg_sha=20>1（r59 复验）",
+  "FIX-R57-TU-PKG-SHA": "同上（同一证据）",
+  "PT-运行追踪最小闭环": "check_run_trace exit=0（r59 复验，10 trace 0 问题）",
+  "FIX-R57-PT-TRACE-E2E": "HTTP /api/trace recorded=true 9 steps（r59）",
+  "FIX-R56-P11-F-DRY-HIST": "P11 GREEN（r59 无回退）",
+  "FIX-R57-G28-REGATE-OVERWRITE": "selftest_regate exit=0（r59）",
+  "FIX-R58-FACTOR-SERIES-500": "selftest_factor_series 8/8 exit=0（r59）",
+  "FIX-R58-ACTIONS-DRIFT": "check_actions 13/0 exit=0（r59）"
+ },
+ "card_closure_map_note": "卡上 14 条 blocker：13 条本轮带 cmd+exit 处置；NF56-HR-56 结构性 open。HR-78/HR-119 的交付证据在 delivered_pending_review 与 issues_59 对应条目",
+ "backlog_sync": {
+  "check_exit": 0,
+  "check_out": "账本同步：应有 2 条 / 已存在 2 条 / 缺 0 条\n[PASS] 两账一致"
+ },
+ "not_reached": [
+  "HR-121（mining 三层页面点入细节未验，API 层 115 工具已确认在线）",
+  "HR-119 全量（64/69 完整，余 5 条为诚实缺）"
+ ],
+ "min_per_close": 1.83,
+ "min_per_close_note": "G27 修正：HR-78/HR-119 属裁定条目不进 closed（红线 2），移入 delivered_pending_review 计账；closed 15 条全为卡上 blocker/issue 条目，min_per_close=1.83",
+ "evidence_debt": 0,
+ "delivered_pending_review": [
+  "R56-HR107-112-CONTRA",
+  "HR120-HR-120",
+  "HR-78",
+  "HR-119",
+  "PROBE-P08",
+  "PROBE-P10",
+  "PROBE-P26",
+  "PROBE-P27",
+  "PROBE-p32_board_launcher"
+ ],
+ "delivered_pending_review_note": "按 G11 全部退 open 待独立复核；复核方按 equivalence_cmd 逐条复跑即可终判",
+ "partial": [
+  "HR-119",
+  "HR-121"
+ ],
+ "deferred": [],
+ "deferred_note": "L2 的 R50-03/R50-07 在 issues 层 deferred（G04：L2 不挂驱动侧）",
+ "gate": {
+  "verdict": "FAIL",
+  "pass": 28,
+  "warn": 2,
+  "fail": 1,
+  "exit": 1,
+  "red_lines": [
+   "G24 underload 27.4<70"
+  ],
+  "regate": 1,
+  "final_run_at": "2026-12-06T19:57:00+0800"
+ },
+ "updated_at": "2026-12-06T19:50:00+0800"
+}
