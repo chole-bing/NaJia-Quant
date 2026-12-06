@@ -1,6 +1,6 @@
 {
   "schema": "params_six_fields/v1",
-  "generated_at": "2026-12-04T09:56:21+08:00",
+  "generated_at": "2026-12-06T21:02:53+08:00",
   "generator": "quant/scripts/build_param_six_fields.py",
   "why": "R15-12：六字段全空，参数台答不了『这个值为什么是这个值』。本表从真源机械抽取，抽不到就标 missing，不编造条款号。",
   "sources": [
@@ -59,14 +59,14 @@
           0.05,
           1.0
         ],
-        "default": 0.5,
-        "unit": "比例（0–1，由 range 推得）",
+        "default": 0.4,
+        "unit": "无（布尔/枚举/路径类）",
         "impact": "local",
         "tier": "free"
       },
       "basis_kind": "master",
       "basis_hits": [],
-      "desc": "单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 base×λ÷N 覆盖；此处 default 是未开启档位时的兜底上限。老板授权改宪法：原 locked=0.20 / range[0.15,0.25] 已废。",
+      "desc": "单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 min(本值, base×λ÷N) 覆盖；此处 default 是未开启档位时的兜底上限，也是单票硬顶。老板授权 改宪法：原 locked=0.20 / range[0.15,0.25] 已废。【v2.8.31 / HR-117 老板 2026-12-04 两点口径】① 单",
       "missing": []
     },
     {
@@ -211,14 +211,14 @@
           0.1,
           1.0
         ],
-        "default": 0.4,
+        "default": 1.0,
         "unit": "无（布尔/枚举/路径类）",
         "impact": "local",
         "tier": "free"
       },
       "basis_kind": "doc",
       "basis_hits": [],
-      "desc": "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；默认 40%，行业口径见 d/gate/limits.py",
+      "desc": "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；行业口径见 d/gate/limits.py。【v2.8.31 / HR-117 老板 2026-12-04 口径】default 0.40→1.0=不启用：原 0.40 的「总敞口门」角色移交 full_exposure_base×λ （全局累计口径，四档 100%/85%/65%/",
       "missing": []
     },
     {

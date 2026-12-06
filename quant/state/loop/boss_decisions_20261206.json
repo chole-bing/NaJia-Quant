@@ -1,0 +1,63 @@
+{
+ "source": "会话原文：1A2A3https://github.com/chole-bing/- 4A5B",
+ "decided_at": "2026-12-06T21:02:12+08:00",
+ "decided_by": "老板",
+ "page": "纳佳-未决定事项-20261206.html",
+ "items": [
+  {
+   "no": 1,
+   "answer": "A",
+   "issue": "R50-03",
+   "question": "自动化每小时触发 vs 105 分钟时间盒，二选一",
+   "action": "触发间隔拉长到 2 小时（rrule FREQ=HOURLY;INTERVAL=2），保留 105 分钟时间盒",
+   "status": "done",
+   "evidence_kind": "platform_readback",
+   "evidence": "automation 35456e37 回读：scheduleType=recurring, rrule=FREQ=HOURLY;INTERVAL=2, status=ACTIVE, cwds=[项目根]。该值在本轮开始时已为 INTERVAL=2（非本轮新改），本轮只做核对未重复写。副作用：G25「距上轮收工 ≥30 分钟」自动满足，碎片化连跑的结构性诱因消除。",
+   "note": "无需可执行命令：平台配置无项目内落盘副本，硬造 shell 判据等于伪证据。"
+  },
+  {
+   "no": 2,
+   "answer": "A",
+   "issue": "R50-07",
+   "question": "check.py sha 与登记基线不符，以哪个为准重签",
+   "action": "以现行版重签 accept/_check_baseline.sha256 + 重算 _accept_manifest.sha256",
+   "status": "done",
+   "evidence_kind": "runtime",
+   "evidence": ".venv/Scripts/python.exe accept/_baseline_assert.py → exit 0（18 个清单文件一致）；基线 33c4ca24 → 5afbe999；清单漂移 5 条（check.py/_loop_gate.py/endpoints_selftest.py/params.yaml/render_last_report.py），逐条核对提交来源后重签；备份 accept/_drills/20261206_r59_resign/（5 个 .before + check_py_since_baseline.diff）",
+   "note": "check.py 实际改动仅 2 处 hunk/+4−2：A8 扫描器排除 state/（快照副本误报），diff 已存档可过目。"
+  },
+  {
+   "no": 3,
+   "answer": "https://github.com/chole-bing/-",
+   "issue": "HR-126③",
+   "question": "GitHub 私有仓地址",
+   "action": "配 remote + push + 回读验证",
+   "status": "done",
+   "evidence_kind": "runtime",
+   "evidence": "git remote -v → origin https://github.com/chole-bing/-.git；git -c http.version=HTTP/1.1 push -u origin dev → 26e87dc..23abbfa dev -> dev, exit=0；回读 git ls-remote origin refs/heads/dev → 23abbfa56cf4 与本地 git rev-parse dev 完全一致",
+   "note": "首次两次 ls-remote 超时（github.com:443 不通）属本机链路抖动；改 HTTP/1.1 + 低速率超时后推送成功。main 是 dev 的祖先，历史已全部在 dev 内。"
+  },
+  {
+   "no": 4,
+   "answer": "A",
+   "issue": "HR-126② / HR-29",
+   "question": "参数六字段写回明细，批不批",
+   "action": "批准，按四档写回 + G19 复验",
+   "status": "done",
+   "evidence_kind": "runtime",
+   "evidence": "三检查器全 PASS：check_param_decision_basis.py exit 0（76/76 有 decision_ref、引文可逐字搜到）；check_param_docs_coverage.py exit 0（57/57 覆盖、meaning 空 0）；check_param_page.py exit 0（12 条现值与区间逐条一致）。页面出处覆盖：/api/params/six 69/69 条 basis 非空（0 空白）。",
+   "note": "写回在批准前已由 HR-29 落地（69/69 有 basis），本轮是「批准 + 复验」不是「重新写」。页面旧文案「11/8/44/2 共 54」与真源不符，真源实测：11 主表 / 9 宪法 / 49 文档 / 0 无条款，共 69。"
+  },
+  {
+   "no": 5,
+   "answer": "B",
+   "issue": "G11",
+   "question": "谁来复核自动化自己的闭环",
+   "action": "授权另一路 AI 按 AGENTS.md 复跑复核",
+   "status": "done",
+   "evidence_kind": "deliverable",
+   "evidence": "_AGENT-LOOP/复核清单-r59.md（16 条逐条命令 + 判定规则 + verdict 落盘格式）；scripts/verify_r59_checklist.py 一键复跑器，本轮实跑 16/16 PASS exit 0；AGENTS.md §6 新增第 6 步「复核任务」入口",
+   "note": "复核方只读只判，不许改 issues/result/rulings/accept；结论写 state/loop/review_verdict_r59.json。"
+  }
+ ]
+}

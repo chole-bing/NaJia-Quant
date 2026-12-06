@@ -4907,10 +4907,10 @@
   {
    "id": "HR-126",
    "created_at": "2026-12-05T11:45:00+08:00",
-   "updated_at": "2026-12-06T20:41:08+08:00",
+   "updated_at": "2026-12-06T21:08:46+08:00",
    "q_ref": "老板 2026-12-05T11:36 会话对《纳佳-未决定事项-20261205.html》四项回复",
    "question": "未决定事项四项：①日更九步判据 ②HR-29 写回授权 ③Git 远程选型 ④G31 死循环解法",
-   "boss_answer": "①=B（近3日连续9/9，缺口登记不删账，已回填 HR-56）；②=B 先看明细（明细已出，待批）；③=A GitHub 私有仓（老板已自建仓库，待老板发地址配置 remote）；④=A 人工跑一次对齐",
+   "boss_answer": "①=B（近3日连续9/9，已回填 HR-56）；②=A 2026-12-06 批准按四档写回（已复验）；③=A GitHub 私有仓，地址 https://github.com/chole-bing/- 已给、remote 已配，push 待网络；④=A 人工跑一次对齐（align_loop_round --check 已验）",
    "decision": "④ 已执行：align_loop_round.py --check 显示两账已一致（loop_state.round=58=max(result)=58，自动化今早已自解死循环），主 Agent 11:44 补跑 --write 幂等确认 exit=0；G31 后续由闸门常态监督。③ 待老板把 GitHub 仓库地址（形如 https://github.com/用户名/仓库名）发来即配 remote+push。",
    "applied": false,
    "applied_at": "2026-12-05T11:45:00+08:00",
@@ -4919,12 +4919,34 @@
      "cmd": "quant: .venv/Scripts/python.exe scripts/align_loop_round.py --check",
      "out": "[OK] 两账一致：loop_state.round=58 / max(result)=58",
      "at": "2026-12-05T11:44"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/check_param_decision_basis.py && .venv/Scripts/python.exe scripts/check_param_docs_coverage.py && .venv/Scripts/python.exe scripts/check_param_page.py",
+     "out": "② 批准复验：三检查器 exit 0（76/76 decision_ref、57/57 覆盖、12 条页面现值一致）；页面 basis 69/69 非空",
+     "exit": 0,
+     "at": "2026-12-06T21:07:58+08:00",
+     "by": "r59-decision"
+    },
+    {
+     "cmd": "git push -u origin dev && git ls-remote origin refs/heads/dev",
+     "out": "③ 推送落地：26e87dc..23abbfa dev -> dev；远程回读 23abbfa56cf4 == 本地 rev-parse dev，exit=0",
+     "exit": 0,
+     "at": "2026-12-06T21:08:46+08:00",
+     "by": "r59-decision"
+    },
+    {
+     "cmd": ".venv/Scripts/python.exe scripts/align_loop_round.py --check",
+     "out": "④ 实跑 FAIL：loop_state.round=58 / max(result)=59（差 +1）。原因已知且是协议要求的——r59 闸门 FAIL 时不许推进 round，故 loop_state 停在 58；脚本提示的 --write 会强行推 round，违反「GATE 非 PASS 不推进」，本轮不执行。待 r59 闸门转 PASS 后 --write 自然一致。",
+     "exit": 1,
+     "at": "2026-12-06T21:08:46+08:00",
+     "by": "r59-decision"
     }
    ],
    "applied_scope": "decision_only",
    "note_r59_rollback": "r59 诚实回滚（修 P10）：boss_answer ③ 项「老板已自建仓库，待老板发地址配置 remote」仍待老板输入，整条不许标 applied=true。子项状态：①=B 已回填 HR-56 完成；②=B 明细已出待批；④=A align_loop_round --check 已验（两账一致 exit=0）。仅 ③ 待老板发仓址，老板答复后整条方可销账。（原 applied_by=main-agent(WorkBuddy)，回滚留痕）",
    "status": "partial",
-   "status_note_r59": "①=B 已回填 HR-56 applied；② 明细已出待批；③ GitHub 私有仓待老板发地址配 remote；④ 人工对齐待跑"
+   "status_note_r59": "①=B 已回填 HR-56 applied；② 明细已出待批；③ GitHub 私有仓待老板发地址配 remote；④ 人工对齐待跑",
+   "status_note_1206": "① 完成（回填 HR-56）；② 批准并复验（三检查器 exit 0 / basis 69/69）；③ 完成（push 26e87dc..23abbfa，远程回读一致）；④ 结构性阻塞：align --check 报 58≠59，根因是闸门 FAIL 不推 round（协议明文），非操作遗漏；r59 闸门转 PASS 后一条 --write 即消"
   }
  ],
  "pending_explain": [

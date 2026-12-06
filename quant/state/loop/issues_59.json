@@ -1,7 +1,7 @@
 {
  "round": 59,
  "generated_at": "2026-12-06T19:46:19+0800",
- "updated_at": "2026-12-06T21:05:00+0800",
+ "updated_at": "2026-12-06T21:07:58+08:00",
  "issues": [
   {
    "id": "PROBE-P08",
@@ -280,12 +280,15 @@
    "escalate": "L2",
    "area": "must_carry 承带",
    "claim": "调度互斥：automation 每小时触发 vs 105 分钟时间盒结构性冲突。等老板二选一裁定。r59 本轮 underload（<70 分钟）即该结构冲突的直接体现。",
-   "evidence": "r51/r59 两轮 underload 实录",
+   "evidence": "automation 35456e37 回读 rrule=FREQ=HOURLY;INTERVAL=2 / status=ACTIVE；G25 30 分钟间隔自动满足（平台配置回读，非 shell 判据）",
    "criterion": "老板裁定",
-   "status": "deferred",
+   "status": "closed_by_dev",
    "carried_in": "r59",
    "note": "L2 等老板：issues 层 deferred，不进 result.deferred（G04）",
-   "issue_ref": "Q12"
+   "issue_ref": "Q12",
+   "fixed_in": "r59",
+   "boss_answer": "2026-12-06 决策1=A：触发间隔拉长到 2 小时",
+   "close_note": "时间盒 105 分钟不变，触发 60→120 分钟；两轮 underload 的结构性根因解除。待观察下一轮工时是否真能跑满。"
   },
   {
    "id": "R50-07",
@@ -293,12 +296,15 @@
    "escalate": "L2",
    "area": "must_carry 承带",
    "claim": "check.py sha≠人工基线，基线重签。等老板裁定。",
-   "evidence": "见 r50 issues 原文",
+   "evidence": ".venv/Scripts/python.exe accept/_baseline_assert.py → exit 0（18 文件一致）；基线 33c4ca24→5afbe999，清单重算 5 条；备份 accept/_drills/20261206_r59_resign/",
    "criterion": "老板裁定",
-   "status": "deferred",
+   "status": "closed_by_dev",
    "carried_in": "r59",
    "note": "L2 等老板",
-   "issue_ref": "Q13"
+   "issue_ref": "Q13",
+   "fixed_in": "r59",
+   "boss_answer": "2026-12-06 决策2=A：以现行版重签基线",
+   "close_note": "重签前逐条核对 5 个漂移文件的提交来源（均合法演进，无未提交改动），非洗白。"
   },
   {
    "id": "HR-78",

@@ -3,26 +3,25 @@
  "schema": "v2.8.26-two-layer",
  "generated_by": "scripts/build_task_card.py",
  "policy": "全量队列（老板 2026-12-02 回执 D1=A）：所有已知活源全部进卡，不再按 CAP 截断；items=索引层（全量，每条 120 字摘要）/ detail=详情层（前 12 条完整 must_do+acceptance）。吃到第 13 条时按 id 去真源取详情，卡片本身只放指针，不承载第二份真源",
- "count": 122,
+ "count": 121,
  "detail_expanded": 12,
  "batch_max": 12,
  "batch_max_note": "不是上限，吃更多不罚；吃不到才是问题",
  "boss_quota": 2,
  "boss_forced_this_round": [],
  "boss_quota_note": "老板亲提需求每轮强制前移 2 条（HR-118）；已前移的记入 state/loop/boss_quota_rotation.json，下轮换下 2 条",
- "expected_deferred": 110,
+ "expected_deferred": 109,
  "close_cap": 12,
  "close_cap_note": "单轮闭环上限；超出的顺延到下一轮，不进本轮 closed_count",
  "expected_deferred_note": "队列长度 − 单轮吃得下。这些**不是丢了**：队列稳定，下一轮原样出现在同一 priority 位置",
  "read_cost_chars": {
-  "index": 30279,
-  "detail": 4293,
-  "total": 34572,
-  "if_flat": 53156
+  "index": 30015,
+  "detail": 4254,
+  "total": 34269,
+  "if_flat": 52621
  },
  "distinct_pkg_sha": 20,
  "by_source": {
-  "P00": 1,
   "HR-44": 2,
   "HR-FEED": 16,
   "P3": 16,
@@ -31,7 +30,7 @@
   "P4": 10
  },
  "by_severity": {
-  "blocker": 10,
+  "blocker": 9,
   "major": 107,
   "minor": 5
  },
@@ -45,17 +44,6 @@
  "items": [
   {
    "priority": 1,
-   "id": "PROBE-P24",
-   "source": "P00",
-   "severity": "blocker",
-   "task": "修探针 P24 报出的问题：G28 的账没人维护，「PASS 对应最新快照」是空话｜事实：① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=59）；gate_passed_at=20",
-   "issue_ids": [
-    "PROBE-P24"
-   ],
-   "detail": "inline"
-  },
-  {
-   "priority": 2,
    "id": "PT-运行追踪最小闭环",
    "source": "HR-44",
    "severity": "blocker",
@@ -66,7 +54,7 @@
    "detail": "inline"
   },
   {
-   "priority": 3,
+   "priority": 2,
    "id": "TU-调优前置体检",
    "source": "HR-44",
    "severity": "blocker",
@@ -77,7 +65,7 @@
    "detail": "inline"
   },
   {
-   "priority": 4,
+   "priority": 3,
    "id": "NF56-HR-56",
    "source": "HR-FEED",
    "severity": "blocker",
@@ -88,7 +76,7 @@
    "detail": "inline"
   },
   {
-   "priority": 5,
+   "priority": 4,
    "id": "FIX-R58-FACTOR-SERIES-500",
    "source": "P3",
    "severity": "blocker",
@@ -99,7 +87,7 @@
    "detail": "inline"
   },
   {
-   "priority": 6,
+   "priority": 5,
    "id": "FIX-R58-ACTIONS-DRIFT",
    "source": "P3",
    "severity": "blocker",
@@ -110,7 +98,7 @@
    "detail": "inline"
   },
   {
-   "priority": 7,
+   "priority": 6,
    "id": "FIX-R57-TU-PKG-SHA",
    "source": "P3",
    "severity": "blocker",
@@ -121,7 +109,7 @@
    "detail": "inline"
   },
   {
-   "priority": 8,
+   "priority": 7,
    "id": "FIX-R57-PT-TRACE-E2E",
    "source": "P3",
    "severity": "blocker",
@@ -132,7 +120,7 @@
    "detail": "inline"
   },
   {
-   "priority": 9,
+   "priority": 8,
    "id": "FIX-R56-P11-F-DRY-HIST",
    "source": "P3",
    "severity": "blocker",
@@ -143,7 +131,7 @@
    "detail": "inline"
   },
   {
-   "priority": 10,
+   "priority": 9,
    "id": "FIX-R57-G28-REGATE-OVERWRITE",
    "source": "P3",
    "severity": "blocker",
@@ -154,7 +142,7 @@
    "detail": "inline"
   },
   {
-   "priority": 11,
+   "priority": 10,
    "id": "NF95-HR-95",
    "source": "HR-FEED",
    "severity": "major",
@@ -165,7 +153,7 @@
    "detail": "inline"
   },
   {
-   "priority": 12,
+   "priority": 11,
    "id": "HR120-HR-120",
    "source": "HR-FEED",
    "severity": "major",
@@ -176,7 +164,7 @@
    "detail": "inline"
   },
   {
-   "priority": 13,
+   "priority": 12,
    "id": "HR121-HR-121",
    "source": "HR-FEED",
    "severity": "major",
@@ -184,10 +172,10 @@
    "issue_ids": [
     "HR-121-HR121"
    ],
-   "detail": "see detail_ref"
+   "detail": "inline"
   },
   {
-   "priority": 14,
+   "priority": 13,
    "id": "NF74-HR-74",
    "source": "HR-FEED",
    "severity": "major",
@@ -198,7 +186,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 15,
+   "priority": 14,
    "id": "NF81-HR-81",
    "source": "HR-FEED",
    "severity": "major",
@@ -209,7 +197,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 16,
+   "priority": 15,
    "id": "NF82-HR-82",
    "source": "HR-FEED",
    "severity": "major",
@@ -220,7 +208,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 17,
+   "priority": 16,
    "id": "NF83-HR-83",
    "source": "HR-FEED",
    "severity": "major",
@@ -231,7 +219,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 18,
+   "priority": 17,
    "id": "NF84-HR-84",
    "source": "HR-FEED",
    "severity": "major",
@@ -242,7 +230,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 19,
+   "priority": 18,
    "id": "NF86-HR-86",
    "source": "HR-FEED",
    "severity": "major",
@@ -253,7 +241,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 20,
+   "priority": 19,
    "id": "NF88-HR-88",
    "source": "HR-FEED",
    "severity": "major",
@@ -264,7 +252,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 21,
+   "priority": 20,
    "id": "NF61-HR-61",
    "source": "HR-FEED",
    "severity": "major",
@@ -275,7 +263,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 22,
+   "priority": 21,
    "id": "NF73-HR-73",
    "source": "HR-FEED",
    "severity": "major",
@@ -286,7 +274,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 23,
+   "priority": 22,
    "id": "NF75-HR-75",
    "source": "HR-FEED",
    "severity": "major",
@@ -297,7 +285,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 24,
+   "priority": 23,
    "id": "NF79-HR-79",
    "source": "HR-FEED",
    "severity": "major",
@@ -308,7 +296,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 25,
+   "priority": 24,
    "id": "NF76-HR-76",
    "source": "HR-FEED",
    "severity": "major",
@@ -319,7 +307,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 26,
+   "priority": 25,
    "id": "FIX-R58-NF56-CONSECUTIVE-0",
    "source": "P3",
    "severity": "major",
@@ -330,7 +318,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 27,
+   "priority": 26,
    "id": "FIX-R58-EVIDENCE-MISMATCH-5",
    "source": "P3",
    "severity": "major",
@@ -341,7 +329,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 28,
+   "priority": 27,
    "id": "FIX-R56-HR107-112-CONTRA",
    "source": "P3",
    "severity": "major",
@@ -352,7 +340,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 29,
+   "priority": 28,
    "id": "FIX-R57-EVIDENCE-TWO-STANDARDS",
    "source": "P3",
    "severity": "major",
@@ -363,7 +351,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 30,
+   "priority": 29,
    "id": "FIX-HR-78",
    "source": "P3",
    "severity": "major",
@@ -374,7 +362,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 31,
+   "priority": 30,
    "id": "FIX-HR-119",
    "source": "P3",
    "severity": "major",
@@ -385,7 +373,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 32,
+   "priority": 31,
    "id": "FIX-NF95-HR-95-VERIFY",
    "source": "P3",
    "severity": "major",
@@ -396,7 +384,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 33,
+   "priority": 32,
    "id": "FIX-HR-112-REVERIFY",
    "source": "P3",
    "severity": "major",
@@ -407,7 +395,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 34,
+   "priority": 33,
    "id": "FIX-R58-EVIDENCE-PSEUDO-CMD-5",
    "source": "P3",
    "severity": "major",
@@ -418,7 +406,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 35,
+   "priority": 34,
    "id": "FIX-R58-HR96-G23-SELFTEST-FIX",
    "source": "P3",
    "severity": "major",
@@ -429,7 +417,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 36,
+   "priority": 35,
    "id": "UNFREEZE-R16-02",
    "source": "P1",
    "severity": "major",
@@ -440,7 +428,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 37,
+   "priority": 36,
    "id": "UNFREEZE-R16-03",
    "source": "P1",
    "severity": "major",
@@ -451,7 +439,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 38,
+   "priority": 37,
    "id": "UNFREEZE-R16-04",
    "source": "P1",
    "severity": "major",
@@ -462,7 +450,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 39,
+   "priority": 38,
    "id": "UNFREEZE-R16-07",
    "source": "P1",
    "severity": "major",
@@ -473,7 +461,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 40,
+   "priority": 39,
    "id": "UNFREEZE-R15-05",
    "source": "P1",
    "severity": "major",
@@ -484,7 +472,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 41,
+   "priority": 40,
    "id": "UNFREEZE-R15-09",
    "source": "P1",
    "severity": "major",
@@ -495,7 +483,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 42,
+   "priority": 41,
    "id": "UNFREEZE-R15-12",
    "source": "P1",
    "severity": "major",
@@ -506,7 +494,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 43,
+   "priority": 42,
    "id": "UNFREEZE-R16-13",
    "source": "P1",
    "severity": "major",
@@ -517,7 +505,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 44,
+   "priority": 43,
    "id": "UNFREEZE-R17-03",
    "source": "P1",
    "severity": "major",
@@ -528,7 +516,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 45,
+   "priority": 44,
    "id": "UNFREEZE-R16-14",
    "source": "P1",
    "severity": "major",
@@ -539,7 +527,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 46,
+   "priority": 45,
    "id": "UNFREEZE-R1-07",
    "source": "P1",
    "severity": "major",
@@ -550,7 +538,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 47,
+   "priority": 46,
    "id": "UNFREEZE-R3-04",
    "source": "P1",
    "severity": "major",
@@ -561,7 +549,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 48,
+   "priority": 47,
    "id": "UNFREEZE-R18-02",
    "source": "P1",
    "severity": "major",
@@ -572,7 +560,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 49,
+   "priority": 48,
    "id": "UNFREEZE-R18-04",
    "source": "P1",
    "severity": "major",
@@ -583,7 +571,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 50,
+   "priority": 49,
    "id": "UNFREEZE-R18-05",
    "source": "P1",
    "severity": "major",
@@ -594,7 +582,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 51,
+   "priority": 50,
    "id": "UNFREEZE-R18-09",
    "source": "P1",
    "severity": "major",
@@ -605,7 +593,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 52,
+   "priority": 51,
    "id": "UNFREEZE-R18-10",
    "source": "P1",
    "severity": "major",
@@ -616,7 +604,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 53,
+   "priority": 52,
    "id": "UNFREEZE-R20-05",
    "source": "P1",
    "severity": "major",
@@ -627,7 +615,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 54,
+   "priority": 53,
    "id": "UNFREEZE-R21-B01",
    "source": "P1",
    "severity": "major",
@@ -638,7 +626,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 55,
+   "priority": 54,
    "id": "UNFREEZE-R21-B02",
    "source": "P1",
    "severity": "major",
@@ -649,7 +637,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 56,
+   "priority": 55,
    "id": "UNFREEZE-R22-B01",
    "source": "P1",
    "severity": "major",
@@ -660,7 +648,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 57,
+   "priority": 56,
    "id": "UNFREEZE-R56-PIPE-VERDICT",
    "source": "P1",
    "severity": "major",
@@ -671,7 +659,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 58,
+   "priority": 57,
    "id": "UNFREEZE-AUDIT-RULINGS-HISTORICAL",
    "source": "P1",
    "severity": "major",
@@ -682,7 +670,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 59,
+   "priority": 58,
    "id": "UNFREEZE-FIX-HR-89-NF89",
    "source": "P1",
    "severity": "major",
@@ -693,7 +681,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 60,
+   "priority": 59,
    "id": "UNFREEZE-FIX-NF87-HR-87",
    "source": "P1",
    "severity": "major",
@@ -704,7 +692,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 61,
+   "priority": 60,
    "id": "UNFREEZE-FIX-NF89-HR-89",
    "source": "P1",
    "severity": "major",
@@ -715,7 +703,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 62,
+   "priority": 61,
    "id": "UNFREEZE-FIX-PROBE-P14",
    "source": "P1",
    "severity": "major",
@@ -726,7 +714,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 63,
+   "priority": 62,
    "id": "UNFREEZE-FIX-TU-调优前置体检",
    "source": "P1",
    "severity": "major",
@@ -737,7 +725,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 64,
+   "priority": 63,
    "id": "UNFREEZE-FUNC-04",
    "source": "P1",
    "severity": "major",
@@ -748,7 +736,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 65,
+   "priority": 64,
    "id": "UNFREEZE-FUNC-06",
    "source": "P1",
    "severity": "major",
@@ -759,7 +747,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 66,
+   "priority": 65,
    "id": "UNFREEZE-HR103-HR-103",
    "source": "P1",
    "severity": "major",
@@ -770,7 +758,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 67,
+   "priority": 66,
    "id": "UNFREEZE-LEDGER-EVIDENCE-NON-RUNTIME",
    "source": "P1",
    "severity": "major",
@@ -781,7 +769,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 68,
+   "priority": 67,
    "id": "UNFREEZE-LOST-ISSUES-160",
    "source": "P1",
    "severity": "major",
@@ -792,7 +780,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 69,
+   "priority": 68,
    "id": "UNFREEZE-MC-CONCURRENT-WRITER",
    "source": "P1",
    "severity": "major",
@@ -803,7 +791,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 70,
+   "priority": 69,
    "id": "UNFREEZE-MC-PKG-POOL",
    "source": "P1",
    "severity": "major",
@@ -814,7 +802,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 71,
+   "priority": 70,
    "id": "UNFREEZE-MC-UI-STALE-SERVER",
    "source": "P1",
    "severity": "major",
@@ -825,7 +813,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 72,
+   "priority": 71,
    "id": "UNFREEZE-META-G22-G29-UNFALSIFIED",
    "source": "P1",
    "severity": "major",
@@ -836,7 +824,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 73,
+   "priority": 72,
    "id": "UNFREEZE-META-M5-GATE-NEWER",
    "source": "P1",
    "severity": "major",
@@ -847,7 +835,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 74,
+   "priority": 73,
    "id": "UNFREEZE-NF69-HR-69",
    "source": "P1",
    "severity": "major",
@@ -858,7 +846,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 75,
+   "priority": 74,
    "id": "UNFREEZE-NF75-HR-75",
    "source": "P1",
    "severity": "major",
@@ -869,7 +857,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 76,
+   "priority": 75,
    "id": "UNFREEZE-NF78-HR-78",
    "source": "P1",
    "severity": "major",
@@ -880,7 +868,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 77,
+   "priority": 76,
    "id": "UNFREEZE-NF81-HR-81",
    "source": "P1",
    "severity": "major",
@@ -891,7 +879,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 78,
+   "priority": 77,
    "id": "UNFREEZE-PARAM-SIX-SEGMENTS-GAP",
    "source": "P1",
    "severity": "major",
@@ -902,7 +890,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 79,
+   "priority": 78,
    "id": "UNFREEZE-PARAMS-PAGE-GAP",
    "source": "P1",
    "severity": "major",
@@ -913,7 +901,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 80,
+   "priority": 79,
    "id": "UNFREEZE-R49-05",
    "source": "P1",
    "severity": "major",
@@ -924,7 +912,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 81,
+   "priority": 80,
    "id": "UNFREEZE-R49-07",
    "source": "P1",
    "severity": "major",
@@ -935,7 +923,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 82,
+   "priority": 81,
    "id": "UNFREEZE-R49-08",
    "source": "P1",
    "severity": "major",
@@ -946,7 +934,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 83,
+   "priority": 82,
    "id": "UNFREEZE-R49-10",
    "source": "P1",
    "severity": "major",
@@ -957,7 +945,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 84,
+   "priority": 83,
    "id": "UNFREEZE-R50-02",
    "source": "P1",
    "severity": "major",
@@ -968,7 +956,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 85,
+   "priority": 84,
    "id": "UNFREEZE-R50-04",
    "source": "P1",
    "severity": "major",
@@ -979,7 +967,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 86,
+   "priority": 85,
    "id": "UNFREEZE-R50-05",
    "source": "P1",
    "severity": "major",
@@ -990,7 +978,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 87,
+   "priority": 86,
    "id": "UNFREEZE-RUNTIME-MISMATCH-4",
    "source": "P1",
    "severity": "major",
@@ -1001,7 +989,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 88,
+   "priority": 87,
    "id": "PKG-SHA1",
    "source": "P2",
    "severity": "major",
@@ -1012,7 +1000,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 89,
+   "priority": 88,
    "id": "PKG-SHA2",
    "source": "P2",
    "severity": "major",
@@ -1023,7 +1011,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 90,
+   "priority": 89,
    "id": "PKG-SHA3",
    "source": "P2",
    "severity": "major",
@@ -1034,7 +1022,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 91,
+   "priority": 90,
    "id": "PKG-SHA4",
    "source": "P2",
    "severity": "major",
@@ -1045,7 +1033,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 92,
+   "priority": 91,
    "id": "PKG-SHA5",
    "source": "P2",
    "severity": "major",
@@ -1056,7 +1044,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 93,
+   "priority": 92,
    "id": "PKG-SHA6",
    "source": "P2",
    "severity": "major",
@@ -1067,7 +1055,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 94,
+   "priority": 93,
    "id": "PKG-SHA7",
    "source": "P2",
    "severity": "major",
@@ -1078,7 +1066,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 95,
+   "priority": 94,
    "id": "PKG-SHA8",
    "source": "P2",
    "severity": "major",
@@ -1089,7 +1077,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 96,
+   "priority": 95,
    "id": "PKG-SHA9",
    "source": "P2",
    "severity": "major",
@@ -1100,7 +1088,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 97,
+   "priority": 96,
    "id": "PKG-SHA10",
    "source": "P2",
    "severity": "major",
@@ -1111,7 +1099,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 98,
+   "priority": 97,
    "id": "PKG-SHA11",
    "source": "P2",
    "severity": "major",
@@ -1122,7 +1110,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 99,
+   "priority": 98,
    "id": "PKG-SHA12",
    "source": "P2",
    "severity": "major",
@@ -1133,7 +1121,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 100,
+   "priority": 99,
    "id": "PKG-SHA13",
    "source": "P2",
    "severity": "major",
@@ -1144,7 +1132,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 101,
+   "priority": 100,
    "id": "PKG-SHA14",
    "source": "P2",
    "severity": "major",
@@ -1155,7 +1143,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 102,
+   "priority": 101,
    "id": "PKG-SHA15",
    "source": "P2",
    "severity": "major",
@@ -1166,7 +1154,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 103,
+   "priority": 102,
    "id": "PKG-SHA16",
    "source": "P2",
    "severity": "major",
@@ -1177,7 +1165,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 104,
+   "priority": 103,
    "id": "PKG-SHA17",
    "source": "P2",
    "severity": "major",
@@ -1188,7 +1176,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 105,
+   "priority": 104,
    "id": "PKG-SHA18",
    "source": "P2",
    "severity": "major",
@@ -1199,7 +1187,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 106,
+   "priority": 105,
    "id": "PKG-SHA19",
    "source": "P2",
    "severity": "major",
@@ -1210,7 +1198,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 107,
+   "priority": 106,
    "id": "PKG-SHA20",
    "source": "P2",
    "severity": "major",
@@ -1221,7 +1209,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 108,
+   "priority": 107,
    "id": "FUNC-01",
    "source": "P4",
    "severity": "major",
@@ -1232,7 +1220,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 109,
+   "priority": 108,
    "id": "FUNC-02",
    "source": "P4",
    "severity": "major",
@@ -1243,7 +1231,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 110,
+   "priority": 109,
    "id": "FUNC-03",
    "source": "P4",
    "severity": "major",
@@ -1254,7 +1242,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 111,
+   "priority": 110,
    "id": "FUNC-04",
    "source": "P4",
    "severity": "major",
@@ -1265,7 +1253,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 112,
+   "priority": 111,
    "id": "FUNC-05",
    "source": "P4",
    "severity": "major",
@@ -1276,7 +1264,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 113,
+   "priority": 112,
    "id": "FUNC-06",
    "source": "P4",
    "severity": "major",
@@ -1287,7 +1275,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 114,
+   "priority": 113,
    "id": "FUNC-07",
    "source": "P4",
    "severity": "major",
@@ -1298,7 +1286,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 115,
+   "priority": 114,
    "id": "FUNC-08",
    "source": "P4",
    "severity": "major",
@@ -1309,7 +1297,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 116,
+   "priority": 115,
    "id": "FUNC-09",
    "source": "P4",
    "severity": "major",
@@ -1320,7 +1308,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 117,
+   "priority": 116,
    "id": "FUNC-10",
    "source": "P4",
    "severity": "major",
@@ -1331,7 +1319,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 118,
+   "priority": 117,
    "id": "UNFREEZE-R15-13",
    "source": "P1",
    "severity": "minor",
@@ -1342,7 +1330,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 119,
+   "priority": 118,
    "id": "UNFREEZE-R15-06",
    "source": "P1",
    "severity": "minor",
@@ -1353,7 +1341,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 120,
+   "priority": 119,
    "id": "UNFREEZE-R18-07",
    "source": "P1",
    "severity": "minor",
@@ -1364,7 +1352,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 121,
+   "priority": 120,
    "id": "UNFREEZE-R18-08",
    "source": "P1",
    "severity": "minor",
@@ -1375,7 +1363,7 @@
    "detail": "see detail_ref"
   },
   {
-   "priority": 122,
+   "priority": 121,
    "id": "UNFREEZE-R20-06",
    "source": "P1",
    "severity": "minor",
@@ -1387,11 +1375,6 @@
   }
  ],
  "detail": {
-  "PROBE-P24": {
-   "task": "修探针 P24 报出的问题：G28 的账没人维护，「PASS 对应最新快照」是空话｜事实：① 本轮闸门结果已落账（未通过也必须留痕） → ok（账本记本轮 FAIL（gate_last_round=59）；gate_passed_at=2026-12-03T16:34:25+08:00 来自第 ? 轮 → FAIL 已留痕，通过时刻属更早轮次）；② 快照被通过时刻锚住 → ok（本轮 FAIL，无本轮通过时",
-   "acceptance": "重跑 `python scripts/probes/p24_g28_bookkeeping.py` 必须退出 0 且该探针转 GREEN；若判为误报，须改探针并在探针文件里写明为什么原判据不成立（不许只改结论）",
-   "why_first": "探针实测为 RED，影响：闸门在产物已被改动后仍报 PASS，HR-92 的原始事故（PASS 验的是已不存在的快照）会原样复发，且从账面上看不出来"
-  },
   "PT-运行追踪最小闭环": {
    "task": "落 state/run_trace/<run_id>.json（steps[] + effective_params[]：路径→取值→source→callsite 文件:行）；看板「运行追踪」页可选 run_id 并反查某参数被哪步用走、与 accept/params.yaml 差在哪，无数据显式写「本次运行未记录」；一条反例：把 accept/params.yaml 改非法值 → trace 必须记 override 且该 run 标红，禁止静默回默认值",
    "acceptance": "check_run_trace.py exit=0；看板页面截图；反例 run 确实标红",
@@ -1446,9 +1429,14 @@
    "task": "[HR-120] ｜老板结论：选「方法论库 + 自由文本兜底（两者都要）」｜要求：老板原话：至少需要整体性框架，适配量价关系、波浪理论、缠论等等，开放性、可塑性，不是固定几个内容。现状实测：c/methods/ 已有 5 个 yaml（均线交叉/突破/池内轮动/量价关系/趋势结构）+ methods_loader.py，但 adapt_c.py 只读 c/templates/registry.yaml 的 3 个类型，方法论库建了没接线（元规则 47 反例）。本轮已接线：/ap",
    "acceptance": "页面能看到 ≥7 种方法论且新增 yaml 不改代码可上墙；每种含适用盘感/必答问题/参数槽位/模板/依据；自由文本提交后产出标未校验的策略骨架。",
    "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
+  },
+  "HR121-HR-121": {
+   "task": "[HR-121] ｜老板结论：选「三层全要，分层展示」｜要求：老板问『因子挖掘所用工具的介绍在哪里』，并说运行链路每步要可视化可追踪、随便点一个就报错。三层定义：①脚本层 engine/hypotheses*.py 各自干什么、输入什么、输出什么、失败后果；②库层 pandas/numpy/回测框架是什么、在本项目负责哪一步；③数据层 kh 接口/parquet/复权因子怎么取、口径差异在哪。每层都要能点进去看细节。另：工具介绍必须从代码扫描得出，不许手编列",
+   "acceptance": "mining.html 三层工具卡各有条目与来源路径；点任一工具显示用途/输入/输出/失败后果；链路时间轴有真步骤记录，无数据时显式说无，不画假图。",
+   "why_first": "裁定未 applied，feeds_card=true（元规则 32 / 40）"
   }
  },
  "promoted_from": "task_card_draft_59.json",
- "promoted_at": "2026-12-06T20:52:57.250054+08:00",
+ "promoted_at": "2026-12-06T21:13:03.955290+08:00",
  "promoted_note": "正式卡=草稿全量队列转正（HR-95）。闸门 G26 与 round_elapsed_src 只认本文件；草稿仅供比对"
 }

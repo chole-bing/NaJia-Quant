@@ -158,3 +158,9 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
 - **自曝 2 bug 已修立账**：R59-PATCH-SCRIPT-DROP-BLOCK（补段脚本 v1 丢块 153 行，bak 恢复 + v2 原块保留，git diff 34+/0-）；R59-RENAME-CRITERIA-BUG（信封 ok≠data.ok）。教训：改真源先跑 git diff --stat 自证；判据分信封层与业务层。
 - **闸门终态 FAIL（PASS=28 WARN=2 FAIL=1）exit=1**：唯一红 G24 underload（27.4<70，队列非真空，R50-03 结构冲突）；G28 regate 已落章（gate_59.json regate=1）；P24 收敛。round 不推进，gate_59_open_red 已写 loop_state，下轮同号续跑第 2 段累计 elapsed_segments。
 - 踩坑：① result.probe.red 必须是 id 数组非计数（r51 同款）；② recheck-closed 条目 issues 状态须 closed_by_dev（P04）；③ P04/P30 自指元探针需「探针→重建卡→探针」迭代收敛；④ backlog_receipt 会覆写裁定 evidence，写完回执需补结构化 cmd/exit。
+
+## 2026-12-06 20:32-20:56 · 第 59 轮第 2 段（同号续跑 · 用户点名「反馈老板决断项」）
+- preflight exit=0；探针 38 全绿（段1 修复全部守住）。闭环新增：R58-EVIDENCE-MISMATCH-5 五条漂移逐条诊断（HR-41 证据重建 / HR-43 根因修 audit 7 违规→0 / HR-60 语义刷新 / HR-77 修+端到端 / HR-96 本就是现行门槛 12）；HR-66 升 applied/implemented（selftest_beat 5/5 已固化）；HR-77 overview 三数同框补齐（tu_preflight 加 usage_levels 复用 P03 剥参哈希 → loop_quality 透传 → 页面，developed=3/scaffold=3/prod=0 与 P03 同数，/ 与 /c 三词全过）；HR-107~112+71+60+20+38+77+102 共 11 条证据 cmd 字面化（_r59_seg2_literal_evidence.py bash 自证 exit=0 才回写）；R57 对账 reconcile exit=0（27=27 一致）；别名路由 9 条全 200。
+- **新发现真退化 R59-F4-POSTCAP-RATIO**（check_f_apply_mode T4 ratio=0.9885 越界 [0.85,0.98]），已登记 blocker，下轮先修。HR-20/38 判环境态（dsh 心跳停 12-04）。
+- 产出「纳佳-未决定事项-20261206.html」五项决断：R50-03 调度互斥（最急）、R50-07 基线重签、HR-126③ 仓址催办、HR-126② 明细批复、G11 复核指派；知会：F4 真退化 / HR-56 连续 1/3 / 12-15 里程碑。
+- 闸门终态 FAIL(28/2/1)：唯一红 G24 累计 51<70（R50-03）；G12 修（17 条 still_open 入 consecutive_open）；G13 自踩（手写心跳超前 4 分钟→改现取）；G30 sync exit=0。提交 23abbfa。下轮：59 第 3 段先修 F4，等老板拍 R50-03。

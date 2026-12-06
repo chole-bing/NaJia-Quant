@@ -81,6 +81,10 @@ backlog task edit <id> -s In_Progress / Done
 3. `backlog board` 看当前任务
 4. 跑第 3 节的两条命令，确认环境没坏
 5. 从带「老板亲提」标签且状态非「已完成」的任务开始做
+6. **若本次是「复核」任务**：读 `_AGENT-LOOP/复核清单-r59.md`，在 `quant/` 下跑
+   `.venv/Scripts/python.exe scripts/verify_r59_checklist.py`（16 条自查闭环，退出码即判据），
+   结论写 `quant/state/loop/review_verdict_r59.json`（只允许 accept / reject）。
+   **复核方不改** `issues_*.json` / `result_*.json` / `human_rulings.json` / `accept/**`。
 
 不需要安装 WorkBuddy、不需要读 `.workbuddy/` 私有状态、不需要原来的定时任务。
 
