@@ -178,3 +178,14 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
 - 闸门终态 FAIL(28/2/1) exit=1：唯一红 G26 结构性（NF56-HR-56 需 3 连续交易日，周末计数 1/3）；G30 sync exit=0；regate=4；round 不推进（58）。
 - 终值 closed=21 / equivalent_closed=21 / 工时 76.8 分钟 / underload=False / 探针 38/38。
 - 下轮：NF56-HR-56（等 12-07 九步）→ 失联专项 → throttle_wiring 夹具化 → 闸门 PASS 后 align --write。
+
+## 2026-12-06 22:02-22:40 · 第 59 轮第 4 段（v2.8.33 · 同号续跑 · 31.8 分钟）
+- 版本闸 v2.8.33 通过；preflight exit=0（C5 指纹无漂移）；探针 38/38 全绿；出卡 121 条（blocker 9）；认领 TASK-6/8。
+- 真交付 2 条（按 G11 退 open 待复核，不计 closed）：
+  - R59-PREEXISTING-REDS-2：verify_throttle_wiring 夹具化重写——根因是判据过期非接线 bug（HR-117 把 max_industry_pos 0.40→1.0，总敞口门移交 base×λ+max_total_pos；旧脚本硬编码 DOOR=0.40 是旧口径）；固定夹具（池/F/E/Watch/持仓 monkeypatch 钉死）+门现算+反例三态直调，exit=0，A/B 旧码 exit=1。d/test_guard「缺测试集」系误诊：parquet 自 11-16 即在（819295 行），exit=2 是设计内负控制；登记制 unlock u-20261206T221542→read exit=0→lock 复位（unlock_count 1/1）。
+  - HR-121 三层补齐（老板亲提）：库层 scan_libs（import AST 聚合 11 库，版本/Summary 取包自述）+ 数据层 scan_data（kh/复权 docstring 原文 + 36 parquet pyarrow 元数据）+ /a 两卡两路由；check_mining_three_layers.py exit=0 含 404/标缺反例；截图（jpeg）留档——PNG 截屏通道有栅格化 bug（大片假黑），换 JPEG 解决。
+- 新立 R59-TRIM-DEAD-PATH（minor/L1）：h=1.0 且 t_low=0.26>λ/N=0.2125 ⇒ 准入票全顶单票上限 ⇒ trim 部分放行端到端结构不可达（数学必然，不修产品）。
+- 闸门首跑 7 红 = seg4 记账错位（G02/G03/G08/G10/G11/G24），三次 gatefix 修正：新交付退 open 待复核、recheck 补 still_open、consecutive_open +2、skip_log 登记超时。终态 FAIL(27/3/1) exit=1：唯一红 G26 结构性（NF56-HR-56 等 12-07 收盘九步）；regate=6；P24 exit=0。
+- equivalent_closed=21 / closed=21 / 累计工时 108.6 分钟（段4 31.8）/ HR 未 applied 37/126 / G30 sync exit=0 / 回执 TASK-8 写回。
+- 踩坑：bash 内联 python 带中文引号必翻车（改写 .py 再跑）；importlib.metadata 版本名≠发行名（yaml→PyYAML 需别名表）；.venv 不能进「项目本地名」集合（rglob 会把 site-packages 全收进去）；UI 8877 重启后 nohup 要等约 8 秒才探活。
+- 下轮：NF56-HR-56（等 12-07 收盘九步）→ 失联 175 专项 → HR-121/守卫重写等复核回写 applied。
