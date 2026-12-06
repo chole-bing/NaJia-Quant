@@ -115,6 +115,8 @@ def build() -> Dict[str, Any]:
             "distinct_config_sha": tu_doc.get("distinct_config_sha"),
             "distinct_strategy_type": tu_doc.get("distinct_strategy_type"),
             "strategy_counts": tu_doc.get("strategy_counts"),
+            # HR-77 三分口径（r59）：已开发 / 用途分级 / 可交付生产，结构化直传不抠中文
+            "usage_levels": tu_doc.get("usage_levels"),
             "blocked_reasons": tu_doc.get("blocked_reasons") or [],
             "src": tu_src,
         }

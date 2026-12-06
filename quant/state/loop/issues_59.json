@@ -1,7 +1,7 @@
 {
  "round": 59,
  "generated_at": "2026-12-06T19:46:19+0800",
- "updated_at": "2026-12-06T19:54:00+0800",
+ "updated_at": "2026-12-06T21:05:00+0800",
  "issues": [
   {
    "id": "PROBE-P08",
@@ -242,9 +242,11 @@
    "claim": "5 条证据状态漂移待逐条诊断。r59 未触（本轮优先级给了 6 条探针红灯与 HR-119 打样），队列稳定下轮同位。",
    "evidence": "见 r58 issues 原文",
    "criterion": "逐条诊断留痕",
-   "status": "open",
+   "status": "closed_by_dev",
    "carried_in": "r59",
-   "note": "未动，如实声明"
+   "note": "未动，如实声明",
+   "fixed_in": "r59",
+   "close_note_r59seg2": "5 条漂移逐条闭环：HR-41 证据重建 / HR-43 根因修（audit 7 违规→0）/HR-60 语义刷新（1=有失联在册）/ HR-77 修+端到端（overview 三数同框）/HR-96 自检本就是现行门槛 12。另发现并登记真退化 R59-F4-POSTCAP-RATIO；HR-107-112 伪命令证据改字面可重跑（宪法第 6 条）"
   },
   {
    "id": "R58-PAGE-ROUTE-404",
@@ -256,7 +258,8 @@
    "criterion": "别名路由 200",
    "status": "open",
    "carried_in": "r59",
-   "note": "r58 修复 r59 旁证"
+   "note": "r58 修复 r59 旁证",
+   "evidence_r59seg2": "r59-seg2 现场普查 exit=0：/mining /review /risk /pitch /a /e /trace /c /d 全部 200；/nonexist-page-xyz 正确 404（HTTPError 抛出即证）。别名表与 404 文案均按 r58 修复在位"
   },
   {
    "id": "R57-EVIDENCE-TWO-STANDARDS",
@@ -268,7 +271,8 @@
    "criterion": "原验收",
    "status": "open",
    "carried_in": "r59",
-   "note": "未动"
+   "note": "未动",
+   "evidence_r59seg2": "reconcile_evidence_count.py r59-seg2 实跑 exit=0：严口径 27 条 / 审计 27 条 / RESULT 一致（同一批 id，判据已对齐；台账欠账 28→27，字面化升级清掉 1 条）。欠账本身仍由严口径继续报红，不因一致而消失"
   },
   {
    "id": "R50-03",
@@ -342,7 +346,8 @@
    "criterion": "原验收",
    "status": "open",
    "carried_in": "r59",
-   "note": "r59 复验"
+   "note": "r59 复验",
+   "evidence_r59seg2": "selftest_tunable_e2e r59-seg2 字面命令重跑 RESULT=PASS exit=0（_r59_seg2_literal_evidence.py 自证）"
   },
   {
    "id": "R58-EVIDENCE-PSEUDO-CMD-5",
@@ -354,7 +359,8 @@
    "criterion": "可执行等价命令 exit=0",
    "status": "open",
    "carried_in": "r59",
-   "note": "r59 复验"
+   "note": "r59 复验",
+   "evidence_r59seg2": "r59-seg2 五条全部升级为字面可重跑命令并当场实跑 exit=0（scripts/_r59_seg2_literal_evidence.py 自证通过后回写；HR-107/108/110 内联断言、HR-111=p11_f_dry_expiry、HR-112=selftest_tunable_e2e）。判据「可执行等价命令 exit=0」已满足，按 G11 留待独立复核终判"
   },
   {
    "id": "R58-HR96-G23-SELFTEST-FIX",
@@ -403,6 +409,18 @@
    "status": "open",
    "carried_in": "r59",
    "note": "r59 记 not_reached（本轮时间盒给了探针红灯与 HR-119 打样）"
+  },
+  {
+   "id": "R59-F4-POSTCAP-RATIO",
+   "severity": "blocker",
+   "area": "F 因子应用 · post_cap 传导",
+   "claim": "check_f_apply_mode.py T4 红：post_cap 口径 F=0.9 真实传导 ratio=0.9885 越界 [0.85,0.98]（84839→83867）。HR-102 台账旧 exit=0 已过期；r59-seg2 复跑抓到，判「真退化」非环境态。",
+   "evidence": ".venv/Scripts/python.exe scripts/check_f_apply_mode.py → 4 PASS / 1 FAIL exit=1（r59-seg2 实跑）",
+   "criterion": "T4 ratio 回到 [0.85,0.98] 且 T1-T5 全 PASS exit=0；修后必须给根因（为何现金约束票被补满）",
+   "status": "open",
+   "created_in": "r59",
+   "escalate": "L1",
+   "note": "修复优先级最高（真退化）；下轮同号续跑先吃这条"
   }
  ]
 }

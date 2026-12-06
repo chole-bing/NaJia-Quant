@@ -148,3 +148,13 @@ P34 派生件与真源一致（闭环 r56 自己立的 R56-NEW-SCRIPTS-UNWIRED�
 - **闸门终态 FAIL（25/4/2）**：G26（NF56-HR-56 需 3 个未来交易日，结构性）+ G28（r53 后无 PASS+regate 结构账）两条诚实红带回。round=58 不推进。诚实记录：a/run 实弹跑今日九步 exit=1（factors guard rc=4 源侧无当日数据——正确拒绝，P08 红立账 PROBE-P08）。
 - 坑：① bash heredoc 中文引号第三次翻车（改写 .py 文件）；② 管道吃退出码两次（$? 是 tail 的）；③ ui.server 重启需 PYTHONPATH 指向 venv site-packages（系统 python 无 pandas）；④ 截图路由 /mining 是 404 页（正规路由 /a）。
 - 下轮优先：NF56-HR-56（等交易日）→ R58-EVIDENCE-MISMATCH-5 剩余 5 条状态漂移逐条诊断 → HR-78/119/95 独立复核定 applied → G26/G28 随 PASS 收敛。
+
+## 2026-12-06 19:19-19:58 · 第 59 轮第 1 段（v2.8.33 · sweep · 39 分钟 · 同号续跑第 1 段）
+- 版本闸 v2.8.33 ✓；preflight exit=0；开跑探针 5 RED（P08/P10/P24/P26/P27）+1 BLOCKED（p32）。
+- **6 条探针红灯全修**：P08（12-04 resume 九步 9/9，f_daily 314 行）、P10（HR-126 诚实回滚 applied=false）、P26（HR-117/123/125/78 现场实跑补 runtime_evidence_r59 + scope=implemented）、P27（UI 8877 起服，venv PYTHONPATH）、p32（backlog 8990 + board_proxy 8991 起服，真跑 GREEN 0.77s）、P24（收轮 regate 落章后 exit=0）。
+- **HR-119 打样**：六段缺段 28→5（派生修四类漏型 + 真源补 8 条带行号）；余 5 条诚实缺（F_liquid×3 未接线等）；test_param_six 4/4；gen --check exit=0。TASK-6/TASK-8 回执写看板（backlog_claim 认领 TASK-6/8，sync --check exit=0）。
+- **HR-107~112 终局**：五条现场复验 exit=0 + runtime_evidence_r59 + implemented（不改历史 by）；HR-78 补 a/stop 实弹（pid=7936 exit=-15）+ 物理改名反例 4/4（新脚本 test_pages_rename_counter.py，FACTOR_SOURCE_MISSING 显式报缺、sha 无损）。
+- **HR-120 端到端**：/api/c/methods 7 种、加删 yaml 7→8→7、freeform unverified=true、截图。
+- **自曝 2 bug 已修立账**：R59-PATCH-SCRIPT-DROP-BLOCK（补段脚本 v1 丢块 153 行，bak 恢复 + v2 原块保留，git diff 34+/0-）；R59-RENAME-CRITERIA-BUG（信封 ok≠data.ok）。教训：改真源先跑 git diff --stat 自证；判据分信封层与业务层。
+- **闸门终态 FAIL（PASS=28 WARN=2 FAIL=1）exit=1**：唯一红 G24 underload（27.4<70，队列非真空，R50-03 结构冲突）；G28 regate 已落章（gate_59.json regate=1）；P24 收敛。round 不推进，gate_59_open_red 已写 loop_state，下轮同号续跑第 2 段累计 elapsed_segments。
+- 踩坑：① result.probe.red 必须是 id 数组非计数（r51 同款）；② recheck-closed 条目 issues 状态须 closed_by_dev（P04）；③ P04/P30 自指元探针需「探针→重建卡→探针」迭代收敛；④ backlog_receipt 会覆写裁定 evidence，写完回执需补结构化 cmd/exit。

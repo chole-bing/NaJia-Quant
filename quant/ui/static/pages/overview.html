@@ -180,6 +180,9 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
       <span>包目录 <b style="font-size:20px" id="nf77-pkgs">…</b> 个</span>
       <span>不同配置 <b style="font-size:20px" id="nf77-sha">…</b> 份</span>
       <span>策略 <b style="font-size:20px" id="nf77-types">…</b> 类</span>
+      <span>已开发 <b style="font-size:20px" id="nf77-developed">…</b> 套</span>
+      <span>用途 test_scaffold <b style="font-size:20px" id="nf77-scaffold">…</b> 套</span>
+      <span>可交付生产 <b style="font-size:20px" id="nf77-prod">…</b> 套</span>
       <span style="opacity:.7;font-weight:400">用途分级与「可交付生产」以探针 P03 为准（当前 production 0 套）</span>
     </div>
   </section>
@@ -999,8 +1002,13 @@ body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:no
         set('nf77-pkgs', q.tu.pkg_dirs);
         set('nf77-sha', q.tu.distinct_config_sha);
         set('nf77-types', q.tu.distinct_strategy_type);
+        // HR-77 三分口径（r59）：已开发 N 套 / test_scaffold M / 可交付生产 K，缺源显式报缺
+        var ul = q.tu.usage_levels;
+        set('nf77-developed', ul && ul.developed !== undefined ? ul.developed : null);
+        set('nf77-scaffold', ul && ul.test_scaffold !== undefined ? ul.test_scaffold : null);
+        set('nf77-prod', ul && ul.production !== undefined ? ul.production : null);
       } else {
-        ['nf77-pkgs', 'nf77-sha', 'nf77-types'].forEach(function (id) {
+        ['nf77-pkgs', 'nf77-sha', 'nf77-types', 'nf77-developed', 'nf77-scaffold', 'nf77-prod'].forEach(function (id) {
           var el = $(id); if (el) el.textContent = '无法判定';
         });
       }

@@ -83,6 +83,56 @@ def _literal_hits() -> dict[str, list[str]]:
     return hits
 
 
+def _usage_levels() -> dict:
+    """HR-77 三分口径的结构化数字：已开发 / 用途分级 / 可交付生产。
+
+    为什么不自己写剥参哈希：P03 探针是「已开发几套策略」的唯一判据实现，
+    这里 import 它的 _logic_sha，口径漂移时只有一处要改（不许抄一份造成两套真源）。
+    读不到探针模块就如实记 error，绝不回落到写死的旧数。
+    """
+    import importlib.util
+
+    probe_path = QUANT / "scripts" / "probes" / "p03_strategy_diversity.py"
+    if not probe_path.is_file():
+        return {"error": f"探针模块不存在：{probe_path.relative_to(QUANT)}"}
+    spec = importlib.util.spec_from_file_location("p03_probe_r59", probe_path)
+    p03 = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(p03)
+
+    logics: dict[str, str] = {}
+    classes: dict[str, str] = {}
+    for p in sorted(QUANT.glob(PKG_GLOB)):
+        try:
+            d = json.loads(p.read_text(encoding="utf-8-sig"))
+        except (OSError, ValueError):
+            continue
+        pkg = p.parent
+        classes[pkg.name] = str(d.get("logic_class") or "unspecified")
+        sp = pkg / "strategy.py"
+        logics[pkg.name] = p03._logic_sha(sp) if sp.is_file() else f"__missing__{pkg.name}"
+
+    # 与 P03 同一套三分口径：同一逻辑只要有一个包没标 production 就不算可交付
+    class_of_logic: dict[str, set] = {}
+    for name, h in logics.items():
+        class_of_logic.setdefault(h, set()).add(classes[name])
+    prod = sum(1 for cs in class_of_logic.values() if cs == {"production"})
+    scaffold = sum(1 for cs in class_of_logic.values()
+                   if "test_scaffold" in cs and "production" not in cs)
+    unreg = sum(1 for cs in class_of_logic.values()
+                if "production" not in cs and "test_scaffold" not in cs)
+    class_cnt: dict[str, int] = {}
+    for c in classes.values():
+        class_cnt[c] = class_cnt.get(c, 0) + 1
+    return {
+        "developed": len(set(logics.values())),
+        "production": prod,
+        "test_scaffold": scaffold,
+        "unregistered": unreg,
+        "logic_class_pkg_counts": class_cnt,
+        "missing_strategy_py": sorted(n for n, h in logics.items() if h.startswith("__missing__")),
+    }
+
+
 def build() -> dict:
     rows = _pkg_rows()
     read_err = [r for r in rows if r.get("error")]
@@ -92,6 +142,7 @@ def build() -> dict:
     unregistered = sorted({s for s in stypes if s not in registered})
     hits = _literal_hits()
     hard_lines = sum(len(v) for v in hits.values() if v and v[0] != "<文件不存在>")
+    usage = _usage_levels()
 
     reasons = []
     if read_err:
@@ -114,6 +165,7 @@ def build() -> dict:
         "registry_source": reg_src,
         "hardcoded_literals": hits,
         "hardcoded_lines": hard_lines,
+        "usage_levels": usage,
         "verdict": "TU_BLOCKED" if reasons else "TU_READY",
         "blocked_reasons": reasons,
     }

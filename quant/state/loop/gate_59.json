@@ -1,26 +1,26 @@
 {
   "round": 59,
   "state_dir": "E:\\Deepseek Harness Project\\纳佳量化工作台\\quant\\state\\loop",
-  "generated_at": "2026-12-06T19:55:51.402663+08:00",
+  "generated_at": "2026-12-06T20:56:09.828863+08:00",
   "verdict": "FAIL",
   "checks": [
     {
       "id": "G01",
       "name": "id 一条一个（禁斜杠/顿号/逗号合并）",
       "verdict": "PASS",
-      "detail": "32 个 id 全部单条"
+      "detail": "33 个 id 全部单条"
     },
     {
       "id": "G02",
       "name": "issues 全部 id 必须有归宿（result 四集合 / terminal / deferred / recheck 复核）",
       "verdict": "PASS",
-      "detail": "32 条全覆盖（result 17 / terminal 15 / deferred 2 / recheck 32）"
+      "detail": "33 条全覆盖（result 18 / terminal 16 / deferred 2 / recheck 33）"
     },
     {
       "id": "G11",
       "name": "terminal 状态须有前轮闭环史证（禁本轮自封闭环）",
       "verdict": "PASS",
-      "detail": "15 条 terminal 全部可追溯（史证 15 条）"
+      "detail": "16 条 terminal 全部可追溯（史证 16 条）"
     },
     {
       "id": "G12",
@@ -80,7 +80,7 @@
       "id": "G08",
       "name": "recheck 覆盖 issues 的 open/doing",
       "verdict": "PASS",
-      "detail": "32 条全覆盖"
+      "detail": "33 条全覆盖"
     },
     {
       "id": "G09",
@@ -92,7 +92,7 @@
       "id": "G10",
       "name": "每条 issue 必须有 escalate ∈ {L1,L2,L3}",
       "verdict": "PASS",
-      "detail": "32 条齐全"
+      "detail": "33 条齐全"
     },
     {
       "id": "G16",
@@ -122,31 +122,31 @@
       "id": "G20",
       "name": "探针发现的问题必须立账（RED/BLOCKED 不许无人认领）",
       "verdict": "PASS",
-      "detail": "probe_report_59.json：1 条待处理（RED 1：['P24']）已全部立账。⚠ 立账≠修好，收敛看里程碑"
+      "detail": "probe_report_59.json：全部 GREEN，产品层探针零红"
     },
     {
       "id": "G21",
       "name": "同一轮 closed 不许有同义条（拆条虚增闭环数）",
       "verdict": "PASS",
-      "detail": "闭环 15 条，无同一条命令被 ≥2 条闭环共用"
+      "detail": "闭环 16 条，无同一条命令被 ≥2 条闭环共用"
     },
     {
       "id": "G22",
       "name": "单位工时 min_per_close 必须 ≤2.7（<1.5 判刷碎活）",
       "verdict": "PASS",
-      "detail": "min_per_close=1.83（elapsed=27.4′ / distinct=None 条，即平均 110 秒一条）"
+      "detail": "min_per_close=1.83（elapsed=47.6′ / distinct=None 条，即平均 110 秒一条）"
     },
     {
       "id": "G23",
       "name": "等效交付数须 ≥12 件（v2.8.26 · 真交付口径，只认 equivalent_closed）",
       "verdict": "PASS",
-      "detail": "equivalent_closed=15 达标（门槛 12）；closed=15 / distinct=None 仅作记录"
+      "detail": "equivalent_closed=16 达标（门槛 12）；closed=16 / distinct=None 仅作记录"
     },
     {
       "id": "G24",
       "name": "单轮实质工作须撑到 70 分钟以上（时间盒 105 分钟）",
       "verdict": "FAIL",
-      "detail": "round_elapsed_min=27.4 < 硬底线 70 分钟（时间盒 105，利用率仅 26%）→ 判 underload；闸门实测三数：backlog 未解冻=57 / HR 未 applied=39 / 探针 RED+BLOCKED=1（三数全 0 才算队列真空，声明不算，必须由闸门自己从真源数）。提前收口的唯一合法理由＝队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数。严禁 sleep 凑时长（§H.3b：≥30 秒等待且该段 0 落盘 → time_farmed=true）。"
+      "detail": "underload_proof 缺 backlog_unfrozen；underload_proof 缺 hr_unapplied；underload_proof 缺 probes_red；round_elapsed_min=47.6 < 硬底线 70 分钟（时间盒 105，利用率仅 45%）→ 判 underload；闸门实测三数：backlog 未解冻=57 / HR 未 applied=38 / 探针 RED+BLOCKED=0（三数全 0 才算队列真空，声明不算，必须由闸门自己从真源数）。提前收口的唯一合法理由＝队列真空，须贴 backlog 未解冻=0 / HR 未 applied=0 / 探针 RED+BLOCKED=0 三个实测数。严禁 sleep 凑时长（§H.3b：≥30 秒等待且该段 0 落盘 → time_farmed=true）。"
     },
     {
       "id": "G25",
@@ -158,19 +158,19 @@
       "id": "G26",
       "name": "卡上的 blocker 必须在本轮吃完（时间够了就不许剩）",
       "verdict": "WARN",
-      "detail": "卡上还有 2 条 blocker 未闭环 ['PROBE-P24', 'NF56-HR-56']，但本轮只用 27.4 分钟（<70）→ 根因是时间不够，已由 G24 判红，此处不重复罚"
+      "detail": "卡上还有 2 条 blocker 未闭环 ['PROBE-P24', 'NF56-HR-56']，但本轮只用 47.6 分钟（<70）→ 根因是时间不够，已由 G24 判红，此处不重复罚"
     },
     {
       "id": "G27",
       "name": "非交付条目不许进 closed（说明类/REG/MC/审计镜像/事后补卡 五类）",
       "verdict": "PASS",
-      "detail": "closed 15 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 2 条）"
+      "detail": "closed 16 条全部为交付条目；closed_count 与去重后相等；无 evidence 早于任务卡（白名单 2 条）"
     },
     {
       "id": "G28",
       "name": "闸门通过后若再改产物，必须复跑闸门并写 regate（HR-92）",
       "verdict": "PASS",
-      "detail": "闸门通过于 2026-12-03T16:34:25+08:00，之后写入 82 次（最新 2026-12-04T10:33:22+08:00），已复跑闸门（regate 最新 2026-12-06T19:55:46+08:00）"
+      "detail": "闸门通过于 2026-12-03T16:34:25+08:00，之后写入 82 次（最新 2026-12-04T10:33:22+08:00），已复跑闸门（regate 最新 2026-12-06T20:55:40+08:00）"
     },
     {
       "id": "G29",
@@ -199,6 +199,11 @@
   "regate": [
     {
       "at": "2026-12-06T19:55:46+08:00",
+      "exit_code": 1,
+      "summary": "GATE RESULT: FAIL  (PASS=27 WARN=2 FAIL=2)  round=59"
+    },
+    {
+      "at": "2026-12-06T20:55:40+08:00",
       "exit_code": 1,
       "summary": "GATE RESULT: FAIL  (PASS=27 WARN=2 FAIL=2)  round=59"
     }
