@@ -17,13 +17,16 @@
 
 ## 一个必须被看见的计算：硬顶截断
 
-`max_industry_pos` 在当前 params.yaml 里是 0.40，而档位 λ 是相对满仓 1.0 的系数。
-于是 λ=1.00/0.85/0.65/0.50 四档的**目标总敞口全部被截成 0.40**——档位切换对
-「总共投多少钱」没有任何影响，只改了单票上限的分配。
+v2.8.31 / HR-117（老板 2026-12-04 两点口径）落地后：
+  · 单票门：chain.max_symbol_pos default 0.40——单票占比不得超过总仓位（所有资金）
+    的 40%；档位派生值 base×λ÷N 同样被它截顶（N=2 满仓 0.50 → 0.40）。
+  · 全局累计门：chain.max_industry_pos default 1.0——不再承担「总敞口门」角色，
+    四档目标总敞口回归 full_exposure_base×λ（100%/85%/65%/50% 真正生效）；
+    禁杠杆由 max_total_pos=1.0 把守。
 
-这不是猜的：`level_effect()` 逐档算 `min(硬顶, base×λ)`，四档结果相同就置
-`ladder_effective=false` 并写明原因。看板据此显示黄条。
-**本模块不改硬顶**（那是宪法参数，要老板裁定），只负责把「档位是不是真的在起作用」算出来。
+`level_effect()` 仍逐档算 `min(硬顶, base×λ)`：四档结果相同就置
+`ladder_effective=false` 并写明原因，看板据此显示黄条——这条自证逻辑保留，
+防止将来有人把全局门改回去时悄悄复发。
 """
 from __future__ import annotations
 
@@ -42,7 +45,7 @@ def _now() -> str:
 
 
 def level_effect(throttle: dict | None, base: float, hard_cap: float,
-                 holdings_n: int) -> dict:
+                 holdings_n: int, sym_floor: float | None = None) -> dict:
     """逐档算「意图敞口 vs 实际生效敞口」，判断档位是否真的改变了总敞口。"""
     if not throttle:
         return {"available": False, "reason": "档位未开启（exposure_throttle.enabled=false）",
@@ -56,7 +59,9 @@ def level_effect(throttle: dict | None, base: float, hard_cap: float,
         rows.append({
             "level": r["level"], "label": r["label"], "lambda": lam,
             "intended_exposure": intended, "applied_exposure": applied,
-            "symbol_cap": derived_symbol_cap(base, lam, holdings_n),
+            "symbol_cap": (min(sym_floor, derived_symbol_cap(base, lam, holdings_n))
+                           if sym_floor is not None
+                           else derived_symbol_cap(base, lam, holdings_n)),
             "truncated": applied < intended - 1e-9,
         })
     distinct = {r["applied_exposure"] for r in rows}
@@ -89,7 +94,8 @@ def build_snapshot(*, as_of: str, limits: dict, limits_eff: dict,
     sym_cap = limits_eff.get("max_symbol_pos_derived")
     sym_cap_eff = sym_cap if sym_cap is not None else limits_eff.get("max_symbol_pos_effective")
 
-    ladder = level_effect(throttle, base, hard_cap, holdings_n)
+    ladder = level_effect(throttle, base, hard_cap, holdings_n,
+                          sym_floor=float(limits["max_symbol_pos"]))
 
     # 截断判定取「档位本来的意图」，不是 decision["exposure"]——后者在容差带生效时
     # 已被替换成当前敞口（0.3895），拿它比会算出「没截断」，把 40% 硬顶藏掉。
@@ -157,7 +163,8 @@ def build_snapshot(*, as_of: str, limits: dict, limits_eff: dict,
         "generated_at": _now(),
         "limits": {
             "hard": {"max_total_pos": limits["max_total_pos"],
-                     "max_industry_pos": hard_cap},
+                     "max_industry_pos": hard_cap,
+                     "max_symbol_pos": float(limits["max_symbol_pos"])},
             "effective": {"max_industry_pos": eff_cap,
                           "max_symbol_pos": sym_cap_eff},
             "truncated": trunc,

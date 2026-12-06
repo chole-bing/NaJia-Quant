@@ -169,10 +169,12 @@ def main() -> int:
             if n <= 0:
                 return _fail("holdings_n 非正", expect="≥1", actual=str(n),
                              source=snap_path.name, impact="单票上限的分母是 0 或缺失")
-            want = derived_symbol_cap(base, lam, n)
+            # HR-117：单票生效上限 = min(兜底硬顶, base×λ÷N)，与 effective_limits 同口径
+            _sym_floor = float(snap["limits"]["hard"].get("max_symbol_pos", 1.0))
+            want = min(_sym_floor, derived_symbol_cap(base, lam, n))
             if abs(float(got) - want) > 1e-9:
-                return _fail("单票上限与 base×λ÷N 不符",
-                             expect=f"{want:.6f}（base {base} × λ {lam} ÷ N {n}）",
+                return _fail("单票上限与 min(硬顶, base×λ÷N) 不符",
+                             expect=f"{want:.6f}（min(硬顶 {_sym_floor:.2f}, base {base} × λ {lam} ÷ N {n}）",
                              actual=f"{float(got):.6f}", source=snap_path.name,
                              impact="单票上限算错 → 单笔下单金额错 → 违反老板给的持仓占比约束")
 

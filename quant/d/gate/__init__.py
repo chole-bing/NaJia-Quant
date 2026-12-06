@@ -847,7 +847,7 @@ def run_day(as_of: str | None = None, total_asset: float | None = None,
     min_amt = float(_v(cfg, "chain.min_order_amount"))
     cash_budget = float(_v(cfg, "chain.cash_budget"))
     industry_cap = float(_v(cfg, "chain.industry_cap"))
-    limits = load_limits()          # M2：两道组合限额，唯一来源 accept/params.yaml
+    limits = load_limits()          # M2：三道组合限额（禁杠杆/总敞口/单票硬顶·HR-117），唯一来源 accept/params.yaml
     top_n = int(_v(cfg, "chain.top_n"))
     h_s = float(_v(cfg, "health.h_strategy"))
     h_r = float(_v(cfg, "health.h_regime"))

@@ -77,16 +77,33 @@ UPSIDE_WINDOW = {
 
 
 def derived_symbol_cap(base: float, lambda_coef: float, n: int) -> float:
-    """单票上限 = 满仓基准 × 档位系数 ÷ 持仓只数（HR-106/107/110）。
+    """单票**派生值** = 满仓基准 × 档位系数 ÷ 持仓只数（HR-106/107/110）。
 
-    老板四个举例必须精确命中：
-      base=1.0, λ=1.00, N=2 → 0.50； λ=1.00, N=4 → 0.25
-      base=1.0, λ=0.80, N=2 → 0.40； λ=0.80, N=4 → 0.20
+    本函数只算纯派生值，不含硬顶；**生效值必须再对 chain.max_symbol_pos
+    兜底硬顶取 min（v2.8.31 / HR-117，老板 2026-12-04：单票占比不能超过
+    总仓位/所有资金的 40%）**。硬顶 0.40 时最终生效值：
+      base=1.0, λ=1.00, N=2 → 派生 0.50，被硬顶截住 → 生效 0.40
+      base=1.0, λ=1.00, N=4 → 派生 0.25 → 生效 0.25
+      base=1.0, λ=0.80, N=2 → 派生 0.40 → 生效 0.40
+      base=1.0, λ=0.80, N=4 → 派生 0.20 → 生效 0.20
+    生效值统一走 effective_symbol_cap()（唯一逻辑源），不许各处内联 min。
     N 缺失或非正 → 抛错，不静默兜底成旧的 0.20。
     """
     if not isinstance(n, int) or isinstance(n, bool) or n <= 0:
         raise ThrottleConfigError(f"holdings_n 非法：{n!r}（必须正整数）")
     return round(float(base) * float(lambda_coef) / n, 10)
+
+
+def effective_symbol_cap(limits: dict, base: float, lambda_coef: float,
+                         n: int) -> tuple[float, float, bool]:
+    """单票**生效**上限 = min(兜底硬顶, base×λ÷N)（v2.8.31 / HR-117 · 唯一逻辑源）。
+
+    返回 (生效值, 纯派生值, 是否被硬顶截断)。effective_limits / 快照 / 探针复算
+    一律走本函数，不许各自内联 min——口径分叉就是假账的开始。
+    """
+    raw = derived_symbol_cap(base, lambda_coef, n)
+    floor = float(limits["max_symbol_pos"])
+    return min(floor, raw), raw, raw > floor + 1e-12
 
 
 class ThrottleConfigError(RuntimeError):
@@ -194,7 +211,11 @@ def effective_limits(limits: dict, throttle: dict, *, f_raw: float | None = None
     # N 缺失时抛错，不静默退回旧 0.20（「找不到就当老值」正是最贵的洞）。
     if holdings_n is None:
         raise ThrottleConfigError("holdings_n 缺失：档位开启后单票上限必须由 base×λ÷N 派生，不许退回旧常量")
-    sym_cap = derived_symbol_cap(_base, float(lv.get("lambda", 0.0)), int(holdings_n))
+    # v2.8.31 / HR-117（老板 2026-12-04）：派生值之上还有单票硬顶这道门——
+    # 占总仓位（所有资金）的比例不得超过 max_symbol_pos（default 0.40）。
+    # N=2 满仓派生 0.50 → 截到 0.40；N≥3 时派生值自然低于硬顶，min 不变。
+    sym_cap, sym_raw, sym_capped = effective_symbol_cap(
+        limits, _base, float(lv.get("lambda", 0.0)), int(holdings_n))
 
     decision = {"level": lv["level"], "exposure": target, "base_cap": industry_cap,
                 "tested": bool(lv["tested"]), "basis": lv["basis"],
@@ -202,6 +223,8 @@ def effective_limits(limits: dict, throttle: dict, *, f_raw: float | None = None
                 "full_exposure_base": _base, "holdings_n": int(holdings_n),
                 "lambda": float(lv.get("lambda", 0.0)),
                 "derived_symbol_cap": sym_cap,
+                "derived_symbol_cap_raw": sym_raw,
+                "derived_capped_by_floor": sym_capped,
                 "derived_formula": f"{_base:.2f} × {float(lv.get('lambda', 0.0)):.2f} ÷ {int(holdings_n)}",
                 "upside_window": UPSIDE_WINDOW}
     if vol_on:

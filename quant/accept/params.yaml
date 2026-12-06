@@ -40,8 +40,8 @@ params:
 - path: chain.max_symbol_pos
   source: d/config.yaml
   locator: chain.max_symbol_pos.default
-  value: 0.5
-  default: 0.5
+  value: 0.4
+  default: 0.4
   range:
   - 0.05
   - 1.0
@@ -51,11 +51,10 @@ params:
   kind: structural
   locked: false
   name_cn: 单票权重上限（兜底）
-  runtime: 档位关闭时作兜底上限；档位开启时被 max_symbol_pos_derived=base×λ÷N 覆盖（HR-110）
+  runtime: 档位关闭时作兜底上限；档位开启时生效值=min(本值, base×λ÷N)——单票硬顶 40% 对派生值同样生效（v2.8.31/HR-117；派生公式 HR-110）
   outputs: score_chain 的 min(w, max_symbol_pos) 与快照列 max_symbol_pos_effective（看板显示）
-  basis: '39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.20（20%））'
-  desc: 单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 base×λ÷N 覆盖；此处 default 是未开启档位时的兜底上限。老板授权改宪法：原
-    locked=0.20 / range[0.15,0.25] 已废。
+  basis: '39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.40（40%）· v2.8.31/HR-117 老板 2026-12-04：单票≤总仓位 40%，0.50→0.40，原宪法 locked=0.20 已废）'
+  desc: "单标的权重上限【v2.8.29 / HR-110 派生值】。运行时由 exposure.effective_limits 按 min(本值, base×λ÷N) 覆盖；此处 default 是未开启档位时的兜底上限，也是单票硬顶。【v2.8.31 / HR-117 老板 2026-12-04 两点口径】① 单票占比不能超过总仓位（所有资金）的 40% → default 0.50→0.40，档位派生值同样被本值截顶；② 全局累计口径由 full_exposure_base×λ 与 max_total_pos(1.0 禁杠杆) 双门接管。"
 - path: chain.min_order_amount
   source: d/config.yaml
   locator: chain.min_order_amount.default
@@ -155,8 +154,8 @@ params:
 - path: chain.max_industry_pos
   source: d/config.yaml
   locator: chain.max_industry_pos.default
-  value: 0.4
-  default: 0.4
+  value: 1.0
+  default: 1.0
   range:
   - 0.1
   - 1.0
@@ -165,11 +164,11 @@ params:
   tier: free
   kind: structural
   locked: false
-  name_cn: 总敞口门
-  runtime: DR23-01=B：所有桶合计与门比较；trim 模式按剩余额度比例削减（exposure_room）
+  name_cn: 单行业仓位上限（HR-117 后默认不启用）
+  runtime: DR23-01=B：所有桶合计与门比较；trim 模式按剩余额度比例削减（exposure_room）。【v2.8.31/HR-117】default 1.0=不启用：原 0.40「总敞口门」角色移交 full_exposure_base×λ 与 max_total_pos 双门，四档敞口 100%/85%/65%/50% 回归满仓基准
   outputs: lim_eff['max_industry_pos'] → 每单削减凭证 gate['kind']='trim'（reason=exposure_trim），部分放行权重落盘
   basis: desc:d/config.yaml
-  desc: 单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；默认 40%，行业口径见 d/gate/limits.py
+  desc: "单行业仓位上限（M2 / R18-01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；行业口径见 d/gate/limits.py。【v2.8.31 / HR-117 老板 2026-12-04 口径】default 0.40→1.0=不启用：原 0.40 的「总敞口门」角色移交 full_exposure_base×λ （全局累计口径，四档 100%/85%/65%/50% 真正生效）与 max_total_pos 双门接管；一期 ETF 无权威行业分类字段，行业分散不启用，将来启用必须先补权威行业分类源并另立裁定。"
 - path: chain.top_n
   source: d/config.yaml
   locator: chain.top_n.default

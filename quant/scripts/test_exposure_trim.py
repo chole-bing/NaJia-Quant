@@ -18,7 +18,7 @@ from d.gate.exposure import (ThrottleConfigError, effective_limits, ladder_gap, 
                              level_status, load_throttle, pick_level)
 from d.gate.limits import cap_weight, cap_weight_proportional  # noqa: E402
 
-LIM = {"max_total_pos": 1.0, "max_industry_pos": 0.40}
+LIM = {"max_total_pos": 1.0, "max_industry_pos": 0.40, "max_symbol_pos": 0.40}
 RESULTS: list[tuple[str, bool, str]] = []
 
 
@@ -147,7 +147,7 @@ def run() -> int:
     #    max_industry_pos 仍是 0.40，会把 0.65 截成 0.40 —— 那是硬顶问题，
     #    由探针 P17 单独判（不许在这里用 0.40 的限额把 λ 断言改成「反正都是 0.40」）。
     th_on = {**th, "enabled": True, "mode": "trim"}
-    LIM_OPEN = {"max_total_pos": 1.0, "max_industry_pos": 1.0}
+    LIM_OPEN = {"max_total_pos": 1.0, "max_industry_pos": 1.0, "max_symbol_pos": 0.40}
     lim3, dec3 = effective_limits(LIM_OPEN, th_on, f_raw=0.85, base=1.0, holdings_n=4)
     check("T14 enabled=true 时按 λ=0.65 压总敞口并留凭证",
           dec3 and abs(lim3["max_industry_pos"] - 0.65) < 1e-9

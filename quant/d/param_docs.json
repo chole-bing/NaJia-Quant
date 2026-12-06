@@ -3,7 +3,7 @@
     "version": "2.0",
     "generated_by": "scripts/gen_params_doc.py",
     "generated_from": "accept/params.yaml",
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e",
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d",
     "purpose": "参数悬停说明。值与单位来自 accept/params.yaml，说明文字来自人工维护段落。",
     "count": 69,
     "ghost_dropped": [],
@@ -87,16 +87,16 @@
         0.35
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.max_symbol_pos": {
-    "value": 0.5,
+    "value": 0.4,
     "unit": "比例（0–1，由 range 推得）",
     "range": [
       0.05,
       1.0
     ],
-    "default": 0.5,
+    "default": 0.4,
     "tier": "free",
     "kind": "structural",
     "locked": false,
@@ -112,9 +112,9 @@
     "final_effect": "调高不会让单票超配（运行时被派生值覆盖）；真正决定单票集中度的是控制台的 holdings_n 与档位 λ。",
     "chain": "①它与总敞口门、账户剩余三者取 min；②派生公式见 d/gate/exposure.py::derived_symbol_cap；③改 N 会同时改单票上限，n 越小越集中。",
     "name_cn": "单票权重上限（兜底）",
-    "runtime": "档位关闭时作兜底上限；档位开启时被 max_symbol_pos_derived=base×λ÷N 覆盖（HR-110）",
+    "runtime": "档位关闭时作兜底上限；档位开启时生效值=min(本值, base×λ÷N)——单票硬顶 40% 对派生值同样生效（v2.8.31/HR-117；派生公式 HR-110）",
     "outputs": "score_chain 的 min(w, max_symbol_pos) 与快照列 max_symbol_pos_effective（看板显示）",
-    "basis": "39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.20（20%））",
+    "basis": "39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.40（40%）· v2.8.31/HR-117 老板 2026-12-04：单票≤总仓位 40%，0.50→0.40，原宪法 locked=0.20 已废）",
     "inputs": {
       "call_sites": [
         "d/gate/score.py:17",
@@ -132,7 +132,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.min_order_amount": {
     "value": 2000,
@@ -172,7 +172,7 @@
         5000
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.lot": {
     "value": 100,
@@ -213,7 +213,7 @@
         1000
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.total_asset": {
     "value": 100000,
@@ -251,7 +251,7 @@
         100000000
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.cash_budget": {
     "value": 1.0,
@@ -288,7 +288,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.industry_cap": {
     "value": 1.0,
@@ -325,7 +325,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.max_total_pos": {
     "value": 1.0,
@@ -357,16 +357,16 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.max_industry_pos": {
-    "value": 0.4,
+    "value": 1.0,
     "unit": "无（布尔/枚举/路径类）",
     "range": [
       0.1,
       1.0
     ],
-    "default": 0.4,
+    "default": 1.0,
     "tier": "free",
     "kind": "structural",
     "locked": false,
@@ -377,14 +377,13 @@
     "pairs_with": "chain.max_total_pos（总仓位上限）、chain.max_symbol_pos（单票上限）",
     "final_effect": "超过 40% 的买单直接被拒（suppressed_reason=max_industry_pos），表现为「想买但买不进」。",
     "chain": "第 9 步下单前过风控闸（d/gate/limits.py:6,12）逐单检查；拒单会写进 suppressed_detail 而不是静默丢弃。",
-    "name_cn": "总敞口门",
-    "runtime": "DR23-01=B：所有桶合计与门比较；trim 模式按剩余额度比例削减（exposure_room）",
+    "name_cn": "单行业仓位上限（HR-117 后默认不启用）",
+    "runtime": "DR23-01=B：所有桶合计与门比较；trim 模式按剩余额度比例削减（exposure_room）。【v2.8.31/HR-117】default 1.0=不启用：原 0.40「总敞口门」角色移交 full_exposure_base×λ 与 max_total_pos 双门，四档敞口 100%/85%/65%/50% 回归满仓基准",
     "outputs": "lim_eff['max_industry_pos'] → 每单削减凭证 gate['kind']='trim'（reason=exposure_trim），部分放行权重落盘",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/plan_snapshot.py:20",
-        "d/gate/plan_snapshot.py:139"
+        "d/gate/plan_snapshot.py:145"
       ],
       "unit": "无（布尔/枚举/路径类）",
       "range": [
@@ -392,7 +391,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.top_n": {
     "value": 5,
@@ -429,7 +428,7 @@
         20
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "dry.f_dry_run": {
     "value": false,
@@ -472,7 +471,7 @@
         false
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "dry.f_apply_mode": {
     "value": "post_cap",
@@ -507,7 +506,7 @@
         "post_cap"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "levels.W_L0": {
     "value": 0.8,
@@ -544,7 +543,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "levels.W_L1": {
     "value": 0.4,
@@ -580,7 +579,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "levels.W_L2": {
     "value": 0.2,
@@ -616,7 +615,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "levels.W_L3": {
     "value": 0.1,
@@ -651,7 +650,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "levels.enforce_monotone": {
     "value": true,
@@ -690,7 +689,7 @@
         false
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "events.decay_unit": {
     "value": "natural_day",
@@ -728,7 +727,7 @@
         "trading_day"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "events.cap_ratio": {
     "value": 1.2,
@@ -765,7 +764,7 @@
         2.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "events.recur_base": {
     "value": 0.8,
@@ -800,7 +799,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "events.daily_base": {
     "value": 0.9,
@@ -835,7 +834,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "events.w_min": {
     "value": 0.0,
@@ -877,7 +876,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "signal.source": {
     "value": "proxy_momentum_rank",
@@ -922,7 +921,7 @@
         "proxy_momentum_rank"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "signal.momentum_window": {
     "value": 20,
@@ -959,7 +958,7 @@
         120
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "signal.pool_category": {
     "value": "股票",
@@ -993,7 +992,7 @@
         "全部"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "signal.min_history": {
     "value": 21,
@@ -1029,7 +1028,7 @@
         260
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "watchlist.source": {
     "value": "none",
@@ -1073,7 +1072,7 @@
         "d/out/watchlist.csv"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "watchlist.watch_coeff": {
     "value": 0.5,
@@ -1110,7 +1109,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "watchlist.blacklist_block_buy": {
     "value": true,
@@ -1146,7 +1145,7 @@
         false
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "watchlist.blacklist_force_liquidate": {
     "value": false,
@@ -1183,7 +1182,7 @@
         false
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "health.h_strategy": {
     "value": 1.0,
@@ -1220,7 +1219,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "health.h_regime": {
     "value": 1.0,
@@ -1256,7 +1255,7 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f_factors.total_rule": {
     "value": "min",
@@ -1289,7 +1288,7 @@
         "min"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f_factors.f_daily_path": {
     "value": "d/out/f_daily.parquet",
@@ -1327,7 +1326,7 @@
         "d/out/f_daily.parquet"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f_factors.daily_days": {
     "value": 300,
@@ -1368,7 +1367,7 @@
         3000
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.z_window": {
     "value": 60,
@@ -1406,7 +1405,7 @@
         250
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.z_threshold": {
     "value": 3.0,
@@ -1444,7 +1443,7 @@
         10.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.cusum_k": {
     "value": 0.5,
@@ -1482,7 +1481,7 @@
         3.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.cusum_h": {
     "value": 4.0,
@@ -1519,7 +1518,7 @@
         20.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.drift_n": {
     "value": 20,
@@ -1556,7 +1555,7 @@
         120
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.drift_threshold": {
     "value": 3.0,
@@ -1593,7 +1592,7 @@
         10.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.tracking_fast": {
     "value": 3,
@@ -1633,7 +1632,7 @@
         60
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.tracking_mid": {
     "value": 5,
@@ -1670,7 +1669,7 @@
         60
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.tracking_slow": {
     "value": 10,
@@ -1707,7 +1706,7 @@
         60
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.tracking_very_slow": {
     "value": 20,
@@ -1743,7 +1742,7 @@
         60
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "anomaly.sources_registry": {
     "value": "d/sources/registry.yaml",
@@ -1782,7 +1781,7 @@
         "d/sources/registry.yaml"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "data.etf_daily_path": {
     "value": "data/etf_daily.parquet",
@@ -1822,7 +1821,7 @@
         "data/etf_daily_full_archive.parquet"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "io.out_dir": {
     "value": "d/out",
@@ -1862,7 +1861,7 @@
         "d/out"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "io.scores_prefix": {
     "value": "scores_",
@@ -1895,7 +1894,7 @@
         "scores_"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "io.orders_prefix": {
     "value": "orders_",
@@ -1928,7 +1927,7 @@
         "orders_"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "io.alerts_prefix": {
     "value": "alerts_",
@@ -1961,7 +1960,7 @@
         "alerts_"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_volume.vol_pct": {
     "value": 0.2,
@@ -1997,7 +1996,7 @@
         0.4
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_volume.vol_drop": {
     "value": -0.3,
@@ -2031,7 +2030,7 @@
         -0.1
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_volume.vol_diverge": {
     "value": 0.2,
@@ -2066,7 +2065,7 @@
         0.5
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_volume.vol_panic_pct": {
     "value": 0.97,
@@ -2100,7 +2099,7 @@
         0.99
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_volume.vol_panic_drop": {
     "value": -0.03,
@@ -2134,7 +2133,7 @@
         -0.01
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_breadth.breadth_ratio": {
     "value": 0.5,
@@ -2169,7 +2168,7 @@
         0.8
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_limit.limit_up_cnt": {
     "value": 20,
@@ -2204,7 +2203,7 @@
         60.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_limit.zhaban_rate": {
     "value": 0.4,
@@ -2238,7 +2237,7 @@
         0.7
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_liquid.L1_pct": {
     "value": 0.1,
@@ -2273,7 +2272,7 @@
         0.2
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_liquid.L2_ratio": {
     "value": 0.5,
@@ -2308,7 +2307,7 @@
         0.7
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.F_liquid.L3_vs_median": {
     "value": 0.3,
@@ -2343,7 +2342,7 @@
         0.5
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "f.__enabled__": {
     "value": "F_volume,F_breadth,F_limit",
@@ -2406,7 +2405,7 @@
         "F_volume"
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "cost.COMMISSION_RATE": {
     "value": 0.0003,
@@ -2438,7 +2437,7 @@
         0.01
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "cost.SLIPPAGE_TICKS": {
     "value": 1,
@@ -2470,7 +2469,7 @@
         10
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "cost.MIN_COMMISSION": {
     "value": 5.0,
@@ -2502,7 +2501,7 @@
         50.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "cost.INIT_CAPITAL": {
     "value": 100000.0,
@@ -2534,7 +2533,7 @@
         100000000.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.holdings_n": {
     "value": 4,
@@ -2564,8 +2563,8 @@
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/exposure.py:165",
-        "d/gate/plan_snapshot.py:45",
+        "d/gate/exposure.py:182",
+        "d/gate/plan_snapshot.py:48",
         "d/gate/__init__.py:886",
         "d/gate/__init__.py:893",
         "d/gate/__init__.py:913"
@@ -2576,7 +2575,7 @@
         20
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   },
   "chain.full_exposure_base": {
     "value": 1.0,
@@ -2601,11 +2600,11 @@
     "chain": "实际生效敞口 = min(硬顶, 基准 × λ)。硬顶更低时本参数被截断。",
     "name_cn": "",
     "runtime": "",
-    "outputs": "自动派生（读代码得出，非人工撰写）：effective_limits（d/gate/exposure.py:179）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)；run_day（d/gate/__init__.py:892）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
+    "outputs": "自动派生（读代码得出，非人工撰写）：effective_limits（d/gate/exposure.py:196）返回 ({**limits, 'max_industry_pos': target, 'max_symbol_pos_derived': sym_cap}, decision)；(dict(limits), None)；run_day（d/gate/__init__.py:892）返回 {'as_of': as_of_s, 'scores': scores, 'orders': orders, 'alerts': alerts, 'paths': {'sco...",
     "basis": "desc:d/config.yaml",
     "inputs": {
       "call_sites": [
-        "d/gate/exposure.py:179",
+        "d/gate/exposure.py:196",
         "d/gate/__init__.py:892"
       ],
       "unit": "%",
@@ -2614,6 +2613,6 @@
         1.0
       ]
     },
-    "source_sha256": "66f1f13bbcd9a6f593e1b3cf60d4cf187a7eb49060c15ac29933497667be297e"
+    "source_sha256": "a52ee7a16ffa9fbea617d4f8968511f5726debd400755f057331cab8dca7ee0d"
   }
 }

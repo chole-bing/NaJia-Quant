@@ -1,4 +1,4 @@
-﻿{
+{
   "schema": "human_rulings/v1",
   "purpose": "老板在会话里口头/文字给出的裁定，由主 Agent（人机同在的会话）转写成机器可读。下一轮第 1 步必须读本文件：applied=false 的条目优先于 issues 处理，执行后回写 applied=true + applied_at + evidence。",
   "created_at": "2026-11-25T08:51:56+08:00",
@@ -4622,13 +4622,19 @@
       "source": "老板 2026-12-04T09:40 会话回执（决策台 D2 选 C）",
       "boss_answer": "老板选 C（决策台「建议」项）",
       "decision": "选 C：先查清 r56 假红，再按查证结果定。下一轮先做一件事：用当前版 result_56.json 重跑闸门再判一次；若假红成立（闸门 09:19 读的是 09:24 重写前的 result），8 条 FAIL 里只罚真红的 underload；若不成立，按现状认账。同时「闸门必须验当前版本 result」作为独立缺陷立账修复（G28 已自指控 23 条写入未 regate），不许只修本轮个案。豁免与认账的决定推迟到查证之后，不让「闸门读旧账」缺陷污染豁免决定。",
-      "applied": false,
-      "applied_by": null,
-      "applied_at": null,
+      "applied": true,
+      "applied_by": "主Agent（WorkBuddy 会话 2026-12-06 复核回写）",
+      "applied_at": "2026-12-06T15:50:34+08:00",
       "asked_at": "2026-12-04T09:42:11+08:00",
-      "updated_at": "2026-12-04T09:42:11+08:00",
-      "status": "answered_pending_apply",
-      "status_note": "老板 2026-12-04T09:40 会话拍板，主 Agent 09:42 落册；等自动化执行并回写证据"
+      "updated_at": "2026-12-06T15:50:34+08:00",
+      "status": "done",
+      "status_note": "2026-12-06 会话复核：以真命令重验 r57/r58 落地证据后回写 applied=true",
+      "evidence": {
+        "at": "2026-12-06T15:50:34+08:00",
+        "by": "主Agent",
+        "measured": "r57 交付1：G28 regate 不再被覆盖（代码修+3控制组+反例），重跑结论只罚真红 underload（result_57.underload=true + underload_proof 闸门自算三数）；r58 card_closure_map：FIX-R57-G28-REGATE-OVERWRITE=closed（selftest_regate 3/3 PASS + gate_57 regate=5 存活证据）",
+        "repro": ".venv/Scripts/python.exe -S scripts/selftest_regate.py；读 state/loop/result_57.json equivalence_basis 与 state/loop/result_58.json card_closure_map"
+      }
     },
     {
       "id": "HR-124",
@@ -4636,13 +4642,19 @@
       "source": "老板 2026-12-04T09:40 会话回执（决策台 D3 选 A；看板 TASK-39 同源）",
       "boss_answer": "老板选 A（决策台「建议」项）",
       "decision": "选 A：以 result_*.json 为准，产物是事实、状态是缓存。① 下一轮自动化把 loop_state.round 对齐到 max(result_*.json 编号)（现为 56），result_54 缺失属历史账不在补造，在对齐说明里注明；② 新增一致性闸门：loop_state.round 与最大 result 编号必须相等，不等即红；③ next_run_at 字段已不再维护，从 loop_state 关键判据中移除（判活只认 heartbeat_at 与产物时间），并在文档标注「调度真实状态以自动化平台为准」。",
-      "applied": false,
-      "applied_by": null,
-      "applied_at": null,
+      "applied": true,
+      "applied_by": "主Agent（WorkBuddy 会话 2026-12-06 复核回写）",
+      "applied_at": "2026-12-06T15:50:34+08:00",
       "asked_at": "2026-12-04T09:42:11+08:00",
-      "updated_at": "2026-12-04T09:42:11+08:00",
-      "status": "answered_pending_apply",
-      "status_note": "老板 2026-12-04T09:40 会话拍板，主 Agent 09:42 落册；等自动化执行并回写证据"
+      "updated_at": "2026-12-06T15:50:34+08:00",
+      "status": "done",
+      "status_note": "2026-12-06 会话复核：以真命令重验 r57/r58 落地证据后回写 applied=true",
+      "evidence": {
+        "at": "2026-12-06T15:50:34+08:00",
+        "by": "主Agent",
+        "measured": "G31 闸门已入 accept/_loop_gate.py（L1445-1483，落款 HR-124）：loop_state.round 与 max(result_*.json) 不等即红并指引 align_loop_round.py；实测 round=58 == max result=58；next_run_at 已移出关键判据",
+        "repro": ".venv/Scripts/python.exe accept/_loop_gate.py（看 G31）；读 state/loop/loop_state.json 与 state/loop/result_58.json"
+      }
     },
     {
       "id": "HR-125",
@@ -4650,13 +4662,19 @@
       "source": "老板 2026-12-04T09:40 会话回执（决策台 D4 选 加）",
       "boss_answer": "老板选 加，并把探针每轮耗时预算从 10 秒放宽到 60 秒（2026-12-04T09:57:27 可调台回执，唯一差异项）",
       "decision": "选 A：加启动器探针（探针编号顺延，p29）。每轮探针流程：临时空闲端口拉起 board_proxy → HTTP GET 验 200 且响应含中文标记 → 进程清理干净（端口复检为空）。三步全过才 GREEN；拉起失败 / 非 200 / 缺中文 / 端口未释放 任一发生即 RED 并按 G20 立账（PROBE-<编号> 进卡），BLOCKED 不许当绿。每轮探针耗时预算上限 60 秒（老板 2026-12-04T09:57 回执把 10 秒预算放宽到 60 秒；实现仍应尽快完成，60 秒是上限不是目标）。",
-      "applied": false,
-      "applied_by": null,
-      "applied_at": null,
+      "applied": true,
+      "applied_by": "主Agent（WorkBuddy 会话 2026-12-06 复核回写）",
+      "applied_at": "2026-12-06T15:50:34+08:00",
       "asked_at": "2026-12-04T09:42:11+08:00",
-      "updated_at": "2026-12-04T09:58:30+08:00",
-      "status": "answered_pending_apply",
-      "status_note": "老板 09:57 回执：仅 D4 耗时预算 60 秒一项改动，D1-D3 与其余参数全部维持已落册方案——四项拍板全部闭环"
+      "updated_at": "2026-12-06T15:50:34+08:00",
+      "status": "done",
+      "status_note": "2026-12-06 会话复核：以真命令重验 r57/r58 落地证据后回写 applied=true",
+      "evidence": {
+        "at": "2026-12-06T15:50:34+08:00",
+        "by": "主Agent",
+        "measured": "p32_board_launcher.py 落地（p29-p31 已被占用，编号顺延至 p32，偏差已在 docstring 声明，未覆盖任何真判据）；控制组 --selftest 6/6 PASS；真跑 BLOCKED（看板上游 8990 不在，BLOCKED 不当绿符合 G20）；耗时预算 60 秒已入实现",
+        "repro": ".venv/Scripts/python.exe -S scripts/probes/p32_board_launcher.py --selftest；.venv/Scripts/python.exe -S scripts/probes/p32_board_launcher.py"
+      }
     },
     {
       "id": "HR-126",

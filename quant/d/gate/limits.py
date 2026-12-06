@@ -40,7 +40,9 @@ QUANT = Path(__file__).resolve().parents[2]
 PARAMS = QUANT / "accept" / "params.yaml"
 ETF_LIST = QUANT / "data" / "etf_list.parquet"
 
-LIMIT_KEYS = ("chain.max_total_pos", "chain.max_industry_pos")
+# v2.8.31 / HR-117（老板 2026-12-04）：单票硬顶 40% 升级为 M2 第三道门，
+# 与总敞口门、禁杠杆门同源同审——缺一道都算配置残缺，直接抛错。
+LIMIT_KEYS = ("chain.max_total_pos", "chain.max_industry_pos", "chain.max_symbol_pos")
 EPS = 1e-9
 
 
@@ -49,7 +51,8 @@ class LimitConfigError(RuntimeError):
 
 
 def load_limits(path: str | Path | None = None) -> dict:
-    """从 accept/params.yaml 读两道组合限额。缺项/类型错 → 抛错，绝不回落到常量。"""
+    """从 accept/params.yaml 读三道组合限额（禁杠杆/总敞口/单票硬顶）。
+    缺项/类型错 → 抛错，绝不回落到常量。"""
     p = Path(path) if path else PARAMS
     if not p.is_file():
         raise LimitConfigError(f"唯一真源不存在：{p}")
@@ -58,7 +61,7 @@ def load_limits(path: str | Path | None = None) -> dict:
     out = {}
     for key in LIMIT_KEYS:
         if key not in idx:
-            raise LimitConfigError(f"{p} 缺少参数 {key}（M2 两道门必须从真源读数）")
+            raise LimitConfigError(f"{p} 缺少参数 {key}（M2 三道门必须从真源读数）")
         try:
             out[key.split(".", 1)[1]] = float(idx[key])
         except (TypeError, ValueError) as e:
