@@ -1,1 +1,0 @@
-from d.gate import load_config;import json;cfg=load_config();v=cfg if isinstance(cfg,dict) else {};print("keys 含 max_symbol_pos/holdings_n:", "max_symbol_pos" in json.dumps(v, default=str), "holdings_n" in json.dumps(v, default=str))
