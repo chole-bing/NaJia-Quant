@@ -1,0 +1,789 @@
+/* ============================================================
+   nj-ui-patch.css · 内部编号 美术风格注入（内部编号）
+   真源：E:\workbuddy—project\2026-12-07-22-02-05\纳佳看板界面优化方案\patches.css
+   由 quant/scripts/build_ui_patch_r83.py 生成，勿手改；剥离即回到原版。
+   语义色锁死：--sem-up #FF5C7A（涨/红）/ --sem-down #35E08A（跌/绿）
+   ============================================================ */
+/* ============================================================
+   B 块 · 六套主题 token（注入每个 iframe 内页面 </head> 前，
+   必须放在页面最后一个 <style>，否则会被 ui_common.css 覆盖）
+   ------------------------------------------------------------
+   语义真源 --sem-* 跨主题锁死，不得覆盖。
+   亮色主题增加 --*-ink 可读性变体：原色仍用于填充/底色，
+   文字与边框使用变体，保证 >=4.5:1。
+   ============================================================ */
+
+/* --- 语义真源：锁死，任何主题不得覆盖 --- */
+:root{
+  --sem-up:#FF5C7A;
+  --sem-down:#35E08A;
+  --sem-warn:#FFA630;
+  --sem-danger:#FF5C7A;
+  --sem-ok:#35E08A;
+  --sem-idle:#5A6678;
+  /* 四态徽章原始色值：锁死，不随主题变化 */
+  --badge-draft:#35E08A;
+  --badge-official:#C9F16A;
+  --badge-pending:#FFA630;
+  --badge-frozen:#FF5C7A;
+  --dur-fast:120ms;
+  --dur:160ms;
+  --ease:cubic-bezier(.32,.72,0,1);
+}
+
+/* --- ink 墨影（默认） --- */
+:root[data-theme="ink"]{
+  --bg:#0A0C0B; --bg2:#0E1210;
+  --card:#111614; --card2:#151B18; --head:#0E1210;
+  --line:#1F2724; --line2:#2B3531;
+  --t1:#E9EDE9; --t2:#A8B3AD; --t3:#7C8881;
+  --acc:#C9F16A; --acc-fg:#0A0C0B; --acc-fg-strong:#E4FFB0;
+  --acc-soft:rgba(201,241,106,0.13); --acc-line:rgba(201,241,106,0.42);
+  --acc-a07:rgba(201,241,106,0.07); --acc-a08:rgba(201,241,106,0.08); --acc-a10:rgba(201,241,106,0.1); --acc-a12:rgba(201,241,106,0.12); --acc-a14:rgba(201,241,106,0.14); --acc-a16:rgba(201,241,106,0.16); --acc-a32:rgba(201,241,106,0.32); --acc-a35:rgba(201,241,106,0.35); --acc-a45:rgba(201,241,106,0.45); --acc-a50:rgba(201,241,106,0.5); --acc-a60:rgba(201,241,106,0.6);
+  --acc2:#3FD68E;
+  --acc2-a10:rgba(63,214,142,0.1); --acc2-a35:rgba(63,214,142,0.35); --acc2-a45:rgba(63,214,142,0.45);
+  --acc3:#8FD9C8; --acc3-a70:rgba(143,217,200,0.7);
+  --p1:#C9F16A; --p2:rgba(201,241,106,0.13); --link:#C9F16A;
+  --ok:#35E08A; --warn:#FFA630; --bad:#FF5C7A;
+  --ok-fg:#9CF2C6; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+  --tick:#3B4A44; --track:#1F2724; --chip-bg:#080A09; --bar-bg:#0E1210;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+}
+
+/* --- ocean 深海 --- */
+:root[data-theme="ocean"]{
+  --bg:#07111A; --bg2:#0A1924;
+  --card:#0E2130; --card2:#122A3B; --head:#0A1924;
+  --line:#18354A; --line2:#24506A;
+  --t1:#E6F1F7; --t2:#A9C2D2; --t3:#7E9AAC;
+  --acc:#4FC3F7; --acc-fg:#04121B; --acc-fg-strong:#BFE9FF;
+  --acc-soft:rgba(79,195,247,0.13); --acc-line:rgba(79,195,247,0.42);
+  --acc-a07:rgba(79,195,247,0.07); --acc-a08:rgba(79,195,247,0.08); --acc-a10:rgba(79,195,247,0.1); --acc-a12:rgba(79,195,247,0.12); --acc-a14:rgba(79,195,247,0.14); --acc-a16:rgba(79,195,247,0.16); --acc-a32:rgba(79,195,247,0.32); --acc-a35:rgba(79,195,247,0.35); --acc-a45:rgba(79,195,247,0.45); --acc-a50:rgba(79,195,247,0.5); --acc-a60:rgba(79,195,247,0.6);
+  --acc2:#38D6C4;
+  --acc2-a10:rgba(56,214,196,0.1); --acc2-a35:rgba(56,214,196,0.35); --acc2-a45:rgba(56,214,196,0.45);
+  --acc3:#7FB2FF; --acc3-a70:rgba(127,178,255,0.7);
+  --p1:#4FC3F7; --p2:rgba(79,195,247,0.13); --link:#4FC3F7;
+  --ok:#35E08A; --warn:#FFA630; --bad:#FF5C7A;
+  --ok-fg:#9CF2C6; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+  --tick:#2C5568; --track:#18354A; --chip-bg:#061019; --bar-bg:#0A1924;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+}
+
+/* --- neon 霓虹 --- */
+:root[data-theme="neon"]{
+  --bg:#0B0914; --bg2:#110D1C;
+  --card:#171129; --card2:#1D1633; --head:#110D1C;
+  --line:#2A2145; --line2:#3B2F60;
+  --t1:#F0EAFF; --t2:#B9AED6; --t3:#8D80AC;
+  --acc:#A67BFF; --acc-fg:#0B0914; --acc-fg-strong:#DCC8FF;
+  --acc-soft:rgba(166,123,255,0.13); --acc-line:rgba(166,123,255,0.42);
+  --acc-a07:rgba(166,123,255,0.07); --acc-a08:rgba(166,123,255,0.08); --acc-a10:rgba(166,123,255,0.1); --acc-a12:rgba(166,123,255,0.12); --acc-a14:rgba(166,123,255,0.14); --acc-a16:rgba(166,123,255,0.16); --acc-a32:rgba(166,123,255,0.32); --acc-a35:rgba(166,123,255,0.35); --acc-a45:rgba(166,123,255,0.45); --acc-a50:rgba(166,123,255,0.5); --acc-a60:rgba(166,123,255,0.6);
+  --acc2:#3FD68E;
+  --acc2-a10:rgba(63,214,142,0.1); --acc2-a35:rgba(63,214,142,0.35); --acc2-a45:rgba(63,214,142,0.45);
+  --acc3:#6FE3C4; --acc3-a70:rgba(111,227,196,0.7);
+  --p1:#A67BFF; --p2:rgba(166,123,255,0.13); --link:#A67BFF;
+  --ok:#35E08A; --warn:#FFA630; --bad:#FF5C7A;
+  --ok-fg:#9CF2C6; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+  --tick:#453868; --track:#2A2145; --chip-bg:#090713; --bar-bg:#110D1C;
+  --shadow:0 1px 0 rgba(255,255,255,.04) inset, 0 8px 24px rgba(0,0,0,.5);
+}
+
+/* --- amber 琥珀（第 6 套，预留） --- */
+:root[data-theme="amber"]{
+  --bg:#12100C; --bg2:#191610;
+  --card:#211C14; --card2:#292318; --head:#191610;
+  --line:#332B1E; --line2:#473C2A;
+  --t1:#F5EFE2; --t2:#C6B99F; --t3:#9A8C72;
+  --acc:#F2B544; --acc-fg:#17120A; --acc-fg-strong:#FFE1A8;
+  --acc-soft:rgba(242,181,68,0.13); --acc-line:rgba(242,181,68,0.42);
+  --acc-a07:rgba(242,181,68,0.07); --acc-a08:rgba(242,181,68,0.08); --acc-a10:rgba(242,181,68,0.1); --acc-a12:rgba(242,181,68,0.12); --acc-a14:rgba(242,181,68,0.14); --acc-a16:rgba(242,181,68,0.16); --acc-a32:rgba(242,181,68,0.32); --acc-a35:rgba(242,181,68,0.35); --acc-a45:rgba(242,181,68,0.45); --acc-a50:rgba(242,181,68,0.5); --acc-a60:rgba(242,181,68,0.6);
+  --acc2:#8FD9C8;
+  --acc2-a10:rgba(143,217,200,0.1); --acc2-a35:rgba(143,217,200,0.35); --acc2-a45:rgba(143,217,200,0.45);
+  --acc3:#D9A066; --acc3-a70:rgba(217,160,102,0.7);
+  --p1:#F2B544; --p2:rgba(242,181,68,0.13); --link:#F2B544;
+  --ok:#35E08A; --warn:#FFA630; --bad:#FF5C7A;
+  --ok-fg:#9CF2C6; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+  --tick:#55452C; --track:#332B1E; --chip-bg:#0E0C08; --bar-bg:#191610;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+}
+
+/* ------------------------------------------------------------
+   tool / paper 两套亮色主题：本补丁【不覆盖】。
+   实测结论（2026-12-07，原版复现）：现有页面有部分组件未走主题令牌，
+   切到亮色后出现「半深半浅」（侧栏/卡片头/告警条仍为深色），
+   这是源码级缺陷，纯 CSS 无法可靠修复。
+   为保证「不改功能、不引入新问题」，此处保留原 tokens.css 的亮色定义，
+   表现与原版完全一致。修复清单见方案第 12 节。
+   ------------------------------------------------------------ */
+/* ============================================================
+   C 块 · 全局排版 / 组件（放在 B 块之后）
+   ============================================================ */
+
+/* --- 字号统一：13px 正文，KPI 28px，双字体 --- */
+:root{
+  --fs:13px;
+  --fs-xs:11px;
+  --fs-sm:12px;
+  --fs-lg:18px;
+  --r-sm:4px; --r:8px; --r-lg:12px;
+  --font:-apple-system,"Segoe UI","Microsoft YaHei UI","PingFang SC",sans-serif;
+  --mono:"Cascadia Mono","JetBrains Mono","Consolas",monospace;
+}
+body{ font:var(--fs)/1.6 var(--font); }
+h1{ font-size:var(--fs-lg); font-weight:600; line-height:1.4; }
+.card__head h2{ font-size:14px; font-weight:600; line-height:1.45; }
+.page-head p, .small, .pill-note{ font-size:var(--fs-sm); }
+
+/* --- 数字对齐：所有数值列等宽 --- */
+.num, .mono-num, .kpi__value, .table td.num, .table th.num{
+  font-variant-numeric:tabular-nums;
+}
+/* 涨跌语义：暗色用原色，亮色自动回退到 --*-ink 变体 */
+.num-up{ color:var(--up); }
+.num-down{ color:var(--down); }
+.num-flat{ color:var(--t2); }
+
+/* --- 焦点态：整屏统一 --- */
+:focus-visible{
+  outline:2px solid var(--acc, var(--p1));
+  outline-offset:2px;
+  border-radius:3px;
+}
+
+/* --- 应用栏/侧栏视觉分层 --- */
+.snav{ width:216px; }
+html.ui-snav--mini .snav{ width:56px; }
+.snav__link[aria-current="page"]{
+  position:relative;
+  background:var(--acc-soft);
+  color:var(--acc-fg-strong);
+  font-weight:600;
+}
+.snav__link[aria-current="page"]::before{
+  content:"";
+  position:absolute; left:0; top:6px; bottom:6px;
+  width:3px; border-radius:0 3px 3px 0;
+  background:var(--acc);
+}
+.snav__dot{ background:var(--sem-idle); }
+
+/* --- 卡片：头左 3px 强调条 + 克制的 hover --- */
+.card{
+  transition:transform var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+}
+.card__head{ position:relative; min-height:40px; }
+.card__head::before{
+  content:"";
+  position:absolute; left:0; top:8px; bottom:8px;
+  width:3px; border-radius:0 3px 3px 0;
+  background:var(--acc);
+  opacity:.9;
+}
+.card__body{ padding:20px; }
+.card:hover{
+  transform:translateY(-1px);
+  box-shadow:var(--shadow);
+}
+
+/* --- KPI --- */
+.kpi__label{ font-size:var(--fs-sm); color:var(--t2); }
+.kpi__value{ font-size:28px; line-height:1.2; font-weight:600; }
+.kpi__sub{ font-size:var(--fs-xs); color:var(--t3); }
+
+/* --- 表格：36px 行高 + 淡斑马纹 --- */
+.table{ font-size:var(--fs); }
+.table th, .table td{ padding:9px 12px; }
+.table tbody tr{ height:36px; }
+.table--zebra tbody tr:nth-child(even){ background:var(--bg2); }
+.table thead th{
+  background:var(--head);
+  color:var(--t2);
+  position:sticky; top:0; z-index:2;
+}
+
+/* --- 提示条降噪：色条替代大色块 --- */
+.banner{
+  border:1px solid var(--line2);
+  border-left:3px solid var(--line2);
+  background:var(--card);
+  color:var(--t1);
+  font-size:var(--fs-sm);
+}
+.banner--danger, .banner--warn, .banner--ok, .banner--info{
+  background:var(--card);
+  color:var(--t1);
+}
+.banner--danger{ border-left-color:var(--bad-ink, var(--sem-danger)); }
+.banner--warn{ border-left-color:var(--warn-ink, var(--sem-warn)); }
+.banner--ok{ border-left-color:var(--ok-ink, var(--sem-ok)); }
+.banner--info{ border-left-color:var(--acc); }
+.banner--danger .banner__title{ color:var(--bad-ink, var(--sem-danger)); }
+.banner--warn .banner__title{ color:var(--warn-ink, var(--sem-warn)); }
+.banner--ok .banner__title{ color:var(--ok-ink, var(--sem-ok)); }
+.banner--info .banner__title{ color:var(--acc-fg-strong, var(--acc)); }
+
+/* --- 徽章：亮色主题文字用变体，边框保留语义色 --- */
+.badge--draft{ color:var(--ok-ink, var(--ok)); }
+.badge--pending{ color:var(--warn-ink, var(--warn)); }
+.badge--frozen{ color:var(--bad-ink, var(--bad)); }
+.badge--official{ color:var(--badge-official); }
+
+/* --- 空态强化 --- */
+.empty, .errbox{ border-width:1px 1px 1px 3px; }
+.empty__meta{ font-family:var(--mono); font-size:var(--fs-xs); }
+
+/* --- 危险区与确认弹窗 --- */
+.danger-zone{
+  border:1px solid var(--bad-ink, var(--bad));
+  border-top:4px solid var(--bad-ink, var(--bad));
+}
+.modal{ border-top:4px solid var(--bad-ink, var(--bad)); }
+.modal .field label{ font-weight:600; }
+.modal .field select, .modal textarea{
+  border-color:var(--bad-ink, var(--bad));
+  background:var(--acc-soft);
+}
+
+/* --- 按钮微交互 --- */
+.btn{
+  transition:transform var(--dur-fast) var(--ease),
+             background var(--dur-fast) var(--ease),
+             border-color var(--dur-fast) var(--ease);
+}
+.btn:hover:not(:disabled){ transform:translateY(-1px); }
+.btn:active:not(:disabled){ transform:translateY(0) scale(.96); }
+.btn:disabled{ opacity:.5; }
+
+/* --- 每屏固定引导位：.crumb --- */
+.crumb{
+  display:inline-block;
+  padding-left:10px;
+  border-left:3px solid var(--acc);
+  color:var(--t2);
+  font-size:var(--fs-sm);
+}
+
+/* --- 动效降级 --- */
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{
+    animation-duration:.01ms !important;
+    animation-iteration-count:1 !important;
+    transition-duration:.01ms !important;
+    scroll-behavior:auto !important;
+  }
+}
+
+
+/* ============================================================
+   D 块 · 主题圆点：悬停/聚焦显示主题名（纯 CSS）
+   现状为 24px 圆形色点，::after 已被内描边占用，
+   故用 ::before 做浮层，不改变按钮尺寸与点击区（WCAG 2.5.8 24px）
+   ============================================================ */
+#ov-theme button::before{
+  content:"";
+  position:absolute;
+  top:calc(100% + 8px);
+  left:50%;
+  transform:translateX(-50%) translateY(-2px);
+  padding:3px 8px;
+  border:1px solid var(--line2);
+  border-radius:4px;
+  background:var(--card);
+  color:var(--t1);
+  font-size:11px;
+  line-height:1.4;
+  white-space:nowrap;
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 120ms, transform 120ms;
+  z-index:1;
+}
+#ov-theme button:hover::before,
+#ov-theme button:focus-visible::before{
+  opacity:1;
+  transform:translateX(-50%) translateY(0);
+}
+#ov-theme button[data-t="ink"]::before{ content:"墨影"; }
+#ov-theme button[data-t="ocean"]::before{ content:"深海"; }
+#ov-theme button[data-t="neon"]::before{ content:"霓虹"; }
+#ov-theme button[data-t="amber"]::before{ content:"琥珀"; }
+#ov-theme button[data-t="tool"]::before{ content:"冷灰"; }
+#ov-theme button[data-t="paper"]::before{ content:"暖纸"; }
+/* 预览圆点颜色与设计色板对齐 */
+#ov-theme button[data-t="ink"]{ background:#C9F16A; }
+#ov-theme button[data-t="ocean"]{ background:#4FC3F7; }
+#ov-theme button[data-t="neon"]{ background:#A67BFF; }
+#ov-theme button[data-t="amber"]{ background:#F2B544; }
+#ov-theme button[data-t="tool"]{ background:#1A63D0; }
+#ov-theme button[data-t="paper"]{ background:#FAF7F0; }
+
+
+/* ============================================================
+   E 块 · 参数台 / 控制台补断点 + 步骤条 / 传导链
+   （桌面多窗口 <1200px 时不挤压，非手机端适配）
+   ============================================================ */
+.status{
+  grid-template-columns:repeat(4,minmax(0,1fr));
+}
+.step{
+  display:inline-flex; align-items:center; gap:6px;
+  padding:4px 10px; border-radius:999px;
+  border:1px solid var(--line2);
+  background:var(--card2);
+  color:var(--t2);
+  font-size:var(--fs-xs);
+}
+.step[aria-current="step"], .step.is-active{
+  border-color:var(--acc);
+  background:var(--acc-soft);
+  color:var(--acc-fg-strong);
+  font-weight:600;
+}
+.flow{
+  display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+}
+.flow > *{
+  padding:4px 8px; border-radius:4px;
+  border:1px solid var(--line2);
+  background:var(--card2);
+  font-size:var(--fs-xs);
+}
+@media (max-width:1199px){
+  .status{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .prov__grid{ grid-template-columns:repeat(3,minmax(0,1fr)); }
+  .grid--4{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .grid--main, .grid--split{ grid-template-columns:minmax(0,1fr); }
+}
+
+
+/* ============================================================
+   F 块 · 流程屏编号轻量强化（纯 CSS，不改 DOM）
+   只影响以 ① ② ③ 等圆圈数字开头的卡片标题
+   ============================================================ */
+@supports selector(:has(h2)){
+  .card:has(.card__head h2){
+    /* 给所有流程卡片一个稳定左边界，便于扫读步骤顺序 */
+    border-left:1px solid var(--line2);
+  }
+}
+.card__head h2{ letter-spacing:.2px; }
+.card__head-right{ font-family:var(--mono); font-size:var(--fs-xs); }
+
+/* ============================================================
+   END
+   ============================================================ */
+/* ============================================================
+   G4 块 · 六套主题背景材质 v2（选择器修复 + 高可见化 + 互异整理）
+   修复：html 自身的伪元素必须写作 :root[data-theme=...]::before。
+   旧写法 :root[...] html::before 要求 html 是 html 的后代，
+   永远匹配不到 → G3 的材质层从未渲染，只剩极淡光团。
+   层序（画布底色之上、内容之下）：
+   :root::before=主题材质  :root::after=景深/暗角
+   body::before=主题色光团 body::after=光带扫描
+   材质互斥：网格只属于墨影(24px+120px 主线)/冷灰(蓝图粗细双线)；
+   深海=同心等深线、霓虹=斜向扫描管线、琥珀=噪点+暖灯+木板纹、暖纸=纸纤维+稿纸横竖纹。
+   ============================================================ */
+html::before,html::after,body::before,body::after{
+  content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;}
+
+/* --- ink 墨影：终端网格 24px + 120px 亮主线（高可见）+ 青柠极光 + 扫描 --- */
+:root[data-theme="ink"]::before{inset:-24px;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 23px,rgba(201,241,106,.20) 23px 24px),
+    repeating-linear-gradient(90deg,transparent 0 23px,rgba(201,241,106,.20) 23px 24px),
+    repeating-linear-gradient(0deg,transparent 0 119px,rgba(201,241,106,.13) 119px 121px),
+    repeating-linear-gradient(90deg,transparent 0 119px,rgba(201,241,106,.13) 119px 121px);
+  animation:nj-grid-drift 7s linear infinite;}
+:root[data-theme="ink"]::after{
+  background:radial-gradient(130% 100% at 50% 30%,transparent 55%,rgba(0,0,0,.55) 100%);}
+:root[data-theme="ink"] body::before{inset:-30%;
+  background:
+    radial-gradient(42% 38% at 18% 22%,rgba(201,241,106,.22),transparent 70%),
+    radial-gradient(38% 34% at 80% 72%,rgba(63,214,142,.18),transparent 70%);
+  animation:nj-aurora 18s ease-in-out infinite alternate;}
+:root[data-theme="ink"] body::after{
+  background:linear-gradient(105deg,transparent 30%,rgba(201,241,106,.18) 50%,transparent 70%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 8s linear infinite;}
+
+/* --- ocean 深海：双中心同心等深线（高可见）+ 水下光晕 + 缓扫 --- */
+:root[data-theme="ocean"]::before{
+  background:
+    repeating-radial-gradient(circle at 16% 24%,transparent 0 39px,rgba(79,195,247,.30) 39px 42px),
+    repeating-radial-gradient(circle at 86% 78%,transparent 0 47px,rgba(127,178,255,.22) 47px 50px);
+  animation:nj-contour 12s ease-in-out infinite alternate;}
+:root[data-theme="ocean"]::after{
+  background:
+    radial-gradient(46% 40% at 22% 20%,rgba(79,195,247,.18),transparent 72%),
+    radial-gradient(130% 100% at 50% 30%,transparent 52%,rgba(2,10,18,.62) 100%);}
+:root[data-theme="ocean"] body::before{inset:-30%;
+  background:
+    radial-gradient(44% 40% at 20% 26%,rgba(79,195,247,.26),transparent 70%),
+    radial-gradient(40% 36% at 78% 72%,rgba(56,214,196,.22),transparent 70%);
+  animation:nj-aurora 22s ease-in-out infinite alternate;}
+:root[data-theme="ocean"] body::after{
+  background:linear-gradient(100deg,transparent 32%,rgba(79,195,247,.16) 50%,transparent 68%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 14s linear infinite;}
+
+/* --- neon 霓虹：斜向扫描管线（高可见）+ 紫/绿辉光 + 双向扫光 --- */
+:root[data-theme="neon"]::before{inset:-40px;
+  background:repeating-linear-gradient(115deg,transparent 0 26px,rgba(166,123,255,.30) 26px 29px);
+  animation:nj-neon-drift 10s linear infinite;}
+:root[data-theme="neon"]::after{
+  background:
+    linear-gradient(75deg,transparent 30%,rgba(111,227,196,.14) 50%,transparent 70%),
+    radial-gradient(130% 100% at 50% 30%,transparent 55%,rgba(5,2,12,.6) 100%);
+  background-size:100% 100%,100% 100%;
+  animation:nj-sweep-rev 13s linear infinite;}
+:root[data-theme="neon"] body::before{inset:-30%;
+  background:
+    radial-gradient(42% 38% at 24% 20%,rgba(166,123,255,.30),transparent 70%),
+    radial-gradient(38% 34% at 76% 76%,rgba(111,227,196,.24),transparent 70%);
+  animation:nj-aurora 14s ease-in-out infinite alternate;}
+:root[data-theme="neon"] body::after{
+  background:linear-gradient(105deg,transparent 28%,rgba(166,123,255,.22) 50%,transparent 72%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 9s linear infinite;}
+
+/* --- amber 琥珀：噪点+木板纹（高可见）+ 顶部暖灯呼吸 + 暖极光 --- */
+:root[data-theme="amber"]::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.15'/%3E%3C/svg%3E"),
+  repeating-linear-gradient(0deg,transparent 0 88px,rgba(242,181,68,.11) 88px 90px);
+  animation:nj-noise 9s ease-in-out infinite alternate;}
+:root[data-theme="amber"]::after{
+  background:radial-gradient(130% 100% at 50% 30%,transparent 55%,rgba(8,5,2,.5) 100%);}
+:root[data-theme="amber"] body::before{inset:-30%;
+  background:
+    radial-gradient(46% 42% at 50% -6%,rgba(242,181,68,.36),transparent 72%),
+    radial-gradient(36% 32% at 82% 70%,rgba(217,160,102,.22),transparent 70%);
+  animation:nj-lamp 7s ease-in-out infinite alternate;}
+:root[data-theme="amber"] body::after{
+  background:linear-gradient(105deg,transparent 30%,rgba(242,181,68,.15) 50%,transparent 70%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 16s linear infinite;}
+
+/* --- tool 冷灰：蓝图粗细双线 + 图框感（高可见），冷淡光 --- */
+:root[data-theme="tool"]::before{inset:-14px;
+  /* 内部编号 · 内部编号①：冷灰日间此前只有 body::before 的极慢极光，蓝图网格本身一动不动，
+     老板肉眼判定「没有动效」。此处给网格层补 12s 短位移漂移（12px < 32px 网格周期，
+     且 alternate 往返、不回跳），亮色主题不加大 alpha，防眩光。 */
+  animation:nj-drift-sm 12s ease-in-out infinite alternate;
+  background:
+    repeating-linear-gradient(0deg,transparent 0 31px,rgba(31,111,235,.16) 31px 32px),
+    repeating-linear-gradient(90deg,transparent 0 31px,rgba(31,111,235,.16) 31px 32px),
+    repeating-linear-gradient(0deg,transparent 0 126px,rgba(31,111,235,.30) 126px 128px),
+    repeating-linear-gradient(90deg,transparent 0 126px,rgba(31,111,235,.30) 126px 128px);}
+:root[data-theme="tool"]::after{
+  background:radial-gradient(130% 100% at 50% 30%,transparent 60%,rgba(31,52,80,.14) 100%);}
+:root[data-theme="tool"] body::before{inset:-30%;
+  background:
+    radial-gradient(44% 40% at 20% 24%,rgba(31,111,235,.12),transparent 70%),
+    radial-gradient(36% 32% at 80% 74%,rgba(11,122,80,.10),transparent 70%);
+  animation:nj-aurora 26s ease-in-out infinite alternate;}
+:root[data-theme="tool"] body::after{
+  background:linear-gradient(105deg,transparent 34%,rgba(31,111,235,.08) 50%,transparent 66%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 20s linear infinite;}
+
+/* --- paper 暖纸：纸纤维+稿纸横竖纹（高可见）+ 暖角晕，微扫光 --- */
+:root[data-theme="paper"]::before{inset:-14px;
+  /* 内部编号 · 内部编号①：暖纸此前既无网格层漂移、也没有 body::after 扫光，纸面完全静止。
+     补 10s 6px 短位移（纸纤维 180px 噪点砖 + 27px 横纹，6px 位移不产生接缝跳变）。 */
+  animation:nj-drift-xs 10s ease-in-out infinite alternate;
+  background:
+  url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+  repeating-linear-gradient(0deg,transparent 0 26px,rgba(154,107,47,.18) 26px 27px),
+  repeating-linear-gradient(90deg,transparent 0 158px,rgba(154,107,47,.08) 158px 160px);}
+:root[data-theme="paper"]::after{
+  background:radial-gradient(130% 100% at 50% 30%,transparent 58%,rgba(120,86,38,.20) 100%);}
+:root[data-theme="paper"] body::before{inset:-30%;
+  background:
+    radial-gradient(44% 40% at 24% 22%,rgba(154,107,47,.16),transparent 70%),
+    radial-gradient(36% 32% at 78% 76%,rgba(110,140,122,.12),transparent 70%);
+  animation:nj-aurora 28s ease-in-out infinite alternate;}
+/* 内部编号 · 内部编号①：暖纸补暖色微扫光（alpha .07 ≤ .10，亮色主题防眩光），
+   与 ink/ocean/neon/amber/tool 的 body::after 扫光对齐，纸面才有「活」的感觉。 */
+:root[data-theme="paper"] body::after{
+  background:linear-gradient(105deg,transparent 34%,rgba(154,107,47,.07) 50%,transparent 66%);
+  background-size:70% 100%;background-repeat:no-repeat;
+  animation:nj-sweep 22s linear infinite;}
+
+@keyframes nj-grid-drift{to{transform:translate(24px,24px)}}
+@keyframes nj-contour{from{transform:scale(1)}to{transform:scale(1.045)}}
+@keyframes nj-neon-drift{to{transform:translate3d(60px,28px,0)}}
+@keyframes nj-noise{from{opacity:.72}to{opacity:1}}
+@keyframes nj-lamp{from{transform:translateY(0) scale(1);opacity:.85}
+  to{transform:translateY(2.5%) scale(1.06);opacity:1}}
+@keyframes nj-aurora{from{transform:translate3d(0,0,0) scale(1)}
+  to{transform:translate3d(4%,3%,0) scale(1.12)}}
+@keyframes nj-sweep{from{background-position:-70% 0}to{background-position:170% 0}}
+@keyframes nj-sweep-rev{from{background-position:170% 0}to{background-position:-70% 0}}
+/* 内部编号 · 内部编号①：亮色主题专用漂移（短位移 + alternate 往返，不产生接缝回跳）
+   sm = tool 冷灰 12px / xs = paper 暖纸 6px，两者都 ≤12s 周期，肉眼可辨且不眩光。 */
+@keyframes nj-drift-sm{from{transform:translate(0,0)}to{transform:translate(12px,12px)}}
+@keyframes nj-drift-xs{from{transform:translate(0,0)}to{transform:translate(6px,6px)}}
+@media (prefers-reduced-motion:reduce){
+  html::before,html::after,body::before,body::after{animation:none!important}}
+/* ============================================================
+   H 块 · 全局元素动效包（十屏生效）
+   ============================================================ */
+.card{transition:transform 160ms cubic-bezier(.2,.8,.25,1),box-shadow 160ms,border-color 160ms;}
+.card:hover{transform:translateY(-2px);
+  box-shadow:var(--shadow),0 12px 36px var(--acc-a32);border-color:var(--acc-line);}
+.btn--primary{transition:box-shadow 140ms,transform 140ms;}
+.btn--primary:hover{box-shadow:0 6px 26px var(--acc-a45);}
+.btn--primary:active{transform:scale(.97);}
+.btn{transition:background 140ms,border-color 140ms,color 140ms;}
+.banner{position:relative;overflow:hidden;}
+.banner::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.07) 50%,transparent 70%);
+  background-size:220% 100%;animation:nj-sheen 6s linear infinite;}
+@keyframes nj-sheen{from{background-position:120% 0}to{background-position:-120% 0}}
+.snav__link{transition:background 120ms,color 120ms,padding-left 120ms;}
+.snav__dot--ok{animation:nj-pulse 2.4s ease-out infinite;}
+@keyframes nj-pulse{0%{box-shadow:0 0 0 0 var(--acc2-a45);}
+  70%{box-shadow:0 0 0 9px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.kpi-num,.num,.table td.num{font-variant-numeric:tabular-nums;}
+@media (prefers-reduced-motion:reduce){
+  .card,.btn,.btn--primary,.snav__link,.snav__dot--ok,.banner::before{transition:none;animation:none;transform:none}}
+/* ============================================================
+   J 块 · 页头 Hero + 步骤胶囊（十屏生效，纯 CSS）
+   ============================================================ */
+.page-head{position:relative;flex-wrap:wrap;padding:18px 24px 16px;border:1px solid var(--line);
+  border-radius:14px;background:linear-gradient(180deg,var(--card2),var(--card) 62%);
+  box-shadow:var(--shadow);margin-bottom:22px}
+.page-head::before{content:"";position:absolute;left:0;top:16px;bottom:16px;width:3px;border-radius:3px;
+  background:linear-gradient(180deg,var(--acc),var(--acc3))}
+.page-head>div:first-child>.crumb{display:inline-flex;align-items:center;padding:3px 12px;margin-bottom:8px;
+  border:1px solid var(--acc-line);border-radius:999px;background:var(--acc-soft);color:var(--acc);
+  font-size:11px;font-weight:600;letter-spacing:.12em;width:max-content}
+.page-head h1{font-size:25px;font-weight:700;letter-spacing:.2px;line-height:1.25;margin:2px 0 6px}
+.page-head h1 .badge{vertical-align:middle;margin-left:10px}
+.page-head p{color:var(--t2);font-size:13.5px;margin:0}
+.nj-steps{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;
+  padding-top:14px;border-top:1px dashed var(--line2)}
+.nj-steps__label{font-size:10.5px;font-weight:700;letter-spacing:.14em;color:var(--acc);
+  border:1px solid var(--acc-line);background:var(--acc-soft);border-radius:999px;padding:2px 10px;margin-right:6px}
+.nj-step{display:inline-flex;align-items:center;gap:7px;padding:4px 11px;border:1px solid var(--line);
+  border-radius:999px;background:var(--chip-bg);color:var(--t2);font-size:12px;line-height:1.5;
+  font-variant-numeric:tabular-nums;transition:border-color 120ms,color 120ms,transform 120ms}
+.nj-step i{font-style:normal;flex:none;width:16px;height:16px;border-radius:50%;background:var(--acc-soft);
+  color:var(--acc);font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.nj-step::after{content:"→";margin-left:11px;color:var(--t3);font-size:11px}
+.nj-step:last-child::after{content:none}
+.nj-step:hover{border-color:var(--acc-line);color:var(--t1);transform:translateY(-1px)}
+.nj-steps--chain .nj-step{border-style:dashed;background:transparent}
+@media (prefers-reduced-motion:reduce){.nj-step{transition:none}}
+/* ============================================================
+   L 块 · 十屏交互/布局深化（v6 新增）
+   参数台 KPI 化 / 通用表单卡片化 / 总览结论条 / 控制台巡检芯片 /
+   KPI 卡升级 / 表格行悬停 / 主题化滚动条
+   ============================================================ */
+
+/* --- 主题化滚动条 --- */
+*{scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:5px;
+  border:2px solid transparent;background-clip:padding-box}
+::-webkit-scrollbar-thumb:hover{background:var(--acc-a45);border:2px solid transparent;background-clip:padding-box}
+
+/* --- 通用表单卡片化（九屏 .form-grid，与风控屏视觉一致） --- */
+.form-grid{gap:14px!important}
+.form-grid .field{background:var(--card2);border:1px solid var(--line);border-left:3px solid transparent;
+  border-radius:10px;padding:12px 14px 10px;margin:0;
+  transition:border-color 140ms,transform 140ms,box-shadow 140ms}
+.form-grid .field:hover,.form-grid .field:focus-within{border-left-color:var(--acc);
+  transform:translateY(-1px);box-shadow:0 8px 24px var(--acc-a32)}
+.form-grid .field label{font-size:12px;color:var(--t2)}
+.form-grid .field input[type="number"],.form-grid .field input[type="text"]{
+  font-size:16px;font-weight:600;color:var(--t1);font-variant-numeric:tabular-nums}
+.form-grid .field .hint{font-size:10.5px;margin-top:5px}
+
+/* --- KPI 卡片升级（总览/控制台 JS 渲染的 .card.kpi） --- */
+.kpi{background:linear-gradient(180deg,var(--card2),var(--card) 72%);border-top:2px solid var(--acc-line)}
+.kpi:hover{border-top-color:var(--acc)}
+.kpi__value small{font-size:13px;color:var(--t2);font-weight:500;margin-left:2px}
+
+/* --- 总览：今日结论条（#ov-headline 是「要不要动手」的一句话结论） --- */
+#ov-headline{font-size:15px;line-height:1.75;color:var(--t1);
+  padding:10px 14px;margin-top:12px;max-width:900px;
+  border:1px solid var(--acc-line);border-left:3px solid var(--acc);border-radius:10px;
+  background:var(--acc-soft)}
+#ov-headline b,#ov-headline strong{color:var(--acc-fg-strong)}
+
+/* --- 页头 pill-note 胶囊化 --- */
+.page-head__right .pill-note{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;
+  border:1px solid var(--line2);border-radius:999px;background:var(--chip-bg);color:var(--t2);
+  font-size:11.5px;font-variant-numeric:tabular-nums}
+
+/* --- 表格行悬停 --- */
+.table tbody tr{transition:background 120ms}
+.table tbody tr:hover{background:var(--acc-a07)}
+
+/* --- 控制台巡检条：4 格网格 → 状态芯片流 --- */
+.strip{display:flex;flex-wrap:wrap;gap:10px;background:none;border:0;border-radius:0;
+  overflow:visible;margin-bottom:var(--gap)}
+.strip>*{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;
+  border:1px solid var(--line);border-radius:999px;background:var(--card2);color:var(--t2);
+  font-size:12px;font-variant-numeric:tabular-nums;transition:border-color 140ms,transform 140ms}
+.strip>*:hover{border-color:var(--acc-line);transform:translateY(-1px)}
+
+/* --- 参数台专属（.top 结构，无 .page-head） --- */
+.status{gap:14px;background:none;border-bottom:0;padding:14px 16px 0}
+.status .stat{flex-direction:column;align-items:flex-start;justify-content:center;gap:3px;
+  background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;
+  transition:border-color 140ms,transform 140ms,box-shadow 140ms}
+.status .stat:hover{border-color:var(--acc-line);transform:translateY(-1px);box-shadow:0 8px 24px var(--acc-a32)}
+.status .stat__k{font-size:11px;letter-spacing:.08em}
+.status .stat__v{font-size:22px;font-weight:600;color:var(--t1);white-space:nowrap;overflow:visible;text-overflow:clip}
+.prov{box-shadow:none;margin-bottom:14px}
+.prov__h{position:relative;min-height:40px}
+.prov__h::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--acc)}
+.prov__h>span:first-child{padding-left:10px;font-weight:600;color:var(--t1)}
+.prov__verdict{display:inline-flex;align-items:center;padding:3px 10px;
+  border:1px solid var(--line2);border-radius:999px;background:var(--chip-bg);
+  font-size:11px;font-variant-numeric:tabular-nums}
+.panel{box-shadow:none;margin-bottom:14px}
+.panel__h{position:relative}
+.panel__h::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;
+  border-radius:0 3px 3px 0;background:var(--acc)}
+.panel__h>*{padding-left:10px}
+.panel__title{font-size:16px}
+.panel>.form-actions{position:sticky;bottom:0;z-index:5;margin:14px -18px -16px;padding:12px 18px;
+  background:var(--card);border-top:1px solid var(--line2);border-radius:0 0 var(--r) var(--r)}
+.tsw button{transition:background 120ms,color 120ms,transform 120ms}
+.tsw button:hover{color:var(--t1);background:var(--acc-soft);transform:translateY(-1px)}
+@media (prefers-reduced-motion:reduce){
+  .form-grid .field,.status .stat,.prov__h,.panel__h,.strip>*,.table tbody tr,.tsw button{transition:none;animation:none;transform:none}}
+/* ============================================================
+   M 块 · 说明页 / 总览页 SVG 主题化 + 芯片令牌化（内部编号 · 内部编号③⑥）
+   ------------------------------------------------------------
+   问题（老板 2026-12-10 09:50 / 10:06 两次取证）：
+     help.html 8 张内联 SVG 的颜色 100% 硬编码（画布 #FBFAF7、字 #1D1D1F /
+     #5C5C63 / #8A6D3B / #B3261E / #1F7A4D、描边 #D8D4CB），主题切换**不改图内
+     任何颜色**；深海蓝/青柠/霓虹三个深色主题里嵌一块米白画布，米白字压米白底
+     → 看不清。参数分组芯片更糟：JS 手搓 background 用了「bg 加一个连字符再跟 2」
+     这个**从未定义**的变量名（真变量是 --bg2，芯片专用是 --chip-bg），兜底浅灰
+     #f6f6f6 恒定生效、又没设 color → 白底白字（1.02~1.09:1）。
+   修法（不动 DOM、不动业务 JS、不逐个改 200+ 个 fill 属性）：
+     presentation attribute 不接受 var()，但 CSS 规则优先级高于 presentation
+     attribute。故用属性选择器把「硬编码色」映射到「主题令牌」，一次覆盖全部图；
+     映射用的令牌在 tokens.css 五套主题里全部定义过（缺一个就 invalid → 黑字，
+     这正是「变量名拼错 → 声明整条失效 → 兜底恒生效」那类事故的翻版，
+     所以此处只用这 5 个前景 + 2 个底色 + 2 个描边）。
+   语义色锁死不变：--sem-up #FF5C7A（涨/红）/ --sem-down #35E08A（跌/绿）不参与本块。
+   ============================================================ */
+svg[data-svg-style="v2"]{background:var(--bg2);border:1px solid var(--line2)}
+svg[data-svg-style="v2"] [fill="#FBFAF7"]{fill:var(--card2)}
+svg[data-svg-style="v2"] [fill="#FFFFFF"]{fill:var(--card)}
+svg[data-svg-style="v2"] [fill="#1D1D1F"]{fill:var(--t1)}
+svg[data-svg-style="v2"] [fill="#5C5C63"]{fill:var(--t2)}
+svg[data-svg-style="v2"] [fill="#8A6D3B"]{fill:var(--warn-fg)}
+svg[data-svg-style="v2"] [fill="#B3261E"]{fill:var(--danger-fg)}
+svg[data-svg-style="v2"] [fill="#1F7A4D"]{fill:var(--acc2-fg)}
+svg[data-svg-style="v2"] [stroke="#D8D4CB"]{stroke:var(--line2)}
+svg[data-svg-style="v2"] [stroke="#5C5C63"]{stroke:var(--t2)}
+svg[data-svg-style="v2"] [stroke="#8A6D3B"]{stroke:var(--warn-fg)}
+svg[data-svg-style="v2"] [stroke="#B3261E"]{stroke:var(--danger-fg)}
+svg[data-svg-style="v2"] [stroke="#1F7A4D"]{stroke:var(--acc2-fg)}
+/* 内部编号 补映射（MOD-UI3 逐色体检查出来的漏网）：参数关系图/下钻图里还有 3 个色值
+   没进映射表 —— #B42318（锁定节点红，与 help 的 #B3261E 是同一个语义红的不同写法）、
+   #B8BEC9（未声明节点的灰描边）、#1F6FEB（可调节点的蓝）。不映射它们在深色主题下
+   就是三块固定色，换主题不跟随，和 内部编号③ 是同一类病。 */
+svg [fill="#B42318"]{fill:var(--danger-fg)}
+svg [stroke="#B42318"]{stroke:var(--danger-fg)}
+svg [stroke="#B8BEC9"]{stroke:var(--line2)}
+svg [fill="#1F6FEB"]{fill:var(--acc)}
+svg [stroke="#1F6FEB"]{stroke:var(--acc)}
+/* 内部编号 · 总览页主题切换按钮的 4 个色点：它们本来就是「各主题自己的主色」，不属于
+   任何一套令牌，但写死 hex 会让 MOD-UI3（pages 不许有未映射硬编码色）永远红。
+   收成 4 个具名变量，语义写清楚「这是色点，不是主题令牌」，谁也别拿去当正文色用。 */
+:root{--sw-neon:#A855F7;--sw-tool:#4F46E5;--sw-paper:#F5F2EA;--sw-ocean:#2F6FD0}
+/* 总览页运行链路图：同一套映射，但它没有 data-svg-style，单独按 aria-label 锚定 */
+svg[aria-label="运行链路图"]{background:var(--bg2);border:1px solid var(--line2)}
+svg[aria-label="运行链路图"] [fill="#d4f4d4"]{fill:var(--acc2-a10)}
+svg[aria-label="运行链路图"] [fill="#fff3cd"]{fill:var(--acc-a12)}
+svg[aria-label="运行链路图"] [fill="#1b5e1b"]{fill:var(--acc2-fg)}
+svg[aria-label="运行链路图"] [fill="#7a5c00"]{fill:var(--warn-fg)}
+svg[aria-label="运行链路图"] [fill="#b8860b"]{fill:var(--warn-fg)}
+svg[aria-label="运行链路图"] [stroke="#2d7d2d"]{stroke:var(--acc2-fg)}
+svg[aria-label="运行链路图"] [stroke="#b8860b"]{stroke:var(--warn-fg)}
+
+/* ============================================================
+   内部编号 UI3-PALETTE · 分类调色板 + 警示横幅令牌化（内部编号 · MOD-UI3 收口）
+   ------------------------------------------------------------
+   体检出最后 13 个未映射硬编码色值，分三类，修法**故意不同**：
+   ① params.html 参数依赖图 / 分组柱状图的 11 个系列色（GRAPH_PALETTE）。
+      它们是**分类色**不是语义色：13 个组必须彼此可辨，一律塞 --acc / --danger-fg
+      会让 13 个组变成同一个颜色，图直接废掉；也不许借 --sem-up / --sem-down
+      （铁律② 语义色锁死，红涨绿跌不能被图表配色污染）。故新建 --grp-1..11 一整套，
+      明度按主题分两档：深色主题用 400 档（600 档压在深底上发闷），
+      亮色主题（tool/paper）用 600 档（400 档在白底上过浅）。
+   ② overview/risk 的 NF65 红灯横幅 background:#4a4a1f + color:#fff（写死在行内
+      style 里）→ --warn-bg / --warn-ink。深色主题深橄榄底白字，亮色主题浅琥珀底
+      深褐字。--warn-ink 在 tokens.css 的 tool/paper 块已定义（内部编号 补的），此处只给
+      深色主题补白色，且用 :root（0,1,0）——特异性低于 :root[data-theme="tool"]（0,2,0），
+      不会盖掉亮色主题的值。
+   ③ risk.html 4 处 color:#ff7b72（[缺]/取数失败/网络错误）→ var(--danger-fg)。
+   ⚠ 大小写坑：属性选择器匹配的是**字面值**，params.html 的 JS 里写的是小写
+   （#0b6b53），所以这里必须写小写才能真匹配；MOD-UI3 是把 css 转大写再查，
+   大小写都能过检查 —— 「检查器过了」不等于「样式真生效」，故两种大小写都写。
+   ============================================================ */
+/* 深色主题（ink/neon/ocean/amber）· 400 档；每个主题单独一块显式声明：
+   ① 主题选择器必须是「一个块一个选择器」——scripts/check_theme_contrast.py 的
+      THEME_RE 是 :root[data-theme="x"] 紧跟 { 的精确匹配，写成逗号选择器列表它读不到，
+      于是量不出这对颜色（实测会报「缺令牌 --warn-ink/--warn-bg」）。
+      修法是把真源改成可被解析的形状，不是放宽 regex（放宽会把别的写法一起吞掉）。
+   ② --grp-* 只写在 :root 基座上、亮色主题覆盖，深色主题继承即可；
+      --warn-bg/--warn-ink 必须逐主题显式，因为它们要和 tokens.css 的亮色值抢优先级。 */
+:root{
+  /* 内部编号 · P46：这里**只留 --warn-bg**。--warn-ink 是 tokens.css 的主题令牌
+     （tool/paper 各自显式定义），写在裸 :root 会被 P46 判「补丁污染亮色主题」——
+     实测 内部编号 加进来后 P46 直接红。深色四主题各自的块里仍有 --warn-ink:#FFFFFF。 */
+  --warn-bg:#4A4A1F;
+  --grp-1:#34D399;   /* 深绿  <- #0B6B53 */
+  --grp-2:#A78BFA;   /* 紫    <- #8B5CF6 */
+  --grp-3:#FBBF24;   /* 琥珀  <- #D97706 */
+  --grp-4:#22D3EE;   /* 青    <- #0891B2 */
+  --grp-5:#F472B6;   /* 粉    <- #DB2777 */
+  --grp-6:#A3E635;   /* 黄绿  <- #65A30D */
+  --grp-7:#F87171;   /* 红    <- #DC2626 */
+  --grp-8:#FB923C;   /* 橙    <- #EA580C */
+  --grp-9:#2DD4BF;   /* 青绿  <- #059669 */
+  --grp-10:#C4B5FD;  /* 浅紫  <- #7C3AED */
+  --grp-11:#5EEAD4;  /* 浅青  <- #0D9488 */
+}
+:root[data-theme="ink"]{--warn-bg:#4A4A1F;--warn-ink:#FFFFFF;}
+:root[data-theme="neon"]{--warn-bg:#4A4A1F;--warn-ink:#FFFFFF;}
+:root[data-theme="ocean"]{--warn-bg:#4A4A1F;--warn-ink:#FFFFFF;}
+:root[data-theme="amber"]{--warn-bg:#4A4A1F;--warn-ink:#FFFFFF;}
+/* 亮色主题（tool/paper）· 600 档（原值，白底上够深） */
+:root[data-theme="tool"]{
+  --warn-bg:#FFF6E5;
+  --grp-1:#0B6B53; --grp-2:#8B5CF6; --grp-3:#D97706; --grp-4:#0891B2;
+  --grp-5:#DB2777; --grp-6:#65A30D; --grp-7:#DC2626; --grp-8:#EA580C;
+  --grp-9:#059669; --grp-10:#7C3AED; --grp-11:#0D9488;
+}
+:root[data-theme="paper"]{
+  --warn-bg:#FFF6E5;
+  --grp-1:#0B6B53; --grp-2:#8B5CF6; --grp-3:#D97706; --grp-4:#0891B2;
+  --grp-5:#DB2777; --grp-6:#65A30D; --grp-7:#DC2626; --grp-8:#EA580C;
+  --grp-9:#059669; --grp-10:#7C3AED; --grp-11:#0D9488;
+}
+/* 11 个系列色 → 令牌（fill 是小写字面值，两种大小写都写） */
+svg [fill="#0b6b53"]{fill:var(--grp-1)}   svg [fill="#0B6B53"]{fill:var(--grp-1)}
+svg [fill="#8b5cf6"]{fill:var(--grp-2)}   svg [fill="#8B5CF6"]{fill:var(--grp-2)}
+svg [fill="#d97706"]{fill:var(--grp-3)}   svg [fill="#D97706"]{fill:var(--grp-3)}
+svg [fill="#0891b2"]{fill:var(--grp-4)}   svg [fill="#0891B2"]{fill:var(--grp-4)}
+svg [fill="#db2777"]{fill:var(--grp-5)}   svg [fill="#DB2777"]{fill:var(--grp-5)}
+svg [fill="#65a30d"]{fill:var(--grp-6)}   svg [fill="#65A30D"]{fill:var(--grp-6)}
+svg [fill="#dc2626"]{fill:var(--grp-7)}   svg [fill="#DC2626"]{fill:var(--grp-7)}
+svg [fill="#ea580c"]{fill:var(--grp-8)}   svg [fill="#EA580C"]{fill:var(--grp-8)}
+svg [fill="#059669"]{fill:var(--grp-9)}   svg [fill="#059669"]{fill:var(--grp-9)}
+svg [fill="#7c3aed"]{fill:var(--grp-10)}  svg [fill="#7C3AED"]{fill:var(--grp-10)}
+svg [fill="#0d9488"]{fill:var(--grp-11)}  svg [fill="#0D9488"]{fill:var(--grp-11)}
+/* 补大小写：原 M 块只写了大写，params 图里的 #1f6feb / #4f46e5 是小写 → 之前其实没生效 */
+svg [fill="#1f6feb"]{fill:var(--acc)}     svg [stroke="#1f6feb"]{stroke:var(--acc)}
+svg [fill="#4f46e5"]{fill:var(--acc)}

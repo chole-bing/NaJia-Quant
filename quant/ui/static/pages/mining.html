@@ -1,0 +1,911 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>因子挖掘</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<link rel="stylesheet" href="/static/nj_ui_patch.css">  <!-- nj-ui-patch -->
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">A 屏 · 七步：列表 → 新建 → 提交(锁) → 跑 → 每轮 → 中止 → 出包</div>
+      <h1>因子挖掘</h1>
+      <p>每轮 20 假设 / 30 实回测；参数提交即锁，出包看五闸门。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="pill-note" id="a-budget">预算 暂无</span>
+      <span class="pill-note" id="a-src"></span>
+    </div>
+  </header>
+
+  <!-- 问 dsh 内联对话条：因子挖掘。先问清「该挖什么」再进任务列表，避免建完才发现方向错 -->
+  <div data-ask-slot="mining"></div>
+
+  <div class="grid grid--main">
+    <aside class="card">
+      <div class="card__head">
+        <h2>任务列表</h2>
+        <div class="card__head-right"><button class="btn btn--sm" data-act="new">新建任务</button></div>
+      </div>
+      <div class="card__body card__body--tight">
+        <div id="a-list" class="list"></div>
+      </div>
+    </aside>
+
+    <section class="stack">
+      <div id="a-banner"></div>
+
+      <article class="card">
+        <div class="card__head"><h2 id="a-work-title">当前任务</h2>
+          <div class="card__head-right" id="a-work-right"></div></div>
+        <div class="card__body" id="a-work"></div>
+      </article>
+
+      <article class="card" id="a-formcard" hidden>
+        <div class="card__head"><h2>新建任务 · 四组参数</h2>
+          <div class="card__head-right" id="a-form-hint"></div></div>
+        <div class="card__body" id="a-form"></div>
+        <div class="card__foot">
+          <button class="btn btn--primary" data-act="submit">提交并锁定参数</button>
+          <button class="btn" data-act="cancel">取消</button>
+          <span class="lock-note">提交后不可就地修改</span>
+        </div>
+      </article>
+
+      <article class="card" id="a-runbar" hidden>
+        <div class="card__head"><h2>运行进度</h2>
+          <div class="card__head-right" id="a-run-state"></div></div>
+        <div class="card__body">
+          <div class="progress">
+            <div class="progress__track"><div class="progress__fill" id="a-bar" style="width:0%"></div></div>
+            <div class="progress__meta">
+              <span id="a-bar-text">第 0 / 内部轮次</span>
+              <span id="a-bar-budget">已用 0 次回测</span>
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top:14px">
+            <button class="btn btn--primary" data-act="run">开始 / 继续跑一轮</button>
+            <button class="btn" data-act="stop">中止（当前轮跑完停）</button>
+            <button class="btn btn--ghost" data-act="round">看本轮 run card</button>
+            <button class="btn" data-act="finalize">出包</button>
+          </div>
+          <div id="a-run-note" class="small"></div>
+        </div>
+      </article>
+
+      <article class="card" id="a-roundcard" hidden>
+        <div class="card__head"><h2>Run card</h2>
+          <div class="card__head-right" id="a-round-right"></div></div>
+        <div class="card__body" id="a-round"></div>
+      </article>
+
+      <article class="card" id="a-finalcard" hidden>
+        <div class="card__head"><h2>出包结果 · 五闸门</h2>
+          <div class="card__head-right" id="a-final-right"></div></div>
+        <div class="card__body" id="a-final"></div>
+      </article>
+
+      <!-- 内部编号 ①：因子分析。选因子 → 设条件 → 出结果。IC 是真算的：
+           因子值读 d/out/f_daily.parquet，收益读 sh000300，Spearman。
+           个股级因子没有历史行情库 → 接口显式「不可计算」，页面不许显示假 IC。 -->
+      <article class="card" id="a-factorcard">
+        <div class="card__head"><h2>因子分析 · 选因子 → 设条件 → 出结果</h2>
+          <div class="card__head-right" id="a-factor-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">IC = Spearman(因子_t, 沪深300 前向收益_t)，只用两边都非空的交易日。
+            结果会写清读的是哪个 parquet、哪段日期、多少个样本——空结果分「筛太严」与「无数据」两种。</div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end;margin-top:10px">
+            <label class="field"><span>因子</span>
+              <select id="a-f-factor"><option value="">— 全部可算因子 —</option></select></label>
+            <label class="field"><span>回看交易日</span>
+              <input id="a-f-window" type="number" value="120" min="30" max="312" step="1"></label>
+            <label class="field"><span>|IC| 下限</span>
+              <input id="a-f-minic" type="number" value="0" min="0" max="1" step="0.01"></label>
+            <button class="btn btn--primary" id="a-f-go" type="button">出结果</button>
+          </div>
+          <div id="a-factor-out" style="margin-top:12px"></div>
+          <div id="a-factor-detail" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- 内部编号 ①：工具目录。内容由 ast 扫描 engine/ 与 d/f/ 得出，页面不列清单 -->
+      <article class="card" id="a-toolscard">
+        <div class="card__head"><h2>可用工具目录 · 从代码扫出来的</h2>
+          <div class="card__head-right" id="a-tools-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">用途取 docstring、输入取真实签名、失败后果取函数里真的 raise 了哪些异常。
+            扫不到就写「未标注」——不手补。</div>
+          <div class="field" style="margin-top:10px">
+            <input id="a-tools-q" type="text" placeholder="按名字或用途过滤，例：factor / 截面">
+          </div>
+          <div id="a-tools" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- 内部编号 ②：库层。import AST 扫描聚合，版本/摘要取包自述，不手编 -->
+      <article class="card" id="a-libscard">
+        <div class="card__head"><h2>库层 · 第三方库在本项目负责哪一步</h2>
+          <div class="card__head-right" id="a-libs-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">import 全仓 AST 扫描按包名聚合；「是什么」取该包自己的 PyPI Summary，
+            「负责哪一步」取引用文件所在目录的结构语义，引用位置全部真实 file:line。点开一行看全部引用点。</div>
+          <div id="a-libs" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- 内部编号 ③：数据层。kh 接口/复权口径照抄 docstring 原文；parquet 取 pyarrow 元数据 -->
+      <article class="card" id="a-datacard">
+        <div class="card__head"><h2>数据层 · 行情怎么取、口径在哪</h2>
+          <div class="card__head-right" id="a-data-right"></div></div>
+        <div class="card__body">
+          <div class="small muted">kh 接口与复权口径照抄模块 docstring 原文（AST 扫描，不手编）；
+            parquet 行列数取 pyarrow 元数据，不读全表。文件不在就显式标缺。</div>
+          <div id="a-data" style="margin-top:10px"></div>
+        </div>
+      </article>
+
+      <!-- 内部编号 ②：链路。状态与耗时读 state/pipeline 真实记录；产物只用于加严 -->
+      <article class="card" id="a-pipecard">
+        <div class="card__head"><h2>日更链路 · 每步可追踪</h2>
+          <div class="card__head-right" id="a-pipe-right"></div></div>
+        <div class="card__body">
+          <!-- TASK-9/内部编号：实时进度条。数据全部来自 /api/mining/pipeline 的 live 块
+               （后端按 started_at 实算已用时分），前端只渲染不估时；轮询 3s。 -->
+          <div id="a-live"></div>
+          <div class="small muted">状态/耗时来自 <code>state/pipeline/&lt;date&gt;.json</code> 真实记录；
+            记录说 ok 但产物不在 → 判 failed 并点名缺哪个文件。无记录显示「无记录」，不显示绿。</div>
+          <div id="a-pipe" style="margin-top:10px"></div>
+        </div>
+      </article>
+    </section>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = { tasks: [], current: null, form: null, locked: false };
+
+  function $(id) { return document.getElementById(id); }
+  function show(id, on) { $(id).hidden = !on; }
+
+  /* ---------------- 步骤 1：任务列表 ---------------- */
+  function loadTasks() {
+    $('a-list').innerHTML = UI.loadingHtml('加载任务');
+    UI.api('/api/a/tasks').then(function (d) {
+      state.tasks = d.tasks || [];
+      $('a-budget').textContent = '预算余量 ' + (d.budget_disp || '暂无') + ' 次';
+      renderTasks();
+      if (!state.tasks.length) {
+        show('a-formcard', false); show('a-runbar', false);
+        $('a-work').innerHTML = UI.emptyHtml({
+          title: '还没有挖掘任务',
+          hint: '下一步：点右上「新建任务」，填完四组参数后提交（提交即锁定）。',
+          action: '<button class="btn btn--primary btn--sm" data-act="new">新建任务</button>'
+        });
+      } else {
+        var want = UI.hash.get('task');
+        var cur = state.tasks[0];
+        for (var i = 0; i < state.tasks.length; i++) {
+          if (want && state.tasks[i].id === want) cur = state.tasks[i];
+        }
+        selectTask(cur);
+      }
+    }).catch(function (e) {
+      UI.renderError($('a-list'), e, loadTasks, { title: '任务列表加载失败' });
+      $('a-work').innerHTML = '<div class="empty"><div class="empty__title">暂无</div>' +
+        '<div class="small">任务列表没读出来，点左侧红框里的「重试」。</div></div>';
+    });
+  }
+
+  function renderTasks() {
+    $('a-list').innerHTML = state.tasks.map(function (t) {
+      var on = state.current && state.current.id === t.id;
+      return '<button class="list__item" data-act="select" data-id="' + UI.esc(t.id) + '"' +
+        (on ? ' aria-selected="true"' : '') + '>' +
+        '<span class="list__title">' + UI.esc(t.name) + '</span>' +
+        '<span class="list__meta"><span>' + UI.esc(t.id) + '</span>' +
+        '<span>' + (t.status_badge ? UI.badge(t.status, t.status_label) : UI.esc(t.status)) + '</span></span>' +
+        '<span class="list__meta"><span>第 ' + UI.esc(t.round_disp) + '/' + UI.esc(t.total_disp) + ' 轮</span>' +
+        '<span>回测 ' + UI.esc(t.used_backtests_disp) + '</span></span>' +
+        /* 内部编号：先写清「为什么不能点」，别等点完只弹一句 JOB_RUNNING */
+        (t.blocked_reason
+          ? '<span class="list__meta" style="color:var(--danger)"><span>' + UI.esc(t.blocked_reason) + '</span></span>'
+          : '') +
+        '</button>';
+    }).join('') || UI.emptyHtml({ title: '暂无任务', hint: '点右上「新建任务」开始。' });
+  }
+
+  function selectTask(t) {
+    state.current = t;
+    state.locked = true;
+    UI.hash.set('task', t.id);
+    renderTasks();
+    $('a-work-title').textContent = t.name;
+    $('a-work-right').innerHTML = t.status_badge ? UI.badge(t.status, t.status_label) : '';
+    $('a-work').innerHTML = '' +
+      '<dl class="kv">' +
+      '<dt>任务</dt><dd class="mono">' + UI.esc(t.id) + '</dd>' +
+      '<dt>策略类型</dt><dd>' + UI.dash(t.strategy_type_label) + '</dd>' +
+      '<dt>锁定时间</dt><dd class="mono">' + UI.dash(t.locked_at) + '</dd>' +
+      '<dt>创建时间</dt><dd class="mono">' + UI.dash(t.created_at) + '</dd>' +
+      '<dt>进度</dt><dd>第 ' + UI.esc(t.round_disp) + ' / ' + UI.esc(t.total_disp) + ' 轮 · 已用回测 ' +
+      UI.esc(t.used_backtests_disp) + ' / ' + UI.esc(t.budget_disp) + '</dd>' +
+      '<dt>说明</dt><dd>' + UI.dash(t.note) + '</dd>' +
+      '<dt>可点性</dt><dd>' + (t.blocked_reason
+        ? '<span style="color:var(--danger);font-weight:700">' + UI.esc(t.blocked_reason) + '</span>'
+        : '可执行（a/run、a/stop 均无锁）') + '</dd>' +
+      '</dl>' +
+      '<div class="banner banner--warn" style="margin-top:14px"><div class="banner__body">' +
+      '<div class="banner__title">参数已锁定，不可就地修改</div>' +
+      '锁定时间 ' + UI.dash(t.locked_at) + '。要改任何一个影响信号的参数，只能新建任务。</div></div>';
+    show('a-runbar', false);
+    show('a-roundcard', false);
+    show('a-finalcard', false);
+    show('a-formcard', false);
+    // 有锁定任务时，运行条属于它
+    $('a-bar-text').textContent = '第 ' + t.round_disp + ' / ' + t.total_disp + ' 轮';
+    $('a-bar-budget').textContent = '已用 ' + t.used_backtests_disp + ' 次回测';
+    $('a-bar').style.width = (t.bar === null || t.bar === undefined ? 0 : t.bar) + '%';
+    show('a-runbar', true);
+    $('a-run-state').innerHTML = '';
+  }
+
+  /* ---------------- 步骤 1 的失败态 ---------------- */
+
+  /* ---------------- 步骤 2：新建表单 ---------------- */
+  function openForm() {
+    show('a-formcard', true);
+    $('a-form').innerHTML = UI.loadingHtml('加载表单');
+    $('a-form-hint').textContent = '';
+    UI.api('/api/a/form').then(function (d) {
+      state.form = d;
+      $('a-form-hint').textContent = '参数已锁定？' + (d.locked ? '是（表单置灰）' : '否');
+      if (d.locked) {
+        $('a-form').innerHTML = '<div class="banner banner--warn"><div class="banner__body">' +
+          '<div class="banner__title">表单已锁定</div>' + UI.dash(d.lock_notice) + '</div></div>';
+        return;
+      }
+      var html = '<div class="field" data-field="name" style="margin-bottom:16px">' +
+        '<label for="a-name">任务名 <span class="req">*</span></label>' +
+        '<input id="a-name" type="text" data-field-input="name" maxlength="60" placeholder="例如：宽基轮动 v3">' +
+        '<span class="field-msg"></span></div>';
+      html += '<div class="banner banner--warn" style="margin-bottom:16px"><div class="banner__body">' +
+        '<div class="banner__title">第 3 步不可逆</div>' +
+        UI.dash(d.lock_notice) + '</div></div>';
+      (d.groups || []).forEach(function (g) {
+        html += '<fieldset><legend>' + UI.esc(g.title) + '</legend><div class="form-grid">';
+        (g.fields || []).forEach(function (f) {
+          html += renderField(f);
+        });
+        html += '</div></fieldset>';
+      });
+      $('a-form').innerHTML = html;
+      // 下拉一律从 /api/meta/enums 下发
+      (d.groups || []).forEach(function (g) {
+        (g.fields || []).forEach(function (f) {
+          if (f.type === 'select' && f.enum) {
+            var sel = document.querySelector('[data-field-input="' + f.key + '"]');
+            if (sel) UI.fillSelect(sel, f.enum, f.value);
+          }
+        });
+      });
+    }).catch(function (e) {
+      $('a-form').innerHTML = '';
+      UI.renderError($('a-form'), e, openForm, {
+        title: '表单加载失败',
+        hint: '表单拿不到默认值时不允许新建任务（避免用错默认值跑 内部轮次）。'
+      });
+      $('a-form-hint').textContent = '表单置灰';
+    });
+  }
+
+  function renderField(f) {
+    var id = 'af-' + f.key;
+    var input;
+    if (f.type === 'checkbox') {
+      input = '<input id="' + id + '" type="checkbox" data-field-input="' + f.key + '"' + (f.value ? ' checked' : '') + '>';
+    } else if (f.type === 'select') {
+      input = '<select id="' + id + '" data-field-input="' + f.key + '"></select>';
+    } else if (f.type === 'number') {
+      input = '<input id="' + id + '" type="number" data-field-input="' + f.key + '" value="' +
+        UI.esc(f.value) + '"' + (f.min !== undefined && f.min !== null ? ' min="' + f.min + '"' : '') +
+        (f.max !== undefined && f.max !== null ? ' max="' + f.max + '"' : '') +
+        (f.step ? ' step="' + f.step + '"' : '') + '>';
+    } else {
+      input = '<input id="' + id + '" type="text" data-field-input="' + f.key + '" value="' + UI.esc(f.value) + '">';
+    }
+    return '<div class="field" data-field="' + f.key + '">' +
+      '<label for="' + id + '">' + UI.esc(f.label) + '</label>' + input +
+      (f.help ? '<span class="hint">' + UI.esc(f.help) + '</span>' : '') +
+      '<span class="field-msg"></span></div>';
+  }
+
+  /* ---------------- 步骤 3：提交（锁） ---------------- */
+  function collectForm() {
+    var out = {};
+    var nodes = document.querySelectorAll('[data-field-input]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var k = n.getAttribute('data-field-input');
+      if (n.type === 'checkbox') out[k] = n.checked;
+      else if (n.type === 'number') out[k] = n.value === '' ? null : Number(n.value);
+      else out[k] = n.value;
+    }
+    return out;
+  }
+
+  function submitForm() {
+    var payload = collectForm();
+    payload.name = (payload.name || '').trim();
+    payload.strategy_type = 'rotation';
+    // 清掉旧的字段错误
+    var bad = document.querySelectorAll('.field.is-invalid');
+    for (var i = 0; i < bad.length; i++) bad[i].classList.remove('is-invalid');
+
+    $('a-banner').innerHTML = UI.loadingHtml('提交中');
+    UI.api('/api/a/task', { method: 'POST', body: payload }).then(function (d) {
+      if (d && d.ok === false) {
+        ($('a-banner')).innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">校验未通过（未锁定）</div>' +
+          (d.errors || []).map(function (x) { return UI.esc(x.field) + '：' + UI.esc(x.message); }).join('<br>') +
+          '</div></div>';
+        (d.errors || []).forEach(function (x) {
+          var f = document.querySelector('[data-field="' + x.field + '"]');
+          if (f) {
+            f.classList.add('is-invalid');
+            var m = f.querySelector('.field-msg');
+            if (m) m.textContent = x.message;
+          }
+        });
+        return;
+      }
+      $('a-banner').innerHTML = '<div class="banner banner--ok"><div class="banner__body">' +
+        '<div class="banner__title">参数已锁定于 ' + UI.esc(d.locked_at) + '</div>' +
+        UI.esc(d.warning || '') + '</div></div>';
+      // 表单转只读
+      var nodes = document.querySelectorAll('#a-form [data-field-input]');
+      for (var i = 0; i < nodes.length; i++) nodes[i].disabled = true;
+      state.locked = true;
+      selectTask(d.task);
+      show('a-formcard', false);
+      loadTasks();
+      UI.toast('任务已创建并锁定：' + d.task.id, 'ok');
+    }).catch(function (e) {
+      UI.renderError($('a-banner'), e, submitForm, { title: '提交失败' });
+    });
+  }
+
+  /* ---------------- 步骤 4：开始跑 ---------------- */
+  function startRun() {
+    $('a-run-note').innerHTML = '<span class="muted">正在请求运行…</span>';
+    UI.api('/api/a/run', { method: 'POST', body: { task_id: state.current ? state.current.id : null } })
+      .then(function (d) {
+        if (d && d.ok === false) {
+          $('a-run-note').innerHTML = '<div class="banner banner--danger" style="margin-top:12px">' +
+            '<div class="banner__body"><div class="banner__title">' + UI.esc(d.error_code || '不能开跑') + '</div>' +
+            UI.esc(d.message) + '</div></div>';
+          return;
+        }
+        $('a-run-note').innerHTML = '<span class="muted">' + UI.esc(d.message || '已开始') + '</span>';
+        $('a-bar-text').textContent = '第 ' + d.round_disp + ' / ' + d.total_disp + ' 轮';
+        $('a-bar-budget').textContent = '已用 ' + d.used_backtests_disp + ' / ' + d.budget_total_disp + ' 次回测';
+        $('a-bar').style.width = (d.bar === null || d.bar === undefined ? 0 : d.bar) + '%';
+        $('a-run-state').innerHTML = d.status_badge ? UI.badge(d.state, d.status_label) : '';
+        loadRound(d.round);
+        loadTasks();
+      }).catch(function (e) {
+        UI.renderError($('a-run-note'), e, startRun, { title: '开跑失败' });
+      });
+  }
+
+  function stopRun() {
+    UI.api('/api/a/stop', { method: 'POST', body: {} }).then(function (d) {
+      $('a-run-state').innerHTML = d.status_badge ? UI.badge(d.state, d.status_label) : '';
+      $('a-run-note').innerHTML = '<div class="banner banner--warn" style="margin-top:12px"><div class="banner__body">' +
+        '<div class="banner__title">' + UI.esc(d.status_label || '已中止') + '</div>' + UI.esc(d.message) + '</div></div>';
+      UI.toast('已请求中止（当前轮跑完停）', 'warn');
+      loadTasks();
+    }).catch(function (e) {
+      UI.renderError($('a-run-note'), e, stopRun, { title: '中止失败' });
+    });
+  }
+
+  /* ---------------- 步骤 5：run card ---------------- */
+  function loadRound(n) {
+    show('a-roundcard', true);
+    $('a-round').innerHTML = UI.loadingHtml('加载 run card');
+    $('a-round-right').textContent = '';
+    var url = '/api/a/round' + (n ? '?n=' + encodeURIComponent(n) : '');
+    UI.api(url).then(function (d) {
+      $('a-round-right').textContent = '第 ' + d.round_disp + ' / 内部轮次';
+      var rows = (d.top5 || []).map(function (r) {
+        var invalid = (r.verdict === 'invalid');
+        return '<tr' + (invalid ? ' class="muted"' : '') + '>' +
+          '<td class="num">' + UI.esc(r.rank) + '</td>' +
+          '<td><b>' + UI.esc(r.factor) + '</b><div class="pill-note">' + UI.esc(r.name) + ' · ' + UI.esc(r.symbol) + '</div></td>' +
+          '<td class="num mono-num">' + (invalid ? '暂无' : UI.esc(r.ic_disp)) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(r.fitness_disp) + '</td>' +
+          '<td>' + '<span class="tag tag--line">' + UI.esc(r.verdict_label || '暂无') + '</span>' +
+          (invalid ? ' <span class="tag tag--line">invalid</span>' : '') + '</td>' +
+          '</tr>';
+      }).join('');
+      var audit = (d.audit || []).map(function (a) {
+        return '<li><span class="tag tag--line">' + UI.esc(a.level_label || '提示') + '</span> ' + UI.esc(a.text) + '</li>';
+      }).join('');
+      $('a-round').innerHTML = '' +
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th class="num">#</th><th>因子 / 标的</th><th class="num">IC</th>' +
+        '<th class="num">fitness</th><th>verdict</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<dl class="kv" style="margin-top:14px">' +
+        '<dt>谱系</dt><dd class="mono">' + UI.dash(d.lineage) + '</dd>' +
+        '<dt>预算</dt><dd>已用 ' + UI.esc(d.budget.used_disp) + ' / ' + UI.esc(d.budget.total_disp) +
+        ' 次回测</dd>' +
+        '<dt>完成时间</dt><dd class="mono">' + UI.dash(d.finished_at) + '</dd></dl>' +
+        '<div class="banner" style="margin-top:14px"><div class="banner__body">' +
+        '<div class="banner__title">审计告警</div><ul class="small">' + (audit || '<li>无</li>') + '</ul></div></div>';
+    }).catch(function (e) {
+      UI.renderError($('a-round'), e, function () { loadRound(n); }, { title: 'run card 加载失败' });
+    });
+  }
+
+  /* ---------------- 步骤 7：出包 ---------------- */
+  function finalize() {
+    show('a-finalcard', true);
+    $('a-final').innerHTML = UI.loadingHtml('出包中');
+    UI.api('/api/a/finalize', { method: 'POST', body: {} }).then(function (d) {
+      $('a-final-right').innerHTML = d.rank_badge ? UI.badge(d.rank, d.rank_label) : '';
+      var rows = (d.gates || []).map(function (g) {
+        return '<tr><td class="mono">' + UI.esc(g.key) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(g.value_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.esc(g.threshold_disp) + '</td>' +
+          '<td>' + (g.passed ? '通过' : '未过') + '</td>' +
+          '<td class="small muted">' + UI.dash(g.detail) + '</td></tr>';
+      }).join('');
+      var blockers = (d.blockers || []).map(function (b) {
+        return '<li><b>' + UI.esc(b.gate) + '</b>：' + UI.esc(b.reason) + '</li>';
+      }).join('');
+      $('a-final').innerHTML = '' +
+        '<div class="row"><span class="pill-note">包号</span><span class="mono">' + UI.dash(d.package_id) + '</span>' +
+        '<span class="spacer"></span>' + (d.rank_badge ? UI.badge(d.rank, d.rank_label) : '') + '</div>' +
+        '<div class="table-wrap" style="margin-top:12px"><table class="table table--tight">' +
+        '<thead><tr><th>闸门</th><th class="num">实测</th><th class="num">阈值</th><th>结果</th><th>说明</th></tr></thead>' +
+        '<tbody>' + rows + '</tbody></table></div>' +
+        (blockers ? '<div class="banner banner--danger" style="margin-top:14px"><div class="banner__body">' +
+          '<div class="banner__title">未过的闸门（只能出 draft）</div><ul class="small">' + blockers + '</ul></div></div>'
+          : '<div class="banner banner--ok" style="margin-top:14px"><div class="banner__body">' +
+            '<div class="banner__title">五闸门全过 → official</div>可以进入风控预览。</div></div>') +
+        '<div class="row" style="margin-top:14px"><a class="btn btn--sm" href="/d">去风控预览</a>' +
+        '<span class="pill-note">' + UI.dash(d.note) + '</span></div>';
+      UI.toast('出包完成：' + d.package_id + '（' + (d.rank_label || d.rank) + '）', d.rank === 'official' ? 'ok' : 'warn');
+    }).catch(function (e) {
+      UI.renderError($('a-final'), e, finalize, { title: '出包失败' });
+    });
+  }
+
+  /* ---------------- 内部编号 ①：工具目录（ast 扫描） ---------------- */
+  var toolState = { all: [], q: '' };
+
+  function loadTools() {
+    $('a-tools').innerHTML = UI.loadingHtml('扫描 engine/ 与 d/f/');
+    UI.api('/api/mining/tools').then(function (d) {
+      toolState.all = d.tools || [];
+      $('a-tools-right').textContent = d.tools_n + ' 个 · ' + d.files_scanned + ' 个文件 · 无说明 ' + d.doc_missing;
+      renderTools();
+    }).catch(function (e) {
+      UI.renderError($('a-tools'), e, loadTools, { title: '工具目录加载失败' });
+    });
+  }
+
+  function renderTools() {
+    var q = toolState.q.toLowerCase();
+    var list = toolState.all.filter(function (t) {
+      if (!q) return true;
+      return (t.id + ' ' + t.purpose).toLowerCase().indexOf(q) >= 0;
+    });
+    if (!list.length) {
+      $('a-tools').innerHTML = UI.emptyHtml({ title: '没有匹配的工具', hint: '换个关键词，或清空过滤框' });
+      return;
+    }
+    // 104 个工具全量铺开会把整页撑到 5000px，链路卡被压到看不见。
+    // 默认只铺 30 行，剩下的靠过滤框找——条数照实显示，不假装只有 30 个。
+    var CAP = 30;
+    var shown = list.slice(0, CAP);
+    $('a-tools').innerHTML = '<div class="small muted">显示 ' + shown.length + ' / ' +
+      list.length + ' 个（过滤后）· 全量 ' + toolState.all.length +
+      (list.length > CAP ? '，输入关键词缩小范围' : '') + '</div>' +
+      '<div class="table-wrap" style="margin-top:8px"><table class="table table--tight">' +
+      '<thead><tr><th>工具</th><th>① 是什么（用途/输入/输出）</th>' +'<th>② 怎么用</th><th>③ 出错怎么办</th></tr></thead><tbody>' +
+      shown.map(function (t) {
+        return '<tr><td class="mono small"><a href="#" title="' + UI.esc(t.file) + ':' + t.line +
+          '" style="text-decoration:none">' + UI.esc(t.id) + '</a>' +
+          '<div class="muted" style="font-size:11px">' + UI.esc(t.file) + ':' + t.line + '</div></td>' +
+          '<td class="small">' + UI.esc(t.purpose) +
+            '<div class="mono" style="font-size:11px;margin-top:4px">入参 ' + UI.esc(t.inputs) + '</div>' +
+            '<div class="mono" style="font-size:11px">返回 ' + UI.esc(t.output) + '</div></td>' +
+          '<td class="mono" style="font-size:11px;white-space:pre-wrap">' + UI.esc(t.usage || '—') + '</td>' +
+          '<td class="small">' + UI.esc(t.on_error || t.failure || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  /* ---------------- 内部编号 ②：库层 ---------------- */
+  function loadLibs() {
+    $('a-libs').innerHTML = UI.loadingHtml('扫描全仓 import');
+    UI.api('/api/mining/libs').then(function (d) {
+      $('a-libs-right').textContent = d.libs_n + ' 个第三方库 · ' + d.files_scanned + ' 个文件';
+      if (!d.libs || !d.libs.length) {
+        $('a-libs').innerHTML = UI.emptyHtml({ title: '没有扫到第三方 import', hint: d.note || '' });
+        return;
+      }
+      $('a-libs').innerHTML = '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>库（版本）</th><th>是什么（包自述）</th><th>在本项目负责哪一步</th>' +
+        '<th class="num">引用文件</th><th>引用位置（点开看全部）</th></tr></thead><tbody>' +
+        d.libs.map(function (lib) {
+          var sites = (lib.sites || []).map(function (s) {
+            return '<div class="mono" style="font-size:11px">' + UI.esc(s.file) + ':' + s.line + '</div>';
+          }).join('');
+          return '<tr><td class="mono small"><b>' + UI.esc(lib.name) + '</b>' +
+            '<div class="muted" style="font-size:11px">' + UI.esc(lib.version || '未安装') + '</div></td>' +
+            '<td class="small">' + UI.esc(lib.summary) + '</td>' +
+            '<td class="small">' + (lib.steps || []).map(UI.esc).join('<br>') + '</td>' +
+            '<td class="num mono-num">' + lib.files_n + '</td>' +
+            '<td><details><summary class="small" style="cursor:pointer">前 ' + (lib.sites || []).length +
+              ' 处</summary>' + sites + '</details>' +
+            '<div class="muted" style="font-size:11px;margin-top:4px">' + UI.esc(lib.on_error || '') + '</div></td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }).catch(function (e) {
+      UI.renderError($('a-libs'), e, loadLibs, { title: '库层加载失败' });
+    });
+  }
+
+  /* ---------------- 内部编号 ③：数据层 ---------------- */
+  function loadData() {
+    $('a-data').innerHTML = UI.loadingHtml('扫描 kh/复权模块与 parquet 元数据');
+    UI.api('/api/mining/data').then(function (d) {
+      $('a-data-right').textContent = d.modules_n + ' 个口径模块 · ' + d.parquet_scanned + ' 个 parquet';
+      var modHtml = (d.modules || []).map(function (m) {
+        var fns = (m.functions || []).map(function (f) {
+          return '<div class="mono" style="font-size:11px;margin-top:2px">' + UI.esc(f.name) +
+            UI.esc(f.inputs) + ' — ' + UI.esc(f.purpose) +
+            (f.raises && f.raises.length ? '（抛 ' + UI.esc(f.raises.join('/')) + '）' : '') + '</div>';
+        }).join('');
+        if (!m.exists) {
+          return '<div class="banner banner--danger"><div class="banner__title">' + UI.esc(m.module) +
+            ' 文件不在</div><div class="banner__body small">' + UI.esc(m.note || '') + '</div></div>';
+        }
+        return '<div style="margin-bottom:10px"><div class="mono small"><b>' + UI.esc(m.file) + '</b></div>' +
+          '<div class="small" style="margin-top:4px">' + UI.esc(m.doc_head) + '</div>' +
+          (m.doc_missing ? '<div class="muted" style="font-size:11px">模块无 docstring（显式标缺）</div>' : '') +
+          fns + '</div>';
+      }).join('');
+      var pqRows = (d.parquet || []).slice(0, 40).map(function (p) {
+        return '<tr><td class="mono small">' + UI.esc(p.path) + '</td>' +
+          '<td class="num mono-num">' + (p.rows === null ? '—' : p.rows.toLocaleString()) + '</td>' +
+          '<td class="num mono-num">' + (p.cols === null ? '—' : p.cols) + '</td>' +
+          '<td class="num mono-num">' + (p.bytes / 1048576).toFixed(1) + ' MB</td>' +
+          '<td class="small muted">' + UI.esc(p.mtime || '') + '</td>' +
+          '<td class="small">' + (p.meta_error ? '<span style="color:#b42318">' + UI.esc(p.meta_error) + '</span>' : '') + '</td></tr>';
+      }).join('');
+      $('a-data').innerHTML = modHtml +
+        '<div class="table-wrap"><table class="table table--tight">' +
+        '<thead><tr><th>数据文件</th><th class="num">行数</th><th class="num">列</th>' +
+        '<th class="num">大小</th><th>修改时间</th><th></th></tr></thead><tbody>' + pqRows +
+        '</tbody></table></div>' +
+        ((d.parquet || []).length > 40 ? '<div class="small muted">只列最大的 40 个 / 共 ' + d.parquet.length + '</div>' : '');
+    }).catch(function (e) {
+      UI.renderError($('a-data'), e, loadData, { title: '数据层加载失败' });
+    });
+  }
+
+  /* ---------------- 内部编号 ②：日更链路（读真实记录） ---------------- */
+  var ST_COLOR = { ok: 'ok', failed: 'danger', skipped: 'warn', unknown: '' };
+
+  /* ---------------- 内部编号：链路时间轴 ----------------
+     数据全部来自 /api/mining/pipeline 的 history 块（state/pipeline 真源，逐日九步记录态）。
+     没有数据就显式说无，不画假图；每格 title 带日期/步/状态，悬停可读。 */
+  function renderPipeTimeline(history) {
+    if (!history || !history.length) {
+      return '<div style="margin-top:14px"><div class="small"><b>链路时间轴</b></div>' +
+        '<div class="small muted" style="margin-top:6px">state/pipeline 没有任何一天记录，' +
+        '时间轴无可画——这里显式说无，不画假图。</div></div>';
+    }
+    var stepKeys = [];
+    var seen = {};
+    history.forEach(function (h) {
+      (h.steps || []).forEach(function (s) {
+        if (!seen[s.key]) { seen[s.key] = true; stepKeys.push(s.key); }
+      });
+    });
+    function dot(hDate, key) {
+      var st = 'missing';
+      (hDate.steps || []).some(function (s) { if (s.key === key) { st = s.status; return true; } return false; });
+      var color = st === 'ok' ? 'var(--ok)'
+        : (st === 'skipped' ? 'var(--t3)'
+          : (st === 'running' ? 'var(--warn)' : 'var(--danger)'));
+      var label = st === 'missing' ? '当天无此步记录' : st;
+      return '<td style="padding:3px 6px;text-align:center">' +
+        '<span title="' + UI.esc(hDate.date + ' · ' + key + ' · ' + label) + '" style="display:inline-block;' +
+        'width:14px;height:14px;border-radius:3px;background:' + color + '"></span></td>';
+    }
+    var head = '<tr><th class="small" style="text-align:left">日期</th>' +
+      history.map(function (h) {
+        return '<th class="small num" style="padding:3px 6px">' + UI.esc(h.date || '?') + '</th>';
+      }).join('') + '</tr>';
+    var verdictRow = '<tr><td class="small muted">当日判定</td>' +
+      history.map(function (h) {
+        return '<td class="small num" style="padding:3px 6px;white-space:nowrap">' + UI.esc(h.verdict || '—') + '</td>';
+      }).join('') + '</tr>';
+    var body = stepKeys.map(function (k) {
+      return '<tr><td class="small mono" style="white-space:nowrap">' + UI.esc(k) + '</td>' +
+        history.map(function (h) { return dot(h, k); }).join('') + '</tr>';
+    }).join('');
+    return '<div style="margin-top:14px"><div class="small"><b>链路时间轴</b>' +
+      '<span class="muted">（近 ' + history.length + ' 天 · 逐日九步记录态：绿 ok / 灰 skipped / 红 failed·unknown / 无点 = 当天无此步）</span></div>' +
+      '<div class="table-wrap" style="margin-top:6px"><table class="table table--tight" style="font-size:12px">' +
+      '<thead>' + head + '</thead><tbody>' + verdictRow + body + '</tbody></table></div>' +
+      '<div class="small muted" style="margin-top:4px">来源：/api/mining/pipeline → history（state/pipeline/*.json，记录态；' +
+      '产物加严只对最新一天生效，历史天不倒扣）。</div></div>';
+  }
+
+  function loadPipe() {
+    $('a-pipe').innerHTML = UI.loadingHtml('读 state/pipeline');
+    UI.api('/api/mining/pipeline').then(function (d) {
+      if (!d.steps || !d.steps.length) {
+        $('a-pipe-right').textContent = '无记录';
+        $('a-pipe').innerHTML = UI.emptyHtml({
+          title: '还没有任何一天记录', hint: d.note || '跑一次 d.pipeline 才会出现'
+        });
+        return;
+      }
+      var s = d.summary || {};
+      $('a-pipe-right').textContent = d.as_of + ' · ' + (s.verdict || '');
+      $('a-pipe').innerHTML =
+        '<div class="small muted">记录文件：' + UI.esc(d.source_file) + '（历史 ' +
+        d.days_on_record + ' 天）</div>' +
+        '<div class="table-wrap" style="margin-top:8px"><table class="table table--tight">' +
+        '<thead><tr><th>步</th><th>状态</th><th class="num">耗时</th><th class="num">行数</th>' +
+        '<th>产物（点击看是否存在）</th><th>上次成功</th><th>上次失败</th></tr></thead><tbody>' +
+        d.steps.map(function (x) {
+          var art = x.artifact;
+          var artCell = art ? '<span class="mono small">' + UI.esc(art.path) + '</span>' +
+            (art.exists
+              ? '<div class="muted" style="font-size:11px">' + UI.esc(art.mtime || '') +
+                (art.lines ? ' · ' + art.lines + ' 行' : (art.bytes ? ' · ' + art.bytes + ' B' : '')) + '</div>'
+              : '<div style="font-size:11px;color:#b42318">缺失：' + UI.esc((x.missing_files || []).join('、')) + '</div>')
+            : '<span class="muted small">' + (x.state === 'skipped' ? '本步不产文件' : '无产物记录') + '</span>';
+          return '<tr><td class="small"><b>' + UI.esc(x.key) + '</b><div class="muted" style="font-size:11px">' +
+            UI.esc(x.name || '') + '</div></td>' +
+            '<td>' + (ST_COLOR[x.state] ? UI.badge(x.state, x.state) : UI.esc(x.state)) +
+            (x.artifact_broken ? '<div style="font-size:11px;color:#b42318">产物不在，记录已判红</div>' : '') + '</td>' +
+            '<td class="num mono-num">' + (x.elapsed_ms === null || x.elapsed_ms === undefined ? '—' :
+              (x.elapsed_ms >= 1000 ? (x.elapsed_ms / 1000).toFixed(1) + 's' : x.elapsed_ms + 'ms')) + '</td>' +
+            '<td class="num mono-num">' + (x.rows === null || x.rows === undefined ? '—' : x.rows) + '</td>' +
+            '<td>' + artCell + '</td>' +
+            '<td class="small">' + (x.last_ok_date ? UI.esc(x.last_ok_date) : '<span class="muted">无成功记录</span>') + '</td>' +
+            '<td class="small">' + (x.last_fail ? UI.esc(x.last_fail.date + '：' + (x.last_fail.error || '')) :
+              '<span class="muted">无失败记录</span>') + '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        ((s.bad && s.bad.length) ?
+          '<div class="banner banner--danger" style="margin-top:12px"><div class="banner__body">' +
+          '<div class="banner__title">' + s.bad.length + ' 步异常</div><ul class="small">' +
+          s.bad.map(function (b) {
+            return '<li><b>' + UI.esc(b.key) + '</b> ' + UI.esc(b.state) +
+              (b.missing.length ? '：缺 ' + UI.esc(b.missing.join('、')) : '') + '</li>';
+          }).join('') + '</ul></div></div>'
+          : '<div class="banner banner--ok" style="margin-top:12px"><div class="banner__body">' +
+            '九步全部 ok（有记录的这一天）</div></div>') +
+        renderPipeTimeline(d.history || []);
+    }).catch(function (e) {
+      UI.renderError($('a-pipe'), e, loadPipe, { title: '链路加载失败' });
+    });
+  }
+
+  /* ---------------- TASK-9/内部编号：运行链路实时进度 ----------------
+     后端真实上报：d.pipeline 每步先落 status=running+started_at，结束原子改写终态；
+     已用时分 = 服务器 now − started_at（服务器端算好），前端只渲染、不估时。
+     运行中 3s 轮询即时刷新；未运行回落显示上次结果；刷新页面从接口重读，进度不丢。 */
+  var livePrevRunning = false;
+  function fmtHMS(sec) {
+    sec = Math.max(0, Math.floor(sec));
+    var h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+    return (h ? h + ' 时 ' : '') + ((h || m) ? m + ' 分 ' : '') + s + ' 秒';
+  }
+  function renderLive(lv) {
+    var el = $('a-live');
+    if (!el) return;
+    if (!lv) {
+      el.innerHTML = '<div class="small muted">后端未返回 live 块（running 判据缺位时不画假进度）</div>';
+      livePrevRunning = false;
+      return;
+    }
+    if (!lv.running) {
+      el.innerHTML = '<div class="banner banner--info" style="padding:8px 12px"><div class="banner__body small">' +
+        '当前没有链路在跑 · 回落显示上次结果：<b>' + UI.esc(lv.last_as_of || '—') + '</b>' +
+        (lv.last_updated_at ? '（记录更新于 ' + UI.esc(lv.last_updated_at) + '）' : '') +
+        '</div></div>';
+      if (livePrevRunning) { loadPipe(); }   // 刚结束 → 表格刷新一次（每步真实耗时入表）
+      livePrevRunning = false;
+      return;
+    }
+    livePrevRunning = true;
+    var pct = Math.round(((lv.finished || 0) / (lv.N || 9)) * 100);
+    var failed = lv.failed || [];
+    var chips = (lv.steps || []).map(function (s) {
+      var st = s.status === 'running' ? '' : s.status;   // running 走默认样式
+      return '<span style="margin-right:6px">' + UI.badge(st, s.key + (s.is_current ? ' ▶' : '')) + '</span>';
+    }).join('');
+    el.innerHTML =
+      '<div class="progress" style="margin-bottom:8px">' +
+        '<div class="progress__track"><div class="progress__fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="progress__meta"><span><b>第 ' + UI.esc(lv.k) + ' / ' + UI.esc(lv.N) + ' 步 · ' +
+          UI.esc(lv.current_step_name || lv.current_step || '') + ' · 已用 ' +
+          (lv.elapsed_sec === null || lv.elapsed_sec === undefined
+            ? '—（' + UI.esc(lv.elapsed_note || '后端未给耗时') + '）'
+            : fmtHMS(lv.elapsed_sec)) +
+          '</b></span></div>' +
+      '</div>' +
+      '<div style="margin-bottom:6px">' + chips + '</div>' +
+      failed.map(function (f) {
+        return '<div class="banner banner--danger" style="margin-top:4px"><div class="banner__body small">' +
+          '<div class="banner__title">' + UI.esc(f.key) + ' 异常（输出全文）</div>' +
+          '<div style="white-space:pre-wrap;font-family:var(--mono,monospace);font-size:12px">' +
+          UI.esc(f.error || '') + '</div></div></div>';
+      }).join('');
+  }
+  function pollLive() {
+    UI.api('/api/mining/pipeline').then(function (d) { renderLive(d && d.live); }).catch(function () { });
+  }
+  setInterval(pollLive, 3000);
+
+  /* ---------------- 事件委托 ---------------- */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'new') { ev.preventDefault(); openForm(); }
+    else if (act === 'select') {
+      ev.preventDefault();
+      var id = el.getAttribute('data-id');
+      for (var i = 0; i < state.tasks.length; i++) {
+        if (state.tasks[i].id === id) selectTask(state.tasks[i]);
+      }
+    }
+    else if (act === 'submit') { ev.preventDefault(); submitForm(); }
+    else if (act === 'cancel') { ev.preventDefault(); show('a-formcard', false); }
+    else if (act === 'run') { ev.preventDefault(); startRun(); }
+    else if (act === 'stop') { ev.preventDefault(); stopRun(); }
+    else if (act === 'round') {
+      ev.preventDefault();
+      var cur = state.current && state.current.progress ? state.current.progress.round : 1;
+      loadRound(cur || 1);
+    }
+    else if (act === 'finalize') { ev.preventDefault(); finalize(); }
+  });
+
+  /* ---------------- 内部编号 因子分析（真算 IC） ---------------- */
+  function factorRow(r) {
+    var prov = r.provenance || {};
+    return '<tr class="row-click" data-f="' + UI.esc(r.factor) + '" style="cursor:pointer">' +
+      '<td><b>' + UI.esc(r.factor) + '</b></td>' +
+      '<td class="num">' + (r.ic === null || r.ic === undefined ? '—' : r.ic.toFixed(4)) + '</td>' +
+      '<td class="num">' + UI.esc(r.samples) + '</td>' +
+      '<td>' + UI.esc(r.verdict) + '</td>' +
+      '<td class="small muted">' + UI.esc(r.from || '—') + ' ~ ' + UI.esc(r.to || '—') +
+      '<div class="pill-note">' + UI.esc(prov.factor_src || '') + ' · ' + UI.esc(prov.return_src || '') + '</div></td></tr>';
+  }
+
+  function renderFactor(d) {
+    var out = $('a-factor-out');
+    if (!d.ok) {
+      out.innerHTML = '<div class="empty">' + UI.esc(d.message || '因子分析失败') + '</div>';
+      return;
+    }
+    if (!d.count) {
+      out.innerHTML = '<div class="empty"><b>' + UI.esc(d.message || '无结果') + '</b>' +
+        '<div class="pill-note">空结果类型：' + UI.esc(d.empty_kind || 'unknown') + '</div></div>';
+      return;
+    }
+    $('a-factor-right').innerHTML = '<span class="pill-note">' + d.count + ' 行 · window=' +
+      UI.esc(d.window) + ' 日 · 前向 ' + UI.esc(d.horizon) + ' 日</span>';
+    out.innerHTML = '<div class="table-wrap"><table class="table table--tight">' +
+      '<thead><tr><th>因子</th><th class="num">IC</th><th class="num">样本天数</th>' +
+      '<th>结论</th><th>区间 / 出处</th></tr></thead><tbody>' +
+      d.rows.map(factorRow).join('') + '</tbody></table></div>' +
+      '<div class="pill-note" style="margin-top:8px">IC 为真算：因子值读 ' +
+      '<code>d/out/f_daily.parquet</code>，收益读 <code>d/data/index_ext/sh000300.parquet</code>；' +
+      '未取到数据的因子不会出现在表里（不补零、不猜）。</div>';
+  }
+
+  function runFactor() {
+    var q = '?window=' + encodeURIComponent($('a-f-window').value || 120) +
+      '&min_ic=' + encodeURIComponent($('a-f-minic').value || 0);
+    var f = $('a-f-factor').value;
+    if (f) { q += '&factor=' + encodeURIComponent(f); }
+    $('a-factor-out').innerHTML = UI.loadingHtml('真算 IC');
+    UI.api('/api/factor/analyze' + q).then(renderFactor).catch(function (e) {
+      UI.renderError($('a-factor-out'), e, runFactor, { title: '因子分析失败' });
+    });
+  }
+
+  function loadFactorIndex() {
+    UI.api('/api/factor/analyze?window=120').then(function (d) {
+      if (!d.ok) { renderFactor(d); return; }
+      var sel = $('a-f-factor');
+      (d.rows || []).slice().sort(function (a, b) { return a.factor < b.factor ? -1 : 1; })
+        .forEach(function (r) {
+          var o = document.createElement('option');
+          o.value = r.factor; o.textContent = r.factor + '（|IC| ' + Math.abs(r.ic).toFixed(3) + '）';
+          sel.appendChild(o);
+        });
+      renderFactor(d);
+    }).catch(function (e) {
+      UI.renderError($('a-factor-out'), e, loadFactorIndex, { title: '因子清单加载失败' });
+    });
+  }
+
+
+  /* 逐日明细：点一行看「哪一天、因子值多少、次日涨跌多少」 */
+  function renderSeries(d) {
+    if (!d.ok) {
+      $('a-factor-detail').innerHTML = '<div class="empty">' + UI.esc(d.message || '明细不可用') + '</div>';
+      return;
+    }
+    $('a-factor-detail').innerHTML = '<b>' + UI.esc(d.factor) + ' · 最近 ' + d.count +
+      ' 个交易日</b><div class="table-wrap" style="margin-top:6px"><table class="table table--tight">' +
+      '<thead><tr><th>日期</th><th class="num">因子值</th><th class="num">次日收益</th><th>计入 IC</th></tr></thead><tbody>' +
+      (d.rows || []).map(function (r) {
+        return '<tr><td class="mono">' + UI.esc(r.date) + '</td>' +
+          '<td class="num">' + (r.factor_value === null ? '—' : r.factor_value) + '</td>' +
+          '<td class="num">' + (r.fwd_return === null ? '—' :
+            (r.fwd_return * 100).toFixed(3) + '%') + '</td>' +
+          '<td>' + (r.counted ? '是' : '<span class="muted">否（缺一边）</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="pill-note">' + UI.esc(d.note) + ' 来源：' +
+      UI.esc(d.src.factor) + ' + ' + UI.esc(d.src.return) + '</div>';
+  }
+
+  function loadSeries(f) {
+    $('a-factor-detail').innerHTML = UI.loadingHtml('读逐日明细');
+    UI.api('/api/factor/series?factor=' + encodeURIComponent(f) +
+      '&window=' + encodeURIComponent($('a-f-window').value || 120))
+      .then(renderSeries).catch(function (e) {
+        UI.renderError($('a-factor-detail'), e, function () { loadSeries(f); }, { title: '明细加载失败' });
+      });
+  }
+
+  document.addEventListener('click', function (ev) {
+    var tr = ev.target.closest ? ev.target.closest('tr.row-click') : null;
+    if (tr && tr.getAttribute('data-f')) { loadSeries(tr.getAttribute('data-f')); }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    loadTasks();
+    loadTools();
+    loadLibs();
+    loadData();
+    loadPipe();
+    loadFactorIndex();
+    $('a-f-go').addEventListener('click', runFactor);
+    $('a-f-factor').addEventListener('change', runFactor);
+  });
+
+  document.addEventListener('input', function (ev) {
+    if (ev.target && ev.target.id === 'a-tools-q') {
+      toolState.q = ev.target.value || '';
+      renderTools();
+    }
+  });
+})();
+</script>
+<script src="/static/nj_steps.js"></script>  <!-- nj-steps -->
+</body>
+</html>

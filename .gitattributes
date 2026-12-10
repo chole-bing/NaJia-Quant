@@ -1,0 +1,9 @@
+# 批处理文件必须 CRLF 换行。
+# 事故：2026-12-03「打开任务看板.bat」以纯 LF + UTF-8 落盘，cmd.exe 按字节切行错位，
+# 导致 "'/c' 不是内部或外部命令"、中文全部乱码，服务起不来却一路执行到开浏览器。
+# 加这条后，无论 core.autocrlf 怎么设，*.bat / *.cmd 检出都是 CRLF。
+*.bat   text eol=crlf
+*.cmd   text eol=crlf
+
+# 编码约定：本项目批处理统一 GBK（代码页 936），Python 统一 UTF-8。
+# git 只按字节存，不做编码转换，故此处无需额外声明。

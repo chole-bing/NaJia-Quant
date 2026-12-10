@@ -1,0 +1,545 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>盘感转策略</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<link rel="stylesheet" href="/static/nj_ui_patch.css">  <!-- nj-ui-patch -->
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">C 屏 · 七步：选类型 → 问答 → 预览 → 生成 → 草稿模式 → 草稿包</div>
+      <h1>盘感转策略</h1>
+      <p>一次一问，答案变成 config_json，再渲染成代码；草稿包的风控入口在服务端也会被拦。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="pill-note" id="c-mode-tag">模式 暂无</span>
+      <span class="pill-note" id="c-src"></span>
+    </div>
+  </header>
+
+  <div id="c-banner"></div>
+
+  <!-- NF77-内部编号 策略供给三数同框（口径来源：内部编号 / 探针 P03 · 内部状态目录/probe_report_41.json） -->
+  <section id="nf77-supply-trio" aria-label="策略供给三数同框" style="border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:12px 16px;margin:12px 0">
+    <div style="font-size:13px;opacity:.8;margin-bottom:6px">策略供给 · 三数同框（口径来源：内部编号 / 探针 P03）</div>
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-weight:600">
+      <span>已开发 <b style="font-size:20px">2</b> 套</span>
+      <span>用途 = 测试脚手架 test_scaffold</span>
+      <span>可交付生产 <b style="font-size:20px">0</b> 套</span>
+    </div>
+  </section>
+
+  <!-- 问 dsh 内联对话条：盘感转策略。转译前最需要的是把「盘感」说清楚 -->
+  <div data-ask-slot="pitch"></div>
+
+  <div class="stack">
+    <!-- ① 选类型 -->
+    <article class="card">
+      <div class="card__head"><h2>① 选策略类型</h2>
+        <div class="card__head-right" id="c-types-right"></div></div>
+      <div class="card__body">
+        <div class="grid grid--2" id="c-types"></div>
+      </div>
+    </article>
+
+    <!-- 内部编号 方法论库：加一种理论 = 加一个 yaml，不改代码 -->
+    <article class="card" id="c-methods-card">
+      <div class="card__head"><h2>方法论库 · 适配不同盘感</h2>
+        <div class="card__head-right" id="c-methods-count"></div></div>
+      <div class="card__body">
+        <div class="banner banner--warn"><div class="banner__body">
+          <div class="banner__title">这里不是写死的几个选项</div>
+          每种方法论一个 yaml（<code>c/methods/*.yaml</code>）：写清适用盘感、必答问题、参数槽位、生成模板、依据。
+          <b>加一种理论 = 加一个 yaml，不用改代码。</b>
+          标「仅参考」的尚未接进生成链路——能看原理、能借它的问法，但不能直接出策略包，不假装能用。
+        </div></div>
+        <div id="c-methods" style="margin-top:12px"></div>
+        <div class="small muted" style="margin-top:10px">
+          您的盘感不属于任何已有方法论？用下方「自由文本」用大白话描述即可，系统明确标为未校验。
+        </div>
+      </div>
+    </article>
+
+    <!-- 内部编号 自由文本兜底：三步闸门 draft → confirm → materialize（未确认不许落 config） -->
+    <article class="card" id="c-freeform-card">
+      <div class="card__head"><h2>都不像？用大白话描述你的盘感</h2>
+        <div class="card__head-right"><span class="pill-note">产出恒标「未校验」</span></div></div>
+      <div class="card__body">
+        <div class="banner banner--warn"><div class="banner__body">
+          <div class="banner__title">这不是 AI 理解，是关键词识别</div>
+          系统按固定规则把词翻译成槽位，认出来的每一项都会列明「哪个词 → 哪个字段」；
+          认不出来的会列成「待补」，<b>不会替您猜</b>。产物在人工确认前是 <code>draft</code>，
+          未确认就落 config 会被服务端拒绝（409）。
+        </div></div>
+        <div class="field">
+          <label for="c-ff-text">盘感描述</label>
+          <textarea id="c-ff-text" rows="3" placeholder="例：510300.SH 突破 60 日新高就买，跌破 20 日线卖，半仓，止损 8%，日线"></textarea>
+          <span class="hint">写清三件事最有用：买什么（代码）、什么时候买、什么时候卖。</span>
+        </div>
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="ff-submit">生成骨架（未校验）</button>
+          <button class="btn" data-act="ff-confirm" disabled>我已核对，确认这份骨架</button>
+        </div>
+        <div id="c-ff-out" style="margin-top:12px"></div>
+      </div>
+    </article>
+
+    <!-- ② 问答 -->
+    <article class="card" id="c-qcard" hidden>
+      <div class="card__head"><h2>② 逐轮问答</h2>
+        <div class="card__head-right" id="c-q-progress"></div></div>
+      <div class="card__body">
+        <div id="c-q"></div>
+        <div class="form-actions" style="margin-top:14px">
+          <button class="btn" data-act="back">上一问</button>
+          <button class="btn btn--primary" data-act="answer">提交这一问</button>
+          <span class="pill-note" id="c-q-hint"></span>
+        </div>
+        <details style="margin-top:14px">
+          <summary class="small muted">已答内容（改前面的答案会重算后续默认值）</summary>
+          <div id="c-answers" style="margin-top:8px"></div>
+        </details>
+      </div>
+    </article>
+
+    <!-- ③ 预览 -->
+    <article class="card" id="c-previewcard" hidden>
+      <div class="card__head"><h2>③ 预览：config_json ↔ 渲染代码</h2>
+        <div class="card__head-right">字段与代码行对应处高亮</div></div>
+      <div class="card__body">
+        <div class="grid grid--split">
+          <div><div class="small muted" style="margin-bottom:6px">config_json</div>
+            <pre class="code" id="c-config"></pre></div>
+          <div><div class="small muted" style="margin-bottom:6px">渲染代码</div>
+            <pre class="code" id="c-code"></pre>
+            <div class="small" id="c-fieldmap" style="margin-top:10px"></div></div>
+        </div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn" data-act="preview">刷新预览</button>
+          <button class="btn btn--primary" data-act="finalize">④ 生成正式包</button>
+        </div>
+        <div id="c-final-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑤⑥ 草稿模式 -->
+    <article class="card">
+      <div class="card__head"><h2>⑤⑥ 草稿模式与草稿包</h2>
+        <div class="card__head-right">服务端拦截，不靠界面置灰</div></div>
+      <div class="card__body">
+        <div class="banner banner--warn"><div class="banner__body">
+          <div class="banner__title">开草稿模式后会发生什么</div>
+          顶部出现常驻红横幅（不可关闭）；本次生成的包 rank=draft；「去风控」在<b>服务端</b>抛异常——
+          直接发 HTTP 请求也过不去。
+        </div></div>
+        <div class="form-actions" style="margin-top:12px">
+          <button class="btn btn--danger" data-act="mode">开启自由草稿模式</button>
+          <button class="btn" data-act="draft">出草稿包</button>
+          <button class="btn" data-act="tod" disabled aria-disabled="true">去风控</button>
+          <span class="pill-note" id="c-tod-hint">草稿包上这个入口永远是灰的。</span>
+        </div>
+        <div id="c-draft-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = {
+    type: null,
+    seen: [],
+    idx: 0,
+    answers: {},
+    mode: 'guided',
+    finalized: null,
+    pkg: null
+  };
+
+  function $(id) { return document.getElementById(id); }
+  function btn(act) { return document.querySelector('[data-act="' + act + '"]'); }
+
+  /* ① 类型 */
+  function loadTypes() {
+    $('c-types').innerHTML = UI.loadingHtml('加载类型');
+    loadMethods();
+    UI.api('/api/c/types').then(function (d) {
+      var list = d.types || [];
+      $('c-types').innerHTML = list.map(function (t) {
+        var checked = (state.type === t.value) || (!state.type && list[0] === t);
+        return '<label class="card" style="cursor:pointer">' +
+          '<div class="card__body">' +
+          '<div class="row"><input type="radio" name="ctype" value="' + UI.esc(t.value) + '"' +
+          (checked ? ' checked' : '') + ' data-act="pick-type" style="margin:0">' +
+          '<b>' + UI.esc(t.label) + '</b><span class="tag tag--line">' + (t.questions || '暂无') + ' 问</span></div>' +
+          '<div class="small t2" style="margin-top:6px">' + UI.dash(t.desc) + '</div>' +
+          '</div></label>';
+      }).join('') || UI.emptyHtml({ title: '没有可用类型', hint: '检查 /api/c/types' });
+      if (!state.type && list.length) selectType(list[0].value);
+    }).catch(function (e) {
+      UI.renderError($('c-types'), e, loadTypes, { title: '类型加载失败' });
+    });
+  }
+
+  /* 内部编号 方法论库：每条来自一个 yaml，字段缺不缺由 methods_loader 判，页面不自己兜底 */
+  function loadMethods() {
+    var box = $('c-methods');
+    if (!box) return;
+    box.innerHTML = UI.loadingHtml('加载方法论库');
+    UI.api('/api/c/methods').then(function (d) {
+      var list = d.methods || [];
+      var files = d.files_n;
+      $('c-methods-count').textContent = list.length + ' 种 · c/methods/*.yaml' +
+        (files ? '（目录里 ' + files + ' 个文件）' : '');
+      box.innerHTML = list.map(function (m) {
+        var tag = m.executable
+          ? '<span class="tag tag--ok">可生成</span>'
+          : '<span class="tag tag--line">仅参考 · 未接生成链路</span>';
+        var bad = (m.errors || []).length
+          ? '<div class="banner banner--danger" style="margin-top:8px"><div class="banner__body">' +
+            '字段校验未过：' + UI.esc((m.errors || []).join('；')) + '</div></div>'
+          : '';
+        var qs = (m.questions || []).map(function (q) {
+          return '<li class="small" style="margin:3px 0">' + UI.esc(q) + '</li>';
+        }).join('') || '<li class="small muted">（无）</li>';
+        var ss = (m.slots || []).map(function (s) {
+          return '<tr><td style="padding:3px 6px"><code>' + UI.esc(s.key) + '</code></td>' +
+            '<td style="padding:3px 6px">' + UI.esc(s.meaning) + '</td>' +
+            '<td style="padding:3px 6px">' + UI.esc(s.range) + '</td>' +
+            '<td style="padding:3px 6px">' + UI.esc(s.default) + '</td></tr>';
+        }).join('');
+        return '<details class="card" style="margin-bottom:8px">' +
+          '<summary style="cursor:pointer;padding:8px 12px">' +
+          '<b>' + UI.esc(m.name) + '</b> ' + tag +
+          ' <span class="small muted">' + UI.esc(m.id) + ' · ' +
+          (m.questions || []).length + ' 问 · ' + (m.slots || []).length + ' 参数</span></summary>' +
+          '<div style="padding:4px 14px 14px">' +
+          '<div class="small"><b>适用盘感（大白话）</b>' +
+          '<div style="white-space:pre-wrap;margin-top:3px">' + UI.dash(m.fit) + '</div></div>' +
+          '<div class="small" style="margin-top:10px"><b>必答问题</b><ul style="margin:4px 0 0 18px">' + qs + '</ul></div>' +
+          '<div class="small" style="margin-top:10px"><b>参数槽位</b>' +
+          (ss ? '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:4px">' +
+            '<thead><tr class="muted"><th style="text-align:left;padding:3px 6px">key</th>' +
+            '<th style="text-align:left;padding:3px 6px">含义</th>' +
+            '<th style="text-align:left;padding:3px 6px">取值标准</th>' +
+            '<th style="text-align:left;padding:3px 6px">默认</th></tr></thead><tbody>' + ss +
+            '</tbody></table>' : '<div class="muted" style="margin-top:3px">（无）</div>') + '</div>' +
+          '<details style="margin-top:10px"><summary class="small muted">生成模板 / 决策依据 / 来源文件</summary>' +
+          '<pre class="code" style="margin-top:6px;white-space:pre-wrap">' + UI.dash(m.template) + '</pre>' +
+          '<div class="small" style="margin-top:6px"><b>依据</b><div style="white-space:pre-wrap">' + UI.dash(m.basis) + '</div></div>' +
+          '<div class="small muted" style="margin-top:6px">来源：' + UI.esc(m.source) + '</div>' +
+          '</details>' + bad +
+          '</div></details>';
+      }).join('') || UI.emptyHtml({ title: '方法论库为空', hint: '检查 c/methods/*.yaml 是否存在' });
+    }).catch(function (e) {
+      UI.renderError(box, e, loadMethods, { title: '方法论库加载失败' });
+    });
+  }
+
+  /* 内部编号 自由文本兜底：draft（未校验）→ 人工确认 → 落 config。
+     产物恒标 unverified；认不出来的槽位列在「待补」，不替老板猜。 */
+  var ffState = { draft_id: null };
+
+  function ffSubmit() {
+    var box = $('c-ff-out');
+    var ta = $('c-ff-text');
+    var text = ta ? ta.value : '';
+    if (!text.trim()) { UI.toast('先写一句盘感', 'warn'); return; }
+    box.innerHTML = UI.loadingHtml('识别中');
+    UI.api('/api/c/freeform', { method: 'POST', body: { text: text } }).then(function (d) {
+      ffState.draft_id = d.draft_id || null;
+      ffRender(d);
+      var btn = document.querySelector('[data-act="ff-confirm"]');
+      if (btn) btn.disabled = !ffState.draft_id;
+      UI.toast('骨架已生成（未校验）', 'warn');
+    }).catch(function (e) {
+      UI.renderError(box, e, ffSubmit, { title: '识别失败' });
+    });
+  }
+
+  function ffRender(d) {
+    var sk = d.skeleton || {};
+    var rows = Object.keys(sk).map(function (k) {
+      var v = sk[k];
+      var val = (v === null || v === undefined) ? '<span class="muted">未识别</span>' : UI.esc(
+        Array.isArray(v) ? v.join('/') : v);
+      return '<tr><td style="padding:3px 6px"><code>' + UI.esc(k) + '</code></td>' +
+        '<td style="padding:3px 6px">' + val + '</td></tr>';
+    }).join('');
+    var mapped = (d.mapped || []).map(function (m) {
+      return '<li class="small"><code>' + UI.esc(m.rule_id) + '</code> 「' + UI.esc(m.matched) +
+        '」→ <b>' + UI.esc(m.field) + '</b></li>';
+    }).join('');
+    var miss = (d.unresolved || []).map(function (x) {
+      return '<li class="small">' + UI.esc(x) + '</li>';
+    }).join('');
+    $('c-ff-out').innerHTML =
+      '<div class="banner banner--danger"><div class="banner__body">' +
+      '<div class="banner__title">未校验 · 来源=自由文本</div>' +
+      UI.esc(d.note || '需人工确认后才能落 config') +
+      '<span class="small mono" style="margin-left:8px">' + UI.esc(d.path || '') + '</span></div></div>' +
+      '<table style="width:100%;font-size:12px;border-collapse:collapse;margin-top:10px">' +
+      '<thead><tr class="muted"><th style="text-align:left;padding:3px 6px">槽位</th>' +
+      '<th style="text-align:left;padding:3px 6px">识别结果</th></tr></thead><tbody>' + rows +
+      '</tbody></table>' +
+      '<div class="small" style="margin-top:10px"><b>怎么认出来的</b>' +
+      (mapped ? '<ul style="margin:4px 0 0 18px">' + mapped + '</ul>' : '<div class="muted">一条都没认出来</div>') +
+      '</div>' +
+      '<div class="small" style="margin-top:10px"><b>待补（系统不替你猜）</b>' +
+      (miss ? '<ul style="margin:4px 0 0 18px">' + miss + '</ul>' : '<div class="muted">无</div>') +
+      '</div>';
+  }
+
+  function ffConfirm() {
+    if (!ffState.draft_id) { UI.toast('先生成骨架', 'warn'); return; }
+    UI.api('/api/c/freeform/confirm', {
+      method: 'POST',
+      body: { draft_id: ffState.draft_id, confirmed_by: '看板用户（盘感转策略页）' }
+    }).then(function (d) {
+      UI.api('/api/c/freeform/materialize', { method: 'POST', body: { draft_id: ffState.draft_id } })
+        .then(function (m) {
+          UI.toast('已确认并落 config：' + (m.config_path || ''), 'ok');
+          var box = $('c-ff-out');
+          box.insertAdjacentHTML('afterbegin',
+            '<div class="banner"><div class="banner__body"><b>已确认 · 已落 config</b> ' +
+            UI.esc(m.config_path || '') + '（rank=draft，出包前仍需过五闸门）</div></div>');
+          document.querySelector('[data-act="ff-confirm"]').disabled = true;
+        })
+        .catch(function (e) { UI.toast('落 config 被拒：' + (e.message || e), 'danger'); });
+    }).catch(function (e) {
+      UI.toast('确认失败：' + (e.message || e), 'danger');
+    });
+  }
+
+  function selectType(v) {
+    state.type = v;
+    UI.hash.set('type', v);
+    loadTemplate(v);
+  }
+
+  /* ② 模板与问答 */
+  function loadTemplate(typeVal) {
+    $('c-qcard').hidden = false;
+    $('c-q').innerHTML = UI.loadingHtml('加载问题');
+    var url = '/api/c/template' + (typeVal ? '?type=' + encodeURIComponent(typeVal) : '');
+    UI.api(url).then(function (d) {
+      if (d && d.ok === false) {
+        $('c-q').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">' + UI.esc(d.error_code) + '</div>' + UI.esc(d.message) + '</div></div>';
+        return;
+      }
+      state.seen = [];
+      state.idx = 0;
+      state.total = d.total || 1;
+      pushQuestion(d.question, d.index);
+      renderQuestion();
+      $('c-previewcard').hidden = false;
+      loadPreview();
+    }).catch(function (e) {
+      UI.renderError($('c-q'), e, function () { loadTemplate(typeVal); }, { title: '模板加载失败' });
+    });
+  }
+
+  function pushQuestion(q, idx) {
+    if (!q) return;
+    state.seen[state.seen.length] = q;
+    state.idx = (idx === undefined || idx === null) ? state.seen.length - 1 : Math.min(idx, state.seen.length - 1);
+  }
+
+  function renderQuestion() {
+    var q = state.seen[state.idx];
+    $('c-q-progress').textContent = '共 ' + (state.total || '暂无') + ' 问 · 第 ' + ((state.idx || 0) + 1) + ' 问';
+    if (!q) {
+      $('c-q').innerHTML = UI.emptyHtml({ title: '问答已全部完成', hint: '下一步：看下面的预览，然后生成正式包。' });
+      return;
+    }
+    var cur = state.answers[q.id];
+    var input;
+    if (q.kind === 'select') {
+      input = '<select id="c-answer">' + (q.options || []).map(function (o) {
+        var sel = (cur !== undefined ? String(cur) === String(o.value) : String(o.value) === String(q.default));
+        return '<option value="' + UI.esc(o.value) + '"' + (sel ? ' selected' : '') + '>' + UI.esc(o.label) + '</option>';
+      }).join('') + '</select>';
+    } else {
+      input = '<input id="c-answer" type="text" value="' + UI.esc(cur !== undefined ? cur : (q.default || '')) + '">';
+    }
+    $('c-q').innerHTML =
+      '<div class="field"><label for="c-answer">' + UI.esc(q.text) + '</label>' + input +
+      (q.why ? '<span class="hint">为什么问：' + UI.esc(q.why) + '</span>' : '') +
+      '<span class="field-msg" id="c-q-msg"></span></div>' +
+      '<div class="small muted" style="margin-top:6px">答案会写进 config_json 的对应槽位；改前面的答案，后面的默认值会重算。</div>';
+    var box = $('c-answers');
+    var keys = Object.keys(state.answers);
+    box.innerHTML = keys.length ? '<dl class="kv">' + keys.map(function (k) {
+      return '<dt class="mono">' + UI.esc(k) + '</dt><dd>' + UI.esc(state.answers[k]) + '</dd>';
+    }).join('') + '</dl>' : '<span class="small muted">还没有已答内容</span>';
+  }
+
+  function answer() {
+    var q = state.seen[state.idx];
+    if (!q) return;
+    var box = $('c-answer');
+    var val = box ? box.value : '';
+    if (!val) {
+      $('c-q-msg').textContent = '这一问不能为空';
+      $('c-q-msg').parentNode.classList.add('is-invalid');
+      return;
+    }
+    UI.api('/api/c/answer', { method: 'POST', body: { id: q.id, value: val } }).then(function (d) {
+      if (d && d.ok === false) {
+        $('c-q-msg').textContent = d.message || '答案不合法';
+        return;
+      }
+      state.answers = d.answered || state.answers;
+      if (d.done) {
+        state.idx = state.seen.length;
+        state.seen[state.idx] = null;
+        state.total = d.total || state.total;
+        renderQuestion();
+        loadPreview();
+        UI.toast('问答完成，可以生成包了', 'ok');
+        return;
+      }
+      state.total = d.total || state.total;
+      if (d.next) {
+        // 只有前进到新问题时才入栈
+        if (d.index >= state.seen.length || state.seen[state.idx + 1] === undefined) {
+          state.seen[d.index] = d.next;
+        }
+        state.idx = d.index;
+      }
+      renderQuestion();
+      loadPreview();
+    }).catch(function (e) {
+      $('c-q-msg').textContent = '';
+      UI.renderError($('c-q'), e, answer, { title: '提交答案失败' });
+    });
+  }
+
+  /* ③ 预览 */
+  function loadPreview() {
+    $('c-config').textContent = '加载中…';
+    $('c-code').textContent = '';
+    UI.api('/api/c/preview').then(function (d) {
+      $('c-config').textContent = d.config_pretty || '暂无';
+      $('c-code').innerHTML = (d.code_lines || []).map(function (ln) {
+        var hl = (d.field_map || []).some(function (m) { return m.line === ln.n; });
+        return '<span class="code-line' + (hl ? ' hl' : '') + '"><span class="ln">' + ln.n + '</span>' +
+          UI.esc(ln.text) + '</span>';
+      }).join('');
+      $('c-fieldmap').innerHTML = (d.field_map || []).map(function (m) {
+        return '<div class="mono small">' + UI.esc(m.field) + ' ← ' + UI.esc(m.source) +
+          (m.line ? ' · 代码第 ' + m.line + ' 行' : '') + '</div>';
+      }).join('') || '<span class="muted">暂无字段映射</span>';
+    }).catch(function (e) {
+      $('c-config').textContent = '';
+      UI.renderError($('c-config'), e, loadPreview, { title: '预览加载失败' });
+    });
+  }
+
+  /* ④ 生成 */
+  function finalize() {
+    $('c-final-out').innerHTML = UI.loadingHtml('生成中');
+    UI.api('/api/c/finalize', { method: 'POST', body: {} }).then(function (d) {
+      state.finalized = d;
+      $('c-final-out').innerHTML = '<dl class="kv">' +
+        '<dt>包号</dt><dd class="mono">' + UI.dash(d.package_id) + '</dd>' +
+        '<dt>sha256</dt><dd class="mono small">' + UI.dash(d.sha256) + '</dd>' +
+        '<dt>rank</dt><dd>' + (d.rank_badge ? UI.badge(d.rank, d.rank_label) : UI.dash(d.rank)) + '</dd>' +
+        '<dt>渲染一致性</dt><dd>' + (d.render_deterministic ? '两次一致' : '不一致（模板有问题）') + '</dd>' +
+        '</dl><div class="small muted" style="margin-top:8px">' + UI.dash(d.note) + '</div>';
+      UI.toast('已生成：' + d.package_id, 'ok');
+    }).catch(function (e) {
+      UI.renderError($('c-final-out'), e, finalize, { title: '生成失败' });
+    });
+  }
+
+  /* ⑤ 草稿模式 */
+  function toggleMode() {
+    UI.api('/api/c/mode', { method: 'POST', body: { mode: 'freeform' } }).then(function (d) {
+      state.mode = d.mode;
+      $('c-mode-tag').textContent = '模式 ' + (d.mode_label || d.mode);
+      if (d.banner) {
+        // 常驻红横幅，不可关闭
+        $('c-banner').innerHTML = '<div class="banner banner--danger banner--sticky"><div class="banner__body">' +
+          '<div class="banner__title">自由草稿模式已开启（不可关闭）</div>' + UI.esc(d.banner) + '</div></div>';
+      }
+      btn('tod').disabled = true;
+      btn('tod').setAttribute('aria-disabled', 'true');
+      $('c-tod-hint').textContent = '草稿模式下「去风控」恒为灰，服务端同样拒绝。';
+      UI.toast('已切换为自由草稿模式', 'danger');
+    }).catch(function (e) {
+      UI.renderError($('c-banner'), e, toggleMode, { title: '切换模式失败' });
+    });
+  }
+
+  /* ⑥ 草稿包 */
+  function draft() {
+    $('c-draft-out').innerHTML = UI.loadingHtml('出草稿包');
+    UI.api('/api/c/draft', { method: 'POST', body: {} }).then(function (d) {
+      state.pkg = d;
+      $('c-draft-out').innerHTML = '<dl class="kv">' +
+        '<dt>包号</dt><dd class="mono">' + UI.dash(d.package_id) + '</dd>' +
+        '<dt>rank</dt><dd>' + (d.rank_badge ? UI.badge(d.rank, d.rank_label) : UI.dash(d.rank)) + '</dd>' +
+        '<dt>去风控</dt><dd>' + (d.d_entry_enabled ? '可用' : '置灰') + '</dd>' +
+        '<dt>拦截原因</dt><dd class="small">' + UI.dash(d.blocked_reason) + '</dd>' +
+        '</dl>';
+      btn('tod').disabled = true;
+      UI.toast('草稿包已生成，风控入口已拦截', 'warn');
+    }).catch(function (e) {
+      UI.renderError($('c-draft-out'), e, draft, { title: '出草稿包失败' });
+    });
+  }
+
+  /* 事件 */
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-act') === 'pick-type') {
+      selectType(t.value);
+    }
+  });
+
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'pick-type') return;
+    if (act === 'back') {
+      ev.preventDefault();
+      if (state.idx > 0) { state.idx -= 1; renderQuestion(); }
+      return;
+    }
+    if (act === 'answer') { ev.preventDefault(); answer(); return; }
+    if (act === 'ff-submit') { ev.preventDefault(); ffSubmit(); return; }
+    if (act === 'ff-confirm') { ev.preventDefault(); if (!el.disabled) ffConfirm(); return; }
+    if (act === 'preview') { ev.preventDefault(); loadPreview(); return; }
+    if (act === 'finalize') { ev.preventDefault(); finalize(); return; }
+    if (act === 'mode') { ev.preventDefault(); toggleMode(); return; }
+    if (act === 'draft') { ev.preventDefault(); draft(); return; }
+    if (act === 'tod') {
+      ev.preventDefault();
+      if (!el.disabled) window.location.href = '/d';
+    }
+  });
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var t = UI.hash.get('type');
+    if (t) state.type = t;
+    loadTypes();
+  });
+})();
+</script>
+<script src="/static/nj_steps.js"></script>  <!-- nj-steps -->
+</body>
+</html>

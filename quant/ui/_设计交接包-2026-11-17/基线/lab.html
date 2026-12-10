@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>样式样张 I · 三主题对照 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="../tokens.css">
+<style>
+/* ============================================================
+   样张 I：三主题对照（ink / tool / paper）
+   令牌真源已外置到 ../tokens.css —— 本文件不再定义任何主题色值。
+   保留 --fs:13px 作页面级密度覆盖（参数台样张 II 是 12.5px）。
+   规则：页面里不出现硬编码色值，只用变量
+   ============================================================ */
+:root{
+  --fs:13px;                          /* 页面级覆盖：本页密度比参数台松 */
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--t1);
+  font:var(--fs)/1.55 var(--font);
+  -webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(900px 420px at 78% -8%,var(--acc-soft),transparent 70%);
+  background-repeat:no-repeat;
+}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1120px;margin:0 auto;padding:18px 20px 60px}
+
+/* ---------- 顶栏 ---------- */
+.top{
+  position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:14px;
+  height:50px;padding:0 20px;
+  background:color-mix(in srgb,var(--bg) 88%,transparent);
+  border-bottom:1px solid var(--line);backdrop-filter:blur(8px);
+}
+.brand{display:flex;align-items:baseline;gap:7px;font-weight:600;letter-spacing:.2px}
+.brand i{width:7px;height:7px;border-radius:2px;background:var(--acc);box-shadow:var(--glow);display:inline-block}
+.brand small{color:var(--t3);font-weight:400;font-size:11.5px}
+.top__right{margin-left:auto;display:flex;align-items:center;gap:10px}
+.hint{color:var(--t3);font-size:11.5px}
+
+/* ---------- 分段控件 ---------- */
+.seg{display:inline-flex;padding:2px;gap:2px;background:var(--bg2);border:1px solid var(--line);border-radius:9px}
+.seg button{
+  appearance:none;border:0;background:transparent;color:var(--t2);
+  font:inherit;font-size:12px;line-height:1;padding:6px 11px;border-radius:7px;cursor:pointer;
+  transition:background .14s,color .14s;
+}
+.seg button:hover{color:var(--t1)}
+.seg button[aria-pressed="true"]{background:var(--card);color:var(--t1);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.seg button[aria-pressed="true"] .dot{background:var(--acc);box-shadow:var(--glow)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--t3);display:inline-block;margin-right:6px;vertical-align:1px}
+
+/* ---------- 卡片 ---------- */
+.card{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);
+  box-shadow:var(--shadow);margin-top:16px;overflow:hidden;
+}
+.card__h{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 16px;border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,var(--card2),transparent);
+}
+.card__h h2{font-size:13px;font-weight:600;letter-spacing:.2px}
+.card__h .sub{color:var(--t3);font-size:11.5px}
+.card__h .seg{margin-left:auto}
+.card__b{padding:16px}
+
+/* ---------- 参数行：标签单独一行 + 控件占满宽（窄屏 755 也不挤） ---------- */
+.prow{padding:11px 0;border-bottom:1px dashed var(--line)}
+.prow:last-child{border-bottom:0;padding-bottom:2px}
+.prow__k{
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:7px;
+}
+.prow__k b{color:var(--t1);font-weight:600;font-size:12.5px}
+.prow__k span{font-size:10.5px;color:var(--t3);line-height:1.5}
+.prow__k .right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.prow__v{min-width:0}
+
+/* ---------- 滑动选择 ---------- */
+.slider{position:relative;padding:2px 0 20px}
+.slider input[type=range]{
+  -webkit-appearance:none;appearance:none;width:100%;height:22px;background:transparent;margin:0;cursor:pointer;
+}
+.slider input[type=range]:focus{outline:none}
+/* 轨道：用两层线性渐变画「已选段 / 未选段」+ 刻度用 background-image 打点 */
+.slider input[type=range]::-webkit-slider-runnable-track{
+  height:6px;border-radius:99px;
+  background:
+    linear-gradient(90deg,var(--acc) 0%,var(--acc) var(--pct,40%),var(--line2) var(--pct,40%),var(--line2) 100%);
+}
+.slider input[type=range]::-webkit-slider-thumb{
+  -webkit-appearance:none;appearance:none;
+  width:16px;height:16px;margin-top:-5px;border-radius:50%;
+  background:var(--card);border:2px solid var(--acc);box-shadow:var(--glow),0 1px 3px rgba(0,0,0,.3);
+  transition:transform .12s;
+}
+.slider input[type=range]:active::-webkit-slider-thumb{transform:scale(1.14)}
+.slider input[type=range]:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px var(--acc-soft),var(--glow)}
+.slider input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:var(--line2)}
+.slider input[type=range]::-moz-range-progress{height:6px;border-radius:99px;background:var(--acc)}
+.slider input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--card);border:2px solid var(--acc)}
+
+/* 刻度（离散档位） */
+.ticks{position:absolute;left:0;right:0;top:24px;height:16px;pointer-events:none}
+.ticks i{
+  position:absolute;top:0;width:1px;height:4px;background:var(--line2);
+  transform:translateX(-.5px);transition:background .14s,height .14s;
+}
+.ticks i.on{background:var(--acc);height:6px}
+.ticks b{
+  position:absolute;top:6px;transform:translateX(-50%);
+  font:11px/1 var(--mono);color:var(--t3);transition:color .14s;
+}
+.ticks b.on{color:var(--acc)}
+
+/* ---------- 数字选择 ---------- */
+.num{
+  display:inline-flex;align-items:center;height:32px;
+  background:var(--card2);border:1px solid var(--line2);border-radius:9px;overflow:hidden;
+  transition:border-color .14s,box-shadow .14s;
+}
+.num:focus-within{border-color:var(--acc-line);box-shadow:0 0 0 3px var(--acc-soft)}
+.num button{
+  appearance:none;border:0;background:transparent;color:var(--t2);
+  width:28px;height:100%;font:16px/1 var(--mono);cursor:pointer;
+  transition:background .12s,color .12s;
+}
+.num button:hover{background:var(--acc-soft);color:var(--acc)}
+.num button:active{background:var(--acc-line)}
+.num input{
+  width:66px;height:100%;border:0;background:transparent;color:var(--t1);
+  text-align:center;font:13px/1 var(--mono);font-variant-numeric:tabular-nums;
+}
+.num input:focus{outline:none}
+.num input::-webkit-outer-spin-button,.num input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.num--wide input{width:84px}
+
+/* ---------- 内联：滑动 + 数字并存 ---------- */
+.duo{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px}
+.duo .slider{padding-bottom:0}
+.duo .slider .ticks{display:none}
+
+/* ---------- 徽章 ---------- */
+.badge{
+  display:inline-flex;align-items:center;gap:5px;height:20px;padding:0 7px;border-radius:6px;
+  font-size:11px;line-height:1;white-space:nowrap;
+  background:var(--acc-soft);color:var(--acc);border:1px solid var(--acc-line);
+}
+.badge--warn{background:rgba(186,117,23,.12);color:#BA7517;border-color:rgba(186,117,23,.4)}
+.badge--mute{background:transparent;color:var(--t3);border-color:var(--line2)}
+.badge--ok{background:rgba(15,110,86,.12);color:var(--down);border-color:rgba(15,110,86,.35)}
+
+/* ---------- 表格（紧凑） ---------- */
+.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+.tbl th{
+  text-align:left;font-weight:500;color:var(--t3);font-size:11px;letter-spacing:.4px;
+  text-transform:uppercase;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap;
+}
+.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl tbody tr:hover td{background:var(--acc-soft)}
+.tbl .r{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+
+/* ---------- 密度对照 ---------- */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kpi{display:flex;gap:22px;flex-wrap:wrap}
+.kpi div{min-width:96px}
+.kpi em{display:block;font:11px/1.6 var(--font);color:var(--t3);font-style:normal}
+.kpi b{font:20px/1.3 var(--mono);font-variant-numeric:tabular-nums;letter-spacing:-.4px}
+.foot{color:var(--t3);font-size:11.5px;margin-top:14px;line-height:1.7}
+kbd{font:11px/1 var(--mono);padding:2px 5px;border:1px solid var(--line2);border-radius:4px;background:var(--card2)}
+@media(max-width:560px){
+  .grid2{grid-template-columns:1fr}
+  .prow__k .right{margin-left:0}
+}
+</style>
+</head>
+<body>
+
+<div class="top">
+  <div class="brand"><i></i>纳佳量化<span style="color:var(--t3)">·</span><small>样式样张</small></div>
+  <div class="top__right">
+    <span class="hint">主题</span>
+    <div class="seg" id="themeSeg">
+      <button data-theme="ink" aria-pressed="true"><span class="dot"></span>ink 暗色霓虹</button>
+      <button data-theme="tool" aria-pressed="false"><span class="dot"></span>tool 冷灰</button>
+      <button data-theme="paper" aria-pressed="false"><span class="dot"></span>paper 暖纸</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
+  <!-- ================= 1. 参数控件 ================= -->
+  <section class="card">
+    <div class="card__h">
+      <h2>参数控件</h2>
+      <span class="sub">两种模式：滑动选择 / 数字选择 · 同值同源</span>
+    </div>
+    <div class="card__b">
+
+      <!-- A：双模切换 -->
+      <div class="prow">
+        <div class="prow__k">
+          <b>MA 快线</b>
+          <span>档位 5/10/15/20/30/60</span>
+          <span class="right">
+            <span id="maTag" class="badge">档位</span>
+            <span class="seg" id="modeSeg">
+              <button data-mode="slider" aria-pressed="true">滑动</button>
+              <button data-mode="number" aria-pressed="false">数字</button>
+            </span>
+          </span>
+        </div>
+        <div class="prow__v">
+          <div id="ctlA-slider" class="slider">
+            <input type="range" id="maRange" min="0" max="5" step="1" value="0" aria-label="MA 快线长度">
+            <div class="ticks" id="maTicks"></div>
+          </div>
+          <div id="ctlA-number" style="display:none">
+            <span class="num num--wide">
+              <button data-step="-1" data-for="maNum" aria-label="减">−</button>
+              <input type="number" id="maNum" min="3" max="250" step="1" value="5">
+              <button data-step="1" data-for="maNum" aria-label="加">+</button>
+            </span>
+            <span style="font-size:10.5px;color:var(--t3);margin-left:10px">允许 3–250 任意整数</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- B：滑块 + 数字并存 -->
+      <div class="prow">
+        <div class="prow__k">
+          <b>单票仓位上限</b>
+          <span>0–100%，步长 5</span>
+          <span class="right"><span class="badge">%</span></span>
+        </div>
+        <div class="prow__v">
+          <div class="duo">
+            <div class="slider">
+              <input type="range" id="posRange" min="0" max="100" step="5" value="20" aria-label="单票仓位上限">
+            </div>
+            <span class="num">
+              <button data-step="-5" data-for="posNum" aria-label="减 5">−</button>
+              <input type="number" id="posNum" min="0" max="100" step="5" value="20">
+              <button data-step="5" data-for="posNum" aria-label="加 5">+</button>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- C：纯数字（数量型参数，无档位概念） -->
+      <div class="prow">
+        <div class="prow__k">
+          <b>随机种子</b>
+          <span>整数，不设区间</span>
+          <span class="right"><span class="badge badge--mute">无档位</span></span>
+        </div>
+        <div class="prow__v">
+          <span class="num num--wide">
+            <button data-step="-1" data-for="seedNum" aria-label="减">−</button>
+            <input type="number" id="seedNum" min="0" step="1" value="20261116">
+            <button data-step="1" data-for="seedNum" aria-label="加">+</button>
+          </span>
+        </div>
+      </div>
+
+      <p class="foot">
+        键位：<kbd>←</kbd><kbd>→</kbd> ±1 档 · <kbd>Shift</kbd>+<kbd>←</kbd><kbd>→</kbd> ±5 · <kbd>Home</kbd><kbd>End</kbd> 两端。
+        数字模式输入非档位值时，角标变 <span class="badge badge--warn">非档位·仅 draft</span>。
+      </p>
+    </div>
+  </section>
+
+  <!-- ================= 2. 数据表 ================= -->
+  <section class="card">
+    <div class="card__h">
+      <h2>等宽数字对齐</h2>
+      <span class="sub">tabular-nums，小数点不跳动</span>
+      <span class="badge badge--ok">real</span>
+    </div>
+    <div class="card__b">
+      <div class="kpi" style="margin-bottom:14px">
+        <div><em>今日信号</em><b>7</b></div>
+        <div><em>当前仓位</em><b>62.0<span style="font-size:12px;color:var(--t3)">%</span></b></div>
+        <div><em>预算余量</em><b>3.5<span style="font-size:12px;color:var(--t3)"> 亿</span></b></div>
+        <div><em>告警</em><b style="color:var(--up)">2</b></div>
+      </div>
+      <table class="tbl">
+        <thead><tr><th>标的</th><th class="r">最新</th><th class="r">涨跌</th><th class="r">仓位</th><th>状态</th></tr></thead>
+        <tbody>
+          <tr><td>510300 沪深300ETF</td><td class="r">3.876</td><td class="r up">+1.24%</td><td class="r">22.0%</td><td><span class="badge">official</span></td></tr>
+          <tr><td>512880 证券ETF</td><td class="r">0.942</td><td class="r down">−0.63%</td><td class="r">18.5%</td><td><span class="badge">official</span></td></tr>
+          <tr><td>588000 科创50ETF</td><td class="r">1.104</td><td class="r up">+0.09%</td><td class="r">21.5%</td><td><span class="badge badge--warn">待人工</span></td></tr>
+          <tr><td>513050 中概互联</td><td class="r">1.362</td><td class="r down">−1.87%</td><td class="r">0.0%</td><td><span class="badge badge--mute">draft</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ================= 3. 说明 ================= -->
+  <section class="card">
+    <div class="card__h"><h2>这套样张在验什么</h2></div>
+    <div class="card__b">
+      <div class="grid2">
+        <div>
+          <p style="font-size:12.5px;color:var(--t2);line-height:1.8">
+            <b style="color:var(--t1)">与现状的差别</b><br>
+            · 行高 1.55 / 字号 13px / 间距 8 的倍数，纵向更省 30%<br>
+            · 卡片去掉重边框，改 1px 发丝线 + 极浅阴影<br>
+            · 一个主色贯穿（ink=青柠 / tool=靛蓝 / paper=紫），不再多色并用<br>
+            · 数字全部等宽对齐，表格不再参差
+          </p>
+        </div>
+        <div>
+          <p style="font-size:12.5px;color:var(--t2);line-height:1.8">
+            <b style="color:var(--t1)">两个选择控件各自的场合</b><br>
+            · <b>滑动</b>：有明确档位、需要「手感」比较相邻档（均线长度、仓位档）<br>
+            · <b>数字</b>：精确输入或范围极大（随机种子、阈值 3.50）<br>
+            · <b>并存</b>：两者都要时，滑块在左、步进在右，只占一行
+          </p>
+        </div>
+      </div>
+      <p class="foot">
+        本页是静态样张，不连任何接口、不写业务计算；数值仅作版式演示。
+      </p>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  /* ---------- 主题切换 ---------- */
+  var themeSeg = document.getElementById('themeSeg');
+  themeSeg.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    document.documentElement.setAttribute('data-theme', b.dataset.theme);
+    Array.prototype.forEach.call(themeSeg.children, function(x){
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+  });
+
+  /* ---------- 工具 ---------- */
+  function clamp(v, lo, hi){ return Math.min(hi, Math.max(lo, v)); }
+  function paintTrack(el){
+    var lo = +el.min, hi = +el.max, v = +el.value;
+    var pct = hi === lo ? 0 : (v - lo) / (hi - lo) * 100;
+    el.style.setProperty('--pct', pct.toFixed(2) + '%');
+  }
+
+  /* ---------- A：MA 快线，双模 ---------- */
+  var BUCKETS = [5, 10, 15, 20, 30, 60];
+  var maRange  = document.getElementById('maRange');
+  var maNum    = document.getElementById('maNum');
+  var maTicks  = document.getElementById('maTicks');
+  var maTag    = document.getElementById('maTag');
+  var modeSeg  = document.getElementById('modeSeg');
+  var boxA1    = document.getElementById('ctlA-slider');
+  var boxA2    = document.getElementById('ctlA-number');
+
+  // 刻度：按档位索引等距排布（滑块 step=1 走索引，避免 5/10/15/20/30/60 间距不均）
+  BUCKETS.forEach(function(v, i){
+    var pct = i / (BUCKETS.length - 1) * 100;
+    var t = document.createElement('i'); t.style.left = pct + '%'; maTicks.appendChild(t);
+    var b = document.createElement('b'); b.style.left = pct + '%'; b.textContent = v; maTicks.appendChild(b);
+  });
+
+  function syncTicks(value){
+    var idx = -1;
+    for (var i = 0; i < BUCKETS.length; i++) if (BUCKETS[i] === value) idx = i;
+    Array.prototype.forEach.call(maTicks.children, function(node){
+      node.classList.remove('on');
+    });
+    if (idx >= 0){
+      var marks = maTicks.children;
+      marks[idx].classList.add('on');
+      marks[BUCKETS.length + idx].classList.add('on');
+      maTag.className = 'badge'; maTag.textContent = '档位';
+    } else {
+      maTag.className = 'badge badge--warn'; maTag.textContent = '非档位·仅 draft';
+    }
+  }
+
+  function setMa(value, from){
+    value = clamp(Math.round(value), +maNum.min, +maNum.max);
+    if (from !== 'num'){ maNum.value = value; }
+    if (from !== 'range'){
+      var idx = BUCKETS.indexOf(value);
+      // 数字值不在档位表里时，滑块停在最近的档（视觉提示）
+      maRange.value = idx >= 0 ? idx : nearestBucketIdx(value);
+    }
+    paintTrack(maRange);
+    syncTicks(value);
+  }
+  function nearestBucketIdx(v){
+    var best = 0, d = Infinity;
+    BUCKETS.forEach(function(b, i){ var x = Math.abs(b - v); if (x < d){ d = x; best = i; } });
+    return best;
+  }
+
+  maRange.addEventListener('input', function(){ setMa(BUCKETS[+maRange.value], 'range'); });
+  maNum.addEventListener('input', function(){ setMa(+maNum.value || 0, 'num'); });
+  maNum.addEventListener('keydown', function(e){
+    var d = e.shiftKey ? 5 : 1;
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight'){ e.preventDefault(); setMa(+maNum.value + d, 'num'); }
+    if (e.key === 'ArrowDown' || e.key === 'ArrowLeft'){ e.preventDefault(); setMa(+maNum.value - d, 'num'); }
+  });
+
+  modeSeg.addEventListener('click', function(e){
+    var b = e.target.closest('button'); if(!b) return;
+    Array.prototype.forEach.call(modeSeg.children, function(x){
+      x.setAttribute('aria-pressed', String(x === b));
+    });
+    var isSlider = b.dataset.mode === 'slider';
+    boxA1.style.display = isSlider ? '' : 'none';
+    boxA2.style.display = isSlider ? 'none' : '';
+    if (isSlider) paintTrack(maRange);
+  });
+
+  /* ---------- B：仓位上限，滑块 + 数字并存 ---------- */
+  var posRange = document.getElementById('posRange');
+  var posNum   = document.getElementById('posNum');
+  posRange.addEventListener('input', function(){
+    posNum.value = posRange.value; paintTrack(posRange);
+  });
+  posNum.addEventListener('input', function(){
+    var v = clamp(Math.round((+posNum.value || 0) / 5) * 5, 0, 100);
+    posRange.value = v; paintTrack(posRange);
+  });
+
+  /* ---------- C 与通用步进按钮 ---------- */
+  document.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-step]'); if(!b) return;
+    var input = document.getElementById(b.dataset.for); if(!input) return;
+    var step = +b.dataset.step;
+    var next = clamp((+input.value || 0) + step, +input.min || 0, +input.max || 1e12);
+    input.value = next;
+    input.dispatchEvent(new Event('input', {bubbles:true}));
+    input.focus();
+  });
+
+  /* ---------- 键盘：滑块 ±1 / Shift ±5 / Home End ---------- */
+  document.addEventListener('keydown', function(e){
+    var el = document.activeElement;
+    if (!el || el.type !== 'range') return;
+    var lo = +el.min, hi = +el.max, v = +el.value, nv = null;
+    var step = el.id === 'maRange' ? 1 : +el.step || 1;
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowDown') nv = v - step;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp')   nv = v + step;
+    if (e.key === 'Home') nv = lo;
+    if (e.key === 'End')  nv = hi;
+    if (e.shiftKey && nv !== null) nv = v + (nv - v) * 5;
+    if (nv === null) return;
+    e.preventDefault();
+    el.value = clamp(nv, lo, hi);
+    el.dispatchEvent(new Event('input', {bubbles:true}));
+  });
+
+  /* ---------- 初始化 ---------- */
+  setMa(5, 'range');
+  paintTrack(maRange);
+  paintTrack(posRange);
+})();
+</script>
+</body>
+</html>

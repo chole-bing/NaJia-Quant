@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>参数讲解页 · 内部编号 反馈件 · r80（2026-12-09）</title>
+<style>
+ body{font-family:"Microsoft YaHei",sans-serif;margin:24px;background:#f7f7f8;color:#222}
+ h1{font-size:22px} .meta{color:#666;font-size:13px}
+ input#q{width:360px;padding:8px;font-size:15px;margin:12px 0}
+ .card{background:#fff;border:1px solid #ddd;border-radius:6px;margin:8px 0}
+ .card summary{padding:10px 14px;cursor:pointer;font-size:15px}
+ .card table{width:100%;border-collapse:collapse}
+ .card th{width:110px;text-align:left;background:#f0f2f5;padding:8px 14px;vertical-align:top;font-size:13px;color:#555}
+ .card td{padding:8px 14px;font-size:14px;line-height:1.7}
+ .tag{display:inline-block;background:#e8f0fe;color:#1a56c4;border-radius:3px;padding:1px 7px;margin-left:6px;font-size:12px}
+ .val{color:#c0392b;font-weight:600;margin-left:10px}
+ code{background:#eee;padding:1px 5px;border-radius:3px;font-size:13px}
+</style></head><body>
+<h1>参数讲解页 <span style="font-size:15px;color:#666">（内部编号 反馈件 · 第 3 项 HTML）</span></h1>
+<p class="meta">数据真源 accept/params.yaml（schema njquant.params/v1 · resolved=69 · 生成器 scripts/build_params_yaml.py）｜
+生成轮次 内部编号 · 2026-12-09｜本页所有文字取自真源原文，未登记处如实标注「待补」，不编造。<br>
+档位分布：{&quot;hard&quot;: 17, &quot;free&quot;: 52} ｜ 类型分布：{&quot;structural&quot;: 45, &quot;formula_constant&quot;: 6, &quot;threshold&quot;: 6, &quot;factor_param&quot;: 11, &quot;aggregate&quot;: 1}</p>
+<p><b>老板反馈口径（内部编号）</b>：只需反馈本 HTML；「之前无用的 html 删除」已列为待办，候选清单见 report_80-audit.md（删除动作待确认清单后执行）。</p>
+<input id="q" placeholder="🔍 输入参数名/中文/路径过滤，如：t_low、仓位、门槛">
+<p class="meta" id="cnt"></p>
+<div id="list">
+<details class="card" id="p-anomaly-cusum_h">
+ <summary><b>CUSUM 触发阈值</b> <code>anomaly.cusum_h</code>
+   <span class="val">现值 4.0 </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>4.0</b> ｜ 默认 4.0 ｜ 范围 1.0 ~ 20.0 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>CUSUM≥此值触发 cusum 持续漂移（公式原值，dry 期可校准）</td></tr>
+  <tr><th>产出</th><td>alerts_*.json</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>CUSUM ≥ 此值 → 触发 cusum（持续漂移）。触发阈值（公式原值），dry 期可校准</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-cusum_k">
+ <summary><b>CUSUM 参考值 k（公式常数）</b> <code>anomaly.cusum_k</code>
+   <span class="val">现值 0.5 </span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.5</b> ｜ 默认 0.5 ｜ 范围 0.0 ~ 3.0 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>CUSUM_t=max(0, CUSUM_(t−1)+z_t−0.5) 递推（改=换公式）</td></tr>
+  <tr><th>产出</th><td>alerts_*.json cusum 触发</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：CUSUM 参考值 k，CUSUM_t = max(0, CUSUM_(t−1) + z_t − 0.5)。改它 = 换公式</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-drift_n">
+ <summary><b>N 日累积窗口（公式常数，assumed）</b> <code>anomaly.drift_n</code>
+   <span class="val">现值 20 只</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>20</b> ｜ 默认 20 ｜ 范围 5 ~ 120 ｜ 单位 只</td></tr>
+  <tr><th>原理/运行位置</th><td>drift=(x_t/x_(t−N)−1)/(σ_daily·√N)；N 按 §5.2 极慢档 20 取，标 assumed</td></tr>
+  <tr><th>产出</th><td>alerts_*.json drift 触发</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：N 日累积的 N（(x_t/x_(t−N) − 1)/(σ_daily·√N)）。任务卡 §5.1 只写「N 日累积」未给 N，此值按 §5.2 极慢档 20 取，标 assumed</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-drift_threshold">
+ <summary><b>N 日累积触发阈值</b> <code>anomaly.drift_threshold</code>
+   <span class="val">现值 3.0 </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>3.0</b> ｜ 默认 3.0 ｜ 范围 1.5 ~ 10.0 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>N 日累积≥此值触发 drift（dry 期可校准）</td></tr>
+  <tr><th>产出</th><td>alerts_*.json</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>N 日累积 ≥ 此值 → 触发 drift。触发阈值，dry 期可校准</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-sources_registry">
+ <summary><b>34 源登记表路径</b> <code>anomaly.sources_registry</code>
+   <span class="val">现值 d/sources/registry.yaml 只</span> <span class="tag">🔒锁定</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>d/sources/registry.yaml</b> ｜ 默认 d/sources/registry.yaml ｜ 范围 — ｜ 单位 只</td></tr>
+  <tr><th>原理/运行位置</th><td>anomaly 只读不改（每源 tracking_days 已写入登记表）</td></tr>
+  <tr><th>产出</th><td>d/sources/registry.yaml</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>34 源登记表（每源 tracking_days 已写在这里，anomaly 只读不改）</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-tracking_fast">
+ <summary><b>快档追踪天数</b> <code>anomaly.tracking_fast</code>
+   <span class="val">现值 3 家（计数）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>3</b> ｜ 默认 3 ｜ 范围 1 ~ 60 ｜ 单位 家（计数）</td></tr>
+  <tr><th>原理/运行位置</th><td>34 源登记表分档：原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额</td></tr>
+  <tr><th>产出</th><td>d/sources/registry.yaml 各源 tracking_days</td></tr>
+  <tr><th>出处依据</th><td>P0-公共宪法 §2 第 22 项</td></tr>
+  <tr><th>新手讲解</th><td>快档 tracking 天数（P0 第 22 项）：原油/商品期货、北向、涨跌家数、热点情绪、全市场成交额</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-tracking_mid">
+ <summary><b>中档追踪天数</b> <code>anomaly.tracking_mid</code>
+   <span class="val">现值 5 份</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>5</b> ｜ 默认 5 ｜ 范围 1 ~ 60 ｜ 单位 份</td></tr>
+  <tr><th>原理/运行位置</th><td>34 源登记表分档：VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额</td></tr>
+  <tr><th>产出</th><td>d/sources/registry.yaml 各源 tracking_days</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>中档 tracking 天数：VIX/期权 IV、新闻密度、ETF 份额、基差、ETF 成交额</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-tracking_slow">
+ <summary><b>慢档追踪天数</b> <code>anomaly.tracking_slow</code>
+   <span class="val">现值 10 天</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>10</b> ｜ 默认 10 ｜ 范围 1 ~ 60 ｜ 单位 天</td></tr>
+  <tr><th>原理/运行位置</th><td>34 源登记表分档：汇率、10Y 国债、DR007、信用利差、指数估值</td></tr>
+  <tr><th>产出</th><td>d/sources/registry.yaml 各源 tracking_days</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>慢档 tracking 天数：汇率、10Y 国债、DR007、信用利差、指数估值</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-tracking_very_slow">
+ <summary><b>极慢档追踪天数</b> <code>anomaly.tracking_very_slow</code>
+   <span class="val">现值 20 天</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>20</b> ｜ 默认 20 ｜ 范围 1 ~ 60 ｜ 单位 天</td></tr>
+  <tr><th>原理/运行位置</th><td>34 源登记表分档：社融、PMI、LPR、季报</td></tr>
+  <tr><th>产出</th><td>d/sources/registry.yaml 各源 tracking_days</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>极慢档 tracking 天数：社融、PMI、LPR、季报</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-z_threshold">
+ <summary><b>单日突变触发阈值</b> <code>anomaly.z_threshold</code>
+   <span class="val">现值 3.0 </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>3.0</b> ｜ 默认 3.0 ｜ 范围 1.5 ~ 10.0 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>|z|≥此值触发 single（dry 期可用真实序列校准误报率）</td></tr>
+  <tr><th>产出</th><td>alerts_*.json</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>|z| ≥ 此值 → 触发 single（单日突变）。触发阈值：dry 期可用真实序列校准误报率</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_window, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-anomaly-z_window">
+ <summary><b>单日 z 分数窗口（公式常数）</b> <code>anomaly.z_window</code>
+   <span class="val">现值 60 天</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>60</b> ｜ 默认 60 ｜ 范围 20 ~ 250 ｜ 单位 天</td></tr>
+  <tr><th>原理/运行位置</th><td>anomaly 检测 z=(x−μ60)/σ60（改=换公式）</td></tr>
+  <tr><th>产出</th><td>alerts_*.json single 触发</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：单日 z = (x − μ60) / σ60 的 μ/σ 窗口（天）。改它 = 换公式</td></tr>
+  <tr><th>联动</th><td>
+     同组（anomaly.）：anomaly.z_threshold, anomaly.cusum_k, anomaly.cusum_h, anomaly.drift_n, anomaly.drift_threshold, anomaly.tracking_fast, anomaly.tracking_mid, anomaly.tracking_slow, anomaly.tracking_very_slow, anomaly.sources_registry<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-cash_budget">
+ <summary><b>现金预算上限比例</b> <code>chain.cash_budget</code>
+   <span class="val">现值 1.0 比例（0–1）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 7 步「账户剩余」预算上限占总资产比例（1.0=允许满仓）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv 买入金额上限</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>第 7 步「账户剩余」预算上限占总资产比例。1.0 = 允许满仓</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-full_exposure_base">
+ <summary><b>满仓基准</b> <code>chain.full_exposure_base</code>
+   <span class="val">现值 1.0 %</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.1 ~ 1.0 ｜ 单位 %</td></tr>
+  <tr><th>原理/运行位置</th><td>仓位档位系数 λ 的基准（内部编号：账户最多可用 100% 资金，1.0=100%）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv 目标仓位</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>满仓基准【v2.8.29 / 内部编号 老板声明账户最多可用 100% 资金】。档位系数 λ 是相对该基准的百分比，1.0 = 100%。</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-holdings_n">
+ <summary><b>持仓只数 N</b> <code>chain.holdings_n</code>
+   <span class="val">现值 4 %</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>4</b> ｜ 默认 4 ｜ 范围 1 ~ 20 ｜ 单位 %</td></tr>
+  <tr><th>原理/运行位置</th><td>effective_limits：派生单票上限 = base×λ÷N（内部编号 老板公式），N 可调档位系数不变</td></tr>
+  <tr><th>产出</th><td>max_symbol_pos_derived → score_chain 单票上限与快照列 derived_formula</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>持仓只数 N【v2.8.29 / 内部编号 老板要求控制台可调】。单票上限 = 满仓基准 × 档位系数 ÷ N；N=2 满仓→50%，N=4 满仓→25%。</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-industry_cap">
+ <summary><b>行业上限</b> <code>chain.industry_cap</code>
+   <span class="val">现值 1.0 只</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.1 ~ 1.0 ｜ 单位 只</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain 第 7 步 min 的第 3 项；一期 ETF 无行业分类字段时退化为总仓门</td></tr>
+  <tr><th>产出</th><td>行业桶权重上限值 → cap_weight/cap_weight_proportional 的门限输入</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>行业上限（第 7 步 min 的第 3 项）。一期 ETF 无行业分类字段（etf_list 只有 category=股票/债券/商品），取 1.0 = 不启用；启用需先有权威行业分类源</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-lot">
+ <summary><b>最小交易单位（份）</b> <code>chain.lot</code>
+   <span class="val">现值 100 份</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>100</b> ｜ 默认 100 ｜ 范围 1 ~ 1000 ｜ 单位 份</td></tr>
+  <tr><th>原理/运行位置</th><td>第 9 步下单数量按 100 份对齐取整</td></tr>
+  <tr><th>产出</th><td>orders_*.csv 数量列取整</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #lot_size（09-契约-统一Schema.md；现行值 100 份/手（ETF））</td></tr>
+  <tr><th>新手讲解</th><td>最小交易单位（份）。ETF 一级申赎 100 份起，场内交易 1 份起，下单按 100 份对齐</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-max_industry_pos">
+ <summary><b>单行业仓位上限（内部编号 后默认不启用）</b> <code>chain.max_industry_pos</code>
+   <span class="val">现值 1.0 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.1 ~ 1.0 ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>D内部编号 01=B：所有桶合计与门比较；trim 模式按剩余额度比例削减（exposure_room）。【v2.8.31/内部编号】default 1.0=不启用：原 0.40「总敞口门」角色移交 full_exposure_base×λ 与 max_total_pos 双门，四档敞口 100%/85%/65%/50% 回归满仓基准</td></tr>
+  <tr><th>产出</th><td>lim_eff[&#x27;max_industry_pos&#x27;] → 每单削减凭证 gate[&#x27;kind&#x27;]=&#x27;trim&#x27;（reason=exposure_trim），部分放行权重落盘</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>单行业仓位上限（M2 / 内部编号 01，06-契约-D网关-v3 §9.4）。同一行业持仓权重之和超过该值即拒单；行业口径见 d/gate/limits.py。【v2.8.31 / 内部编号 老板 2026-12-04 口径】default 0.40→1.0=不启用：原 0.40 的「总敞口门」角色移交 full_exposure_base×λ （全局累计口径，四档 100%/85%/65%/50% 真正生效）与 max_total_pos 双门接管；一期 ETF 无权威行业分类字段，行业分散不启用，将来启用必须先补权威行业分类源并另立裁定。</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：chain.full_exposure_base, chain.max_total_pos
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-max_symbol_pos">
+ <summary><b>单票权重上限（兜底）</b> <code>chain.max_symbol_pos</code>
+   <span class="val">现值 0.4 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.4</b> ｜ 默认 0.4 ｜ 范围 0.05 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>档位关闭时作兜底上限；档位开启时生效值=min(本值, base×λ÷N)——单票硬顶 40% 对派生值同样生效（v2.8.31/内部编号；派生公式 内部编号）</td></tr>
+  <tr><th>产出</th><td>score_chain 的 min(w, max_symbol_pos) 与快照列 max_symbol_pos_effective（看板显示）</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #max_symbol_pos（05-提示词/P0-公共宪法.md；现行值 0.40（40%）· v2.8.31/内部编号 老板 2026-12-04：单票≤总仓位 40%，0.50→0.40，原宪法 locked=0.20 已废）</td></tr>
+  <tr><th>新手讲解</th><td>单标的权重上限【v2.8.29 / 内部编号 派生值】。运行时由 exposure.effective_limits 按 min(本值, base×λ÷N) 覆盖；此处 default 是未开启档位时的兜底上限，也是单票硬顶。【v2.8.31 / 内部编号 老板 2026-12-04 两点口径】① 单票占比不能超过总仓位（所有资金）的 40% → default 0.50→0.40，档位派生值同样被本值截顶；② 全局累计口径由 full_exposure_base×λ 与 max_total_pos(1.0 禁杠杆) 双门接管。</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：chain.full_exposure_base, chain.max_total_pos
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-max_total_pos">
+ <summary><b>组合总仓位上限</b> <code>chain.max_total_pos</code>
+   <span class="val">现值 1.0 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.2 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>cap_weight_proportional 第 1 道门（杠杆硬顶）：total_used+w 超 max_total 整笔拒</td></tr>
+  <tr><th>产出</th><td>超限单 suppressed_reason=max_total_pos，发单数为 0</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>组合总仓位上限（M2 / 内部编号 01，06-契约-D网关-v3 §9.4）。持仓市值/账户权益超过该值即拒单；1.0 = 不允许加杠杆</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-min_order_amount">
+ <summary><b>最小下单金额门槛（碎单过滤）</b> <code>chain.min_order_amount</code>
+   <span class="val">现值 2000 元</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>2000</b> ｜ 默认 2000 ｜ 范围 1000 ~ 5000 ｜ 单位 元</td></tr>
+  <tr><th>原理/运行位置</th><td>第 9 步指令表生成时过滤碎单（只过滤碎单，不是仓位地板）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv（被过滤碎单记 suppressed_reason）</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #min_order_amount（05-提示词/P0-公共宪法.md；现行值 2000 元）；P0-公共宪法 §2 第 10 项；分水岭 F5</td></tr>
+  <tr><th>新手讲解</th><td>碎单过滤门槛（元）。只过滤碎单，不是仓位地板；小仓位照常发单（P0 第 10 项，F5 分水岭）</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-t_low">
+ <summary><b>准入门槛</b> <code>chain.t_low</code>
+   <span class="val">现值 0.26 次</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.26</b> ｜ 默认 0.26 ｜ 范围 0.2 ~ 0.35 ｜ 单位 次</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain（链路第 6 步）：乘 H 前判一次，折减后不二判（W-1 定夺）</td></tr>
+  <tr><th>产出</th><td>t_low_pass 布尔列写进 scores 产物；未达门槛单 suppressed_reason=below_t_low，挡在 Top-N 之前</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #t_low（05-提示词/P0-公共宪法.md；现行值 0.26（存储 0–1）/ 26（界面显示））；定夺 W-1</td></tr>
+  <tr><th>新手讲解</th><td>准入门槛（0–1 存储，UI 显示 26）。第 6 步只在乘 H 之前判一次；折减后不再判第二次（W-1 定夺）。改 value 需重走 P0</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-top_n">
+ <summary><b>指令表最大条数</b> <code>chain.top_n</code>
+   <span class="val">现值 5 条</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>5</b> ｜ 默认 5 ｜ 范围 1 ~ 20 ｜ 单位 条</td></tr>
+  <tr><th>原理/运行位置</th><td>第 9 步按 w_capped 降序截断，与 Top-5 调仓粒度对齐</td></tr>
+  <tr><th>产出</th><td>orders_*.csv（被截断条记 suppressed_reason=out_of_top_n）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>指令表最多 N 条（第 9 步与 Top-5 调仓粒度对齐）。按 w_capped 降序截断，被截断的记 suppressed_reason=out_of_top_n</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.total_asset, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-chain-total_asset">
+ <summary><b>账户总资产（元）</b> <code>chain.total_asset</code>
+   <span class="val">现值 100000 元</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>100000</b> ｜ 默认 100000 ｜ 范围 10000 ~ 100000000 ｜ 单位 元</td></tr>
+  <tr><th>原理/运行位置</th><td>第 7 步资金预算与仓位计算的基数（P0 §1 本金 10 万）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv 目标仓位与账户状态</td></tr>
+  <tr><th>出处依据</th><td>P0-公共宪法 §1</td></tr>
+  <tr><th>新手讲解</th><td>账户总资产（元）。本金 10 万（P0 §1）</td></tr>
+  <tr><th>联动</th><td>
+     同组（chain.）：chain.t_low, chain.max_symbol_pos, chain.min_order_amount, chain.lot, chain.cash_budget, chain.industry_cap, chain.max_total_pos, chain.max_industry_pos, chain.top_n, chain.holdings_n, chain.full_exposure_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-cost-COMMISSION_RATE">
+ <summary><b>双边佣金费率</b> <code>cost.COMMISSION_RATE</code>
+   <span class="val">现值 0.0003 比例（0–1，由 range 推得）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.0003</b> ｜ 默认 0.0003 ｜ 范围 0.0 ~ 0.01 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>回测成本模型：成交额×此值与券商最低佣金取大（改=改所有历史回测净收益，需重走 P0）</td></tr>
+  <tr><th>产出</th><td>净收益序列</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>双边佣金费率（成交额 × 此值，与券商最低佣金取大）。改它 = 改所有历史回测的净收益，需重走 P0</td></tr>
+  <tr><th>联动</th><td>
+     同组（cost.）：cost.SLIPPAGE_TICKS, cost.MIN_COMMISSION, cost.INIT_CAPITAL<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-cost-INIT_CAPITAL">
+ <summary><b>纸面记账初始本金（元）</b> <code>cost.INIT_CAPITAL</code>
+   <span class="val">现值 100000.0 元</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>100000.0</b> ｜ 默认 100000.0 ｜ 范围 10000.0 ~ 100000000.0 ｜ 单位 元</td></tr>
+  <tr><th>原理/运行位置</th><td>P-E §五；与 chain.total_asset 同值（改=改所有收益率分母，需重走 P0）</td></tr>
+  <tr><th>产出</th><td>收益率分母</td></tr>
+  <tr><th>出处依据</th><td>契约 §五</td></tr>
+  <tr><th>新手讲解</th><td>纸面记账初始本金（元，P-E §五）。与 chain.total_asset 同值；改它 = 改所有收益率分母，需重走 P0</td></tr>
+  <tr><th>联动</th><td>
+     同组（cost.）：cost.COMMISSION_RATE, cost.SLIPPAGE_TICKS, cost.MIN_COMMISSION<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：chain.total_asset
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-cost-MIN_COMMISSION">
+ <summary><b>券商最低佣金（元/笔）</b> <code>cost.MIN_COMMISSION</code>
+   <span class="val">现值 5.0 元</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>5.0</b> ｜ 默认 5.0 ｜ 范围 0.0 ~ 50.0 ｜ 单位 元</td></tr>
+  <tr><th>原理/运行位置</th><td>回测成本模型：佣金不足按此值收（改=改小单成本，需重走 P0）</td></tr>
+  <tr><th>产出</th><td>净收益序列</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>券商最低佣金（元/笔，佣金不足此值按此值收）。改它 = 改小单成本，需重走 P0</td></tr>
+  <tr><th>联动</th><td>
+     同组（cost.）：cost.COMMISSION_RATE, cost.SLIPPAGE_TICKS, cost.INIT_CAPITAL<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-cost-SLIPPAGE_TICKS">
+ <summary><b>滑点（tick 数）</b> <code>cost.SLIPPAGE_TICKS</code>
+   <span class="val">现值 1 tick</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1</b> ｜ 默认 1 ｜ 范围 0 ~ 10 ｜ 单位 tick</td></tr>
+  <tr><th>原理/运行位置</th><td>回测成本模型：买入上滑/卖出下滑，1 tick=0.001 元（改=改所有成交价，需重走 P0）</td></tr>
+  <tr><th>产出</th><td>成交价序列</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>滑点（tick 数，买入上滑 / 卖出下滑）。1 tick = 0.001 元。改它 = 改所有成交价，需重走 P0</td></tr>
+  <tr><th>联动</th><td>
+     同组（cost.）：cost.COMMISSION_RATE, cost.MIN_COMMISSION, cost.INIT_CAPITAL<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-data-etf_daily_path">
+ <summary><b>ETF 日线数据源</b> <code>data.etf_daily_path</code>
+   <span class="val">现值 data/etf_daily.parquet </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>data/etf_daily.parquet</b> ｜ 默认 data/etf_daily.parquet ｜ 范围 data/etf_daily.parquet ~ data/etf_daily_full_archive.parquet ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>F 步/scores 读取日线；as_of 超界自动切 full_archive，当日仍缺由 fetch_day 补 daily_ext</td></tr>
+  <tr><th>产出</th><td>d/data/daily_ext/ 补行（绝不写回 sha256 已冻结的 data/etf_daily*.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>ETF 日线数据源（基础）。正式集到 2023-12-29（712,503 行）；as_of 超出时 trading_dates 自动切 full_archive（到 2026-11-13），当日仍缺再由 fetch_day 补到 d/data/daily_ext/。补行绝不写回 data/etf_daily.parquet（sha256 已冻结）</td></tr>
+  <tr><th>联动</th><td>
+     同组（data.）：无<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-dry-f_apply_mode">
+ <summary><b>F 折减乘法位置</b> <code>dry.f_apply_mode</code>
+   <span class="val">现值 post_cap 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>post_cap</b> ｜ 默认 post_cap ｜ 范围 score ~ post_cap ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>run_day 内：score 口径 F 乘进 S_final（影响准入）；post_cap 在单票/总敞口截断后乘 w_final（d/gate/__init__.py:865/1005）</td></tr>
+  <tr><th>产出</th><td>scores.f_apply_mode 凭证列 + 发单金额口径；切换口径须人工审批</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>F 折减乘在哪一层。score=旧口径，F 乘进 S_final（会连带影响 t_low 准入）； post_cap=新口径，S_final 只含 alpha，F 在单票/总敞口截断之后乘到 w_capped 上。 为什么需要它：2026-12-02 实测（scripts/shadow_f_compare.py，7 个交易日）， score 口径下 F 从 1.0 打到 0.70 对实际发单零影响——因为入选票的 s_final 中位数 0.50， 乘完仍远高于 t_low(0.26) 与单票上限(0.20)，乘数全被 min() 吃掉；被折减踢掉的只是 s_final∈[0.26,0.26/F) 的边缘票，而它们本来就排在 300 名开外、被总敞口门挡住。 post_cap 实测：F=0.90 → 占用资金 −9.8%，F=0.70 → −30%，连续可调、名单不变。 默认 score = 行为零变化（dry 期 f_total=1.0，两种口径完全等价），切换需人工审批。</td></tr>
+  <tr><th>联动</th><td>
+     同组（dry.）：dry.f_dry_run<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：chain.t_low
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-dry-f_dry_run">
+ <summary><b>F 因子 dry 期开关</b> <code>dry.f_dry_run</code>
+   <span class="val">现值 False 无（布尔/枚举/路径类）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>False</b> ｜ 默认 False ｜ 范围 True ~ False ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>F 步合成 f_total 时读取（内部编号 已裁定解除=false 取真实值；无券商通道，不碰真钱）</td></tr>
+  <tr><th>产出</th><td>d/out/f_daily.parquet f_total 取值路径</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）</td></tr>
+  <tr><th>新手讲解</th><td>F 因子 dry 期【v2.8.29 / 内部编号 老板 2026-12-02 裁定解除】。false → f_total 取 d/out/f_daily.parquet 真实合成值。⚠ 本系统不存在券商下单通道：orders.py 只算数量、run_day 终点是本地 orders_.csv、note=&#x27;已发单（人工执行）&#x27;，解除 dry 不会碰真钱。</td></tr>
+  <tr><th>联动</th><td>
+     同组（dry.）：dry.f_apply_mode<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-events-cap_ratio">
+ <summary><b>单主题折减封顶倍数（公式常数）</b> <code>events.cap_ratio</code>
+   <span class="val">现值 1.2 项</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.2</b> ｜ 默认 1.2 ｜ 范围 1.0 ~ 2.0 ｜ 单位 项</td></tr>
+  <tr><th>原理/运行位置</th><td>事件层折减公式封顶= W_Lx × 此值（改=换公式，历史 E_score 全部不可比）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet E_score 封顶</td></tr>
+  <tr><th>出处依据</th><td>P0-公共宪法 §2 第 18 项</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：单主题折减封顶 = W_Lx × 此值（P0 第 18 项）。改了等于换公式，历史 E_score 全部不可比</td></tr>
+  <tr><th>联动</th><td>
+     同组（events.）：events.decay_unit, events.recur_base, events.daily_base, events.w_min<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-events-daily_base">
+ <summary><b>日衰减底数（公式常数）</b> <code>events.daily_base</code>
+   <span class="val">现值 0.9 次</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.9</b> ｜ 默认 0.9 ｜ 范围 0.5 ~ 1.0 ｜ 单位 次</td></tr>
+  <tr><th>原理/运行位置</th><td>events/resolve.py 距最后一次出现的日衰减 0.9^days</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet E_score</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：距最后一次出现的日衰减底数 0.9^days，从最后一次出现起算。改它 = 换公式</td></tr>
+  <tr><th>联动</th><td>
+     同组（events.）：events.decay_unit, events.cap_ratio, events.recur_base, events.w_min<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-events-decay_unit">
+ <summary><b>事件衰减天数口径</b> <code>events.decay_unit</code>
+   <span class="val">现值 natural_day 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>natural_day</b> ｜ 默认 natural_day ｜ 范围 natural_day ~ trading_day ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>events/resolve.py 衰减天数计算（natural_day=自然日，与实现一致）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet 事件主题分 E_score</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>衰减天数口径。natural_day = 自然日（含周末长假，国庆后首日 0.9^7≈0.478）；与 events/resolve.py 一致</td></tr>
+  <tr><th>联动</th><td>
+     同组（events.）：events.cap_ratio, events.recur_base, events.daily_base, events.w_min<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-events-recur_base">
+ <summary><b>同主题复发衰减底数（公式常数）</b> <code>events.recur_base</code>
+   <span class="val">现值 0.8 次</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.8</b> ｜ 默认 0.8 ｜ 范围 0.5 ~ 1.0 ｜ 单位 次</td></tr>
+  <tr><th>原理/运行位置</th><td>events/resolve.py 复发衰减 0.8^(n−1)（第 1 次 1.0、第 2 次 0.8）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet E_score</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>公式常数：同一 theme 复发衰减底数 0.8^(n−1)，第 1 次 1.0、第 2 次 0.8…。改它 = 换公式</td></tr>
+  <tr><th>联动</th><td>
+     同组（events.）：events.decay_unit, events.cap_ratio, events.daily_base, events.w_min<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-events-w_min">
+ <summary><b>事件层 wᵢ 下限</b> <code>events.w_min</code>
+   <span class="val">现值 0.0 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.0</b> ｜ 默认 0.0 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>事件层内权重裁剪（0.0=未设置 unset，不裁剪 w_base；06 权威值给出后填入）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet E_score（层内下限，不参与跨层比较）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>层内单个事件的 wᵢ 下限（06 §11.2）。0.0 = 未设置（unset）：事件层不额外裁剪 w_base；06 给出权威值后填入。注意它是层内下限，不参与跨层比较</td></tr>
+  <tr><th>联动</th><td>
+     同组（events.）：events.decay_unit, events.cap_ratio, events.recur_base, events.daily_base<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_breadth-breadth_ratio">
+ <summary><b>涨跌家数比触发阈值</b> <code>f.F_breadth.breadth_ratio</code>
+   <span class="val">现值 0.5 家（计数）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.5</b> ｜ 默认 0.5 ｜ 范围 0.2 ~ 0.8 ｜ 单位 家（计数）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_breadth 因子触发判定：5 日涨跌家数比（涨÷跌）均值低于此值</td></tr>
+  <tr><th>产出</th><td>F_breadth 触发（进 f_raw 合成）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>5 日涨跌家数比（涨÷跌）均值低于此值</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_limit-limit_up_cnt">
+ <summary><b>涨停家数触发阈值</b> <code>f.F_limit.limit_up_cnt</code>
+   <span class="val">现值 20 家（计数）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>20</b> ｜ 默认 20 ｜ 范围 5.0 ~ 60.0 ｜ 单位 家（计数）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_limit 因子触发判定：全市场涨停家数低于此值</td></tr>
+  <tr><th>产出</th><td>F_limit 触发</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>全市场涨停家数低于此值</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_limit-zhaban_rate">
+ <summary><b>炸板率触发阈值</b> <code>f.F_limit.zhaban_rate</code>
+   <span class="val">现值 0.4 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.4</b> ｜ 默认 0.4 ｜ 范围 0.2 ~ 0.7 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_limit 因子触发判定：炸板率高于此值</td></tr>
+  <tr><th>产出</th><td>F_limit 触发</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>炸板率高于此值</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_liquid-L1_pct">
+ <summary><b>流动性 L1 自身分位阈值</b> <code>f.F_liquid.L1_pct</code>
+   <span class="val">现值 0.1 分位（0–1）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.1</b> ｜ 默认 0.1 ｜ 范围 0.05 ~ 0.2 ｜ 单位 分位（0–1）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_liquid 三档判定：自身分位低于此值→折减 0.70</td></tr>
+  <tr><th>产出</th><td>F_liquid 折减档</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>自身分位低于此值 → 0.70</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_liquid-L2_ratio">
+ <summary><b>流动性 L2 成交额比值阈值</b> <code>f.F_liquid.L2_ratio</code>
+   <span class="val">现值 0.5 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.5</b> ｜ 默认 0.5 ｜ 范围 0.3 ~ 0.7 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_liquid 三档判定：当日/20 日均额比低于此值→折减 0.50</td></tr>
+  <tr><th>产出</th><td>F_liquid 折减档</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>当日/20 日均 &lt; 此值 → 0.50</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_liquid-L3_vs_median">
+ <summary><b>流动性 L3 池内中位比阈值</b> <code>f.F_liquid.L3_vs_median</code>
+   <span class="val">现值 0.3 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.3</b> ｜ 默认 0.3 ｜ 范围 0.1 ~ 0.5 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_liquid 三档判定：当日/池内中位低于此值→折减 0.60</td></tr>
+  <tr><th>产出</th><td>F_liquid 折减档</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>当日/池内中位 &lt; 此值 → 0.60</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_volume-vol_diverge">
+ <summary><b>M3 背离阈值</b> <code>f.F_volume.vol_diverge</code>
+   <span class="val">现值 0.2 %</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.2</b> ｜ 默认 0.2 ｜ 范围 0.1 ~ 0.5 ｜ 单位 %</td></tr>
+  <tr><th>原理/运行位置</th><td>F_volume 因子：成交额 +20% 且指数 20 日 &lt; 0 → M3 背离档</td></tr>
+  <tr><th>产出</th><td>F 档位标签 → f_total 合成（f_daily.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>成交额 +20% 且 指数 20 日 &lt; 0 → M3 背离</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_volume-vol_drop">
+ <summary><b>M2 缩量阈值</b> <code>f.F_volume.vol_drop</code>
+   <span class="val">现值 -0.3 </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>-0.3</b> ｜ 默认 -0.3 ｜ 范围 -0.6 ~ -0.1 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>F_volume 因子：5 日均 ÷ 20 日均 − 1 低于此值 → M2 缩量档</td></tr>
+  <tr><th>产出</th><td>F 档位标签 → f_total 合成（f_daily.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>5 日均 ÷ 20 日均 − 1 低于此值 → M2 缩量</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_volume-vol_panic_drop">
+ <summary><b>M4 极端跌幅阈值</b> <code>f.F_volume.vol_panic_drop</code>
+   <span class="val">现值 -0.03 </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>-0.03</b> ｜ 默认 -0.03 ｜ 范围 -0.08 ~ -0.01 ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>F_volume 因子 M4 的指数 5 日跌幅阈值</td></tr>
+  <tr><th>产出</th><td>F 档位标签 → f_total 合成（f_daily.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>M4 的指数 5 日跌幅阈值</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_volume-vol_panic_pct">
+ <summary><b>M4 极端分位阈值</b> <code>f.F_volume.vol_panic_pct</code>
+   <span class="val">现值 0.97 %</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.97</b> ｜ 默认 0.97 ｜ 范围 0.9 ~ 0.99 ｜ 单位 %</td></tr>
+  <tr><th>原理/运行位置</th><td>F_volume 因子：分位高于此值 且 指数 5 日 &lt; −3% → M4 极端档</td></tr>
+  <tr><th>产出</th><td>F 档位标签 → f_total 合成（f_daily.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>分位高于此值 且 指数 5 日 &lt;−3% → M4 极端</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-F_volume-vol_pct">
+ <summary><b>M1 地量阈值</b> <code>f.F_volume.vol_pct</code>
+   <span class="val">现值 0.2 分位（0–1）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.2</b> ｜ 默认 0.2 ｜ 范围 0.05 ~ 0.4 ｜ 单位 分位（0–1）</td></tr>
+  <tr><th>原理/运行位置</th><td>F_volume 因子：两市成交额 250 日分位低于此值 → M1 地量档</td></tr>
+  <tr><th>产出</th><td>F 档位标签 → f_total 合成（f_daily.parquet）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/f/registry.yaml</td></tr>
+  <tr><th>新手讲解</th><td>两市成交额 250 日分位低于此值 → M1 地量</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median, f.__enabled__<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f-__enabled__">
+ <summary><b>启用因子清单</b> <code>f.__enabled__</code>
+   <span class="val">现值 F_volume,F_breadth,F_limit </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>F_volume,F_breadth,F_limit</b> ｜ 默认 F_breadth,F_limit,F_volume ｜ 范围 — ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>F 步只计算 enabled=true 的因子进 f_raw 合成</td></tr>
+  <tr><th>产出</th><td>d/out/f_daily.parquet f_raw</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #F_default_on（05-提示词/P0-公共宪法.md；现行值 3 个（F_volume / F_breadth / F）</td></tr>
+  <tr><th>新手讲解</th><td>启用因子清单</td></tr>
+  <tr><th>联动</th><td>
+     同组（f.）：f.F_volume.vol_pct, f.F_volume.vol_drop, f.F_volume.vol_diverge, f.F_volume.vol_panic_pct, f.F_volume.vol_panic_drop, f.F_breadth.breadth_ratio, f.F_limit.limit_up_cnt, f.F_limit.zhaban_rate, f.F_liquid.L1_pct, f.F_liquid.L2_ratio, f.F_liquid.L3_vs_median<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f_factors-daily_days">
+ <summary><b>f_daily 输出交易日数</b> <code>f_factors.daily_days</code>
+   <span class="val">现值 300 交易日</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>300</b> ｜ 默认 300 ｜ 范围 60 ~ 3000 ｜ 单位 交易日</td></tr>
+  <tr><th>原理/运行位置</th><td>compute.py 输出窗口（临时 300=250 日分位+50 缓冲；全历史另行独立任务，不改这里）</td></tr>
+  <tr><th>产出</th><td>d/out/f_daily.parquet 行数</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>f_daily 输出多少交易日。临时值 300（够 250 日分位 + 50 缓冲）；全历史（约 1900 日）另行作为独立后台任务，不应改这里来跑全量</td></tr>
+  <tr><th>联动</th><td>
+     同组（f_factors.）：f_factors.total_rule, f_factors.f_daily_path<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f_factors-f_daily_path">
+ <summary><b>F 因子每日结果路径</b> <code>f_factors.f_daily_path</code>
+   <span class="val">现值 d/out/f_daily.parquet 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>d/out/f_daily.parquet</b> ｜ 默认 d/out/f_daily.parquet ｜ 范围 — ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>scores 从该路径取当日 f_total/f_raw（compute.py 产出）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>F 因子每日结果路径（compute.py 产出），scores 从这里取当日 f_total / f_raw</td></tr>
+  <tr><th>联动</th><td>
+     同组（f_factors.）：f_factors.total_rule, f_factors.daily_days<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-f_factors-total_rule">
+ <summary><b>F_total 合成规则（硬锁 min）</b> <code>f_factors.total_rule</code>
+   <span class="val">现值 min 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>min</b> ｜ 默认 min ｜ 范围 — ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>F 步合成 f_total（禁止连乘/按顺序截断/设下限，P-D §八 第 2 条）</td></tr>
+  <tr><th>产出</th><td>d/out/f_daily.parquet f_total</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #F_total（05-提示词/P-D-风控网关.md；现行值 min(所有启用的 F_i)，dry 期强制 1.0）；P-D-风控网关 §八；契约 §八</td></tr>
+  <tr><th>新手讲解</th><td>F_total 合成规则。硬锁 min，禁止连乘、禁止按顺序截断、禁止设下限（P-D §八 第 2 条）</td></tr>
+  <tr><th>联动</th><td>
+     同组（f_factors.）：f_factors.f_daily_path, f_factors.daily_days<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-health-h_regime">
+ <summary><b>择时健康度 H_regime</b> <code>health.h_regime</code>
+   <span class="val">现值 1.0 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 6b 步乘入（W6 未接=1.0 中性占位）</td></tr>
+  <tr><th>产出</th><td>健康度折减因子</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>择时健康度 H_regime（第 6b 步乘入）。W6 未接，1.0 = 中性占位</td></tr>
+  <tr><th>联动</th><td>
+     同组（health.）：health.h_strategy<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-health-h_strategy">
+ <summary><b>策略健康度 H_strategy</b> <code>health.h_strategy</code>
+   <span class="val">现值 1.0 比例（0–1，由 range 推得）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>1.0</b> ｜ 默认 1.0 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 6b 步乘入（不进 S_final；W6 未接=1.0 中性，接上后按 W6 证据下调）</td></tr>
+  <tr><th>产出</th><td>健康度折减因子</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>策略健康度 H_strategy（第 6b 步乘入，不进 S_final）。W6 策略健康度未接，1.0 = 中性不折减；接上后按 W6 证据下调，禁止拍脑袋</td></tr>
+  <tr><th>联动</th><td>
+     同组（health.）：health.h_regime<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-io-alerts_prefix">
+ <summary><b>告警文件名前缀</b> <code>io.alerts_prefix</code>
+   <span class="val">现值 alerts_ </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>alerts_</b> ｜ 默认 alerts_ ｜ 范围 — ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>产物命名：前缀+YYYYMMDD</td></tr>
+  <tr><th>产出</th><td>alerts_YYYYMMDD.json</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>告警文件前缀 → alerts_YYYYMMDD.json</td></tr>
+  <tr><th>联动</th><td>
+     同组（io.）：io.out_dir, io.scores_prefix, io.orders_prefix<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-io-orders_prefix">
+ <summary><b>指令表文件名前缀</b> <code>io.orders_prefix</code>
+   <span class="val">现值 orders_ </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>orders_</b> ｜ 默认 orders_ ｜ 范围 — ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>产物命名：前缀+YYYYMMDD</td></tr>
+  <tr><th>产出</th><td>orders_YYYYMMDD.csv</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>指令表前缀 → orders_YYYYMMDD.csv</td></tr>
+  <tr><th>联动</th><td>
+     同组（io.）：io.out_dir, io.scores_prefix, io.alerts_prefix<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-io-out_dir">
+ <summary><b>产物目录（相对 quant/）</b> <code>io.out_dir</code>
+   <span class="val">现值 d/out 条</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>d/out</b> ｜ 默认 d/out ｜ 范围 — ｜ 单位 条</td></tr>
+  <tr><th>原理/运行位置</th><td>所有产物写出根（P0 §0 第 4 条：必须写在工作根内）</td></tr>
+  <tr><th>产出</th><td>d/out/*</td></tr>
+  <tr><th>出处依据</th><td>P0-公共宪法 §0</td></tr>
+  <tr><th>新手讲解</th><td>产物目录（相对 quant/）。所有产物必须写在工作根内（P0 §0 第 4 条）</td></tr>
+  <tr><th>联动</th><td>
+     同组（io.）：io.scores_prefix, io.orders_prefix, io.alerts_prefix<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-io-scores_prefix">
+ <summary><b>分值文件名前缀</b> <code>io.scores_prefix</code>
+   <span class="val">现值 scores_ </span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>scores_</b> ｜ 默认 scores_ ｜ 范围 — ｜ 单位 —</td></tr>
+  <tr><th>原理/运行位置</th><td>产物命名：前缀+YYYYMMDD</td></tr>
+  <tr><th>产出</th><td>scores_YYYYMMDD.parquet</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>分值文件前缀 → scores_YYYYMMDD.parquet</td></tr>
+  <tr><th>联动</th><td>
+     同组（io.）：io.out_dir, io.orders_prefix, io.alerts_prefix<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-levels-W_L0">
+ <summary><b>L0 层级折减上限</b> <code>levels.W_L0</code>
+   <span class="val">现值 0.8 比例（0–1，由 range 推得）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.8</b> ｜ 默认 0.8 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain 第 3 步 W 层：S0×E×W 相乘取 W_L0</td></tr>
+  <tr><th>产出</th><td>S_final 进 t_low 准入与权重链</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）</td></tr>
+  <tr><th>新手讲解</th><td>L0 层级折减上限（W_Lx 是层级折减上限，不是加成）</td></tr>
+  <tr><th>联动</th><td>
+     同组（levels.）：levels.W_L1, levels.W_L2, levels.W_L3, levels.enforce_monotone<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-levels-W_L1">
+ <summary><b>L1 层级折减上限</b> <code>levels.W_L1</code>
+   <span class="val">现值 0.4 比例（0–1，由 range 推得）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.4</b> ｜ 默认 0.4 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain 第 3 步 W 层（L1 档）</td></tr>
+  <tr><th>产出</th><td>S_final 进 t_low 准入与权重链</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）</td></tr>
+  <tr><th>新手讲解</th><td>L1 层级折减上限</td></tr>
+  <tr><th>联动</th><td>
+     同组（levels.）：levels.W_L0, levels.W_L2, levels.W_L3, levels.enforce_monotone<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-levels-W_L2">
+ <summary><b>L2 层级折减上限</b> <code>levels.W_L2</code>
+   <span class="val">现值 0.2 比例（0–1，由 range 推得）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.2</b> ｜ 默认 0.2 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain 第 3 步 W 层（L2 档）</td></tr>
+  <tr><th>产出</th><td>S_final 进 t_low 准入与权重链</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）</td></tr>
+  <tr><th>新手讲解</th><td>L2 层级折减上限</td></tr>
+  <tr><th>联动</th><td>
+     同组（levels.）：levels.W_L0, levels.W_L1, levels.W_L3, levels.enforce_monotone<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-levels-W_L3">
+ <summary><b>L3 层级折减上限</b> <code>levels.W_L3</code>
+   <span class="val">现值 0.1 比例（0–1，由 range 推得）</span> <span class="tag">🔒锁定</span> <span class="tag">硬档</span> <span class="tag">全局</span></summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.1</b> ｜ 默认 0.1 ｜ 范围 0.0 ~ 1.0 ｜ 单位 比例（0–1，由 range 推得）</td></tr>
+  <tr><th>原理/运行位置</th><td>score_chain 第 3 步 W 层（L3 档）</td></tr>
+  <tr><th>产出</th><td>S_final 进 t_low 准入与权重链</td></tr>
+  <tr><th>出处依据</th><td>39-参数主表 #W_L0_L3（05-提示词/P0-公共宪法.md；现行值 0.80 / 0.40 / 0.20 / 0.10）</td></tr>
+  <tr><th>新手讲解</th><td>L3 层级折减上限</td></tr>
+  <tr><th>联动</th><td>
+     同组（levels.）：levels.W_L0, levels.W_L1, levels.W_L2, levels.enforce_monotone<br>
+     全局联动（impact=global）：与全部 global 参数互影响<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-levels-enforce_monotone">
+ <summary><b>层级单调校验</b> <code>levels.enforce_monotone</code>
+   <span class="val">现值 True 条</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>True</b> ｜ 默认 True ｜ 范围 True ~ False ｜ 单位 条</td></tr>
+  <tr><th>原理/运行位置</th><td>配置加载时校验 W_L0≥W_L1≥W_L2≥W_L3，倒挂即拒绝启动</td></tr>
+  <tr><th>产出</th><td>ConfigError（启动拦截，无产物）</td></tr>
+  <tr><th>出处依据</th><td>P-D-风控网关 §九；契约 §九</td></tr>
+  <tr><th>新手讲解</th><td>必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3；倒挂即加载报错拒绝启动（P-D §九 最后一条）</td></tr>
+  <tr><th>联动</th><td>
+     同组（levels.）：levels.W_L0, levels.W_L1, levels.W_L2, levels.W_L3<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：levels.W_L0, levels.W_L1, levels.W_L2, levels.W_L3
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-signal-min_history">
+ <summary><b>占位 S₀ 最小历史条数</b> <code>signal.min_history</code>
+   <span class="val">现值 21 条</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>21</b> ｜ 默认 21 ｜ 范围 5 ~ 260 ｜ 单位 条</td></tr>
+  <tr><th>原理/运行位置</th><td>占位 S₀ 计算前置校验（不足→S₀=NULL 剔除出池，不编造）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet（剔除记录）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>计算占位 S₀ 所需最小历史条数；不足 → S₀=NULL 并从池中剔除（不编造）</td></tr>
+  <tr><th>联动</th><td>
+     同组（signal.）：signal.source, signal.momentum_window, signal.pool_category<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-signal-momentum_window">
+ <summary><b>占位 S₀ 动量窗口（交易日）</b> <code>signal.momentum_window</code>
+   <span class="val">现值 20 交易日</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>20</b> ｜ 默认 20 ｜ 范围 5 ~ 120 ｜ 单位 交易日</td></tr>
+  <tr><th>原理/运行位置</th><td>signal.source=proxy_momentum_rank 时计算 adj_close_t/adj_close_(t−N)−1 横截面百分位</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet S₀ 列</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>占位 S₀ 的动量窗口（交易日）：adj_close_t / adj_close_(t-N) − 1 的横截面百分位</td></tr>
+  <tr><th>联动</th><td>
+     同组（signal.）：signal.source, signal.pool_category, signal.min_history<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：signal.source, watchlist.source
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-signal-pool_category">
+ <summary><b>ETF 池类别过滤</b> <code>signal.pool_category</code>
+   <span class="val">现值 股票 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>股票</b> ｜ 默认 股票 ｜ 范围 股票 ~ 全部 ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>选池阶段：只留宽基 + 行业主题；跨境/QDII 已按裁定裁掉</td></tr>
+  <tr><th>产出</th><td>候选池名单（后续 t_low/Top-N 都在此名单上）</td></tr>
+  <tr><th>出处依据</th><td>P0-公共宪法 §2 第 16 项</td></tr>
+  <tr><th>新手讲解</th><td>ETF 池类别过滤（P0 第 16 项：宽基 + 行业主题）。跨境/QDII 已从 data/etf_list.parquet 删行，不设开关（老板 内部编号：不是过滤，是不碰）</td></tr>
+  <tr><th>联动</th><td>
+     同组（signal.）：signal.source, signal.momentum_window, signal.min_history<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-signal-source">
+ <summary><b>S₀ 信号来源开关</b> <code>signal.source</code>
+   <span class="val">现值 proxy_momentum_rank 分位（0–1）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>proxy_momentum_rank</b> ｜ 默认 proxy_momentum_rank ｜ 范围 upstream ~ proxy_momentum_rank ｜ 单位 分位（0–1）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 1 步信号层读取 S₀（upstream=读 A/B/C 信号表；proxy_momentum_rank=动量分位占位）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet s0_source 列（占位须在上游接管后切走）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>S₀ 来源。upstream = 读 A/B/C 信号表（scores.csv）；proxy_momentum_rank = 用动量横截面分位占位。占位会写进 scores 的 s0_source 列，上游接管后必须切走</td></tr>
+  <tr><th>联动</th><td>
+     同组（signal.）：signal.momentum_window, signal.pool_category, signal.min_history<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-watchlist-blacklist_block_buy">
+ <summary><b>黑名单禁买开关</b> <code>watchlist.blacklist_block_buy</code>
+   <span class="val">现值 True 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>True</b> ｜ 默认 True ｜ 范围 True ~ False ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 9 步发单前 block_buy 校验（禁止项 7：用 block_buy 表达，不能用分数表达）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv（黑名单标的禁买，只禁买不清仓）</td></tr>
+  <tr><th>出处依据</th><td>契约 §七</td></tr>
+  <tr><th>新手讲解</th><td>黑名单是否禁止买入（§七 禁止项 7：用 block_buy 表达，不能用分数表达）。只禁买，不清仓</td></tr>
+  <tr><th>联动</th><td>
+     同组（watchlist.）：watchlist.source, watchlist.watch_coeff, watchlist.blacklist_force_liquidate<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-watchlist-blacklist_force_liquidate">
+ <summary><b>黑名单强制清仓开关</b> <code>watchlist.blacklist_force_liquidate</code>
+   <span class="val">现值 False 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>False</b> ｜ 默认 False ｜ 范围 True ~ False ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>人工勾选的极端操作，置 true 须单独留痕（默认 false=永不清仓）</td></tr>
+  <tr><th>产出</th><td>orders_*.csv 清仓单</td></tr>
+  <tr><th>出处依据</th><td>契约 §七</td></tr>
+  <tr><th>新手讲解</th><td>黑名单是否强制清仓（§七 禁止项 7 点名字段）。默认 false = 永不清仓；置 true 属人工勾选的极端操作，须单独留痕</td></tr>
+  <tr><th>联动</th><td>
+     同组（watchlist.）：watchlist.source, watchlist.watch_coeff, watchlist.blacklist_block_buy<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-watchlist-source">
+ <summary><b>观察名单来源</b> <code>watchlist.source</code>
+   <span class="val">现值 none 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>none</b> ｜ 默认 none ｜ 范围 none ~ d/out/watchlist.csv ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 3 步名单折减读取（none=无名单）</td></tr>
+  <tr><th>产出</th><td>watch=1.0、block_buy=false（黑名单永不清仓）</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>观察名单来源。none = 无名单 → watch=1.0、block_buy=false（黑名单永不清仓）</td></tr>
+  <tr><th>联动</th><td>
+     同组（watchlist.）：watchlist.watch_coeff, watchlist.blacklist_block_buy, watchlist.blacklist_force_liquidate<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：（desc/runtime 未逐字引用其它参数）
+  </td></tr>
+ </table>
+</details>
+<details class="card" id="p-watchlist-watch_coeff">
+ <summary><b>观察名单折减系数</b> <code>watchlist.watch_coeff</code>
+   <span class="val">现值 0.5 无（布尔/枚举/路径类）</span> </summary>
+ <table>
+  <tr><th>取值</th><td>现值 <b>0.5</b> ｜ 默认 0.5 ｜ 范围 0.0 ~ 1.0 ｜ 单位 无（布尔/枚举/路径类）</td></tr>
+  <tr><th>原理/运行位置</th><td>第 3 步 WatchList_coeff（1.0/0.5；黑名单走 block_buy 不折减分数）</td></tr>
+  <tr><th>产出</th><td>scores_*.parquet 分值折减</td></tr>
+  <tr><th>出处依据</th><td>desc:d/config.yaml</td></tr>
+  <tr><th>新手讲解</th><td>观察名单折减系数（第 3 步 WatchList_coeff，1.0 / 0.5）。黑名单走 blacklist_block_buy，不折减分数</td></tr>
+  <tr><th>联动</th><td>
+     同组（watchlist.）：watchlist.source, watchlist.blacklist_block_buy, watchlist.blacklist_force_liquidate<br>
+     全局联动（impact=global）：仅局部<br>
+     显式引用：watchlist.blacklist_block_buy
+  </td></tr>
+ </table>
+</details></div>
+<script>
+const q=document.getElementById('q'),cards=[...document.querySelectorAll('.card')];
+q.addEventListener('input',()=>{const k=q.value.trim().toLowerCase();let n=0;
+ cards.forEach(c=>{const hit=!k||c.textContent.toLowerCase().includes(k);c.style.display=hit?'':'none';if(hit)n++;});
+ document.getElementById('cnt').textContent=`显示 ${n} / ${cards.length} 条`;});
+q.dispatchEvent(new Event('input'));
+</script>
+</body></html>

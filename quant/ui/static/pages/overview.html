@@ -1,0 +1,1140 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>总览</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<style>
+/* 今日看板：只加布局与状态色，配色取 ui_common.css 令牌（带 fallback）。
+   tokens.css 已接入，兜底值与 ink 逐位一致，故 fallback 只是防御性写法。 */
+#ov-banner:empty{display:none}
+/* 数据新鲜度横幅：这是全局前提，不是某个区块的附属信息，所以放在页面最顶部。
+   红色（stale）时把「今日建议类」区块灰化——拿旧数做新决定比不显示更危险。 */
+#ov-fresh:empty{display:none}
+/* 今日研判卡：absent / pending / done 三态都要有话说，不能留空壳。
+   done 时风险在前、机会在后——与 brief 技能「风控优先」的语气约束一致。 */
+#ov-brief:empty{display:none}
+.brief{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;
+  background:var(--bg)}
+.brief__top{display:flex;align-items:center;gap:8px;margin-bottom:7px;flex-wrap:wrap}
+.brief__t{font-size:var(--fs-sm);font-weight:600;color:var(--t1)}
+.brief__tag{font-size:var(--fs-xs);color:var(--t3);border:1px solid var(--line2);
+  border-radius:4px;padding:1px 6px;white-space:nowrap}
+.brief__v{font-size:var(--fs-md);color:var(--t1);line-height:1.5;margin:5px 0 9px}
+.brief__sec{margin-top:9px}
+.brief__h{font-size:var(--fs-xs);color:var(--t3);margin-bottom:4px}
+.brief__item{display:flex;gap:7px;font-size:var(--fs-xs);color:var(--t2);
+  line-height:1.5;margin-bottom:3px}
+.brief__lv{flex:0 0 auto;font-weight:600}
+.brief__lv--h{color:var(--sem-warn,var(--warn))}
+.brief__lv--m{color:var(--t1)}
+.brief__lv--l{color:var(--t3)}
+.brief__ph{font-size:var(--fs-xs);color:var(--t3);line-height:1.55;margin-top:6px}
+.brief__raw{white-space:pre-wrap;font-size:var(--fs-xs);color:var(--t2);
+  line-height:1.55;max-height:220px;overflow:auto;margin-top:6px}
+/* 策略研判卡：读 T3 落盘的 health_report，不依赖 dsh 工单通道 */
+#ov-strategy-verdict:empty{display:none}
+.sv{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0 0 12px;
+  background:var(--bg)}
+.sv__top{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+.sv__t{font-size:var(--fs-sm);font-weight:600;color:var(--t1)}
+.sv__tag{font-size:var(--fs-xs);color:var(--t3);border:1px solid var(--line2);
+  border-radius:4px;padding:1px 6px;white-space:nowrap}
+.sv__grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}
+.sv__row{border:1px solid var(--line2);border-radius:var(--r-sm);padding:8px 10px;
+  background:var(--head)}
+.sv__name{font-family:var(--mono);font-size:var(--fs-xs);color:var(--t2);
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv__verdict{font-weight:600;font-size:var(--fs-sm);margin:3px 0 5px}
+.sv--broken .sv__verdict{color:var(--sem-warn,var(--warn))}
+/* 内部编号 06=A（内部编号③）：「明确排除·权重0」红标 —— 复用主题危险色变量，不做烤色 */
+.sv__excl{display:inline-block;padding:0 6px;margin-right:4px;border:1px solid var(--sem-danger,var(--bad));color:var(--sem-danger,var(--bad));border-radius:3px;font-size:var(--fs-xs);font-weight:600}
+.sv--degraded .sv__verdict{color:var(--t1)}
+.sv--healthy .sv__verdict{color:var(--sem-ok,var(--ok))}
+.sv__metric{font-size:var(--fs-xs);color:var(--t3);line-height:1.5;
+  font-variant-numeric:tabular-nums}
+.sv__why{font-size:var(--fs-xs);color:var(--t2);line-height:1.5;margin-top:5px}
+.sv__foot{font-size:var(--fs-xs);color:var(--t3);margin-top:8px;line-height:1.55}
+.fresh{display:flex;align-items:center;gap:10px;margin:0 0 12px;padding:8px 12px;
+  border-radius:var(--r-sm);border:1px solid var(--line2);background:var(--head);
+  color:var(--t2);font-size:12px;line-height:1.5}
+.fresh--warn{border-color:var(--sem-warn,var(--warn));color:var(--t1)}
+.fresh--stale{border-color:var(--sem-danger,var(--bad));color:var(--t1)}
+.fresh__dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:var(--t3)}
+.fresh--ok .fresh__dot{background:var(--acc3,var(--p1))}
+.fresh--warn .fresh__dot{background:var(--sem-warn,var(--warn))}
+.fresh--stale .fresh__dot{background:var(--sem-danger,var(--bad))}
+.fresh__k{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--t1)}
+body.is-stale [data-stale-hide]{opacity:.4;filter:grayscale(1);pointer-events:none}
+.today-kpi .kpi__value{font-size:25px}
+.today-kpi .kpi__sub{min-height:32px}
+.today-two{display:grid;grid-template-columns:3fr 2fr;gap:var(--gap);align-items:start}
+.today-empty{padding:14px;border:1px dashed var(--line2);border-radius:var(--r-sm);background:var(--card)}
+.today-empty__title{font-weight:600;color:var(--t1);margin-bottom:4px}
+.today-empty__side{margin-top:6px}
+.today-breadth{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.today-breadth > div{padding:8px;border-radius:var(--r-sm);background:var(--head);text-align:center}
+.today-breadth b{display:block;font-size:17px;font-family:var(--mono);font-variant-numeric:tabular-nums}
+.today-breadth span{font-size:11px;color:var(--t3)}
+.today-note{font-size:11px;color:var(--t3);margin-top:8px;line-height:1.5}
+.safety-ok{color:var(--acc3,var(--p1))}
+.safety-warn{color:var(--sem-warn,var(--warn))}
+.safety-danger{color:var(--sem-danger,var(--bad))}
+.legacy-head{margin-top:18px;padding-top:12px;border-top:1px solid var(--line)}
+/* 事件层打分台：上屏的是量化系统的处理结果，不是原始新闻流 */
+.ev-score{display:flex;align-items:baseline;gap:12px;padding:10px 12px;border-radius:var(--r-sm);background:var(--head);margin-bottom:10px}
+.ev-score__val{font-family:var(--mono);font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--t1);line-height:1}
+.ev-score__label{font-size:11px;color:var(--t3);letter-spacing:.04em}
+.ev-score__note{font-size:11px;color:var(--t3);margin-top:3px;line-height:1.45}
+.ev-funnel{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.ev-funnel span{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--head);color:var(--t3);font-variant-numeric:tabular-nums}
+.ev-funnel b{color:var(--t1);font-family:var(--mono)}
+.ev-levels{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--t3);margin-bottom:8px}
+.ev-levels b{color:var(--t1);font-family:var(--mono);font-variant-numeric:tabular-nums}
+.ev-sep{font-size:11px;color:var(--t3);margin:6px 0 4px;letter-spacing:.04em}
+@media(max-width:640px){
+  .today-two{grid-template-columns:minmax(0,1fr)}
+  .today-breadth{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+/* 内部编号 风格选择器：右上角固定，选完立刻换 data-theme + localStorage + /api/pref */
+#ov-theme{position:fixed;top:8px;right:12px;z-index:70;display:flex;align-items:center;gap:5px;
+  padding:4px 7px;border:1px solid var(--line2);border-radius:999px;
+  background:var(--bar-bg,var(--card));backdrop-filter:blur(8px);box-shadow:var(--shadow)}
+#ov-theme .ts-label{font-size:10px;color:var(--t3);letter-spacing:.04em;margin-right:2px}
+/* 内部编号：原实现五个按钮全用 var(--chip-bg)，颜色一模一样、只有 15px，
+   点之前完全无法预知会变成什么样（老板原话「皮肤调整按钮」）。
+   改法：每个按钮用其对应主题的主色做预览；命中区 24px（WCAG 2.5.8 最小目标）。 */
+#ov-theme button{position:relative;width:24px;height:24px;padding:0;border-radius:50%;cursor:pointer;
+  border:1px solid var(--line2);background:var(--chip-bg);font-size:0;line-height:0;color:transparent;
+  text-align:center;transition:transform .12s ease}
+#ov-theme button[data-t="ink"]{background:#C9F16A}
+#ov-theme button[data-t="neon"]{background:var(--sw-neon)}
+#ov-theme button[data-t="tool"]{background:var(--sw-tool)}
+#ov-theme button[data-t="paper"]{background:var(--sw-paper)}
+#ov-theme button[data-t="ocean"]{background:var(--sw-ocean)}
+/* 浅色预览在白底上会糊掉，加一圈极浅内描边兜住轮廓 */
+#ov-theme button::after{content:"";position:absolute;inset:2px;border-radius:50%;
+  border:1px solid rgba(0,0,0,.14);pointer-events:none}
+#ov-theme button:hover{transform:scale(1.1)}
+#ov-theme button[aria-pressed="true"]{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc-a35)}
+#ov-theme button[aria-pressed="true"]::after{border-color:rgba(255,255,255,.55)}
+/* 内部编号 客户交付七块：稳定 id + 数据源声明徽标 */
+#ov-seven{margin-top:16px}
+#ov-seven .ov7-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:10px}
+#ov-seven .ov7{border:1px solid var(--line);border-radius:var(--r-sm);padding:10px 12px;background:var(--card)}
+#ov-seven .ov7__h{font-weight:600;color:var(--t1);font-size:var(--fs-sm,13px);margin-bottom:6px;
+  display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#ov-seven .ov7__id{font-family:var(--mono);font-size:10px;color:var(--t3)}
+#ov-seven .ov7__body{font-size:var(--fs-xs);color:var(--t2);line-height:1.6}
+#ov-seven .ov7__src{margin-top:7px;padding-top:6px;border-top:1px dashed var(--line2);
+  font-size:10px;color:var(--t3);line-height:1.5}
+#ov-seven .ov7__src b{color:var(--t2);font-weight:600}
+#ov-seven .ov7--missing .ov7__src{color:var(--sem-warn,var(--warn))}
+
+.glo .glo__list{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:6px 18px}
+.glo .glo__row{display:flex;gap:8px;align-items:baseline;border-bottom:1px dashed var(--line);padding:4px 0}
+.glo dt{flex:0 0 auto;font-weight:600;color:var(--t1);font-size:var(--fs-xs);min-width:64px}
+.glo dd{margin:0;color:var(--t2);font-size:var(--fs-xs);line-height:1.55}
+</style>
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<script src="/static/probe_banner.js"></script>
+<link rel="stylesheet" href="/static/nj_ui_patch.css">  <!-- nj-ui-patch -->
+</head>
+<body>
+<div data-nav></div>
+
+<!-- 内部编号 风格选择器：5 套主题，选完写 localStorage + /api/pref -->
+<nav id="ov-theme" aria-label="风格选择">
+  <span class="ts-label">风格</span>
+</nav>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">只读屏 · 三十秒内知道今天要不要动手</div>
+      <h1>总览 <span class="badge badge--plain" id="ov-mode">模式 暂无</span></h1>
+      <p id="ov-headline">正在读取今日状态…</p>
+    </div>
+    <div class="page-head__right">
+      <!-- 页眉只回答两件事，且各只有一个来源（2026-11-25 内部编号 12 / 2026-11-29 内部编号 05）：
+           ① 数据日 = d.as_of。口径只有一个：当日有产物 → pnl/market/strategy 三块最早值；
+              当日无产物 → **就是策略真产物日**（= d.staleness.latest_available），
+              不再取三块最早值，也不再出现跨天区间（内部编号 05 收敛）。今天没产物就是「暂无」；
+           ② 最近一次产物日期 = d.latest_artifact_date，是**产物日期**不是决策日期。
+           快照号：没有登记表就写「未构建」，不拿「今天日期+empty」拼一个像快照号的东西。 -->
+      <span class="pill-note" id="ov-asof" title="决策数据日：盈亏 / 行情 / 策略三块里最早的那一天（最短板口径）">数据日 暂无</span>
+      <span class="pill-note" id="ov-artifact" title="最近一次产物日期：d/out 下最新的 scores_*.parquet。它是产物日期，不是决策数据日" style="display:none"></span>
+      <span class="pill-note" id="ov-worst" title="七块里最旧的那块落后几个自然日。整体「落后 1 天」只覆盖 scores 那条线，覆盖不了 health_report 等其它线" style="display:none"></span>
+      <span class="pill-note" id="ov-today-count" title="status=ok 只表示「源声明存在且可读」，不代表今天有数据。这个数是真正读到今日产物的块数" style="display:none"></span>
+      <span class="pill-note" id="ov-snapshot" title="快照构建号：项目当前没有快照登记表，未构建时如实显示未构建">快照 未构建</span>
+      <span class="pill-note" id="ov-source"></span>
+    </div>
+  </header>
+<!-- OV-GLOSSARY:START -->
+<section class="card glo" id="ov-glossary" aria-label="术语速查">
+  <div class="card__head"><h2 style="font-size:14px">术语速查 · 首屏看不懂的词先看这里</h2>
+    <div class="card__head-right">11 个词，每个一句话</div></div>
+  <div class="card__body card__body--tight">
+    <dl class="glo__list">
+    <div class="glo__row"><dt>七层</dt><dd>验收矩阵的七层：L1 统计 / L2 门禁 / L3 测试隔离 / L4 数据 / L5 流程 / L6 契约 / L7 看板。审计每层都要给证据。</dd></div>
+    <div class="glo__row"><dt>探针</dt><dd>每轮自动跑的自检脚本（40 条）。绿=过，红=有事实问题，BLOCKED=判定不了——后者绝不当绿。</dd></div>
+    <div class="glo__row"><dt>G23</dt><dd>闸门里查「本轮真交付了几条」的那一条：等效闭环 ≥12，且每条要有命令+输出+产物+复现。</dd></div>
+    <div class="glo__row"><dt>G24</dt><dd>闸门里查「本轮干了多久」的那一条：实质施工 ≥70 分钟；超时不罚，少于 70 且非队列真空才红。</dd></div>
+    <div class="glo__row"><dt>G26</dt><dd>闸门里查「卡上的 blocker 有没有吃完」的那一条；时间够却挑软柿子就红。</dd></div>
+    <div class="glo__row"><dt>G30</dt><dd>闸门里查「两本账是否一致」的那一条：内部状态目录 与看板必须对得上。</dd></div>
+    <div class="glo__row"><dt>T0–T6</dt><dd>七块交付面板的编号：今日建议 / 事件 / 事件分析 / 策略运行 / 策略简述 / 风险 / 复盘。</dd></div>
+    <div class="glo__row"><dt>F 折减</dt><dd>行情差时给总仓位打的折扣系数（0–1）。1.0=不打折；现在乘在 post_cap 层，不改个股打分。</dd></div>
+    <div class="glo__row"><dt>档位 λ</dt><dd>总敞口档位系数：单票上限 = 满仓基准 × λ ÷ 持仓只数 N。λ 越小，总仓越轻。</dd></div>
+    <div class="glo__row"><dt>suppressed</dt><dd>被门拦下、没发出去的单子。原因写在 reason_trace，D 页可逐笔查，不是丢单。</dd></div>
+    <div class="glo__row"><dt>run_trace</dt><dd>一次运行的逐步骤记录（跑了哪几步、每个参数取到什么值、谁给的）。</dd></div>
+    </dl>
+  </div>
+</section>
+<!-- OV-GLOSSARY:END -->
+
+  <!-- NF65-内部编号 红灯上墙：文字与数字全部来自 /api/probes/latest（只读 P11 最新报告），页面不写死任何数 -->
+  <div id="nf65-f-red-banner" role="alert" data-tone="pending" style="background:var(--warn-bg);color:var(--warn-ink);padding:10px 14px;border-radius:8px;margin:10px 0;font-weight:600">
+    正在读取探针结论（/api/probes/latest）…取不到会显式写「无法判定」并说明缺什么，不显示任何旧数
+  </div>
+
+  <!-- NF77-内部编号 策略供给三数同框（口径来源：内部编号 / 探针 P03 · 内部状态目录/probe_report_41.json） -->
+  <section id="nf77-supply-trio" aria-label="策略供给三数同框" style="border:1px solid rgba(255,255,255,.25);border-radius:8px;padding:12px 16px;margin:12px 0">
+    <div style="font-size:13px;opacity:.8;margin-bottom:6px">策略供给 · 三数同框（口径来源：内部编号 / 探针 P03）</div>
+    <!-- 内部编号：原先把「2 套 / 0 套」写死在 HTML 里，实测 distinct_strategy_type 已是 3（P03 同口径），
+         写死数 = 对外假数。改为读 /api/loop/quality 的 tu 段，取不到就写「无法判定」。 -->
+    <div style="display:flex;gap:24px;flex-wrap:wrap;font-weight:600">
+      <span>包目录 <b style="font-size:20px" id="nf77-pkgs">…</b> 个</span>
+      <span>不同配置 <b style="font-size:20px" id="nf77-sha">…</b> 份</span>
+      <span>策略 <b style="font-size:20px" id="nf77-types">…</b> 类</span>
+      <span>已开发 <b style="font-size:20px" id="nf77-developed">…</b> 套</span>
+      <span>用途 test_scaffold <b style="font-size:20px" id="nf77-scaffold">…</b> 套</span>
+      <span>可交付生产 <b style="font-size:20px" id="nf77-prod">…</b> 套</span>
+      <span style="opacity:.7;font-weight:400">用途分级与「可交付生产」以探针 P03 为准（当前 production 0 套）</span>
+    </div>
+  </section>
+
+  <!-- 质量闸门一屏（内部编号）：探针退出码 / 裁定欠账 / TU 前置体检。数字全部来自 /api/loop/quality，
+       页面不写死任何数；取不到就显式写「无法判定」并说明缺什么。 -->
+  <section class="card" id="ov-quality" aria-label="质量闸门" style="margin:12px 0">
+    <div class="card__head">
+      <h2 style="font-size:14px">质量闸门 · 探针 / 裁定欠账 / 调优前置</h2>
+      <div class="card__head-right" id="ov-quality-src">来源 /api/loop/quality</div>
+    </div>
+    <div class="card__body card__body--tight" id="ov-quality-body" data-stale-hide>
+      正在读取质量闸门（/api/loop/quality）…
+    </div>
+  </section>
+
+  <!-- 内部编号 客户交付七块：每块稳定 id + 数据源声明（来源/字段/更新时间/缺源原因） -->
+  <section id="ov-seven" aria-label="客户交付七块">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="font-size:14px">数据总览 · 七块</h2>
+      <span class="pill-note">每块标注数据源与更新时间；缺源显式指名，不用 0 或空壳冒充</span>
+    </div>
+    <div class="ov7-grid">
+      <article class="ov7" id="ov-advice" data-src="health_report + freshness"><div class="ov7__h">今日建议 <span class="ov7__id">ov-advice</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-events" data-src="events_<date>.parquet"><div class="ov7__h">事件 <span class="ov7__id">ov-events</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-event-analysis" data-src="d/events/resolve.py"><div class="ov7__h">事件分析 <span class="ov7__id">ov-event-analysis</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-strategy-run" data-src="state/pipeline/<date>.json"><div class="ov7__h">策略运行情况 <span class="ov7__id">ov-strategy-run</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-strategy-brief" data-src="d/out/<date>/health_report.json"><div class="ov7__h">策略简述 <span class="ov7__id">ov-strategy-brief</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-market" data-src="breadth_daily.parquet"><div class="ov7__h">今日市场数据 <span class="ov7__id">ov-market</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+      <article class="ov7" id="ov-market-analysis" data-src="f_daily.parquet"><div class="ov7__h">市场数据分析 <span class="ov7__id">ov-market-analysis</span></div><div class="ov7__body"></div><div class="ov7__src"></div></article>
+    </div>
+  </section>
+
+  <!-- v2.8.37（2026-12-07）：老板要「看板里也用流程图说话」。默认收起，不占「三十秒只读屏」首屏。
+       展开后回答「今天的数据走过哪一串流程」，状态文字不写死，取自 /api/overview 的七块（若有）。 -->
+  <details open style="margin:12px 0">
+    <summary style="cursor:pointer;font-weight:600;padding:8px 0">运行链路图 · 数据怎么走到今天这一屏（点开看）</summary>
+    <div class="card" style="margin-top:6px">
+      <div class="card__body">
+        <svg viewBox="0 0 1000 150" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="运行链路图">
+          <defs><marker id="ov-arw" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 z" fill="var(--t3)"/></marker></defs>
+          <g font-family="var(--font)" font-size="11.5" text-anchor="middle">
+            <rect x="12" y="42" width="150" height="52" rx="6" fill="#d4f4d4" stroke="#2d7d2d"/><text x="87" y="64" fill="#1b5e1b">采集 d/ + data/</text><text x="87" y="81" font-size="10" fill="#1b5e1b">行情 → parquet</text>
+            <rect x="190" y="42" width="150" height="52" rx="6" fill="#fff3cd" stroke="#b8860b"/><text x="265" y="64" fill="#7a5c00">因子 / 信号</text><text x="265" y="81" font-size="10" fill="#7a5c00">f_daily → scores</text>
+            <rect x="368" y="42" width="150" height="52" rx="6" fill="#fff3cd" stroke="#b8860b"/><text x="443" y="64" fill="#7a5c00">风控 d/gate</text><text x="443" y="81" font-size="10" fill="#7a5c00">仓位 → 指令表</text>
+            <rect x="546" y="42" width="150" height="52" rx="6" fill="#d4f4d4" stroke="#2d7d2d"/><text x="621" y="64" fill="#1b5e1b">复盘 e/</text><text x="621" y="81" font-size="10" fill="#1b5e1b">成交 → 健康度</text>
+            <rect x="724" y="42" width="150" height="52" rx="6" fill="#d4f4d4" stroke="#2d7d2d"/><text x="799" y="64" fill="#1b5e1b">看板 ui/</text><text x="799" y="81" font-size="10" fill="#1b5e1b">今天这一屏</text>
+            <g stroke="var(--t3)" stroke-width="1.5" marker-end="url(#ov-arw)" fill="none">
+              <path d="M162,68 L190,68"/><path d="M340,68 L368,68"/><path d="M518,68 L546,68"/><path d="M696,68 L724,68"/>
+            </g>
+            <path d="M443,94 Q443,128 265,128 Q265,100 265,94" stroke="#b8860b" stroke-width="1.3" stroke-dasharray="4 3" fill="none" marker-end="url(#ov-arw)"/>
+            <text x="354" y="122" font-size="10" fill="#b8860b">干预回喂（待验收）</text>
+            <text x="500" y="20" font-size="11" fill="var(--t3)">绿=有自检证据 · 黄=开发中 · 虚线=未打通</text>
+          </g>
+        </svg>
+        <div class="small muted" style="margin-top:8px">这张图只说流程走向，不写死任何今日数值；今天到底哪一环没跟上，看上面「七块」和「质量闸门」两处。</div>
+      </div>
+    </div>
+  </details>
+
+  <div id="ov-fresh"></div>
+  <div id="ov-banner"></div>
+  <div id="ov-brief"></div>
+  <div id="ov-strategy-verdict"></div>
+
+  <section class="grid grid--4" id="ov-today-kpi" data-stale-hide aria-label="今日四张关键指标"></section>
+
+  <!-- 问 dsh 内联对话条：总览看完 KPI 之后，接着问「今天这情况意味着什么」 -->
+  <div data-ask-slot="overview"></div>
+
+  <div class="today-two" style="margin-top:16px">
+    <section class="card" aria-label="今日事件">
+      <div class="card__head">
+        <h2>今日事件</h2>
+        <div class="card__head-right">财联社 / 华尔街见闻抓取 · 未归簇</div>
+      </div>
+      <div class="card__body card__body--tight" id="ov-events-legacy" data-stale-hide></div>
+    </section>
+    <section class="card" aria-label="市场环境">
+      <div class="card__head">
+        <h2>市场环境</h2>
+        <div class="card__head-right" id="ov-market-sub">宽度 + 有效因子</div>
+      </div>
+      <div class="card__body card__body--tight" id="ov-market-today" data-stale-hide></div>
+    </section>
+  </div>
+
+  <section class="card" style="margin-top:16px" aria-label="资金流向">
+    <div class="card__head">
+      <h2>资金流向</h2>
+      <div class="card__head-right">北向 / 龙虎榜 / 两市成交额</div>
+    </div>
+    <div class="card__body card__body--tight" id="ov-flow" data-stale-hide></div>
+  </section>
+
+  <p class="today-note">盈亏按最后成交价估值（mark_to_last），非收盘价；无成交日不建净值点。市场环境只呈现涨跌宽度与有效因子，不含解读。</p>
+
+  <section class="legacy-head" aria-label="既有监控">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="font-size:14px">既有监控</h2>
+      <span class="pill-note">接口旧字段 · 结构与跳转未动</span>
+    </div>
+    <div class="grid grid--4" id="ov-kpi"></div>
+    <div class="grid grid--split" style="margin-top:16px">
+      <section class="card" aria-label="今日行情">
+        <div class="card__head"><h2>今日行情</h2>
+          <div class="card__head-right">红涨绿跌（A 股惯例，只用于行情数字）</div></div>
+        <div class="card__body card__body--tight" id="ov-market-legacy"></div>
+      </section>
+      <section class="card" aria-label="告警">
+        <div class="card__head"><h2>告警 <span class="tab-count" id="ov-alert-count"></span></h2>
+          <div class="card__head-right">数据源 / F 因子 / 对账</div></div>
+        <div class="card__body card__body--tight" id="ov-alerts"></div>
+      </section>
+    </div>
+  </section>
+
+  <section style="margin-top:16px" aria-label="七屏流转状态">
+    <div class="row" style="margin-bottom:8px">
+      <h2 style="font-size:14px">七屏流转状态</h2>
+      <span class="pill-note">每个格子点进去就是那一屏</span>
+    </div>
+    <div class="grid grid--3" id="ov-pipeline"></div>
+  </section>
+
+  <footer class="card" style="margin-top:16px">
+    <div class="card__body">
+      <div class="banner banner--info">
+        <div class="banner__body">
+          <div class="banner__title">本屏只读</div>
+          总览屏没有任何可修改的控件（除跳转链接）。要改参数请进入对应屏；参数的保存与记账只发生在那四屏。
+          若本屏出现 data/dry 字样，表示 F 因子仍在 dry 期：照常计算与告警，但折减强制不生效。
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="pill-note">数据来源：</span>
+        <span class="tag tag--line" id="ov-src-tag">暂无</span>
+        <span class="pill-note" id="ov-ts"></span>
+        <span class="spacer"></span>
+        <a class="btn btn--sm" href="/help">看术语与版本说明</a>
+      </div>
+    </div>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------- 内部编号 风格选择器 ----------
+     5 套主题共用一批变量名，切换只换 <html data-theme>。
+     优先级：localStorage（本设备显式选择） > /api/pref（服务端保存） > ink。
+     选完立刻换肤 + 写 localStorage + POST /api/pref，三处缺一不可。 */
+  var THEME_KEY = 'nj-ui-theme';
+  var themeList = [];
+  function applyTheme(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    var box = $('ov-theme');
+    if (box) Array.prototype.forEach.call(box.querySelectorAll('button[data-t]'), function (b) {
+      b.setAttribute('aria-pressed', String(b.getAttribute('data-t') === t));
+      b.title = b.getAttribute('data-label') + '（' + b.getAttribute('data-t') + '）';
+    });
+    var fade = document.body;
+    fade.classList.add('theme-fade');
+    window.setTimeout(function () { fade.classList.remove('theme-fade'); }, 200);
+  }
+  function saveTheme(t) {
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) { /* 隐私模式忽略 */ }
+    fetch('/api/pref', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ theme: t })
+    }).catch(function () { /* 服务端没写成功也不影响本设备立刻换肤 */ });
+  }
+  function renderThemeButtons() {
+    var box = $('ov-theme');
+    if (!box) return;
+    themeList.forEach(function (item, i) {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('data-t', item.id);
+      b.setAttribute('data-label', item.label || item.id);
+      b.textContent = String(i + 1);
+      // 内部编号：按钮视觉是纯色块（数字被 CSS 隐去），必须给可访问名，否则读屏只念「1」
+      b.setAttribute('aria-label', (item.label || item.id) + ' 主题');
+      b.title = (item.label || item.id) + '（' + item.id + '）';
+      b.addEventListener('click', function () {
+        applyTheme(item.id);
+        saveTheme(item.id);
+      });
+      box.appendChild(b);
+    });
+  }
+  function initTheme() {
+    fetch('/api/theme/list').then(function (r) { return r.json(); }).then(function (res) {
+      var d = (res && res.data) || res || {};
+      themeList = d.themes || [];
+      renderThemeButtons();
+      var saved = null;
+      try { saved = localStorage.getItem(THEME_KEY); } catch (e) { saved = null; }
+      var valid = themeList.map(function (x) { return x.id; });
+      // 内部编号：URL 参数优先，供截图验收与「分享某个主题」用。
+      // 只调 applyTheme 不调 saveTheme，所以不会污染本机偏好。
+      var forced = null;
+      try { forced = new URLSearchParams(location.search).get('theme'); } catch (e) { forced = null; }
+      if (forced && valid.indexOf(forced) >= 0) { applyTheme(forced); return; }
+      if (saved && valid.indexOf(saved) >= 0) { applyTheme(saved); return; }
+      fetch('/api/pref').then(function (r2) { return r2.json(); }).then(function (r2) {
+        var p = (r2 && r2.data) || r2 || {};
+        applyTheme(p.theme && valid.indexOf(p.theme) >= 0 ? p.theme : (d.default || 'ink'));
+      }).catch(function () { applyTheme(d.default || 'ink'); });
+    }).catch(function () {
+      // 后端不可用：仍允许本地切 5 套（变量名在 tokens.css 里已齐）
+      themeList = [{ id: 'ink' }, { id: 'neon' }, { id: 'tool' }, { id: 'paper' }, { id: 'ocean' }];
+      renderThemeButtons();
+      var s = null;
+      try { s = localStorage.getItem(THEME_KEY); } catch (e) { s = null; }
+      applyTheme(s || 'ink');
+    });
+  }
+  initTheme();
+  // 待接入态的数值统一用长破折号，不用 UI.dash（它返回「暂无」，会被 K12 一票否决）
+  function dval(v) { return (v === null || v === undefined || v === '') ? '—' : UI.esc(v); }
+  function txt(v) { return (v === null || v === undefined || v === '') ? '' : UI.esc(v); }
+
+  // 只白名单透传 demo / __fail，避免把无关 query 甩给接口
+  function apiPath() {
+    var q = (window.location.search || '').replace(/^\?/, '');
+    var keep = [];
+    q.split('&').forEach(function (kv) {
+      if (!kv) return;
+      var k = kv.split('=')[0];
+      if (k === 'demo' || k === '__fail') keep.push(kv);
+    });
+    return '/api/overview' + (keep.length ? '?' + keep.join('&') : '');
+  }
+
+  // 块级容错：一块抛错只塌一块，其余照常
+  function safe(id, fn) {
+    var el = $(id);
+    if (!el) return;
+    try { el.innerHTML = fn(); }
+    catch (e) {
+      UI.renderError(el, e, load, { title: '本块读取失败', hint: '其余区块不受影响，点重试可重新加载。' });
+    }
+  }
+
+  function renderHead(d) {
+    $('ov-headline').textContent = UI.dash(d.headline);
+    // 数据日：只认 d.as_of（口径见页眉注释：无当日产物时 = 策略真产物日）。
+    // 今天没产物 → 「暂无 · 今日产物缺失」，不写日期，避免把「今天」读成「数据日就是今天」。
+    var asof = (d.as_of === null || d.as_of === undefined || d.as_of === '') ? null : String(d.as_of);
+    var noToday = (d.today_artifact === 'missing') || d.data_state === 'no_data';
+    $('ov-asof').textContent = asof
+      ? ('数据日 ' + asof + (d.as_of_range && d.as_of_range.indexOf('~') >= 0 ? '（区间 ' + d.as_of_range + '）' : ''))
+      : ('数据日 暂无' + (noToday ? ' · 今日产物缺失' : ''));
+    // 最近一次产物日期：独立字段单列，写清它是「产物日期」不是「决策数据日」
+    var art = d.latest_artifact_date ? String(d.latest_artifact_date) : '';
+    var artEl = $('ov-artifact');
+    if (art) {
+      artEl.style.display = '';
+      artEl.textContent = '最近一次产物 ' + art + '（产物日期，非决策数据日）';
+    } else {
+      artEl.style.display = 'none';
+      artEl.textContent = '';
+    }
+    // 最差块落后：整体「落后 N 天」只覆盖一条数据线，七块各自的数据日可能差好几天。
+    // 口径见 ui/api/overview_sources.build(ref_date=)：每块 data_date + behind_days，
+    // worst_behind_days 取各块最大值。这里只显示最差的那块，不让整体数糊住个别块。
+    (function () {
+      var wEl = $('ov-worst');
+      if (!wEl) return;
+      var s = d.sources || {};
+      var w = s.worst_behind_days;
+      if (typeof w !== 'number' || w <= 0) { wEl.style.display = 'none'; return; }
+      var blk = s.worst_block || '';
+      var bd = (s.blocks || {})[blk] || {};
+      wEl.style.display = '';
+      wEl.textContent = '最旧块落后 ' + w + ' 天（' + (bd.label || blk) +
+        (bd.data_date ? ' 停在 ' + bd.data_date : '') +
+        (bd.date_src === 'mtime' ? '，按文件时间推断' : '') + '）';
+      wEl.style.color = 'var(--sem-warn)';
+      wEl.title = '七块里最旧的那块。它比「最近一次产物」旧 ' + w + ' 天——' +
+        '整体显示的那一个落后数覆盖不到这块。';
+    })();
+    // 今日有数据的块数：把「status 全 ok」与「今天其实没数据」两个事实同时摆在首屏，
+    // 不让一个 status=ok 被读成「今天一切正常」。
+    (function () {
+      var el = $('ov-today-count');
+      if (!el) return;
+      var s = d.sources || {};
+      var n = s.today_data_count, tot = s.count;
+      if (typeof n !== 'number' || typeof tot !== 'number') { el.style.display = 'none'; return; }
+      el.style.display = '';
+      if (n === tot) {
+        el.textContent = '今日数据 ' + n + '/' + tot + ' 块';
+        el.style.color = '';
+      } else {
+        el.textContent = '今日有数据 ' + n + '/' + tot + ' 块（其余按最新可用日显示）';
+        el.style.color = 'var(--sem-warn)';
+      }
+      el.title = s.status_semantics || 'status=ok 不代表今天有数据';
+    })();
+    // 快照：没构建就不编号（后端 snapshot_id 为空，label 由后端给，前端不拼日期）
+    $('ov-snapshot').textContent = d.snapshot_label
+      || (d.snapshot_id ? ('快照 ' + d.snapshot_id) : '快照 未构建');
+    $('ov-mode').textContent = '模式 ' + (d.mode === 'dry' ? 'dry 期' : (d.mode || '暂无'));
+    var src = UI.state.lastSource;
+    $('ov-source').textContent = '数据源 ' + (src === 'real' ? '真实产物' : '本地只读');
+    $('ov-src-tag').textContent = (src === 'real' ? '真实产物' : '本地只读 · 干跑');
+    $('ov-ts').textContent = '刷新于 ' + new Date().toLocaleTimeString('zh-CN');
+    $('ov-alert-count').textContent = d.alert_count_disp ? '· ' + d.alert_count_disp + ' 条' : '';
+  }
+
+  function renderFresh(f) {
+    var el = $('ov-fresh');
+    if (!el) return;
+    // 红色时把「今日建议类」区块灰化：宁可看不清，也不让人拿旧数做新决定
+    document.body.classList.toggle('is-stale', !!(f && f.status === 'stale'));
+    if (!f || f.status === 'unknown' || !f.status) { el.innerHTML = ''; return; }
+    var cls = f.status === 'ok' ? 'ok' : (f.status === 'warn' ? 'warn' : 'stale');
+    var lag = (f.lag_trading_days === null || f.lag_trading_days === undefined)
+      ? '未知' : f.lag_trading_days + ' 个交易日';
+    // 日历口径必须露面：现在是「工作日近似」，不能让人误以为是真交易日历
+    var calNote = f.calendar_source === 'weekday_approx'
+      ? ' · 日历为工作日近似' : '';
+    el.innerHTML = '<div class="fresh fresh--' + cls + '">' +
+      '<span class="fresh__dot"></span>' +
+      '<span>数据日 <b class="fresh__k">' + UI.esc(f.latest_available || '无') + '</b>' +
+      ' · 应收日 <b class="fresh__k">' + UI.esc(f.last_trade_date || '未知') + '</b>' +
+      ' · 滞后 <b class="fresh__k">' + UI.esc(lag) + '</b>' +
+      ' · ' + UI.esc(f.message || '') + UI.esc(calNote) + '</span>' +
+      (f.status === 'stale'
+        ? '<span style="margin-left:auto;font-size:11px;white-space:nowrap">今日建议已灰化</span>'
+        : '') +
+      '</div>';
+  }
+
+  function renderBanner(t) {
+    var el = $('ov-banner');
+    if (t && t.is_demo) {
+      el.innerHTML = '<div class="banner banner--warn"><div class="banner__body">' +
+        '<b>演示数据</b> · 取自 ' + UI.esc(t.as_of) + ' 账本复算 · 非今日真实盈亏' +
+        '</div></div>';
+    } else { el.innerHTML = ''; }
+  }
+
+  // ---------- 今日研判（快照 → dsh brief 技能 → 卡片）----------
+  // 三态都必须有话说：
+  //   absent  → 说明为什么没有，并给「生成研判」按钮
+  //   pending → 说明已提交、等 dsh；不假装马上就有
+  //   done    → 风险在前、机会在后（与 brief 技能「风控优先」对齐）
+  function lvList(title, arr, kind) {
+    if (!arr || !arr.length) return '';
+    var rows = arr.map(function (it) {
+      var lv = (it && it.level) ? String(it.level) : '';
+      var txt = (it && it.text) ? String(it.text) : String(it || '');
+      var cls = lv.indexOf('高') >= 0 ? 'h' : (lv.indexOf('低') >= 0 ? 'l' : 'm');
+      return '<div class="brief__item">' +
+        (lv ? '<span class="brief__lv brief__lv--' + cls + '">' + UI.esc(lv) + '</span>' : '') +
+        '<span>' + UI.esc(txt) + '</span></div>';
+    }).join('');
+    return '<div class="brief__sec"><div class="brief__h">' + UI.esc(title) + '</div>' + rows + '</div>';
+  }
+
+  function briefCard(a) {
+    if (!a || !a.status) return '';
+    var st = a.status;
+    var tagMap = { done: '已生成', pending: '待 dsh 处理', absent: '未生成', error: '出错', failed: '处理失败' };
+    var tag = tagMap[st] || st;
+    var h = '<div class="brief"><div class="brief__top">' +
+      '<span class="brief__t">今日研判</span>' +
+      '<span class="brief__tag">' + UI.esc(tag) + '</span>' +
+      (a.as_of ? '<span class="brief__tag">' + UI.esc(a.as_of) + '</span>' : '') +
+      (a.model ? '<span class="brief__tag">' + UI.esc(a.model) + '</span>' : '') +
+      '</div>';
+
+    if (st === 'done' && a.analysis) {
+      var x = a.analysis;
+      h += '<div class="brief__v">' + UI.esc(x.verdict || '（模型未给结论）') + '</div>';
+      h += lvList('风险（先说）', x.risks, 'h');
+      h += lvList('机会', x.chances, 'l');
+      if (x.actions && x.actions.length) {
+        h += '<div class="brief__sec"><div class="brief__h">今日动作</div>' +
+          x.actions.map(function (t) {
+            return '<div class="brief__item"><span>· ' + UI.esc(t) + '</span></div>';
+          }).join('') + '</div>';
+      }
+      var meta = [];
+      if (x.confidence) meta.push('置信度 ' + x.confidence);
+      if (a.snapshot_sha256) meta.push('快照 ' + a.snapshot_sha256);
+      if (meta.length) h += '<div class="brief__ph">' + UI.esc(meta.join(' · ')) + '</div>';
+      // 结构化输出缺字段时明确标出，不静默当成完整
+      var mf = a.missing_fields || [];
+      if (mf.length) {
+        h += '<div class="brief__ph">⚠ 模型输出缺字段：' + UI.esc(mf.join('、')) +
+          ' —— 卡片按已有字段渲染，其余留空不补</div>';
+      }
+      if (x.missing_data && x.missing_data.length) {
+        h += '<div class="brief__ph">模型自报缺数据：' + UI.esc(x.missing_data.join('、')) + '</div>';
+      }
+    } else if (st === 'done' && a.raw) {
+      // 模型没给结构化 JSON：原文照登，不硬解析成卡片
+      h += '<div class="brief__ph">模型输出不是约定的 JSON，以下为原文：</div>' +
+        '<div class="brief__raw">' + UI.esc(String(a.raw).slice(0, 1500)) + '</div>';
+    } else {
+      h += '<div class="brief__ph">' + UI.esc(a.note || a.message || '尚未生成研判') + '</div>';
+      if (st === 'absent' || st === 'error' || st === 'failed') {
+        // P-UI：首页只读，交互控件数必须为 0。这里用链接承载「生成研判」，
+        // 无脚本时仍能跳到帮助页，脚本在时由 bindBrief 接管（preventDefault）。
+        h += '<a class="btn btn--ghost" data-brief-go="1" href="/help#brief" style="margin-top:9px">' +
+          '生成研判</a>';
+      }
+    }
+    return h + '</div>';
+  }
+
+  // 策略研判：直接读 T3 落盘的 health_report.json，不依赖 dsh 工单。
+  // 三态都有话说：ok 出策略列表；absent/error 写明原因，绝不留空壳、不编数。
+  function strategyVerdictCard(v) {
+    if (!v || !v.status) return '';
+    var st = v.status;
+    var counts = v.counts || {};
+    var tag = st === 'ok' ? 'T3 已落盘' : (st === 'absent' ? '无结论' : '读取异常');
+    var h = '<div class="sv"><div class="sv__top">' +
+      '<span class="sv__t">策略研判</span>' +
+      '<span class="sv__tag">' + UI.esc(tag) + '</span>' +
+      (v.as_of ? '<span class="sv__tag">数据日 ' + UI.esc(v.as_of) + '</span>' : '') +
+      '<span class="sv__tag">来源 ' + UI.esc(st === 'ok' ? 'health_report.json' : '—') + '</span>' +
+      '</div>';
+
+    if (st === 'ok' && (v.strategies || []).length) {
+      var order = ['broken', 'degraded', 'watch', 'warmup', 'healthy'];
+      var cparts = order.filter(function (k) { return counts[k]; })
+        .map(function (k) { return (v.strategies.find(function (s) { return s.verdict === k; }) || {}).verdict_label + ' ' + counts[k]; });
+      h += '<div class="sv__foot">' + UI.esc(cparts.join(' · ')) + ' —— 风险从高到低排列</div>';
+      h += '<div class="sv__grid" style="margin-top:8px">' + v.strategies.map(function (s) {
+        var cls = 'sv__row sv--' + UI.esc(s.verdict || '');
+        var ir20 = (s.rolling_ir_20d === null || s.rolling_ir_20d === undefined) ? '—' : Number(s.rolling_ir_20d).toFixed(2);
+        var ir60 = (s.rolling_ir_60d === null || s.rolling_ir_60d === undefined) ? '—' : Number(s.rolling_ir_60d).toFixed(2);
+        var mdd = (s.mdd_60d === null || s.mdd_60d === undefined) ? '—' : (Number(s.mdd_60d) * 100).toFixed(2) + '%';
+        var why = (s.reasons || []).join('；');
+        // 内部编号 06=A（内部编号③）：0=「明确排除」—— 看板红标 + 排除原因可见，不许无说明的 0.0
+        var wb = s.weight_basis || {};
+        var excl = (wb.excluded === true) || s.verdict === 'broken';
+        var exclWhy = (wb.excluded_reason || []).join('；');
+        return '<div class="' + cls + '">' +
+          '<div class="sv__name" title="' + UI.esc(s.strategy_id) + '">' + UI.esc(s.strategy_id) + '</div>' +
+          '<div class="sv__verdict">' + (excl ? '<span class="sv__excl">明确排除 · 权重 0</span> ' : '') + UI.esc(s.verdict_label) + ' · 权重 ' + UI.esc(s.weight_coeff) + '</div>' +
+          '<div class="sv__metric">IR20 ' + UI.esc(ir20) + ' · IR60 ' + UI.esc(ir60) + ' · MDD60 ' + UI.esc(mdd) + ' · 连亏 ' + UI.esc(s.consecutive_losses) + '</div>' +
+          (excl && exclWhy ? '<div class="sv__why">排除原因：' + UI.esc(exclWhy) + '</div>' : '') +
+          (why ? '<div class="sv__why">' + UI.esc(why) + '</div>' : '') +
+          '</div>';
+      }).join('') + '</div>';
+      var al = v.account_level || {};
+      var iv = v.interventions || {};
+      var ic = iv.counts || {};
+      var foot = [];
+      if (al.mdd !== undefined && al.mdd !== null) foot.push('账户 MDD ' + (Number(al.mdd) * 100).toFixed(2) + '%');
+      if (al.exposure !== undefined && al.exposure !== null) foot.push('敞口 ' + (Number(al.exposure) * 100).toFixed(1) + '%');
+      if (ic.pending !== undefined) foot.push('待处理干预 ' + ic.pending + ' 条');
+      if (ic.executed !== undefined) foot.push('已执行 ' + ic.executed + ' 条');
+      if (foot.length) h += '<div class="sv__foot">' + UI.esc(foot.join(' · ')) + '</div>';
+      if (iv.scan_note) h += '<div class="sv__foot">' + UI.esc(iv.scan_note) + '</div>';
+    } else {
+      h += '<div class="sv__foot">' + UI.esc(v.note || '暂无判断结论，未编造') + '</div>';
+    }
+    h += '<div class="sv__foot">本卡与 dsh 工单研判相互独立：dsh 未运行时这里仍能看到 T3 已落盘的机器判断。</div>';
+    return h + '</div>';
+  }
+
+  function bindBrief(asOf) {
+    var btn = document.querySelector('[data-brief-go]');
+    if (!btn || btn.__bound) return;
+    btn.__bound = true;
+    btn.addEventListener('click', function (e) {
+      if (e && e.preventDefault) e.preventDefault();
+      btn.setAttribute('aria-disabled', 'true');
+      btn.textContent = '提交中…';
+      fetch('/api/overview/analysis/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ as_of: asOf || '' })
+      }).then(function (r) { return r.json(); }).then(function (res) {
+        var d = (res && res.data) || res || {};
+        if (d.ok) {
+          btn.textContent = d.reused ? '已有工单，等 dsh 处理' : '已提交，等 dsh 处理';
+        } else {
+          btn.removeAttribute('aria-disabled');
+          btn.textContent = '重试生成研判';
+          var el = $('ov-brief');
+          if (el) el.innerHTML = briefCard({
+            status: 'error', as_of: asOf,
+            note: '提交失败：' + (d.error || '未知原因') + '（' + (d.status || '') + '）'
+          });
+          bindBrief(asOf);
+        }
+      }).catch(function () {
+        btn.removeAttribute('aria-disabled');
+        btn.textContent = '重试生成研判';
+      });
+    });
+  }
+
+  // 盈亏 KPI：pending 用破折号；非当日标注真实日期，日期与数字同源
+  function pnlKpi(p, acct, t) {
+    var pending = !p || p.amount_disp === null || p.amount_disp === undefined;
+    var title;
+    if (pending) { title = '盈亏 · ' + acct + ' · 待接入'; }
+    else if (t && t.is_today) { title = '今日' + '盈亏 · ' + acct; }
+    else { title = String(p.as_of).slice(5) + ' 盈亏 · ' + acct; }
+    var value = pending ? '—' : (dval(p.amount_disp) + ' <small>' + dval(p.pct_disp) + '</small>');
+    var tone = pending ? '' : txt(p.tone);
+    // 非当日：不写「今日无成交」（与事实相反，会掩盖日更滞后），改为披露真实陈旧度
+    var sub;
+    if (pending) { sub = '端口已预留，真数据未接'; }
+    else if (t && t.is_today) { sub = '按最后成交价估值'; }
+    else {
+      var n = (p && typeof p.stale_days === 'number') ? p.stale_days : null;
+      sub = '数据截至 ' + String(p.as_of).slice(5) +
+        (n === null ? '' : ' · 距今 ' + n + ' 天');
+    }
+    return '<article class="card kpi today-kpi">' +
+      '<div class="kpi__label">' + UI.esc(title) + '</div>' +
+      '<div class="kpi__value num ' + tone + '">' + value + '</div>' +
+      '<div class="kpi__sub">' + UI.esc(sub) + '</div>' +
+      '</article>';
+  }
+
+  function strategyKpi(t) {
+    var s = t && t.strategy;
+    var sim = (s && s.sim) || {}, live = (s && s.live) || {};
+    var pending = !s || sim.total_disp === null || sim.total_disp === undefined;
+    var val = pending ? '—' : (dval(sim.total_disp) + ' / ' + dval(live.total_disp));
+    var sub = pending ? '端口已预留，真数据未接' : dval(sim.dist_text);
+    return '<article class="card kpi today-kpi">' +
+      '<div class="kpi__label">策略健康 · 模拟 / 实盘</div>' +
+      '<div class="kpi__value num">' + val + '</div>' +
+      '<div class="kpi__sub">' + sub + '</div>' +
+      '</article>';
+  }
+
+  function actionKpi(d, t) {
+    var att = (t && t.strategy && t.strategy.attention) || [];
+    var broken = 0;
+    att.forEach(function (a) { if (a && a.verdict === 'broken') broken++; });
+    var cls = broken ? 'safety-danger' : 'safety-ok';
+    return '<article class="card kpi today-kpi">' +
+      '<div class="kpi__label">待你动手</div>' +
+      '<div class="kpi__value num ' + cls + '">' + UI.esc(att.length) + ' 项</div>' +
+      '<div class="kpi__sub">策略预警 ' + UI.esc(att.length) + ' · 告警 ' + dval(d.alert_count_disp) + ' 条</div>' +
+      '<div class="row"><a class="btn btn--sm" href="/e">看策略</a><a class="btn btn--sm" href="/d">看告警</a></div>' +
+      '</article>';
+  }
+
+  function todayKpis(d, t) {
+    var p = (t && t.pnl) || {};
+    return pnlKpi(p.sim, '模拟盘', t) + pnlKpi(p.live, '实盘', t) + strategyKpi(t) + actionKpi(d, t);
+  }
+
+  function emptyBlock(reason, side) {
+    return '<div class="today-empty">' +
+      '<div class="small">' + UI.esc(reason || '接口未提供原因') + '</div>' +
+      (side ? '<div class="pill-note today-empty__side">' + UI.esc(side) + '</div>' : '') +
+      '</div>';
+  }
+
+  function eventsBlock(t) {
+    var ev = (t && t.events) || {};
+    var items = ev.items || [];
+    if (!items.length) return emptyBlock(ev.reason, '不影响七屏流转');
+
+    var out = '';
+
+    // ① 处理结果：E_score 与它的来源说明（无生效事件时也是结论，不是空态）
+    var sc = ev.escore || null;
+    if (sc) {
+      out += '<div class="ev-score">' +
+        '<div class="ev-score__val">' + UI.esc(sc.disp || '—') + '</div>' +
+        '<div><div class="ev-score__label">E_score · 事件层合计</div>' +
+        '<div class="ev-score__note">' + UI.esc(sc.note || '') + '</div></div>' +
+        '</div>';
+    }
+
+    // ② 漏斗：候选 → 归簇 → 生效主题
+    var f = ev.funnel || null;
+    if (f) {
+      out += '<div class="ev-funnel">' +
+        '<span>候选 <b>' + (f.candidates | 0) + '</b></span>' +
+        '<span>已归簇 <b>' + (f.clustered | 0) + '</b></span>' +
+        '<span>生效主题 <b>' + (f.themes | 0) + '</b></span>' +
+        '</div>';
+    }
+
+    // ③ 层明细：有生效主题才有 level_value，否则如实说"各层不参与乘积"
+    var lv = ev.levels || [];
+    if (lv.length) {
+      out += '<div class="ev-levels">' + lv.map(function (x) {
+        return '<span>' + UI.esc(x.level || '') + ' <b>' + UI.esc(x.value_disp || '') + '</b></span>';
+      }).join('') + '</div>';
+    } else {
+      out += '<div class="ev-levels"><span>L0 / L1 / L2 / L3 无生效主题 → 各层 Level 不进乘积</span></div>';
+    }
+
+    // ④ 候选流：每条带归簇状态（未归簇 = 明确的处理结论，不是遗漏）
+    out += '<div class="ev-sep">候选流 · ' +
+      (ev.mode === 'scored' ? '部分已归簇' : '未归簇，不参与 E_score') + '</div>';
+    out += '<div class="list">' + items.slice(0, 6).map(function (it) {
+      var st = it.theme_id ? (it.theme_id + (it.level ? ' · ' + it.level : '')) : '未归簇';
+      return '<div class="list__item"><div class="list__title">' + UI.esc(it.title || '') + '</div>' +
+        '<div class="list__meta">' + UI.esc(it.at || '') + ' · ' + UI.esc(it.source || '') +
+        ' · ' + UI.esc(st) + '</div></div>';
+    }).join('') + '</div>';
+    return out;
+  }
+
+  function marketBlock(t) {
+    var m = (t && t.market) || {};
+    var sub = $('ov-market-sub');
+    if (!m || m.status === 'pending' || !m.breadth ||
+        m.breadth.up_disp === null || m.breadth.up_disp === undefined) {
+      if (sub) sub.textContent = '待接入';
+      return emptyBlock(m.reason);
+    }
+    var b = m.breadth || {}, ff = m.f_factors || {};
+    if (sub) sub.textContent = 'F 因子 ' + dval(ff.summary) + (m.f_dry_run ? ' · dry 期' : '');
+    var cell = function (label, val, cls) {
+      return '<div><b class="' + (cls || '') + '">' + val + '</b><span>' + UI.esc(label) + '</span></div>';
+    };
+    return '<div class="today-breadth">' +
+      cell('涨', dval(b.up_disp), 'num-up') +
+      cell('跌', dval(b.down_disp), 'num-down') +
+      cell('涨停', dval(b.limit_up_disp), '') +
+      cell('炸板率', dval(b.zhaban_ratio_disp), '') +
+      '</div>' +
+      '<div class="today-note">F 因子 ' + dval(ff.summary) +
+      (m.f_dry_run ? '，f_total 处 dry 期未生效' : '') + '；as_of ' + dval(m.as_of) + '</div>';
+  }
+
+  function flowBlock(t) {
+    var f = (t && t.flow) || {};
+    var items = f.items || [];
+    if (!items.length) return emptyBlock(f.reason);
+    return '<div class="list">' + items.slice(0, 8).map(function (it) {
+      return '<div class="list__item"><div class="list__title">' + UI.esc(it.title || '') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  /* ---------- 以下旧渲染函数原样保留：九字段只许改位置，不许删渲染 ---------- */
+  function kpiCard(c) {
+    var unit = c.unit ? '<small>' + UI.esc(c.unit) + '</small>' : '';
+    var val = (c.disp === null || c.disp === undefined) ? '暂无' : UI.esc(c.disp);
+    return '' +
+      '<article class="card kpi">' +
+      '<div class="kpi__label">' + UI.esc(c.label) + '</div>' +
+      '<div class="kpi__value num">' + val + unit + '</div>' +
+      '<div class="kpi__sub">' + UI.dash(c.sub) + '</div>' +
+      '<div><a class="btn btn--sm" href="' + UI.esc(c.href || '/') + '">进入</a></div>' +
+      '</article>';
+  }
+
+  function marketTable(list) {
+    if (!list || !list.length) return UI.emptyHtml({ title: '暂无行情', hint: '等数据源恢复后自动出现' });
+    var rows = list.map(function (m) {
+      var chg = (m.disp_chg === null || m.disp_chg === undefined) ? '暂无' : m.disp_chg;
+      var last = (m.disp_last === null || m.disp_last === undefined) ? '暂无' : m.disp_last;
+      return '<tr>' +
+        '<td><b>' + UI.esc(m.name) + '</b><div class="pill-note mono">' + UI.esc(m.code) + '</div></td>' +
+        '<td class="num mono-num">' + UI.esc(last) + '</td>' +
+        '<td class="num mono-num ' + UI.esc(m.tone || 'num-flat') + '">' + UI.esc(chg) + '</td>' +
+        '</tr>';
+    }).join('');
+    return '<table class="table table--tight"><thead><tr>' +
+      '<th>标的</th><th class="num">最新</th><th class="num">涨跌</th>' +
+      '</tr></thead><tbody>' + rows + '</tbody></table>';
+  }
+
+  function alertTable(list) {
+    if (!list || !list.length) {
+      return UI.emptyHtml({ title: '今天没有告警', hint: '继续按计划走，不需要动手。' });
+    }
+    var rows = list.map(function (a) {
+      var lv = a.level_label || '提示';
+      return '<tr>' +
+        '<td class="nowrap"><span class="tag tag--line">' + UI.esc(lv) + '</span></td>' +
+        '<td>' + UI.esc(a.title) + '<div class="pill-note mono">' + UI.esc(a.id) + ' · ' + UI.esc(a.at) + '</div></td>' +
+        '<td class="right"><a class="btn btn--sm" href="' + UI.esc(a.href || '/') + '">去看</a></td>' +
+        '</tr>';
+    }).join('');
+    return '<table class="table table--tight"><tbody>' + rows + '</tbody></table>';
+  }
+
+  function pipelineCards(stages) {
+    if (!stages || !stages.length) return UI.emptyHtml({ title: '暂无流转状态', hint: '确认 /api/overview 可用' });
+    return stages.map(function (s) {
+      var progress = '';
+      if (s.bar !== null && s.bar !== undefined) {
+        progress = '<div class="progress" style="margin-top:8px">' +
+          '<div class="progress__track"><div class="progress__fill" style="width:' + s.bar + '%"></div></div>' +
+          '<div class="progress__meta"><span>第 ' + UI.esc(s.progress_disp) + ' / ' + UI.esc(s.progress_total_disp) + ' 轮</span>' +
+          '<span>' + s.bar + '</span></div></div>';
+      }
+      return '<article class="card">' +
+        '<div class="card__head"><h2>' + UI.esc(s.stage) + ' · ' + UI.esc(s.name) + '</h2>' +
+        '<div class="card__head-right">' + (s.status_badge ? UI.badge(s.status, s.status_label) : '') + '</div></div>' +
+        '<div class="card__body">' +
+        '<div class="small t2">' + UI.dash(s.summary) + '</div>' + progress +
+        '<div class="row" style="margin-top:12px"><a class="btn btn--sm" href="' + UI.esc(s.href) + '">进入 ' + UI.esc(s.stage) + ' 屏</a></div>' +
+        '</div></article>';
+    }).join('');
+  }
+
+  var BLOCKS = ['ov-today-kpi', 'ov-events-legacy', 'ov-market-today', 'ov-flow',
+                'ov-kpi', 'ov-market-legacy', 'ov-alerts', 'ov-pipeline', 'ov-brief',
+                'ov-strategy-verdict'];
+
+  /* ---------- 内部编号 七块：真数据 + 数据源声明（缺源指名，不用 0/空壳冒充） ----------
+     七块的值全部来自 /api/overview 既有键（today / strategy_verdict / pipeline / cards），
+     这里只做「取已算好的字段 + 标来源」的展示，不在前端自算任何指标。 */
+  var OV7_IDS = ['ov-advice', 'ov-events', 'ov-event-analysis', 'ov-strategy-run',
+                 'ov-strategy-brief', 'ov-market', 'ov-market-analysis'];
+
+  function ov7Body(id, d, t) {
+    t = t || {};
+    var sv = d.strategy_verdict || {};
+    var counts = sv.counts || {};
+    var fresh = (d.freshness || (d.today && d.today.freshness) || {});
+    var parts = [];
+    if (id === 'ov-advice') {
+      var att = (((t.strategy || {}).attention) || []);
+      var broken = att.filter(function (a) { return a && a.verdict === 'broken'; }).length;
+      parts.push('数据日 ' + dval(d.as_of));
+      parts.push('待动手 ' + UI.esc(att.length) + ' 项（失效 ' + UI.esc(broken) + '）');
+      if (fresh.lag_trading_days !== undefined) parts.push('数据滞后 ' + UI.esc(fresh.lag_trading_days) + ' 交易日');
+      if (d.headline) parts.push(UI.esc(d.headline));
+    } else if (id === 'ov-events') {
+      var ev = t.events || {};
+      parts.push('事件 ' + UI.esc(((ev.funnel || {}).candidates) || 0) + ' 条候选');
+      parts.push('已归簇 ' + UI.esc(((ev.funnel || {}).clustered) || 0));
+      parts.push('生效主题 ' + UI.esc(((ev.funnel || {}).themes) || 0));
+    } else if (id === 'ov-event-analysis') {
+      var es = evScoreSafe(t);
+      parts.push(es ? ('E_score ' + UI.esc(es.disp || es.value || '—')) : 'E_score 暂无');
+      var lv = (t.events || {}).levels || [];
+      parts.push(lv.length ? lv.map(function (x) {
+        return UI.esc(x.level || '') + ' ' + UI.esc(x.value_disp || '');
+      }).join(' · ') : '无生效主题，各层不进乘积');
+    } else if (id === 'ov-strategy-run') {
+      var pipe = d.pipeline || [];
+      var okN = pipe.filter(function (p) { return p && p.status === 'ok'; }).length;
+      parts.push('九步 ' + UI.esc(okN) + ' / ' + UI.esc(pipe.length) + ' 完成');
+      parts.push('数据日 ' + dval(d.as_of));
+    } else if (id === 'ov-strategy-brief') {
+      parts.push('研判 ' + UI.esc(sv.status || '暂无'));
+      parts.push('策略 ' + UI.esc((sv.strategies || []).length) + ' 个');
+      if (counts.broken) parts.push('失效 ' + UI.esc(counts.broken));
+      if (counts.healthy) parts.push('健康 ' + UI.esc(counts.healthy));
+      if (sv.as_of) parts.push('数据日 ' + UI.esc(sv.as_of));
+    } else if (id === 'ov-market') {
+      var b = ((t.market || {}).breadth) || {};
+      parts.push('涨 ' + dval(b.up_disp) + ' · 跌 ' + dval(b.down_disp));
+      parts.push('涨停 ' + dval(b.limit_up_disp) + ' · 炸板率 ' + dval(b.zhaban_ratio_disp));
+    } else if (id === 'ov-market-analysis') {
+      var ff = ((t.market || {}).f_factors) || {};
+      parts.push('F 因子 ' + dval(ff.summary));
+      if ((t.market || {}).f_dry_run) parts.push('dry 期 · f_total 未生效');
+    }
+    return parts.length ? parts.join('<br>') : '暂无数据（见下方来源说明）';
+  }
+
+  function evScoreSafe(t) {
+    try { return (t.events || {}).escore || null; } catch (e) { return null; }
+  }
+
+  function renderSeven(d) {
+    var sources = (d.sources || {}).blocks || {};
+    var t = d.today || {};
+    OV7_IDS.forEach(function (id) {
+      var el = $(id);
+      if (!el) return;
+      var body = el.querySelector('.ov7__body');
+      var src = el.querySelector('.ov7__src');
+      var s = sources[id] || {};
+      var missing = s.status === 'missing';
+      el.classList.toggle('ov7--missing', missing);
+      if (body) body.innerHTML = ov7Body(id, d, t);
+      if (src) {
+        var head = missing
+          ? '<b>缺源</b> ' + UI.esc(s.source || el.getAttribute('data-src') || '未知')
+          : '<b>来源</b> ' + UI.esc(s.source || el.getAttribute('data-src') || '未知') +
+            ' · 更新 ' + UI.esc(s.updated_at || '未知');
+        var note = s.note ? ('<br>' + UI.esc(s.note)) : '';
+        var flds = (s.fields && s.fields.length) ? ('<br>字段 ' + UI.esc(s.fields.join(' / '))) : '';
+        src.innerHTML = head + flds + note;
+      }
+    });
+  }
+
+  // 质量闸门一屏：只陈述机器判据（探针 exit / 欠账条数 / TU 结论），三处都缺就写缺源
+  function renderQuality() {
+    var box = $('ov-quality-body');
+    var srcEl = $('ov-quality-src');
+    if (!box) return;
+    function row(label, value, tone, note) {
+      var color = tone === 'red' ? 'var(--sem-up)' : (tone === 'green' ? 'var(--sem-down)' : 'inherit');
+      return '<div style="display:flex;gap:12px;align-items:baseline;padding:4px 0">' +
+        '<span style="min-width:120px;opacity:.75;font-size:13px">' + UI.esc(label) + '</span>' +
+        '<b style="color:' + color + ';font-size:16px">' + UI.esc(String(value)) + '</b>' +
+        '<span style="opacity:.7;font-size:12px">' + UI.esc(note || '') + '</span></div>';
+    }
+    UI.api('/api/loop/quality').then(function (q) {
+      var out = [];
+      if (q.probe) {
+        var p = q.probe;
+        var tone = p.exit === 0 ? 'green' : 'red';
+        out.push(row('探针', p.green + '/' + p.total + ' GREEN · exit ' + p.exit, tone,
+          '第 ' + p.round + ' 轮 · RED ' + p.red + ' / BLOCKED ' + p.blocked + ' · ' + p.src));
+      } else {
+        out.push(row('探针', '无法判定', 'red', '缺 probe_report'));
+      }
+      if (q.rulings) {
+        var r = q.rulings;
+        var t2 = (r.bad_total === 0) ? 'green' : 'red';
+        out.push(row('裁定已执行',
+          '实现 ' + (r.implemented === null ? '?' : r.implemented) +
+          ' / 仅录裁定 ' + (r.decision_only === null ? '?' : r.decision_only),
+          t2,
+          '未证实 ' + (r.bad_total === null ? '?' : r.bad_total) + ' 条' +
+          (r.bad_ids && r.bad_ids.length ? '：' + r.bad_ids.slice(0, 8).join(' ') + (r.bad_ids.length > 8 ? ' …' : '') : '')));
+      } else {
+        out.push(row('裁定已执行', '无法判定', 'red', '缺 内部裁定记录'));
+      }
+      if (q.tu) {
+        out.push(row('调优前置', q.tu.verdict,
+          q.tu.verdict === 'TU_READY' ? 'green' : 'red',
+          q.tu.pkg_dirs + ' 个包 / ' + q.tu.distinct_config_sha + ' 份不同配置 / ' +
+          q.tu.distinct_strategy_type + ' 类策略'));
+      } else {
+        out.push(row('调优前置', '无法判定', 'red', '缺 tu_preflight'));
+      }
+      if (q.missing && q.missing.length) {
+        out.push(row('缺源', q.missing.length + ' 项', 'red', q.missing.join('；')));
+      }
+      box.innerHTML = out.join('');
+      // 三数同框（NF77）：数字来自同一份 tu 体检，取不到写「无法判定」而不是留着旧数
+      if (q.tu) {
+        var set = function (id, v) { var el = $(id); if (el) el.textContent = (v === null || v === undefined) ? '无法判定' : v; };
+        set('nf77-pkgs', q.tu.pkg_dirs);
+        set('nf77-sha', q.tu.distinct_config_sha);
+        set('nf77-types', q.tu.distinct_strategy_type);
+        // 内部编号 三分口径（内部编号）：已开发 N 套 / test_scaffold M / 可交付生产 K，缺源显式报缺
+        var ul = q.tu.usage_levels;
+        set('nf77-developed', ul && ul.developed !== undefined ? ul.developed : null);
+        set('nf77-scaffold', ul && ul.test_scaffold !== undefined ? ul.test_scaffold : null);
+        set('nf77-prod', ul && ul.production !== undefined ? ul.production : null);
+      } else {
+        ['nf77-pkgs', 'nf77-sha', 'nf77-types', 'nf77-developed', 'nf77-scaffold', 'nf77-prod'].forEach(function (id) {
+          var el = $(id); if (el) el.textContent = '无法判定';
+        });
+      }
+      if (srcEl) srcEl.textContent = '口径：探针只认 red/blocked，欠账只认机读清单，缺源不填绿';
+    }).catch(function (err) {
+      UI.renderError(box, err, renderQuality, {
+        title: '质量闸门读取失败', hint: '本块独立加载，其余区块不受影响'
+      });
+    });
+  }
+
+  function load() {
+    BLOCKS.forEach(function (id) {
+      var el = $(id);
+      if (el) el.innerHTML = UI.loadingHtml('加载中');
+    });
+    $('ov-headline').textContent = '正在读取今日状态…';
+
+    // 新鲜度先拉：它决定「今日建议类」要不要灰化，比主数据更早给出风险提示。
+    // 失败不阻塞主流程——拿不到新鲜度不该让整屏打不开。
+    UI.api('/api/meta/health').then(function (h) {
+      var f = h && (h.freshness || (h.data && h.data.freshness));
+      renderFresh(f || null);
+    }).catch(function () { renderFresh(null); });
+
+    UI.api(apiPath()).then(function (d) {
+      var t = d.today || null;
+      renderHead(d);
+      renderBanner(t);
+      safe('ov-today-kpi', function () { return todayKpis(d, t); });
+      // 研判卡放在今日 KPI 之前会打断阅读顺序，这里按 DOM 位置渲染即可
+      safe('ov-brief', function () { return briefCard(d.analysis); });
+      safe('ov-strategy-verdict', function () { return strategyVerdictCard(d.strategy_verdict); });
+      bindBrief(d.as_of || (t && t.as_of));
+      safe('ov-events-legacy', function () { return eventsBlock(t); });
+      safe('ov-market-today', function () { return marketBlock(t); });
+      safe('ov-flow', function () { return flowBlock(t); });
+      safe('ov-kpi', function () {
+        return (d.cards || []).map(kpiCard).join('') ||
+          UI.emptyHtml({ title: '暂无指标', hint: '检查 /api/overview 的 cards 字段' });
+      });
+      safe('ov-market-legacy', function () { return marketTable(d.market); });
+      safe('ov-alerts', function () { return alertTable(d.alerts); });
+      safe('ov-pipeline', function () { return pipelineCards(d.pipeline); });
+      // 内部编号 七块：真数据 + 数据源声明
+      try { renderSeven(d); } catch (e) { /* 七块失败不影响其余旧块 */ }
+      // 质量闸门一屏（内部编号）：与主数据独立，失败只影响本卡
+      try { renderQuality(); } catch (e) { /* 质量卡失败不影响其余区块 */ }
+    }).catch(function (err) {
+      renderBanner(null);
+      // 整屏失败也逐块给错误态，不再 failAll 把整屏清成一片空白
+      BLOCKS.forEach(function (id) {
+        var el = $(id);
+        if (el) UI.renderError(el, err, load, {
+          title: '读取失败', hint: '本块数据未到；其余区块独立加载，可单独重试。'
+        });
+      });
+      $('ov-headline').textContent = '部分区块加载失败，其余照常';
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', load);
+})();
+</script>
+
+<script src="/static/nj_steps.js"></script>  <!-- nj-steps -->
+</body>
+</html>

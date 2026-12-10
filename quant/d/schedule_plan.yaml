@@ -1,0 +1,13 @@
+# 九步流水线的执行计划（L1 调度的唯一真源）
+#
+# 谁读它：d/schedule.py（status 判定 / emit-register / emit-dsh）
+# 改动要不要留痕：不必。它不是判定口径，只是"几点叫一次"；改了立刻生效。
+#
+# 注意：这里只写"什么时候叫"，不写"是不是交易日"——
+# 交易日由 d/trade_cal.py 判（日历会变：节假日调整、数据推进），
+# 系统计划任务每天叫一次，d.pipeline 自己判非交易日后 SkipStep 并写原因。
+name: 纳佳量化 · 九步流水线
+at: '15:05'
+entry: python -m d.pipeline --as-of {today}
+only_trade_day: true
+note: 收盘后跑九步；非交易日由 d.pipeline 自行跳过并写原因

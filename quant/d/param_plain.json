@@ -1,0 +1,700 @@
+{
+ "schema": "param_plain/v1",
+ "generated_by": "scripts/gen_param_plain.py",
+ "source": "accept/params.yaml",
+ "source_sha256": "e9557c2b9e8f985ef03c3515f449d5b41bb23d48f76696c8d924b15d9e95be7e",
+ "count": 69,
+ "note": "大白话取自真源 desc 首句；数字例子由现值/区间算术生成，不含预测。",
+ "params": {
+  "chain.t_low": {
+   "path": "chain.t_low",
+   "name": "准入门槛",
+   "value": 0.26,
+   "unit": "次",
+   "one_liner": "它管什么：准入门槛。现在 = 0.26次。",
+   "example": "现值 0.26次；允许区间 0.2–0.35次。若改成 0.275次，相对现值变化 +6%（改多少就是多少，这是算术不是预测）。",
+   "who": "定夺：W-1",
+   "follow": "单只标的的权重硬顶、碎单过滤门槛、「账户剩余」预算上限占总资产的比例"
+  },
+  "chain.max_symbol_pos": {
+   "path": "chain.max_symbol_pos",
+   "name": "单标的权重上限",
+   "value": 0.4,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：单标的权重上限。现在 = 0.4。",
+   "example": "现值 0.4；允许区间 0.05–1。若改成 0.495，相对现值变化 +24%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "「账户剩余」预算上限占总资产的比例、行业上限、碎单过滤门槛"
+  },
+  "chain.min_order_amount": {
+   "path": "chain.min_order_amount",
+   "name": "碎单过滤门槛",
+   "value": 2000,
+   "unit": "元",
+   "one_liner": "它管什么：碎单过滤门槛。现在 = 2000元。",
+   "example": "现值 2000元；允许区间 1000–5000元。若改成 2400元，相对现值变化 +20%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "单只标的的权重硬顶、最小交易单位、账户总资产"
+  },
+  "chain.lot": {
+   "path": "chain.lot",
+   "name": "最小交易单位",
+   "value": 100,
+   "unit": "份",
+   "one_liner": "它管什么：最小交易单位。现在 = 100份。",
+   "example": "现值 100份；允许区间 1–1000份。若改成 199.9份，相对现值变化 +100%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "碎单过滤门槛、账户总资产"
+  },
+  "chain.total_asset": {
+   "path": "chain.total_asset",
+   "name": "账户总资产",
+   "value": 100000,
+   "unit": "元",
+   "one_liner": "它管什么：账户总资产。现在 = 100000元。",
+   "example": "现值 100000元；允许区间 10000–1e+08元。若改成 1.0099e+07元，相对现值变化 +9999%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "「账户剩余」预算上限占总资产的比例、单只标的的权重硬顶、碎单过滤门槛"
+  },
+  "chain.cash_budget": {
+   "path": "chain.cash_budget",
+   "name": "第 7 步「账户剩余」预算上限占总资",
+   "value": 1.0,
+   "unit": "比例（0–1）",
+   "one_liner": "它管什么：第 7 步「账户剩余」预算上限占总资。现在 = 1.0比例（0–1）。",
+   "example": "现值 1比例（0–1）；允许区间 0–1比例（0–1）。若改成 1比例（0–1），相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "单只标的的权重硬顶、行业上限"
+  },
+  "chain.industry_cap": {
+   "path": "chain.industry_cap",
+   "name": "行业上限",
+   "value": 1.0,
+   "unit": "只",
+   "one_liner": "它管什么：行业上限。现在 = 1.0只。",
+   "example": "现值 1只；允许区间 0.1–1只。若改成 1只，相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "单只标的的权重硬顶、「账户剩余」预算上限占总资产的比例"
+  },
+  "chain.max_total_pos": {
+   "path": "chain.max_total_pos",
+   "name": "组合总仓位上限",
+   "value": 1.0,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：组合总仓位上限。现在 = 1.0比例（0–1，由 range 推得）。",
+   "example": "现值 1比例（0–1，由 range 推得）；允许区间 0.2–1比例（0–1，由 range 推得）。若改成 1比例（0–1，由 range 推得），相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "c、h、a"
+  },
+  "chain.max_industry_pos": {
+   "path": "chain.max_industry_pos",
+   "name": "单行业仓位上限",
+   "value": 1.0,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：单行业仓位上限。现在 = 1.0。",
+   "example": "现值 1；允许区间 0.1–1。若改成 1，相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "c、h、a"
+  },
+  "chain.top_n": {
+   "path": "chain.top_n",
+   "name": "指令表最多 N 条",
+   "value": 5,
+   "unit": "条",
+   "one_liner": "它管什么：指令表最多 N 条。现在 = 5条。",
+   "example": "现值 5条；允许区间 1–20条。若改成 6.9条，相对现值变化 +38%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "准入门槛：第 6 步用 S_fina、碎单过滤门槛"
+  },
+  "dry.f_dry_run": {
+   "path": "dry.f_dry_run",
+   "name": "F 因子 dry 期",
+   "value": false,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：F 因子 dry 期。现在 = False。",
+   "example": "它现在 = 关（机器读作 0）；改成 开（1），就是把这条开关反过来，别的数字不动。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "F_total 的合成规则、当前启用的 F 因子清单"
+  },
+  "dry.f_apply_mode": {
+   "path": "dry.f_apply_mode",
+   "name": "F 折减乘在哪一层",
+   "value": "post_cap",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：F 折减乘在哪一层。现在 = post_cap。",
+   "example": "它现在 = 「post_cap」（枚举 2 项里的第 2 项）；另一个可选值是 score（第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "d、r、y"
+  },
+  "levels.W_L0": {
+   "path": "levels.W_L0",
+   "name": "L0 层级折减上限",
+   "value": 0.8,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：L0 层级折减上限。现在 = 0.8比例（0–1，由 range 推得）。",
+   "example": "现值 0.8比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 0.9比例（0–1，由 range 推得），相对现值变化 +12%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L1 层级事件的折减上限、L2 层级事件的折减上限、L3 层级事件的折减上限"
+  },
+  "levels.W_L1": {
+   "path": "levels.W_L1",
+   "name": "L1 层级折减上限",
+   "value": 0.4,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：L1 层级折减上限。现在 = 0.4比例（0–1，由 range 推得）。",
+   "example": "现值 0.4比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 0.5比例（0–1，由 range 推得），相对现值变化 +25%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L0 层级事件的折减上限、L2 层级事件的折减上限、是否强制 W_L0 ≥ W_L1 ≥"
+  },
+  "levels.W_L2": {
+   "path": "levels.W_L2",
+   "name": "L2 层级折减上限",
+   "value": 0.2,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：L2 层级折减上限。现在 = 0.2比例（0–1，由 range 推得）。",
+   "example": "现值 0.2比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 0.3比例（0–1，由 range 推得），相对现值变化 +50%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L1 层级事件的折减上限、L3 层级事件的折减上限、是否强制 W_L0 ≥ W_L1 ≥"
+  },
+  "levels.W_L3": {
+   "path": "levels.W_L3",
+   "name": "L3 层级折减上限",
+   "value": 0.1,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：L3 层级折减上限。现在 = 0.1比例（0–1，由 range 推得）。",
+   "example": "现值 0.1比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 0.2比例（0–1，由 range 推得），相对现值变化 +100%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L2 层级事件的折减上限、是否强制 W_L0 ≥ W_L1 ≥"
+  },
+  "levels.enforce_monotone": {
+   "path": "levels.enforce_monotone",
+   "name": "必须 W_L0 ≥ W_L1 ≥ W",
+   "value": true,
+   "unit": "条",
+   "one_liner": "它管什么：必须 W_L0 ≥ W_L1 ≥ W。现在 = True条。",
+   "example": "它现在 = 开（机器读作 1）；改成 关（0），就是把这条开关反过来，别的数字不动。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L0 层级事件的折减上限、L1 层级事件的折减上限、L2 层级事件的折减上限"
+  },
+  "events.decay_unit": {
+   "path": "events.decay_unit",
+   "name": "衰减天数口径",
+   "value": "natural_day",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：衰减天数口径。现在 = natural_day。",
+   "example": "它现在 = 「natural_day」（枚举 2 项里的第 1 项）；另一个可选值是 trading_day（第 2 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：距最后一次出现的日衰减底数、公式常数：同一 theme 反复出现、公式常数：单主题折减封顶 = W_L"
+  },
+  "events.cap_ratio": {
+   "path": "events.cap_ratio",
+   "name": "公式常数：单主题折减封顶 = W_L",
+   "value": 1.2,
+   "unit": "项",
+   "one_liner": "它管什么：公式常数：单主题折减封顶 = W_L。现在 = 1.2项。",
+   "example": "现值 1.2项；允许区间 1–2项。若改成 1.3项，相对现值变化 +8%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "L0 层级事件的折减上限、L1 层级事件的折减上限、L2 层级事件的折减上限"
+  },
+  "events.recur_base": {
+   "path": "events.recur_base",
+   "name": "公式常数：同一 theme 复发衰减",
+   "value": 0.8,
+   "unit": "次",
+   "one_liner": "它管什么：公式常数：同一 theme 复发衰减。现在 = 0.8次。",
+   "example": "现值 0.8次；允许区间 0.5–1次。若改成 0.85次，相对现值变化 +6%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：距最后一次出现的日衰减底数、公式常数：单主题折减封顶 = W_L"
+  },
+  "events.daily_base": {
+   "path": "events.daily_base",
+   "name": "公式常数：距最后一次出现的日衰减底数",
+   "value": 0.9,
+   "unit": "次",
+   "one_liner": "它管什么：公式常数：距最后一次出现的日衰减底数。现在 = 0.9次。",
+   "example": "现值 0.9次；允许区间 0.5–1次。若改成 0.95次，相对现值变化 +6%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：同一 theme 反复出现、事件衰减的天数口径"
+  },
+  "events.w_min": {
+   "path": "events.w_min",
+   "name": "层内单个事件的 wᵢ 下限",
+   "value": 0.0,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：层内单个事件的 wᵢ 下限。现在 = 0.0比例（0–1，由 range 推得）。",
+   "example": "现值 0比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 0.1比例（0–1，由 range 推得），相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "L0 层级事件的折减上限、公式常数：单主题折减封顶 = W_L"
+  },
+  "signal.source": {
+   "path": "signal.source",
+   "name": "S₀ 来源",
+   "value": "proxy_momentum_rank",
+   "unit": "分位（0–1）",
+   "one_liner": "它管什么：S₀ 来源。现在 = proxy_momentum_rank分位（0–1）。",
+   "example": "它现在 = 「proxy_momentum_rank」（枚举 2 项里的第 2 项）；另一个可选值是 upstream（第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "占位 S₀ 的动量窗口、计算占位 S₀ 所需的最小历史条数、ETF 池的类别过滤"
+  },
+  "signal.momentum_window": {
+   "path": "signal.momentum_window",
+   "name": "占位 S₀ 的动量窗口",
+   "value": 20,
+   "unit": "交易日",
+   "one_liner": "它管什么：占位 S₀ 的动量窗口。现在 = 20交易日。",
+   "example": "现值 20交易日；允许区间 5–120交易日。若改成 31.5交易日，相对现值变化 +57%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "S₀、计算占位 S₀ 所需的最小历史条数"
+  },
+  "signal.pool_category": {
+   "path": "signal.pool_category",
+   "name": "ETF 池类别过滤",
+   "value": "股票",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：ETF 池类别过滤。现在 = 股票。",
+   "example": "它现在 = 「股票」（枚举 2 项里的第 1 项）；另一个可选值是 全部（第 2 项）。换值就是把模式切过去，不是调大小。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "（真源未登记联动项）"
+  },
+  "signal.min_history": {
+   "path": "signal.min_history",
+   "name": "计算占位 S₀ 所需最小历史条数",
+   "value": 21,
+   "unit": "条",
+   "one_liner": "它管什么：计算占位 S₀ 所需最小历史条数。现在 = 21条。",
+   "example": "现值 21条；允许区间 5–260条。若改成 46.5条，相对现值变化 +121%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "占位 S₀ 的动量窗口"
+  },
+  "watchlist.source": {
+   "path": "watchlist.source",
+   "name": "观察名单来源",
+   "value": "none",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：观察名单来源。现在 = none。",
+   "example": "它现在 = 「none」（枚举 2 项里的第 1 项）；另一个可选值是 d/out/watchlist.csv（第 2 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "观察名单的折减系数、黑名单是否禁止买入"
+  },
+  "watchlist.watch_coeff": {
+   "path": "watchlist.watch_coeff",
+   "name": "观察名单折减系数",
+   "value": 0.5,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：观察名单折减系数。现在 = 0.5。",
+   "example": "现值 0.5；允许区间 0–1。若改成 0.6，相对现值变化 +20%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "观察名单来源"
+  },
+  "watchlist.blacklist_block_buy": {
+   "path": "watchlist.blacklist_block_buy",
+   "name": "黑名单是否禁止买入",
+   "value": true,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：黑名单是否禁止买入。现在 = True。",
+   "example": "它现在 = 开（机器读作 1）；改成 关（0），就是把这条开关反过来，别的数字不动。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "黑名单是否强制清仓"
+  },
+  "watchlist.blacklist_force_liquidate": {
+   "path": "watchlist.blacklist_force_liquidate",
+   "name": "黑名单是否强制清仓",
+   "value": false,
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：黑名单是否强制清仓。现在 = False。",
+   "example": "它现在 = 关（机器读作 0）；改成 开（1），就是把这条开关反过来，别的数字不动。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "黑名单是否禁止买入、观察名单来源"
+  },
+  "health.h_strategy": {
+   "path": "health.h_strategy",
+   "name": "策略健康度 H_strategy",
+   "value": 1.0,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：策略健康度 H_strategy。现在 = 1.0比例（0–1，由 range 推得）。",
+   "example": "现值 1比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 1比例（0–1，由 range 推得），相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "择时健康度 H_regime，第 6、准入门槛：第 6 步用 S_fina"
+  },
+  "health.h_regime": {
+   "path": "health.h_regime",
+   "name": "择时健康度 H_regime",
+   "value": 1.0,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：择时健康度 H_regime。现在 = 1.0比例（0–1，由 range 推得）。",
+   "example": "现值 1比例（0–1，由 range 推得）；允许区间 0–1比例（0–1，由 range 推得）。若改成 1比例（0–1，由 range 推得），相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "策略健康度 H_strategy，第"
+  },
+  "f_factors.total_rule": {
+   "path": "f_factors.total_rule",
+   "name": "F_total 合成规则",
+   "value": "min",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：F_total 合成规则。现在 = min。",
+   "example": "它现在 = 「min」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "F 因子 dry 期开关、当前启用的 F 因子清单"
+  },
+  "f_factors.f_daily_path": {
+   "path": "f_factors.f_daily_path",
+   "name": "F 因子每日结果路径",
+   "value": "d/out/f_daily.parquet",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：F 因子每日结果路径。现在 = d/out/f_daily.parquet。",
+   "example": "它现在 = 「d/out/f_daily.parquet」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "f_daily 输出多少交易日"
+  },
+  "f_factors.daily_days": {
+   "path": "f_factors.daily_days",
+   "name": "f_daily 输出多少交易日",
+   "value": 300,
+   "unit": "交易日",
+   "one_liner": "它管什么：f_daily 输出多少交易日。现在 = 300交易日。",
+   "example": "现值 300交易日；允许区间 60–3000交易日。若改成 594交易日，相对现值变化 +98%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "F 因子每日结果的读取路径"
+  },
+  "anomaly.z_window": {
+   "path": "anomaly.z_window",
+   "name": "公式常数：单日 z =",
+   "value": 60,
+   "unit": "天",
+   "one_liner": "它管什么：公式常数：单日 z =。现在 = 60天。",
+   "example": "现值 60天；允许区间 20–250天。若改成 83天，相对现值变化 +38%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "单日突变触发阈值：|z| ≥ 此值 、公式常数：CUSUM 的参考值 k，"
+  },
+  "anomaly.z_threshold": {
+   "path": "anomaly.z_threshold",
+   "name": "|z| ≥ 此值 → 触发 sing",
+   "value": 3.0,
+   "unit": null,
+   "one_liner": "它管什么：|z| ≥ 此值 → 触发 sing。现在 = 3.0。",
+   "example": "现值 3；允许区间 1.5–10。若改成 3.85，相对现值变化 +28%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：单日 z 分的 μ/σ 统、CUSUM 触发阈值：累积值 ≥ 此、N 日累积的触发阈值：标准化后的累积"
+  },
+  "anomaly.cusum_k": {
+   "path": "anomaly.cusum_k",
+   "name": "公式常数：CUSUM 参考值 k，C",
+   "value": 0.5,
+   "unit": null,
+   "one_liner": "它管什么：公式常数：CUSUM 参考值 k，C。现在 = 0.5。",
+   "example": "现值 0.5；允许区间 0–3。若改成 0.8，相对现值变化 +60%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "CUSUM 触发阈值：累积值 ≥ 此、公式常数：单日 z 分的 μ/σ 统"
+  },
+  "anomaly.cusum_h": {
+   "path": "anomaly.cusum_h",
+   "name": "CUSUM ≥ 此值 → 触发 cu",
+   "value": 4.0,
+   "unit": null,
+   "one_liner": "它管什么：CUSUM ≥ 此值 → 触发 cu。现在 = 4.0。",
+   "example": "现值 4；允许区间 1–20。若改成 5.9，相对现值变化 +48%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：CUSUM 的参考值 k，、单日突变触发阈值：|z| ≥ 此值 "
+  },
+  "anomaly.drift_n": {
+   "path": "anomaly.drift_n",
+   "name": "公式常数：N 日累积的 N",
+   "value": 20,
+   "unit": "只",
+   "one_liner": "它管什么：公式常数：N 日累积的 N。现在 = 20只。",
+   "example": "现值 20只；允许区间 5–120只。若改成 31.5只，相对现值变化 +57%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "N 日累积的触发阈值：标准化后的累积"
+  },
+  "anomaly.drift_threshold": {
+   "path": "anomaly.drift_threshold",
+   "name": "N 日累积 ≥ 此值 → 触发 dr",
+   "value": 3.0,
+   "unit": null,
+   "one_liner": "它管什么：N 日累积 ≥ 此值 → 触发 dr。现在 = 3.0。",
+   "example": "现值 3；允许区间 1.5–10。若改成 3.85，相对现值变化 +28%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "公式常数：N 日累积的窗口 N、单日突变触发阈值：|z| ≥ 此值 "
+  },
+  "anomaly.tracking_fast": {
+   "path": "anomaly.tracking_fast",
+   "name": "快档 tracking 天数",
+   "value": 3,
+   "unit": "家（计数）",
+   "one_liner": "它管什么：快档 tracking 天数。现在 = 3家（计数）。",
+   "example": "现值 3家（计数）；允许区间 1–60家（计数）。若改成 8.9家（计数），相对现值变化 +197%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "中档 tracking 天数、慢档 tracking 天数、极慢档 tracking 天数"
+  },
+  "anomaly.tracking_mid": {
+   "path": "anomaly.tracking_mid",
+   "name": "中档 tracking 天数：VIX",
+   "value": 5,
+   "unit": "份",
+   "one_liner": "它管什么：中档 tracking 天数：VIX。现在 = 5份。",
+   "example": "现值 5份；允许区间 1–60份。若改成 10.9份，相对现值变化 +118%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "快档 tracking 天数、慢档 tracking 天数"
+  },
+  "anomaly.tracking_slow": {
+   "path": "anomaly.tracking_slow",
+   "name": "慢档 tracking 天数：汇率、",
+   "value": 10,
+   "unit": "天",
+   "one_liner": "它管什么：慢档 tracking 天数：汇率、。现在 = 10天。",
+   "example": "现值 10天；允许区间 1–60天。若改成 15.9天，相对现值变化 +59%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "中档 tracking 天数、极慢档 tracking 天数"
+  },
+  "anomaly.tracking_very_slow": {
+   "path": "anomaly.tracking_very_slow",
+   "name": "极慢档 tracking 天数：社融",
+   "value": 20,
+   "unit": "天",
+   "one_liner": "它管什么：极慢档 tracking 天数：社融。现在 = 20天。",
+   "example": "现值 20天；允许区间 1–60天。若改成 25.9天，相对现值变化 +29%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "慢档 tracking 天数"
+  },
+  "anomaly.sources_registry": {
+   "path": "anomaly.sources_registry",
+   "name": "34 源登记表",
+   "value": "d/sources/registry.yaml",
+   "unit": "无（布尔/枚举/路径类）",
+   "one_liner": "它管什么：34 源登记表。现在 = d/sources/registry.yaml。",
+   "example": "它现在 = 「d/sources/registry.yaml」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "快档 tracking 天数、中档 tracking 天数、慢档 tracking 天数"
+  },
+  "data.etf_daily_path": {
+   "path": "data.etf_daily_path",
+   "name": "ETF 日线数据源",
+   "value": "data/etf_daily.parquet",
+   "unit": null,
+   "one_liner": "它管什么：ETF 日线数据源。现在 = data/etf_daily.parquet。",
+   "example": "它现在 = 「data/etf_daily.parquet」（枚举 2 项里的第 1 项）；另一个可选值是 data/etf_daily_full_archive.parquet（第 2 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "计算占位 S₀ 所需的最小历史条数、f_daily 输出多少交易日"
+  },
+  "io.out_dir": {
+   "path": "io.out_dir",
+   "name": "产物目录",
+   "value": "d/out",
+   "unit": "条",
+   "one_liner": "它管什么：产物目录。现在 = d/out条。",
+   "example": "它现在 = 「d/out」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "分值文件前缀，产出 scores_Y、指令表前缀，产出 orders_YY、告警文件前缀，产出 alerts_Y"
+  },
+  "io.scores_prefix": {
+   "path": "io.scores_prefix",
+   "name": "分值文件前缀 → scores_YY",
+   "value": "scores_",
+   "unit": null,
+   "one_liner": "它管什么：分值文件前缀 → scores_YY。现在 = scores_。",
+   "example": "它现在 = 「scores_」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "产物目录、指令表前缀，产出 orders_YY"
+  },
+  "io.orders_prefix": {
+   "path": "io.orders_prefix",
+   "name": "指令表前缀 → orders_YYY",
+   "value": "orders_",
+   "unit": null,
+   "one_liner": "它管什么：指令表前缀 → orders_YYY。现在 = orders_。",
+   "example": "它现在 = 「orders_」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "产物目录、分值文件前缀，产出 scores_Y"
+  },
+  "io.alerts_prefix": {
+   "path": "io.alerts_prefix",
+   "name": "告警文件前缀 → alerts_YY",
+   "value": "alerts_",
+   "unit": null,
+   "one_liner": "它管什么：告警文件前缀 → alerts_YY。现在 = alerts_。",
+   "example": "它现在 = 「alerts_」（枚举 1 项里的第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "产物目录、分值文件前缀，产出 scores_Y"
+  },
+  "f.F_volume.vol_pct": {
+   "path": "f.F_volume.vol_pct",
+   "name": "两市成交额 250 日分位低于此值 ",
+   "value": 0.2,
+   "unit": "分位（0–1）",
+   "one_liner": "它管什么：两市成交额 250 日分位低于此值 。现在 = 0.2分位（0–1）。",
+   "example": "现值 0.2分位（0–1）；允许区间 0.05–0.4分位（0–1）。若改成 0.235分位（0–1），相对现值变化 +18%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "5 日均成交量 ÷ 20 日均 − 、成交额增加 ≥20% 且指数 20 、成交额分位高于此值且指数 5 日跌幅"
+  },
+  "f.F_volume.vol_drop": {
+   "path": "f.F_volume.vol_drop",
+   "name": "5 日均 ÷ 20 日均 − 1 低",
+   "value": -0.3,
+   "unit": null,
+   "one_liner": "它管什么：5 日均 ÷ 20 日均 − 1 低。现在 = -0.3。",
+   "example": "现值 -0.3；允许区间 -0.6–-0.1。若改成 -0.25，相对现值变化 +17%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "两市成交额 250 日分位低于此值 "
+  },
+  "f.F_volume.vol_diverge": {
+   "path": "f.F_volume.vol_diverge",
+   "name": "成交额 +20% 且 指数 20 日",
+   "value": 0.2,
+   "unit": "%",
+   "one_liner": "它管什么：成交额 +20% 且 指数 20 日。现在 = 0.2%。",
+   "example": "现值 0.2%；允许区间 0.1–0.5%。若改成 0.24%，相对现值变化 +20%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "两市成交额 250 日分位低于此值 、5 日均成交量 ÷ 20 日均 − "
+  },
+  "f.F_volume.vol_panic_pct": {
+   "path": "f.F_volume.vol_panic_pct",
+   "name": "分位高于此值 且 指数 5 日 <−",
+   "value": 0.97,
+   "unit": "%",
+   "one_liner": "它管什么：分位高于此值 且 指数 5 日 <−。现在 = 0.97%。",
+   "example": "现值 0.97%；允许区间 0.9–0.99%。若改成 0.979%，相对现值变化 +1%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "M4 的指数 5 日跌幅阈值"
+  },
+  "f.F_volume.vol_panic_drop": {
+   "path": "f.F_volume.vol_panic_drop",
+   "name": "M4 的指数 5 日跌幅阈值",
+   "value": -0.03,
+   "unit": null,
+   "one_liner": "它管什么：M4 的指数 5 日跌幅阈值。现在 = -0.03。",
+   "example": "现值 -0.03；允许区间 -0.08–-0.01。若改成 -0.023，相对现值变化 +23%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "成交额分位高于此值且指数 5 日跌幅"
+  },
+  "f.F_breadth.breadth_ratio": {
+   "path": "f.F_breadth.breadth_ratio",
+   "name": "5 日涨跌家数比",
+   "value": 0.5,
+   "unit": "家（计数）",
+   "one_liner": "它管什么：5 日涨跌家数比。现在 = 0.5家（计数）。",
+   "example": "现值 0.5家（计数）；允许区间 0.2–0.8家（计数）。若改成 0.56家（计数），相对现值变化 +12%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "全市场涨停家数低于此值 → 情绪转弱、炸板率高于此值 → 情绪不稳"
+  },
+  "f.F_limit.limit_up_cnt": {
+   "path": "f.F_limit.limit_up_cnt",
+   "name": "全市场涨停家数低于此值",
+   "value": 20,
+   "unit": "家（计数）",
+   "one_liner": "它管什么：全市场涨停家数低于此值。现在 = 20家（计数）。",
+   "example": "现值 20家（计数）；允许区间 5–60家（计数）。若改成 25.5家（计数），相对现值变化 +28%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "炸板率高于此值 → 情绪不稳、5 日涨跌家数比"
+  },
+  "f.F_limit.zhaban_rate": {
+   "path": "f.F_limit.zhaban_rate",
+   "name": "炸板率高于此值",
+   "value": 0.4,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：炸板率高于此值。现在 = 0.4比例（0–1，由 range 推得）。",
+   "example": "现值 0.4比例（0–1，由 range 推得）；允许区间 0.2–0.7比例（0–1，由 range 推得）。若改成 0.45比例（0–1，由 range 推得），相对现值变化 +12%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "全市场涨停家数低于此值 → 情绪转弱"
+  },
+  "f.F_liquid.L1_pct": {
+   "path": "f.F_liquid.L1_pct",
+   "name": "自身分位低于此值 → 0.70",
+   "value": 0.1,
+   "unit": "分位（0–1）",
+   "one_liner": "它管什么：自身分位低于此值 → 0.70。现在 = 0.1分位（0–1）。",
+   "example": "现值 0.1分位（0–1）；允许区间 0.05–0.2分位（0–1）。若改成 0.115分位（0–1），相对现值变化 +15%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "流动性分档 L2：当日成交额 ÷ 2、流动性分档 L3：当日成交额 ÷ 池"
+  },
+  "f.F_liquid.L2_ratio": {
+   "path": "f.F_liquid.L2_ratio",
+   "name": "当日/20 日均 < 此值 → 0.",
+   "value": 0.5,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：当日/20 日均 < 此值 → 0.。现在 = 0.5比例（0–1，由 range 推得）。",
+   "example": "现值 0.5比例（0–1，由 range 推得）；允许区间 0.3–0.7比例（0–1，由 range 推得）。若改成 0.54比例（0–1，由 range 推得），相对现值变化 +8%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "流动性分档 L1：自身成交额分位低于、流动性分档 L3：当日成交额 ÷ 池"
+  },
+  "f.F_liquid.L3_vs_median": {
+   "path": "f.F_liquid.L3_vs_median",
+   "name": "当日/池内中位 < 此值 → 0.6",
+   "value": 0.3,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：当日/池内中位 < 此值 → 0.6。现在 = 0.3比例（0–1，由 range 推得）。",
+   "example": "现值 0.3比例（0–1，由 range 推得）；允许区间 0.1–0.5比例（0–1，由 range 推得）。若改成 0.34比例（0–1，由 range 推得），相对现值变化 +13%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "流动性分档 L1：自身成交额分位低于、流动性分档 L2：当日成交额 ÷ 2"
+  },
+  "f.__enabled__": {
+   "path": "f.__enabled__",
+   "name": "f.__enabled__",
+   "value": "F_volume,F_breadth,F_limit",
+   "unit": null,
+   "one_liner": "它管什么：f.__enabled__。现在 = F_volume,F_breadth,F_limit。",
+   "example": "它现在 = 「F_volume,F_breadth,F_limit」；另一个可选值是 F_basis（第 1 项）。换值就是把模式切过去，不是调大小。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "F_total 的合成规则、F 因子 dry 期开关"
+  },
+  "cost.COMMISSION_RATE": {
+   "path": "cost.COMMISSION_RATE",
+   "name": "双边佣金费率",
+   "value": 0.0003,
+   "unit": "比例（0–1，由 range 推得）",
+   "one_liner": "它管什么：双边佣金费率。现在 = 0.0003比例（0–1，由 range 推得）。",
+   "example": "现值 0.0003比例（0–1，由 range 推得）；允许区间 0–0.01比例（0–1，由 range 推得）。若改成 0.0013比例（0–1，由 range 推得），相对现值变化 +333%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "c、o、s"
+  },
+  "cost.SLIPPAGE_TICKS": {
+   "path": "cost.SLIPPAGE_TICKS",
+   "name": "滑点",
+   "value": 1,
+   "unit": "tick",
+   "one_liner": "它管什么：滑点。现在 = 1tick。",
+   "example": "现值 1tick；允许区间 0–10tick。若改成 2tick，相对现值变化 +100%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "c、o、s"
+  },
+  "cost.MIN_COMMISSION": {
+   "path": "cost.MIN_COMMISSION",
+   "name": "券商最低佣金",
+   "value": 5.0,
+   "unit": "元",
+   "one_liner": "它管什么：券商最低佣金。现在 = 5.0元。",
+   "example": "现值 5元；允许区间 0–50元。若改成 10元，相对现值变化 +100%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "c、o、s"
+  },
+  "cost.INIT_CAPITAL": {
+   "path": "cost.INIT_CAPITAL",
+   "name": "纸面记账初始本金",
+   "value": 100000.0,
+   "unit": "元",
+   "one_liner": "它管什么：纸面记账初始本金。现在 = 100000.0元。",
+   "example": "现值 100000元；允许区间 10000–1e+08元。若改成 1.0099e+07元，相对现值变化 +9999%（改多少就是多少，这是算术不是预测）。",
+   "who": "出处：P0 公共宪法 / 契约",
+   "follow": "c、h、a"
+  },
+  "chain.holdings_n": {
+   "path": "chain.holdings_n",
+   "name": "持仓只数 N",
+   "value": 4,
+   "unit": "%",
+   "one_liner": "它管什么：持仓只数 N。现在 = 4%。",
+   "example": "现值 4%；允许区间 1–20%。若改成 5.9%，相对现值变化 +48%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "单只标的的权重硬顶、满仓基准：账户最多可动用多少比例的资、单行业最大持仓占比 40%"
+  },
+  "chain.full_exposure_base": {
+   "path": "chain.full_exposure_base",
+   "name": "满仓基准",
+   "value": 1.0,
+   "unit": "%",
+   "one_liner": "它管什么：满仓基准。现在 = 1.0%。",
+   "example": "现值 1%；允许区间 0.1–1%。若改成 1%，相对现值变化 +0%（改多少就是多少，这是算术不是预测）。",
+   "who": "真源有出处（详见依据段）",
+   "follow": "持仓只数 N、单行业最大持仓占比 40%"
+  }
+ }
+}

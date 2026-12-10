@@ -1,0 +1,37 @@
+# P-C 模板：单标的择时
+# 说明：本文件只做"引用 + 文案"。槽位的 key / 类型 / 必填由 c/slots/schema.py 定义，
+#       这里写错 key 会被 render 校验拦下（不许另立一套槽位）。
+id: single_timing
+name: 单标的择时
+desc: 一个标的，一条买入条件，一条卖出条件。最基础也最常用的形态。
+
+# 本模板额外需要的槽位（不含 schema 里的 8 个通用槽位）
+extra_slots: []
+
+render:
+  # 代码骨架。每行一个 dict：
+  #   line : 代码行，{{xxx}} 为占位符
+  #   slot : 这一行由哪个槽位决定（Q8 追溯用，必须填，留空即视为无来源）
+  lines:
+    - line: "ENTRY_EXPR = {entry}"
+      slot: entry
+    - line: "EXIT_EXPR = {exit}"
+      slot: exit
+    - line: "TIMEFRAME = {timeframe}"
+      slot: timeframe
+    - line: "SIZING = {sizing}"
+      slot: sizing
+    - line: "DIRECTION = {direction}"
+      slot: direction
+    - line: "UNIVERSE = {universe}"
+      slot: universe
+    - line: "FILTERS = {filters}"
+      slot: filters
+
+# 回测配置（kh 侧）。金额与成本来自槽位，其余为常量
+backtest:
+  init_capital: 100000.0
+  min_volume: 100
+  benchmark: sh.000300
+  start_time: "20200101"
+  end_time: "20241231"

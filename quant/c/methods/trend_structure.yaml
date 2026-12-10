@@ -1,0 +1,38 @@
+# 方法论 05 · 趋势结构
+# 字段集由 c/methods_loader.py 校验：id/名称/适用盘感/必答问题/参数槽位/生成模板/依据
+id: trend_structure
+名称: 趋势结构
+适用盘感: |
+  "高处更高、低点也更高"就是上升趋势；反过来是下降。
+  比起均线交叉，它看的是摆动点的排列结构，反应更慢但不会被一根假阳线骗进去。
+  适合你说不清支撑位在哪、但一眼看得出"走势很顺"的那种行情。
+必答问题:
+  - 摆动点怎么定义？用分形（左右各 k 根 K 线）还是固定间隔？定义不同结构不同。
+  - 至少几个点才能确认趋势？两个点只是连线，三个点才成结构。
+  - 结构破坏的判定是跌破前低，还是连续两次不创新高？两者出场时机不同。
+  - 震荡市里结构反复失效怎么办？需要一个"无趋势"空仓态，不许硬做。
+参数槽位:
+  - key: fractal_k
+    含义: 摆动点识别的左右各 k 根 K 线
+    取值: 整数，1 <= fractal_k <= 10，常用 2/3
+    默认: 2
+  - key: min_points
+    含义: 确认趋势所需的最少同向摆动点
+    取值: 整数，>= 3
+    默认: 3
+  - key: break_rule
+    含义: 结构破坏判定
+    取值: 枚举 break_prior_low / two_failed_highs
+    默认: break_prior_low
+  - key: no_trend_action
+    含义: 无趋势时的动作
+    取值: 枚举 flat（空仓）/ hold（保持原仓）；默认 flat
+    默认: flat
+生成模板: |
+  摆动点：FRACTAL(CLOSE,{{fractal_k}})  # 左右各 k 根确认
+  上升趋势：连续 {{min_points}} 个 higher-high 且 higher-low
+  破坏：{{break_rule}} 成立即平仓；无结构时 {{no_trend_action}}
+依据: |
+  尚未在 c/strategy_registry.py 注册 —— method 文档先于实现（未裁定·默认值）；
+  分形摆动点定义沿用常见 CHF/威廉姆斯分形写法，具体窗口未被裁定；
+  落地前必须补注册表条目并通过 c/build.py::validate_cfg，不许直接当 production 报出。

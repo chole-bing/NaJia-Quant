@@ -1,0 +1,752 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="ink">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>说明</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<link rel="stylesheet" href="/static/tokens.css">
+<script src="/static/job_history.js"></script>
+<script src="/static/nav_common.js"></script>
+<link rel="stylesheet" href="/static/nj_ui_patch.css">  <!-- nj-ui-patch -->
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">说明屏 · 纯静态，不调接口</div>
+      <h1>说明与术语</h1>
+      <p>七屏是壳，数据全从 <code>/api/*</code> 来。这一屏只解释词，不展示今日状态。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="tag tag--line">版本 ui-0.1.0-w7</span>
+      <span class="tag tag--line" title="本屏是纯静态说明页，不调接口，所以不写死任何数据日期；数据日与最近一次产物日期请看总览页页眉">数据日 见总览页</span>
+    </div>
+  </header>
+
+  <!-- 问 dsh 内联对话条：说明页。表格里查不到的东西，直接问 -->
+  <div data-ask-slot="help"></div>
+
+  <div class="stack">
+    <!-- v2.8.37（2026-12-07）：老板要求「看板里也要像 README 快照那样用图说话」。
+         以下 4 张图全部内联 SVG、不引外部库，离线可用；配色走 CSS 变量跟随主题。
+         图的内容取自 README-半成品快照.md 第 3 节，绿=已完成/黄=开发中/虚线=未打通。 -->
+    <article class="card">
+      <div class="card__head"><h2>零、架构与运行流程图（先看图再看字）</h2>
+        <div class="card__head-right">绿=已完成 · 黄=开发中 · 虚线=未打通；与 README 快照第 3 节同源</div></div>
+      <div class="card__body">
+        <details open style="margin-bottom:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 1 · 分层架构总览（自下而上五层）</summary>
+          <div class="small muted" style="margin:6px 0">数据层打好地基，引擎层提供通用能力，业务层是 b/c/d/e 四条生产线，接口层是看板，验收层是探针。
+            注意引擎→业务、业务之间的虚线：那就是「半成品」的真实含义。</div>
+          <svg viewBox="0 0 1000 452" data-svg-style="v2" role="img" aria-label="分层架构总览图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 1 · 分层架构：谁调用谁</text>
+<g data-node="L5" data-box="40,42,920,62">
+<rect x="40" y="42" width="920" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="69" font-size="13.0" fill="#1D1D1F" font-weight="600">验收层 · accept/ + scripts/probes/</text>
+<text x="50" y="86" font-size="11.5" fill="#5C5C63">闸门与验收  ·  38 条探针</text>
+</g>
+<text x="948" y="77" font-size="11" fill="#5C5C63">L5</text>
+<g data-node="L4" data-box="40,112,920,62">
+<rect x="40" y="112" width="920" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="139" font-size="13.0" fill="#1D1D1F" font-weight="600">接口层 · ui/</text>
+<text x="50" y="156" font-size="11.5" fill="#5C5C63">看板服务 + API  ·  七屏只读</text>
+</g>
+<text x="948" y="147" font-size="11" fill="#5C5C63">L4</text>
+<g data-node="L3" data-box="40,182,920,74">
+<rect x="40" y="182" width="920" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="206" font-size="13.0" fill="#1D1D1F" font-weight="600">业务层 · b/ c/ d/ e/</text>
+<text x="50" y="224" font-size="11.5" fill="#5C5C63">b/ 公式转译     c/ 策略生成</text>
+<text x="50" y="240" font-size="11.5" fill="#5C5C63">d/ 风控下单     e/ 绩效复盘</text>
+</g>
+<text x="948" y="223" font-size="11" fill="#5C5C63">L3</text>
+<g data-node="L2" data-box="40,264,920,62">
+<rect x="40" y="264" width="920" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="291" font-size="13.0" fill="#1D1D1F" font-weight="600">引擎层 · engine/ + llm/</text>
+<text x="50" y="308" font-size="11.5" fill="#5C5C63">engine/ DSL·回测·闸门     llm/ 通道未接线</text>
+</g>
+<text x="948" y="299" font-size="11" fill="#5C5C63">L2</text>
+<g data-node="L1" data-box="40,334,920,62">
+<rect x="40" y="334" width="920" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="361" font-size="13.0" fill="#1D1D1F" font-weight="600">数据层 · data/ + state/</text>
+<text x="50" y="378" font-size="11.5" fill="#5C5C63">data/ 行情地基     state/ 状态账本</text>
+</g>
+<text x="948" y="369" font-size="11" fill="#5C5C63">L1</text>
+<text x="40" y="414" font-size="11.5" fill="#5C5C63">实线=层间调用已打通；虚线=已建未接线（engine→d 信号未联调、llm→b/c 通道待接）</text>
+<text x="40" y="432" font-size="11.5" fill="#8A6D3B">读图只记一件事：上层只调用下一层，跨层直连一律视为缺陷。</text>
+</svg>
+        </details>
+
+        <details open style="margin-bottom:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 2 · 数据流图（数据从哪来、到哪去）</summary>
+          <div class="small muted" style="margin:6px 0">三条主线：行情数据 → parquet → b/c/engine；策略包 → 产物目录；订单 → 复盘 → 看板。产物目录是终点，不参与计算。</div>
+          <svg viewBox="0 0 1000 296" data-svg-style="v2" role="img" aria-label="数据流图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 2 · 数据怎么流：从行情源到看板</text>
+<g data-node="src" data-box="40,60,140,62">
+<rect x="40" y="60" width="140" height="62" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="87" font-size="13.0" fill="#1D1D1F" font-weight="600">行情源</text>
+<text x="50" y="104" font-size="11.5" fill="#5C5C63">外部数据商</text>
+</g>
+<g data-node="kh" data-box="40,160,140,62">
+<rect x="40" y="160" width="140" height="62" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="187" font-size="13.0" fill="#1D1D1F" font-weight="600">kh.exe</text>
+<text x="50" y="204" font-size="11.5" fill="#5C5C63">外部回测软件</text>
+</g>
+<g data-node="parq" data-box="223,60,140,62">
+<rect x="223" y="60" width="140" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="233" y="87" font-size="13.0" fill="#1D1D1F" font-weight="600">data/*.parquet</text>
+<text x="233" y="104" font-size="11.5" fill="#5C5C63">本地行情地基</text>
+</g>
+<g data-node="btr" data-box="406,60,130,62">
+<rect x="406" y="60" width="130" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="416" y="96" font-size="13.0" fill="#1D1D1F" font-weight="600">b/ 公式转译</text>
+</g>
+<g data-node="cpk" data-box="406,160,130,62">
+<rect x="406" y="160" width="130" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="416" y="196" font-size="13.0" fill="#1D1D1F" font-weight="600">c/ 策略生成</text>
+</g>
+<g data-node="eng" data-box="591,60,130,62">
+<rect x="591" y="60" width="130" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="601" y="96" font-size="13.0" fill="#1D1D1F" font-weight="600">engine/ 闸门</text>
+</g>
+<g data-node="dpkg" data-box="591,160,130,62">
+<rect x="591" y="160" width="130" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="601" y="187" font-size="13.0" fill="#1D1D1F" font-weight="600">b/packages</text>
+<text x="601" y="204" font-size="11.5" fill="#5C5C63">产物：可回测包</text>
+</g>
+<g data-node="ord" data-box="790,60,150,62">
+<rect x="790" y="60" width="150" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="800" y="87" font-size="13.0" fill="#1D1D1F" font-weight="600">d/out/orders</text>
+<text x="800" y="104" font-size="11.5" fill="#5C5C63">指令表</text>
+</g>
+<g data-node="ui" data-box="790,160,130,62">
+<rect x="790" y="160" width="130" height="62" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="800" y="187" font-size="13.0" fill="#1D1D1F" font-weight="600">ui/ 看板</text>
+<text x="800" y="204" font-size="11.5" fill="#5C5C63">只读展示</text>
+</g>
+<line data-from="src" data-to="parq" data-tip="223.0,91.0" x1="180" y1="91" x2="223" y2="91" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="201.5" y="83" font-size="11.5" fill="#5C5C63" text-anchor="middle">采集</text>
+<line data-from="parq" data-to="btr" data-tip="406.0,91.0" x1="363" y1="91" x2="406" y2="91" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="384.5" y="83" font-size="11.5" fill="#5C5C63" text-anchor="middle">供数</text>
+<line data-from="btr" data-to="eng" data-tip="591.0,91.0" x1="536" y1="91" x2="591" y2="91" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="563.5" y="83" font-size="11.5" fill="#5C5C63" text-anchor="middle">送闸门</text>
+<line data-from="eng" data-to="ord" data-tip="790.0,91.0" x1="721" y1="91" x2="790" y2="91" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="755.5" y="83" font-size="11.5" fill="#5C5C63" text-anchor="middle">过闸落单</text>
+<line data-from="parq" data-to="cpk" data-tip="470.0,160.0" x1="295" y1="122" x2="470" y2="160" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="382" y="133" font-size="11.5" fill="#5C5C63" text-anchor="middle">供数</text>
+<line data-from="cpk" data-to="dpkg" data-tip="591.0,191.0" x1="536" y1="191" x2="591" y2="191" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="563.5" y="183" font-size="11.5" fill="#5C5C63" text-anchor="middle">出包</text>
+<line data-from="dpkg" data-to="ui" data-tip="790.0,191.0" x1="721" y1="191" x2="790" y2="191" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="kh" data-to="parq" data-tip="295.0,122.0" x1="105" y1="160" x2="295" y2="122" stroke="#5C5C63" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow-muted)"/>
+<text x="200" y="133" font-size="11.5" fill="#5C5C63" text-anchor="middle">回测读同一份数据</text>
+<text x="40" y="258" font-size="11.5" fill="#8A6D3B">红字并非故障：外部两源（行情商 / kh.exe）本来就是黑盒，只能定期用第三方对照校验。</text>
+</svg>
+        </details>
+
+        <details open style="margin-bottom:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 3 · 运行流程图（信号 → 仓位 → 指令 → 复盘 → 回喂）</summary>
+          <div class="small muted" style="margin:6px 0">这是项目里唯一贯穿全链路的流程，也是当前最不通畅的一条：前 4 步部分打通，第 5 步指令缺列，第 7 步回喂待验收。</div>
+          <svg viewBox="0 0 1000 330" data-svg-style="v2" role="img" aria-label="运行流程图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 3 · 一天怎么跑：九步链路与两处半成品</text>
+<g data-node="data" data-box="24,60,140,66">
+<rect x="24" y="60" width="140" height="66" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="34" y="89" font-size="13.0" fill="#1D1D1F" font-weight="600">data/ 行情因子</text>
+<text x="34" y="106" font-size="11.5" fill="#5C5C63">已完成</text>
+</g>
+<g data-node="score" data-box="196,60,140,66">
+<rect x="196" y="60" width="140" height="66" rx="8" fill="#FFFFFF" stroke="#8A6D3B" stroke-width="1.2"/>
+<text x="206" y="89" font-size="13.0" fill="#1D1D1F" font-weight="600">d/ 信号评分</text>
+<text x="206" y="106" font-size="11.5" fill="#8A6D3B">开发中</text>
+</g>
+<g data-node="gate" data-box="368,60,140,66">
+<rect x="368" y="60" width="140" height="66" rx="8" fill="#FFFFFF" stroke="#8A6D3B" stroke-width="1.2"/>
+<text x="378" y="89" font-size="13.0" fill="#1D1D1F" font-weight="600">d/ 仓位闸门</text>
+<text x="378" y="106" font-size="11.5" fill="#8A6D3B">开发中</text>
+</g>
+<g data-node="orders" data-box="540,60,150,66">
+<rect x="540" y="60" width="150" height="66" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="550" y="89" font-size="13.0" fill="#1D1D1F" font-weight="600">指令表 orders</text>
+<text x="550" y="106" font-size="11.5" fill="#B3261E">缺 side 列</text>
+</g>
+<g data-node="perf" data-box="770,60,160,66">
+<rect x="770" y="60" width="160" height="66" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="780" y="89" font-size="13.0" fill="#1D1D1F" font-weight="600">e/ 绩效复盘</text>
+<text x="780" y="106" font-size="11.5" fill="#1F7A4D">已完成</text>
+</g>
+<g data-node="board" data-box="770,180,160,66">
+<rect x="770" y="180" width="160" height="66" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="780" y="209" font-size="13.0" fill="#1D1D1F" font-weight="600">ui/ 看板</text>
+<text x="780" y="226" font-size="11.5" fill="#1F7A4D">已完成</text>
+</g>
+<line data-from="data" data-to="score" data-tip="196.0,93.0" x1="164" y1="93" x2="196" y2="93" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="score" data-to="gate" data-tip="368.0,93.0" x1="336" y1="93" x2="368" y2="93" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="gate" data-to="orders" data-tip="540.0,93.0" x1="508" y1="93" x2="540" y2="93" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="orders" data-to="perf" data-tip="770.0,93.0" x1="690" y1="93" x2="770" y2="93" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow-warn)"/>
+<text x="730" y="85" font-size="11.5" fill="#B3261E" text-anchor="middle">按 buy 推断</text>
+<line data-from="perf" data-route="perf-score-1" x1="800" y1="126" x2="800" y2="170" stroke="#8A6D3B" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line data-from="perf" data-route="perf-score-2" x1="800" y1="170" x2="266" y2="170" stroke="#8A6D3B" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line data-from="perf" data-to="score" data-tip="266.0,126.0" x1="266" y1="170" x2="266" y2="126" stroke="#8A6D3B" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow-accent)"/>
+<text x="533" y="190" font-size="11.5" fill="#8A6D3B" text-anchor="middle">干预建议回喂风控（待验收）</text>
+<line data-from="perf" data-to="board" data-tip="890.0,180.0" x1="890" y1="126" x2="890" y2="180" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="900" y="152" font-size="11.5" fill="#5C5C63">上墙</text>
+<text x="675" y="152" font-size="16" fill="#B3261E" text-anchor="middle">✕ 缺 side 列</text>
+<text x="24" y="246" font-size="11.5" fill="#5C5C63">实线=已打通；黄虚线=待验收；红叉=数据缺口。三条线的含义互不替代。</text>
+<text x="24" y="268" font-size="11.5" fill="#8A6D3B">回喂虚线走框下空白带折回「信号评分」框底边，全程不穿过任何框内文字。</text>
+<text x="24" y="296" font-size="11.5" fill="#5C5C63">缺 side 只是「复盘按 buy 推断并标记 side_inferred」，不是数据丢失。</text>
+</svg>
+        </details>
+
+        <details open style="margin-bottom:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 4 · 单个参数的影响链（以「准入门槛 t_low」为例）</summary>
+          <div style="margin:8px 0;padding:10px 14px;border:1px solid var(--line);border-radius:8px;background:var(--bg2);color:var(--t1)"><b>📖 参数讲解页（内部编号 反馈件 · 内部编号）</b>：69 个参数逐条展开——现值/默认/范围/单位、原理与运行位置、产出、出处依据、新手讲解、同组与全局联动。<a href="/static/pages/params_help.html">点此打开参数讲解页</a>（支持按参数名/中文/路径实时过滤；内容逐字取自真源 accept/params.yaml，未登记处如实标「待补」）。</div>
+          <div class="small muted" style="margin:6px 0">这张图把参数台悬停卡片里的话画成流程：改一个参数，先影响什么，再连带什么，最后落到「发几单」。所有例子都是真源里的原话。</div>
+          <svg viewBox="0 0 1000 268" data-svg-style="v2" role="img" aria-label="参数影响链图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 4 · 改一个参数，会连锁到哪</text>
+<g data-node="tl" data-box="30,60,180,74">
+<rect x="30" y="60" width="180" height="74" rx="8" fill="#FFFFFF" stroke="#8A6D3B" stroke-width="1.2"/>
+<text x="40" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">改 t_low 准入门槛</text>
+<text x="40" y="110" font-size="11.5" fill="#8A6D3B">当前 0.26（界面 26）</text>
+</g>
+<g data-node="pass" data-box="280,60,180,74">
+<rect x="280" y="60" width="180" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="290" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">scores 的 t_low_pass</text>
+<text x="290" y="110" font-size="11.5" fill="#5C5C63">达标列整体翻转</text>
+</g>
+<g data-node="pool" data-box="530,60,160,74">
+<rect x="530" y="60" width="160" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="540" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">候选池大小</text>
+<text x="540" y="110" font-size="11.5" fill="#5C5C63">当前池内 437 只</text>
+</g>
+<g data-node="ord" data-box="760,60,190,74">
+<rect x="760" y="60" width="190" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="770" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">指令表条数</text>
+<text x="770" y="110" font-size="11.5" fill="#5C5C63">当前发单 5 只</text>
+</g>
+<line data-from="tl" data-to="pass" data-tip="280.0,97.0" x1="210.0" y1="97.0" x2="280.0" y2="97.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="245" y="89" font-size="11.5" fill="#5C5C63" text-anchor="middle">门槛变</text>
+<line data-from="pass" data-to="pool" data-tip="530.0,97.0" x1="460.0" y1="97.0" x2="530.0" y2="97.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="495" y="89" font-size="11.5" fill="#5C5C63" text-anchor="middle">名单变</text>
+<line data-from="pool" data-to="ord" data-tip="760.0,97.0" x1="690.0" y1="97.0" x2="760.0" y2="97.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="725" y="89" font-size="11.5" fill="#5C5C63" text-anchor="middle">条数变</text>
+<text x="30" y="178" font-size="11.5" fill="#5C5C63">调高 → 池子迅速收窄，极端情况空表；调低 → 池子变大，低分标的也进来。</text>
+<text x="30" y="202" font-size="11.5" fill="#5C5C63">还会与 W_Lx 层级折减叠加：W_Lx 变小先压低 S_final，再让更多标的跌破 t_low。</text>
+<text x="30" y="234" font-size="11.5" fill="#8A6D3B">所以改 t_low 必须同时看 W_Lx——两个参数的效果是相乘关系，不是各管一段。</text>
+</svg>
+        </details>
+        <details open style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 5 · 参数改动生命周期（改一个参数后系统里发生什么 · 内部编号⑤ / 内部编号）</summary>
+          <div class="small muted" style="margin:6px 0">新手版：从「改值」到「生效」的完整链路。每一步都有真源与把关门——非法值会被拦下（探针 P19），改动会进运行追踪（trace），看板显示的永远是真源算出来的值（P34 派生件一致）。</div>
+          <svg viewBox="0 0 1000 280" data-svg-style="v2" role="img" aria-label="参数改动生命周期图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 5 · 参数从改到上墙的五步</text>
+<g data-node="s1" data-box="30,60,170,74">
+<rect x="30" y="60" width="170" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="40" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">① 改真源</text>
+<text x="40" y="110" font-size="11.5" fill="#5C5C63">config.yaml / registry</text>
+</g>
+<g data-node="s2" data-box="235,60,170,74">
+<rect x="235" y="60" width="170" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="245" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">② 机械重算</text>
+<text x="245" y="110" font-size="11.5" fill="#5C5C63">build_params_yaml</text>
+</g>
+<g data-node="s3" data-box="440,60,170,74">
+<rect x="440" y="60" width="170" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="450" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">③ 校验门</text>
+<text x="450" y="110" font-size="11.5" fill="#5C5C63">P19：非法值必拒</text>
+</g>
+<g data-node="s4" data-box="645,60,170,74">
+<rect x="645" y="60" width="170" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="655" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">④ 留痕</text>
+<text x="655" y="110" font-size="11.5" fill="#5C5C63">run_trace 记来源</text>
+</g>
+<g data-node="s5" data-box="850,60,120,74">
+<rect x="850" y="60" width="120" height="74" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="860" y="93" font-size="13.0" fill="#1D1D1F" font-weight="600">⑤ 上墙</text>
+<text x="860" y="110" font-size="11.5" fill="#5C5C63">看板展示</text>
+</g>
+<line data-from="s1" data-to="s2" data-tip="235.0,97.0" x1="200" y1="97" x2="235" y2="97" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="s2" data-to="s3" data-tip="440.0,97.0" x1="405" y1="97" x2="440" y2="97" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="s3" data-to="s4" data-tip="645.0,97.0" x1="610" y1="97" x2="645" y2="97" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="s4" data-to="s5" data-tip="850.0,97.0" x1="815" y1="97" x2="850" y2="97" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="s3" data-route="s3-s1-1" x1="525" y1="134" x2="525" y2="158" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line data-from="s3" data-route="s3-s1-2" x1="525" y1="158" x2="115" y2="158" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="6 5"/>
+<line data-from="s3" data-to="s1" data-tip="115.0,134.0" x1="115" y1="158" x2="115" y2="134" stroke="#B3261E" stroke-width="1.5" stroke-dasharray="6 5" marker-end="url(#arrow-warn)"/>
+<text x="320" y="172" font-size="11.5" fill="#B3261E" text-anchor="middle">非法值原地拒绝</text>
+<text x="30" y="190" font-size="11.5" fill="#5C5C63">派生件（params.yaml / param_docs.json）永远由脚本生成，手改必被 --check 判不一致。</text>
+<text x="30" y="214" font-size="11.5" fill="#5C5C63">想查现值：看板 →「参数讲解页」；想查某次运行用了什么：运行追踪页按 run_id 反查。</text>
+<text x="30" y="246" font-size="11.5" fill="#8A6D3B">③ 是唯一能拦住非法值的门，跳过它等于把错误写进账本。</text>
+</svg>
+        </details>
+        <details open id="help-param-graph" style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 2 · 参数交互图（参数之间怎么联动 · 现场拉取真数据）</summary>
+          <div class="small muted" style="margin:6px 0">
+            下图数据来自 <code>/api/params/graph</code>（实时接口，非写死）：<b>节点</b>=一个参数，<b>declared 边</b>=配置里显式声明的依赖（A 改了会直接影响 B），<b>co_site 边</b>=同一处代码读点同时读两个参数（改前要一起看）。点开风控页的参数关系图可逐节点下钻。
+          </div>
+          <div id="param-graph-stats" class="small" style="margin:8px 0;color:var(--t2)">加载中…</div>
+          <div id="param-graph-groups" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <div id="param-graph-edges" class="small muted" style="margin:6px 0"></div>
+          <script>
+          (function(){
+            var EL = function(id){ return document.getElementById(id); };
+            fetch('/api/params/graph').then(function(r){ return r.json(); }).then(function(d){
+              var data = d && d.data || {};
+              var nodes = data.nodes || [], edges = data.edges || [];
+              var byKind = {};
+              (edges.forEach ? edges : []).forEach(function(e){ byKind[e.kind||'other'] = (byKind[e.kind||'other']||0)+1; });
+              var groups = {};
+              (nodes.forEach ? nodes : []).forEach(function(n){
+                var g = (n.id||'').split('.')[0] || 'other';
+                groups[g] = (groups[g]||0)+1;
+              });
+              var kindTxt = Object.keys(byKind).map(function(k){ return k+' '+byKind[k]+' 条'; }).join(' · ') || '无边';
+              EL('param-graph-stats').innerHTML =
+                '节点 <b>'+(data.nodes_n!=null?data.nodes_n:nodes.length)+
+                '</b> · 边 <b>'+(data.edges_n!=null?data.edges_n:edges.length)+
+                '</b>（'+kindTxt+'）· 孤立节点 '+(data.isolated_n!=null?data.isolated_n:0)+
+                ' · 悬空边 '+(data.dangling_n!=null?data.dangling_n:0);
+              var gEl = EL('param-graph-groups');
+              Object.keys(groups).sort().forEach(function(g){
+                var chip = document.createElement('span');
+                chip.className = 'tag tag--line';
+                chip.textContent = g+'（'+groups[g]+'）';
+                gEl.appendChild(chip);
+              });
+              EL('param-graph-edges').textContent =
+                '读法：改一个参数前，先看它的 declared 边——被它指向的参数都会跟着变；'+
+                'co_site 边提醒「这两个参数在同一段代码里一起生效」，单独改一个可能被另一个吃掉。'+
+                '完整可点版本在「风控网关」页的参数关系图（SVG 可下钻）。';
+            }).catch(function(e){
+              EL('param-graph-stats').textContent = '加载失败（/api/params/graph 不可达）：'+e;
+            });
+          })();
+          </script>
+        </details>
+        <details open id="help-module-graph" style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 3 · 模块交互图（七个屏之间数据怎么流 · 现场拉取真数据）</summary>
+          <div class="small muted" style="margin:6px 0">
+            下图数据来自 <code>/api/mining/pipeline</code>（实时接口，非写死）：日更流水线九步 = 模块间真实的数据交接。<b>上游模块产出的文件就是下游模块的输入</b>——采集(E:\日线) → 因子计算 → 打分 → 风控门 → 订单落账。任何一步 failed，下游全部拿不到数。
+          </div>
+          <svg viewBox="0 0 1000 210" data-svg-style="v2" role="img" aria-label="模块交互图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 6 · 六个模块怎么串起来</text>
+<g data-node="m1" data-box="28,60,148,70">
+<rect x="28" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="38" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">采集模块</text>
+<text x="38" y="108" font-size="11.5" fill="#5C5C63">日线入 e.db</text>
+</g>
+<g data-node="m2" data-box="190,60,148,70">
+<rect x="190" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="200" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">因子模块</text>
+<text x="200" y="108" font-size="11.5" fill="#5C5C63">F 折减 + 六段参数</text>
+</g>
+<g data-node="m3" data-box="352,60,148,70">
+<rect x="352" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="362" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">打分模块</text>
+<text x="362" y="108" font-size="11.5" fill="#5C5C63">scores 落 parquet</text>
+</g>
+<g data-node="m4" data-box="514,60,148,70">
+<rect x="514" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="524" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">风控模块</text>
+<text x="524" y="108" font-size="11.5" fill="#5C5C63">四道门 + 快照</text>
+</g>
+<g data-node="m5" data-box="676,60,148,70">
+<rect x="676" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="686" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">账本模块</text>
+<text x="686" y="108" font-size="11.5" fill="#5C5C63">orders / trades</text>
+</g>
+<g data-node="m6" data-box="838,60,148,70">
+<rect x="838" y="60" width="148" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="848" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">看板模块</text>
+<text x="848" y="108" font-size="11.5" fill="#5C5C63">七屏只读展示</text>
+</g>
+<line data-from="m1" data-to="m2" data-tip="190.0,95.0" x1="176.0" y1="95.0" x2="190.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="m2" data-to="m3" data-tip="352.0,95.0" x1="338.0" y1="95.0" x2="352.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="m3" data-to="m4" data-tip="514.0,95.0" x1="500.0" y1="95.0" x2="514.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="m4" data-to="m5" data-tip="676.0,95.0" x1="662.0" y1="95.0" x2="676.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="m5" data-to="m6" data-tip="838.0,95.0" x1="824.0" y1="95.0" x2="838.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="28" y="172" font-size="11.5" fill="#8A6D3B">六步环环相扣：任何一步失败，当日链路就断，看板状态条会直接显红（缺一步 = 断链）。</text>
+</svg>
+          <div id="module-graph-stats" class="small" style="margin:8px 0;color:var(--t2)">加载中…</div>
+          <div id="module-graph-steps" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"></div>
+          <script>
+          (function(){
+            var EL = function(id){ return document.getElementById(id); };
+            fetch('/api/mining/pipeline').then(function(r){ return r.json(); }).then(function(d){
+              var data = d && d.data || {};
+              var steps = data.steps || data.live && data.live.steps || [];
+              var ok=0, fail=0, skip=0;
+              var el = EL('module-graph-steps');
+              (steps.forEach ? steps : []).forEach(function(s){
+                var st = (s.status||s.state||'').toLowerCase();
+                if (st.indexOf('ok')===0) ok++;
+                else if (st.indexOf('skip')===0) skip++;
+                else if (st && st!=='ok') fail++;
+                var chip = document.createElement('span');
+                var color = st.indexOf('ok')===0 ? 'var(--ok)' : (st.indexOf('skip')===0 ? 'var(--t3)' : 'var(--bad)');
+                chip.style.cssText = 'padding:2px 10px;border:1px solid var(--line);border-radius:12px;font-size:12px;color:'+color;
+                chip.textContent = (s.name||s.step||'?')+' · '+(s.status||s.state||'缺');
+                el.appendChild(chip);
+              });
+              EL('module-graph-stats').innerHTML =
+                'as_of <b>'+(data.as_of||'缺')+'</b> · 九步：ok <b>'+ok+'</b> / skipped <b>'+skip+
+                '</b> / 异常 <b>'+fail+'</b> · 在案天数 '+(data.days_on_record!=null?data.days_on_record:'缺');
+            }).catch(function(e){
+              EL('module-graph-stats').textContent = '加载失败（/api/mining/pipeline 不可达）：'+e;
+            });
+          })();
+          </script>
+        </details>
+        <details open id="help-usage-flow" style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 4 · 使用流程图（一个交易日该按什么顺序用 · 现场拉取真数据）</summary>
+          <div class="small muted" style="margin:6px 0">
+            系统健康度数据来自 <code>/api/loop/quality</code>（实时接口，非写死）。你每天只需要做三件事，其余是系统自动跑的。
+          </div>
+          <svg viewBox="0 0 1000 200" data-svg-style="v2" role="img" aria-label="使用流程图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 7 · 一个人一天怎么用</text>
+<g data-node="u1" data-box="40,60,260,70">
+<rect x="40" y="60" width="260" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="50" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">① 15:10 看总览</text>
+<text x="50" y="108" font-size="11.5" fill="#5C5C63">今天要不要动手 · 一眼定</text>
+</g>
+<g data-node="u2" data-box="370,60,260,70">
+<rect x="370" y="60" width="260" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="380" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">② 15:30 后跑日更九步</text>
+<text x="380" y="108" font-size="11.5" fill="#5C5C63">采集→因子→打分→风控→落账</text>
+</g>
+<g data-node="u3" data-box="700,60,260,70">
+<rect x="700" y="60" width="260" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="710" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">③ 盘后看 E 页复盘</text>
+<text x="710" y="108" font-size="11.5" fill="#5C5C63">成交 / 盈亏 / 归因 / 是否干预</text>
+</g>
+<line data-from="u1" data-to="u2" data-tip="370.0,95.0" x1="300" y1="95" x2="370" y2="95" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="335" y="87" font-size="11.5" fill="#5C5C63" text-anchor="middle">该动手才跑</text>
+<line data-from="u2" data-to="u3" data-tip="700.0,95.0" x1="630" y1="95" x2="700" y2="95" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="665" y="87" font-size="11.5" fill="#5C5C63" text-anchor="middle">跑完再复盘</text>
+<text x="40" y="168" font-size="11.5" fill="#8A6D3B">② 失败时不用猜：help 页下方健康度会显红，先修数，再谈交易。</text>
+</svg>
+          <div id="usage-flow-stats" class="small" style="margin:8px 0;color:var(--t2)">加载中…</div>
+          <script>
+          (function(){
+            var EL = function(id){ return document.getElementById(id); };
+            fetch('/api/loop/quality').then(function(r){ return r.json(); }).then(function(d){
+              var q = d && d.data || {};
+              var pr = q.probe || {}, ru = q.rulings || {}, ms = q.missing || [];
+              var ruBad = (ru.bad_ids||[]).length || 0;
+              EL('usage-flow-stats').innerHTML =
+                '探针 <b>'+pr.green+'/'+pr.total+'</b> 绿（红 '+pr.red+' / 阻塞 '+(pr.blocked!=null?pr.blocked:0)+
+                '）· 裁定欠账 <b>'+ruBad+'</b> 条 · 缺口 '+(ms.length||0)+
+                ' 项 · 数据轮 r'+(pr.round!=null?pr.round:'-');
+            }).catch(function(e){
+              EL('usage-flow-stats').textContent = '加载失败（/api/loop/quality 不可达）：'+e;
+            });
+          })();
+          </script>
+        </details>
+        <details open id="help-logic-flow" style="margin-top:12px">
+          <summary style="cursor:pointer;font-weight:600;margin-bottom:8px">图 5 · 逻辑流程图（一笔单子要过几道门 · 现场拉取真数据）</summary>
+          <div class="small muted" style="margin:6px 0">
+            指令数据来自 <code>/api/d/orders</code>（实时接口，非写死）：打分名单不是直接下单，每一笔意图都要过四道风控门，被拦的有据可查。
+          </div>
+          <svg viewBox="0 0 1000 250" data-svg-style="v2" role="img" aria-label="逻辑流程图" style="width:100%;height:auto;background:var(--bg2);border:1px solid var(--line2);border-radius:10px">
+<defs><marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#5C5C63"/></marker>
+<marker id="arrow-warn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#B3261E"/></marker>
+<marker id="arrow-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8A6D3B"/></marker>
+<marker id="arrow-good" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#1F7A4D"/></marker></defs>
+<text x="18" y="26" font-size="14" font-weight="600" fill="#1D1D1F">图 8 · 一道单子要过几道门</text>
+<g data-node="in" data-box="30,60,150,70">
+<rect x="30" y="60" width="150" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="40" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">打分名单</text>
+<text x="40" y="108" font-size="11.5" fill="#5C5C63">F 折减后 score</text>
+</g>
+<g data-node="g1" data-box="220,60,160,70">
+<rect x="220" y="60" width="160" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="230" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">门1 单票上限</text>
+<text x="230" y="108" font-size="11.5" fill="#5C5C63">base×λ÷N</text>
+</g>
+<g data-node="g2" data-box="420,60,160,70">
+<rect x="420" y="60" width="160" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="430" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">门2 行业/总敞口</text>
+<text x="430" y="108" font-size="11.5" fill="#5C5C63">0.40 / 1.0</text>
+</g>
+<g data-node="g3" data-box="620,60,160,70">
+<rect x="620" y="60" width="160" height="70" rx="8" fill="#FBFAF7" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="630" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">门3 现金充足</text>
+<text x="630" y="108" font-size="11.5" fill="#5C5C63">现金 ≥ 市值</text>
+</g>
+<g data-node="out" data-box="820,60,150,70">
+<rect x="820" y="60" width="150" height="70" rx="8" fill="#FFFFFF" stroke="#D8D4CB" stroke-width="1.2"/>
+<text x="830" y="91" font-size="13.0" fill="#1D1D1F" font-weight="600">发单落账</text>
+<text x="830" y="108" font-size="11.5" fill="#1F7A4D">order_trace</text>
+</g>
+<line data-from="in" data-to="g1" data-tip="220.0,95.0" x1="180.0" y1="95.0" x2="220.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="g1" data-to="g2" data-tip="420.0,95.0" x1="380.0" y1="95.0" x2="420.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="g2" data-to="g3" data-tip="620.0,95.0" x1="580.0" y1="95.0" x2="620.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<line data-from="g3" data-to="out" data-tip="820.0,95.0" x1="780.0" y1="95.0" x2="820.0" y2="95.0" stroke="#5C5C63" stroke-width="1.5" marker-end="url(#arrow-muted)"/>
+<text x="220" y="172" font-size="11.5" fill="#5C5C63">被拦下不是丢单：门1 → suppressed_symbol；门2 → suppressed_total / industry；门3 → cash_negative。</text>
+<text x="220" y="196" font-size="11.5" fill="#5C5C63">每一道门的拦截原因都写进 reason_trace，D 页可逐笔查到「为什么这只没发」。</text>
+<text x="220" y="226" font-size="11.5" fill="#8A6D3B">三道门是串联的：前一道拦了，后一道根本不会看到这只标的。</text>
+</svg>
+          <div id="logic-flow-stats" class="small" style="margin:8px 0;color:var(--t2)">加载中…</div>
+          <script>
+          (function(){
+            var EL = function(id){ return document.getElementById(id); };
+            fetch('/api/d/orders').then(function(r){ return r.json(); }).then(function(d){
+              var data = d && d.data || {};
+              var rows = data.orders || data.rows || [];
+              var total = data.total!=null ? data.total : (data.emitted_count!=null ? data.emitted_count+(data.suppressed_count||0) : rows.length);
+              var ok = 0, skip = 0;
+              (rows.forEach ? rows : []).forEach(function(o){
+                if (o.suppressed_reason || o.emitted === false) skip++; else ok++;
+              });
+              if (data.suppressed_count!=null) skip = data.suppressed_count;
+              if (data.emitted_count!=null) ok = data.emitted_count;
+              EL('logic-flow-stats').innerHTML =
+                'as_of <b>'+(data.as_of||'-')+'</b> · 指令 <b>'+total+'</b> 条 · 发出 <b>'+ok+
+                '</b> / 被门拦下 <b>'+skip+'</b>'+(data.no_auto_trade?' · 自动下单关闭（只落计划不碰真钱）':'')+
+                '（被拦不是坏事：是四道门在按参数工作）';
+            }).catch(function(e){
+              EL('logic-flow-stats').textContent = '加载失败（/api/d/orders 不可达）：'+e;
+            });
+          })();
+          </script>
+        </details>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>一、七屏各管什么</h2>
+        <div class="card__head-right">顺序就是流水线</div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight table--zebra">
+            <thead><tr><th>屏</th><th>路径</th><th>管什么</th><th>不许做什么</th></tr></thead>
+            <tbody>
+              <tr><td>总览</td><td class="mono">/</td><td>三十秒内判断今天要不要动手</td><td>任何可修改的控件</td></tr>
+              <tr><td>A 因子挖掘</td><td class="mono">/a</td><td>建任务、跑轮次、过五闸门出包</td><td>改已锁定任务的参数</td></tr>
+              <tr><td>B 通达信转换</td><td class="mono">/b</td><td>公式 → 代码 → kh run 复核 → 出包</td><td>没跑 kh run 就出包</td></tr>
+              <tr><td>C 盘感转策略</td><td class="mono">/c</td><td>问答式把口语变成 config_json</td><td>让草稿包进风控</td></tr>
+              <tr><td>D 风控网关</td><td class="mono">/d</td><td>四组参数 + 九步传导链 + 指令表</td><td>自动下单</td></tr>
+              <tr><td>E 绩效复盘</td><td class="mono">/e</td><td>三通道入账、归因、干预审批</td><td>让 OCR 触发干预</td></tr>
+              <tr><td>说明</td><td class="mono">/help</td><td>术语、RAISE、版本</td><td>调接口</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>二、术语表</h2>
+        <div class="card__head-right">看不懂就查这张表</div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight">
+            <thead><tr><th>术语</th><th>含义</th><th>别搞错的地方</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">t_low</td><td>叠加门槛：分数低于它就不建仓</td>
+                <td>内部只用 0–1 比值存储；界面上显示成分数（0.26 ↔ 26 分）。换算只在 <span class="mono">ui/presenter.py</span> 里做，其它任何位置出现都不允许。</td></tr>
+              <tr><td>五闸门</td><td>出正式包必须全过的五道检验</td>
+                <td>gate_t（t 统计量、有效天数）、gate_dsr、gate_pbo、gate_corr、gate_segment。任一不过只能出 draft。</td></tr>
+              <tr><td class="mono">dry</td><td>F 因子试运行期（前 3 个月）</td>
+                <td>照常算、照常告警，但折减在写进 S_final 前被强制成 1.0。界面显示"本应触发多少，当前不生效"。</td></tr>
+              <tr><td class="mono">embargo</td><td>切分时的隔离天数（固定 5 个交易日）</td>
+                <td>防止训练段偷看验证段的尾巴。</td></tr>
+              <tr><td class="mono">PBO</td><td>过拟合概率</td><td>越大越可能在挑参数时把噪声当信号。上限 0.40。</td></tr>
+              <tr><td class="mono">DSR</td><td>去化后的 Sharpe 显著性</td><td>门槛 0.95，生产策略立场。</td></tr>
+              <tr><td class="mono">IC</td><td>因子值与未来收益的秩相关</td><td>单日高不算高，要看是否集中在少数几天（所以有"有效天数 ≥ 120"）。</td></tr>
+              <tr><td class="mono">suspect</td><td>数据可疑（双源超差）</td><td>suspect 的数据不参与折减，两个源都不入 D。缺字段的标 invalid。</td></tr>
+              <tr><td class="mono">rank</td><td>包等级：draft / official</td><td>draft 只能看，风控入口在服务端就被拦。</td></tr>
+              <tr><td>三通道</td><td>paper / csv_export / ocr_screenshot（+ manual_external）</td>
+                <td>只有前两个能驱动自动干预；OCR 与手工补录永久只做对账。</td></tr>
+              <tr><td>事件衰减</td><td>同一主题只算一次，复发打折</td>
+                <td>衰减从「最后一次出现」起算；同 theme 多条消息不累加。</td></tr>
+              <tr><td class="mono">W_L0…L3</td><td>四层事件的折减上限</td><td>必须递减；倒挂会被拒绝保存（前后端各校验一遍）。</td></tr>
+              <tr><td>单标的上限</td><td>单只最多占总资产 20%</td><td>10 万本金 → 单只最多 2 万。</td></tr>
+              <tr><td>最小发单金额</td><td>低于它就不发单</td><td>2000 元只是过滤碎单，不是仓位地板。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>三、颜色只有两套语义</h2>
+        <div class="card__head-right">混用会让界面自己说不清</div></div>
+      <div class="card__body">
+        <div class="grid grid--2">
+          <div>
+            <div class="small muted" style="margin-bottom:8px">行情数字（红涨绿跌，A 股惯例）</div>
+            <div class="table-wrap"><table class="table table--tight">
+              <tbody>
+                <tr><td class="num num-up mono-num">+1.28%</td><td>涨 → <span class="mono">--bad</span> 红</td></tr>
+                <tr><td class="num num-down mono-num">-0.67%</td><td>跌 → <span class="mono">--ok</span> 绿</td></tr>
+              </tbody>
+            </table></div>
+            <div class="pill-note" style="margin-top:8px">只用在指数、价格、涨跌幅上。</div>
+          </div>
+          <div>
+            <div class="small muted" style="margin-bottom:8px">状态徽章（另一套语义）</div>
+            <div class="table-wrap"><table class="table table--tight">
+              <tbody>
+                <tr><td><span class="badge badge--draft">草稿</span></td><td>绿</td></tr>
+                <tr><td><span class="badge badge--official">正式</span></td><td>蓝</td></tr>
+                <tr><td><span class="badge badge--pending">待人工</span></td><td>黄</td></tr>
+                <tr><td><span class="badge badge--frozen">已冻结</span></td><td>红</td></tr>
+              </tbody>
+            </table></div>
+            <div class="pill-note" style="margin-top:8px">只用在包等级、任务状态、干预状态上。</div>
+          </div>
+        </div>
+        <div class="banner banner--info" style="margin-top:14px"><div class="banner__body">
+          所以「红色」在行情里是涨、在徽章里是危险，两者永不出现在同一格里。
+          页面里不写死任何色值，全部走 <span class="mono">ui_common.css</span> 的变量。
+        </div></div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>四、数字与格式约定</h2></div>
+      <div class="card__body">
+        <dl class="kv">
+          <dt>金额</dt><dd>千分位 + 2 位小数 + 元</dd>
+          <dt>百分比</dt><dd>2 位小数，涨跌带正负号</dd>
+          <dt>日期</dt><dd class="mono">YYYY-MM-DD</dd>
+          <dt>缺失字段</dt><dd>统一显示「暂无」，不白屏、不弹报错框</dd>
+          <dt>接口失败</dt><dd>容器内显示「加载失败 + 重试」，其余区块照常可看</dd>
+          <dt>保存才生效</dt><dd>拖滑杆只改显示，松手不写库；点「保存」才落盘并写 trial 账本</dd>
+          <dt>危险操作</dt><dd>弹窗 + 手输「确认」+ 显示影响范围，三项缺一不可</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>五、接口清单</h2>
+        <div class="card__head-right">前缀 <span class="mono">/api</span></div></div>
+      <div class="card__body">
+        <div class="table-wrap">
+          <table class="table table--tight">
+            <thead><tr><th>端点</th><th>方法</th><th>用途</th></tr></thead>
+            <tbody>
+              <tr><td class="mono">/api/meta/enums</td><td>GET</td><td>下拉枚举（策略类型/周期/状态/层级/通道/verdict 等）</td></tr>
+              <tr><td class="mono">/api/meta/health</td><td>GET</td><td>自检：版本、端点表、真实产物适配状态</td></tr>
+              <tr><td class="mono">/api/overview</td><td>GET</td><td>总览四指标 + 行情 + 流转 + 告警</td></tr>
+              <tr><td class="mono">/api/a/tasks · form · task · run · round · stop · finalize</td><td>GET/POST</td><td>因子挖掘七步</td></tr>
+              <tr><td class="mono">/api/b/parse · translate · verify · report · grid · package</td><td>GET/POST</td><td>公式转换七步</td></tr>
+              <tr><td class="mono">/api/c/types · template · answer · preview · finalize · mode · draft</td><td>GET/POST</td><td>盘感转策略七步</td></tr>
+              <tr><td class="mono">/api/d/config · preview · orders · conflicts · liquidate</td><td>GET/POST</td><td>风控网关七步</td></tr>
+              <tr><td class="mono">/api/e/import · report · interventions · approve · lock</td><td>GET/POST</td><td>绩效复盘七步</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="code" style="margin-top:12px">
+启动：python ui/server.py --port 8877
+自检：curl http://127.0.0.1:8877/api/meta/health
+失败注入（验证兜底渲染）：curl "http://127.0.0.1:8877/api/overview?__fail=500"
+        </div>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>六、RAISE 未决项</h2>
+        <div class="card__head-right">等定夺，不擅自实现</div></div>
+      <div class="card__body">
+        <ul class="small">
+          <li><b>RAISE-28</b> 不引图表库的前提下画 K 线：本期先用表格 + 折线（手写 SVG），K 线留到二期。</li>
+          <li><b>RAISE-29</b> 七屏之外要不要「每日看板」：按建议并入总览屏下半部分，不单开一屏。</li>
+          <li><b>RAISE-30</b> 手机能不能看：本期只保证桌面（≥ 1100px），移动端属二期。</li>
+          <li><b>未决 · D 侧通达信盘后包</b>：真实产物未齐，界面先用结构一致的桩数据。</li>
+          <li><b>未决 · 国证指数成分</b>：官网前端渲染、无公开 JSON，界面不展示其历史回填。</li>
+        </ul>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>七、版本与快照</h2></div>
+      <div class="card__body">
+        <dl class="kv">
+          <dt>界面版本</dt><dd class="mono">ui-0.1.0-w7</dd>
+          <dt>数据日 / 最近一次产物</dt><dd>见总览页页眉（本屏不调接口，不写死日期）</dd>
+          <dt>后端</dt><dd>Python 标准库 <span class="mono">http.server</span>（无框架）</dd>
+          <dt>前端</dt><dd>静态多页，无构建、无 npm、无第三方库</dd>
+          <dt>数据来源</dt><dd>真实产物优先（如 <span class="mono">quant/d/out/orders_*.csv</span>），否则用结构一致的桩</dd>
+        </dl>
+      </div>
+    </article>
+
+    <article class="card">
+      <div class="card__head"><h2>八、禁项自查（十条）</h2></div>
+      <div class="card__body">
+        <ol class="small">
+          <li>不引入 FastAPI / Flask / Django / React / Vue / 任何前端构建工具。</li>
+          <li>页面里不硬编码色值，全部用 CSS 变量。</li>
+          <li>不自写关键帧动画（keyframes），动画只用 <span class="mono">ui_common.css</span> 里的现成类。</li>
+          <li>业务计算（IC、仓位、分数）一律后端算，前端只渲染。</li>
+          <li>枚举不写死在 HTML，全部从 <span class="mono">/api/meta/enums</span> 取。</li>
+          <li>前端校验之外，后端同一套校验再写一遍。</li>
+          <li>draft 包上的「去风控」不可点，且服务端同样拒绝。</li>
+          <li>总览屏没有任何可修改控件。</li>
+          <li>全局锁处写明「锁的是干预不是信号」，不写「系统停止运行」。</li>
+          <li>不用美式配色（跌红涨绿），坚持 A 股红涨绿跌且只用于行情。</li>
+        </ol>
+      </div>
+    </article>
+  </div>
+
+<!-- 常用术语表（内部编号 · BOARD-UNDERSTANDABILITY）：与 /static/glossary.json 同源，
+     页面上鼠标悬停任意术语会给出一句话解释；这里给一张不悬停也能读完的表。 -->
+<section class="card" id="glossary">
+  <div class="card__head"><h2>常用术语表 · 15 个词先看懂</h2></div>
+  <p class="small muted">下面每条一句话是"给 0 基础的人看的"，展开那列给想深一层的人。术语在正文里出现时带虚线下划线，鼠标悬停有同样解释。</p>
+  <table class="tbl">
+    <thead><tr><th>术语</th><th>一句话</th><th>想再深一层</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><span data-term="七层">七层</span></th><td>把整条链路按职责切成 7 段，从数据进来到下单资格出来，每段只干一件事。</td><td>①数据接入 ②清洗对齐 ③因子 ④打分 ⑤择时/事件 ⑥风控限额 ⑦出包。看板上每层都能单独看它上次跑在几点、卡在哪。</td></tr>
+      <tr><th scope="row"><span data-term="九步传导链">九步传导链</span></th><td>每天从行情到候选资格要走的 9 个步骤，前一步没产物后一步就是空跑。</td><td>断在任何一步，后面都会&quot;看起来跑完了但数是旧的&quot;。所以每一步都单独记状态，而不是只记整条链成功。</td></tr>
+      <tr><th scope="row"><span data-term="G1–G8（八道门）">G1–G8（八道门）</span></th><td>出包前的 8 个硬检查，任何一道不过就不许升级成正式包。</td><td>例如 G5 是统计显著性（赚的钱有多少概率是运气），G8 是因子之间相关性太高（等于重复下注）。门不过就是不过，不许人工跳过。</td></tr>
+      <tr><th scope="row"><span data-term="G18">G18</span></th><td>防&quot;同一个毛病每轮换一个新编号&quot;，让缺陷能被连续追踪。</td><td>评审表里的失败项必须映射到已有编号；同一件事换号会被这条判红，否则台账上会显得每轮都在修新问题。</td></tr>
+      <tr><th scope="row"><span data-term="T0–T6">T0–T6</span></th><td>整改的优先级档位，数字越小越先做。</td><td>T0 环境、T1 验收体系、T2 五条红线、T3 测试集隔离、T4 上游与校准、T5 看板、T6 最贵的因子突破。同档内按&quot;离钱近&quot;排。</td></tr>
+      <tr><th scope="row"><span data-term="S₀ / S_final">S₀ / S_final</span></th><td>S₀ 是原始分，S_final 是打完折真正比门槛的分。</td><td>门槛 t_low 比的是 S_final。所以两个分数差不多的标的，可能在折减后被拉开差距。</td></tr>
+      <tr><th scope="row"><span data-term="t_low（准入门槛）">t_low（准入门槛）</span></th><td>分数低于它就不建仓。界面显示 26，就是 0.26。</td><td>调高 → 候选池迅速收窄，可能空表；调低 → 池子变大但会把低分标的也放进来。它属于结构参数，改动要重走 P0。</td></tr>
+      <tr><th scope="row"><span data-term="W_Lx（层级折减）">W_Lx（层级折减）</span></th><td>按市场状态给分数打折的四个档位系数（W_L0…W_L3）。</td><td>W_Lx 变小会先压低 S_final，再让更多标的跌破 t_low——两个参数的效果会叠加，所以改它们要一起看。</td></tr>
+      <tr><th scope="row"><span data-term="显著性 / PBO">显著性 / PBO</span></th><td>显著性=收益有多少是运气；PBO=换段历史还灵不灵。</td><td>两者都不看，就会把运气当本事，做出一个只在过去好看的策略。G5 用显著性，G8 用相关性，PBO 用在过拟合估计。</td></tr>
+      <tr><th scope="row"><span data-term="f_total">f_total</span></th><td>把当天所有启用的 F 因子取最小值，得到一个总信号。</td><td>取最小（不是平均）意味着任何一路触发降级，总分就跟着降。若某一路当天空着，等于少了一路判断——所以要查&quot;启用因子是否都有值&quot;。</td></tr>
+      <tr><th scope="row"><span data-term="复权">复权</span></th><td>把分红送股造成的价格跳空抹平，让跨年的价格能直接比较。</td><td>不复权的话，一次分红会被当成一根大阴线，因子和回测全被污染。</td></tr>
+      <tr><th scope="row"><span data-term="笔 / 中枢（缠论）">笔 / 中枢（缠论）</span></th><td>笔是相邻顶底之间的那一段走势；中枢是几笔重叠出来的价格区间。</td><td>缠论把走势拆成可比较的区间，买点分一买、二买、三买三类，混做等于没有规则（目前只做三买）。</td></tr>
+      <tr><th scope="row"><span data-term="里程碑 M-A…M-E">里程碑 M-A…M-E</span></th><td>交付的五块硬骨头，每块要有自己的验收命令和退出码。</td><td>M-E 是策略研究（方法论资料），人工确认 12-15 交付完成后再启动，现在每轮只做 1 条资料准备。</td></tr>
+      <tr><th scope="row"><span data-term="硬锁 / 二次确认">硬锁 / 二次确认</span></th><td>特殊参数改一次要二次确认加快照，普通参数只确认一次。</td><td>门阈值、仓位手数、显著性口径、切分点这类都算特殊；金额类参数（如账户总资产）任何情况下不许自动改。</td></tr>
+      <tr><th scope="row"><span data-term="underload（空转）">underload（空转）</span></th><td>这一轮该干的活没干够，账面上会单独记一笔。</td><td>判断依据是闭环条数与实质工时，不是&quot;有没有在跑&quot;。用等待或重复跑已绿的检查来凑时长，会被判 time_farmed。</td></tr>
+    </tbody>
+  </table>
+</section>
+</main>
+<script src="/static/glossary.js"></script>
+<script src="/static/nj_steps.js"></script>  <!-- nj-steps -->
+</body>
+</html>

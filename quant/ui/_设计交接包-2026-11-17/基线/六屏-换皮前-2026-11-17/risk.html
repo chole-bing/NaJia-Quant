@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>风控网关 · 纳佳量化工作台</title>
+<link rel="stylesheet" href="/static/ui_common.css">
+<script src="/static/nav_common.js"></script>
+</head>
+<body>
+<div data-nav></div>
+
+<main class="wrap">
+  <header class="page-head">
+    <div>
+      <div class="crumb">D 屏 · 七步：面板 → 改参数 → 保存 → 预览 → 指令 → 冲突 → 清仓</div>
+      <h1>风控网关</h1>
+      <p>九步传导链：S₀ → 事件 → 观察名单 → F → S_final → 门槛 → 封顶 → 手数 → 金额门槛。</p>
+    </div>
+    <div class="page-head__right">
+      <span class="tag tag--line" id="d-tlow">t_low 暂无</span>
+      <span class="pill-note" id="d-updated">更新于 暂无</span>
+      <span class="pill-note" id="d-src"></span>
+    </div>
+  </header>
+
+  <div id="d-banner"></div>
+
+  <div class="stack">
+    <!-- ①②③ 参数面板 -->
+    <article class="card">
+      <div class="card__head">
+        <h2>①②③ 四组参数</h2>
+        <div class="card__head-right">改参数会同时影响第 3、5、8 步</div>
+      </div>
+      <div class="card__body">
+        <div class="tabs" id="d-tabs"></div>
+        <div id="d-panels"></div>
+        <div class="form-actions" style="margin-top:16px">
+          <button class="btn btn--primary" data-act="save">保存（写 trial 账本）</button>
+          <button class="btn" data-act="reload">恢复上次保存的值</button>
+          <span class="pill-note" id="d-save-hint">拖动或输入只改显示；点「保存」才落盘并记账。</span>
+        </div>
+        <div id="d-save-out" style="margin-top:12px"></div>
+      </div>
+    </article>
+
+    <!-- ④ 预览 -->
+    <article class="card">
+      <div class="card__head"><h2>④ 预览：逐标的拆解</h2>
+        <div class="card__head-right" id="d-preview-right"></div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn btn--primary" data-act="preview">生成预览</button>
+          <span class="pill-note">S₀→事件→F→仓位→是否发单，逐列展开；F 因子 dry 期折减不生效。</span>
+        </div>
+        <div id="d-preview-out" style="margin-top:14px"></div>
+        <div id="d-fpanel" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑤ 指令 -->
+    <article class="card">
+      <div class="card__head"><h2>⑤ 指令表（含未发单原因）</h2>
+        <div class="card__head-right" id="d-orders-right"></div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn" data-act="orders">读取今日指令</button>
+          <span class="pill-note">一期只出清单，人工执行；不得自动下单。</span>
+        </div>
+        <div id="d-orders-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑥ 冲突 -->
+    <article class="card">
+      <div class="card__head"><h2>⑥ 冲突裁决</h2>
+        <div class="card__head-right">只能给分，不能给方向</div></div>
+      <div class="card__body">
+        <div class="form-actions">
+          <button class="btn" data-act="conflicts">读取冲突</button>
+          <span class="pill-note">跨日/批量冲突会被拒绝裁决；OCR 通道只对账。</span>
+        </div>
+        <div id="d-conflicts-out" style="margin-top:14px"></div>
+      </div>
+    </article>
+
+    <!-- ⑦ 清仓 -->
+    <article class="card">
+      <div class="card__head"><h2>⑦ 强制清仓</h2>
+        <div class="card__head-right">不可撤销</div></div>
+      <div class="card__body">
+        <div class="danger-zone">
+          <h3>强制清仓</h3>
+          <p class="small t2">会生成全部持仓的卖出指令清单。需要：手输「确认」+ 选择影响范围 + 填写原因，三项缺一不可。</p>
+          <div class="form-actions" style="margin-top:12px">
+            <button class="btn btn--danger" data-act="liquidate">强制清仓…</button>
+            <span class="pill-note">点开是弹窗，不是二选一提示框。</span>
+          </div>
+          <div id="d-liquidate-out" style="margin-top:12px"></div>
+        </div>
+      </div>
+    </article>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  var state = { cfg: null, activeTab: null, preview: null };
+
+  function $(id) { return document.getElementById(id); }
+
+  /* ---------------- ①②面板 ---------------- */
+  function loadConfig() {
+    $('d-panels').innerHTML = UI.loadingHtml('加载参数');
+    $('d-tabs').innerHTML = '';
+    UI.api('/api/d/config').then(function (d) {
+      state.cfg = d;
+      $('d-tlow').textContent = 't_low ' + (d.t_low_disp || '暂无');
+      $('d-updated').textContent = '更新于 ' + (d.updated_at || '暂无');
+      if (d.f_dry_run) {
+        $('d-banner').innerHTML = '<div class="banner banner--info"><div class="banner__body">' +
+          '<div class="banner__title">F 因子处于 dry 期</div>' +
+          '照常计算、照常告警，但折减在写进 S_final 前被强制成 1.0——下面每个因子都会写「本应触发多少，当前 dry 不生效」。' +
+          '</div></div>';
+      } else {
+        $('d-banner').innerHTML = '';
+      }
+      renderTabs(d.groups || []);
+    }).catch(function (e) {
+      UI.renderError($('d-panels'), e, loadConfig, { title: '参数加载失败' });
+    });
+  }
+
+  function renderTabs(groups) {
+    var want = UI.hash.get('tab');
+    var idx = 0;
+    if (want) {
+      for (var i = 0; i < groups.length; i++) if (groups[i].key === want) idx = i;
+    }
+    state.activeTab = groups.length ? groups[idx].key : null;
+    $('d-tabs').innerHTML = groups.map(function (g, i) {
+      return '<button class="tab" role="tab" data-act="tab" data-tab="' + UI.esc(g.key) + '"' +
+        (g.key === state.activeTab ? ' aria-selected="true"' : '') + '>' + UI.esc(g.title) + '</button>';
+    }).join('');
+    $('d-panels').innerHTML = groups.map(function (g) {
+      return '<div data-group="' + UI.esc(g.key) + '"' + (g.key === state.activeTab ? '' : ' hidden') + '>' +
+        (g.desc ? '<div class="small muted" style="margin-bottom:10px">' + UI.esc(g.desc) + '</div>' : '') +
+        '<div class="form-grid">' + (g.params || []).map(renderParam).join('') + '</div></div>';
+    }).join('');
+    validate();
+  }
+
+  function renderParam(p) {
+    var id = 'dp-' + p.key;
+    var input;
+    if (typeof p.value === 'boolean') {
+      input = '<input id="' + id + '" type="checkbox" data-param-input="' + p.key + '"' + (p.value ? ' checked' : '') + '>';
+    } else if (typeof p.value === 'number') {
+      input = '<input id="' + id + '" type="number" data-param-input="' + p.key + '" value="' + p.value + '"' +
+        (p.min !== undefined && p.min !== null ? ' min="' + p.min + '"' : '') +
+        (p.max !== undefined && p.max !== null ? ' max="' + p.max + '"' : '') +
+        (p.step ? ' step="' + p.step + '"' : ' step="any"') + '>';
+    } else {
+      input = '<input id="' + id + '" type="text" data-param-input="' + p.key + '" value="' + UI.esc(p.value) + '">';
+    }
+    var tier = p.tier === 'fixed'
+      ? '<span class="tag tag--line">✓ 已定</span>'
+      : '<span class="tag">⚠ 建议</span>';
+    var cur = (p.disp && String(p.disp) !== String(p.value)) ? '<span class="pill-note">当前 ' + UI.esc(p.disp) + '</span>' : '';
+    return '<div class="field" data-param="' + p.key + '">' +
+      '<label for="' + id + '">' + UI.esc(p.label) + ' ' + tier + '</label>' +
+      '<div class="row">' + input + cur + '</div>' +
+      (p.help ? '<span class="hint">' + UI.esc(p.help) + '</span>' : '') +
+      '<span class="field-msg"></span></div>';
+  }
+
+  function readParams() {
+    var out = {};
+    var nodes = document.querySelectorAll('[data-param-input]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i];
+      var k = n.getAttribute('data-param-input');
+      if (n.type === 'checkbox') out[k] = n.checked;
+      else if (n.type === 'number') out[k] = (n.value === '' ? null : Number(n.value));
+      else out[k] = n.value;
+    }
+    return out;
+  }
+
+  /* ② 前端即时校验（后端会再校验一遍） */
+  function validate() {
+    var v = readParams();
+    var errs = {};
+    var w = [v.w_l0, v.w_l1, v.w_l2, v.w_l3];
+    for (var i = 0; i < 3; i++) {
+      if (typeof w[i] === 'number' && typeof w[i + 1] === 'number' && w[i] < w[i + 1]) {
+        errs['w_l' + (i + 1)] = '层级权重倒挂：必须 W_L0 ≥ W_L1 ≥ W_L2 ≥ W_L3（' + w[i] + ' < ' + w[i + 1] + '）';
+      }
+    }
+    if (typeof v.max_symbol_pos === 'number' && v.max_symbol_pos > 0.20) {
+      errs.max_symbol_pos = '单标的上限不得超过 0.20（= 20%），否则破坏 10 万本金的风险约束';
+    }
+    if (typeof v.min_order_amount === 'number' && v.min_order_amount < 2000) {
+      errs.min_order_amount = '最小发单金额低于 2000 元会让 Top-5 微调全部被抑制（宪法 §2 第 10 项）';
+    }
+    var bad = Object.keys(errs);
+    var nodes = document.querySelectorAll('[data-param]');
+    for (var j = 0; j < nodes.length; j++) {
+      var key = nodes[j].getAttribute('data-param');
+      var msg = nodes[j].querySelector('.field-msg');
+      if (errs[key]) {
+        nodes[j].classList.add('is-invalid');
+        if (msg) msg.textContent = errs[key];
+      } else {
+        nodes[j].classList.remove('is-invalid');
+        if (msg) msg.textContent = '';
+      }
+    }
+    var saveBtn = document.querySelector('[data-act="save"]');
+    if (saveBtn) saveBtn.disabled = bad.length > 0;
+    $('d-save-hint').textContent = bad.length
+      ? ('有 ' + bad.length + ' 项不合规，保存已禁用：' + bad.join(' / '))
+      : '拖动或输入只改显示；点「保存」才落盘并记账。';
+    return errs;
+  }
+
+  /* ③ 保存 */
+  function save() {
+    var errs = validate();
+    if (Object.keys(errs).length) {
+      UI.toast('参数不合规，未保存', 'danger');
+      return;
+    }
+    $('d-save-out').innerHTML = UI.loadingHtml('保存中');
+    UI.api('/api/d/config', { method: 'POST', body: readParams() }).then(function (d) {
+      if (d && d.ok === false) {
+        // 服务端校验（前端放过去了也要拦）
+        $('d-save-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">服务端拒绝：' + UI.esc(d.error_code) + '</div><ul class="small">' +
+          (d.errors || []).map(function (x) {
+            return '<li><b class="mono">' + UI.esc(x.field) + '</b>：' + UI.esc(x.message) + '</li>';
+          }).join('') + '</ul></div></div>';
+        (d.errors || []).forEach(function (x) {
+          var f = document.querySelector('[data-param="' + x.field + '"]');
+          if (f) {
+            f.classList.add('is-invalid');
+            var m = f.querySelector('.field-msg');
+            if (m) m.textContent = x.message;
+          }
+        });
+        return;
+      }
+      $('d-save-out').innerHTML = '<div class="banner banner--ok"><div class="banner__body">' +
+        '<div class="banner__title">已保存 · trial ' + UI.dash(d.trial_id) + ' · ' + UI.dash(d.applied_at) + '</div>' +
+        '<div class="small" style="margin-top:6px"><b>影响范围</b></div><ul class="small">' +
+        (d.impacts || []).map(function (x) {
+          return '<li>第 ' + x.step + ' 步：' + UI.esc(x.text) + '</li>';
+        }).join('') + '</ul>' +
+        '<div class="pill-note" style="margin-top:6px">' + UI.dash(d.note) + '</div></div></div>';
+      UI.toast('参数已保存并记账', 'ok');
+      loadConfig();
+    }).catch(function (e) {
+      UI.renderError($('d-save-out'), e, save, { title: '保存失败' });
+    });
+  }
+
+  /* ④ 预览 */
+  function preview() {
+    $('d-preview-out').innerHTML = UI.loadingHtml('生成拆解');
+    UI.api('/api/d/preview', { method: 'POST', body: readParams() }).then(function (d) {
+      var rows = (d.orders || []).map(function (r) {
+        return '<tr>' +
+          '<td><b>' + UI.esc(r.name) + '</b><div class="pill-note mono">' + UI.esc(r.symbol) + '</div></td>' +
+          '<td class="num mono-num">' + UI.dash(r.price_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.s0_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.e_score_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.watch_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.f_total_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.s_final_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.w_target_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.w_capped_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.qty_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(r.amount_disp) + '</td>' +
+          '<td>' + (r.emitted ? '发单' : '<span class="tag tag--line">未发单</span>') + '</td>' +
+          '<td class="small muted">' + UI.dash(r.suppressed_reason) + '</td>' +
+          '<td><span class="tag tag--line">' + UI.dash(r.verdict_label) + '</span></td>' +
+          '</tr>';
+      }).join('');
+      $('d-preview-right').innerHTML = '<span class="tag tag--line">门槛 ' + UI.dash(d.t_low_disp) + '</span>';
+      $('d-preview-out').innerHTML =
+        '<div class="table-wrap"><table class="table table--tight"><thead><tr>' +
+        '<th>标的</th><th class="num">价格</th><th class="num">S₀</th><th class="num">事件</th>' +
+        '<th class="num">观察</th><th class="num">F</th><th class="num">S_final</th>' +
+        '<th class="num">w_target</th><th class="num">w_capped</th><th class="num">qty</th>' +
+        '<th class="num">amount</th><th>发单</th><th>未发单原因</th><th>verdict</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="small muted" style="margin-top:10px">' + UI.dash(d.chain_note) + '</div>';
+
+      var panel = (d.f_panel || []).map(function (f) {
+        return '<div class="card card--muted"><div class="card__body card__body--tight">' +
+          '<div class="row"><b>' + UI.esc(f.label) + '</b>' +
+          (f.dry ? '<span class="badge badge--pending">dry</span>' : '<span class="badge badge--official">生效</span>') +
+          '</div>' +
+          '<div class="small t2" style="margin-top:6px">' + UI.esc(f.note) + '</div>' +
+          '<div class="pill-note">' + UI.dash(f.sub) + '</div></div></div>';
+      }).join('');
+      $('d-fpanel').innerHTML = '<div class="small muted" style="margin-bottom:8px">F 因子面板</div>' +
+        '<div class="grid grid--4">' + panel + '</div>';
+    }).catch(function (e) {
+      UI.renderError($('d-preview-out'), e, preview, { title: '预览失败' });
+    });
+  }
+
+  /* ⑤ 指令 */
+  function orders() {
+    $('d-orders-out').innerHTML = UI.loadingHtml('读取指令');
+    UI.api('/api/d/orders').then(function (d) {
+      var rows = (d.orders || []).map(function (o) {
+        return '<tr><td><b>' + UI.esc(o.name) + '</b><div class="pill-note mono">' + UI.esc(o.symbol) + '</div></td>' +
+          '<td><span class="tag tag--line">' + UI.dash(o.side_label) + '</span></td>' +
+          '<td class="num mono-num">' + UI.dash(o.price_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(o.qty_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(o.amount_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(o.w_capped_disp) + '</td></tr>';
+      }).join('');
+      var sup = (d.suppressed || []).map(function (s) {
+        return '<tr><td><b>' + UI.esc(s.name) + '</b><div class="pill-note mono">' + UI.esc(s.symbol) + '</div></td>' +
+          '<td><span class="tag tag--line">' + UI.dash(s.side_label) + '</span></td>' +
+          '<td class="num mono-num">' + UI.dash(s.qty_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(s.amount_disp) + '</td>' +
+          '<td class="small">' + UI.dash(s.reason_text || s.suppressed_reason) + '</td></tr>';
+      }).join('');
+      $('d-orders-right').innerHTML = '<span class="tag tag--line">发单 ' + UI.dash(d.emitted_count_disp) +
+        ' / 未发单 ' + UI.dash(d.suppressed_count_disp) + '</span>';
+      $('d-orders-out').innerHTML =
+        '<div class="row"><span class="pill-note">日期 ' + UI.dash(d.as_of) + ' · 生成于 ' + UI.dash(d.generated_at) +
+        ' · 合计 ' + UI.dash(d.total_amount_disp) + '</span></div>' +
+        '<div class="table-wrap" style="margin-top:10px"><table class="table table--tight"><thead><tr>' +
+        '<th>标的</th><th>方向</th><th class="num">价格</th><th class="num">手数</th>' +
+        '<th class="num">金额</th><th class="num">权重</th></tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="muted">没有可发单的指令</td></tr>') +
+        '</tbody></table></div>' +
+        '<div class="small muted" style="margin-top:14px;margin-bottom:6px">未发单原因栏</div>' +
+        '<div class="table-wrap"><table class="table table--tight"><thead><tr>' +
+        '<th>标的</th><th>方向</th><th class="num">手数</th><th class="num">金额</th><th>原因</th>' +
+        '</tr></thead><tbody>' + (sup || '<tr><td colspan="5" class="muted">没有未发单标的</td></tr>') + '</tbody></table></div>' +
+        '<div class="pill-note" style="margin-top:8px">' + UI.dash(d.note) + '</div>';
+    }).catch(function (e) {
+      UI.renderError($('d-orders-out'), e, orders, { title: '指令加载失败' });
+    });
+  }
+
+  /* ⑥ 冲突 */
+  function conflicts() {
+    $('d-conflicts-out').innerHTML = UI.loadingHtml('读取冲突');
+    UI.api('/api/d/conflicts').then(function (d) {
+      var rows = (d.conflicts || []).map(function (c) {
+        var acts = (c.allowed_actions || []).map(function (a) {
+          return '<span class="tag tag--line">' + UI.esc(a) + '</span>';
+        }).join(' ');
+        return '<tr><td class="mono">' + UI.esc(c.id) + '</td>' +
+          '<td><b>' + UI.esc(c.name) + '</b><div class="pill-note mono">' + UI.esc(c.symbol) + '</div></td>' +
+          '<td class="small">' + UI.esc(c.channel_a) + '</td>' +
+          '<td class="small">' + UI.esc(c.channel_b) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(c.a_score_disp) + '</td>' +
+          '<td class="num mono-num">' + UI.dash(c.b_score_disp) + '</td>' +
+          '<td><span class="tag tag--line">' + UI.dash(c.verdict_label) + '</span></td>' +
+          '<td>' + acts + '</td>' +
+          '<td class="small muted">' + UI.dash(c.note) + '</td></tr>';
+      }).join('');
+      $('d-conflicts-out').innerHTML =
+        '<div class="banner"><div class="banner__body">' +
+        '<div class="banner__title">裁决只出分数，不出方向：' + UI.dash(d.count_disp) + ' 条冲突</div>' +
+        '界面不提供「买入/卖出」按钮——方向由 D 侧九步链算，人只在冲突里打分。跨日或批量冲突一律拒绝裁决。' +
+        '</div></div>' +
+        '<div class="table-wrap" style="margin-top:12px"><table class="table table--tight"><thead><tr>' +
+        '<th>编号</th><th>标的</th><th>通道 A</th><th>通道 B</th><th class="num">A 分</th>' +
+        '<th class="num">B 分</th><th>verdict</th><th>允许动作</th><th>说明</th>' +
+        '</tr></thead><tbody>' + (rows || '<tr><td colspan="9" class="muted">今日没有冲突</td></tr>') +
+        '</tbody></table></div>';
+    }).catch(function (e) {
+      UI.renderError($('d-conflicts-out'), e, conflicts, { title: '冲突加载失败' });
+    });
+  }
+
+  /* ⑦ 清仓 */
+  function liquidate() {
+    var previewRows = (state.preview && state.preview.orders) || [];
+    var emitted = previewRows.filter(function (r) { return r.emitted; });
+    var scopeHtml = emitted.length
+      ? emitted.map(function (r) {
+        return UI.esc(r.name) + '（' + UI.esc(r.symbol) + '）' + UI.dash(r.qty_disp) + ' 股 / ' + UI.dash(r.amount_disp);
+      }).join('<br>')
+      : '全部持仓（预览尚未生成，按服务端账本为准）· 不可撤销';
+    UI.confirmDanger({
+      title: '强制清仓确认',
+      warning: '此操作不可撤销：会生成全部持仓的卖出指令清单，并写入 trial 账本。',
+      scopeHtml: scopeHtml,
+      scopeOptions: [
+        { value: 'all', label: '全部持仓' },
+        { value: 'preview', label: '仅预览中已发单的标的' }
+      ],
+      needReason: true
+    }).then(function (r) {
+      if (!r.confirmed) {
+        UI.toast('已取消清仓', 'warn');
+        return;
+      }
+      $('d-liquidate-out').innerHTML = UI.loadingHtml('执行中');
+      UI.api('/api/d/liquidate', {
+        method: 'POST',
+        body: { confirm: r.typed, scope: r.scope, reason: r.reason }
+      }).then(function (d) {
+        if (d && d.ok === false) {
+          $('d-liquidate-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+            '<div class="banner__title">已拒绝：' + UI.esc(d.error_code) + '</div><ul class="small">' +
+            (d.errors || []).map(function (x) { return '<li>' + UI.esc(x.message) + '</li>'; }).join('') +
+            '</ul></div></div>';
+          return;
+        }
+        var rows = (d.impact || []).map(function (i) {
+          return '<tr><td class="mono">' + UI.esc(i.symbol) + '</td><td class="num mono-num">' + UI.dash(i.qty_disp) +
+            '</td><td class="num mono-num">' + UI.dash(i.amount_disp) + '</td></tr>';
+        }).join('');
+        $('d-liquidate-out').innerHTML = '<div class="banner banner--danger"><div class="banner__body">' +
+          '<div class="banner__title">已生成清仓指令（不可撤销）· ' + UI.dash(d.confirmed_at) + '</div>' +
+          UI.esc(d.message) + '</div></div>' +
+          '<div class="table-wrap" style="margin-top:10px"><table class="table table--tight">' +
+          '<thead><tr><th>标的</th><th class="num">股数</th><th class="num">金额</th></tr></thead><tbody>' +
+          rows + '</tbody></table></div>';
+        UI.toast('清仓指令已生成（人工执行）', 'danger');
+      }).catch(function (e) {
+        UI.renderError($('d-liquidate-out'), e, liquidate, { title: '清仓失败' });
+      });
+    });
+  }
+
+  /* 事件 */
+  document.addEventListener('click', function (ev) {
+    var el = ev.target.closest ? ev.target.closest('[data-act]') : null;
+    if (!el || el.disabled) return;
+    var act = el.getAttribute('data-act');
+    if (act === 'tab') {
+      ev.preventDefault();
+      var k = el.getAttribute('data-tab');
+      state.activeTab = k;
+      UI.hash.set('tab', k);
+      var tabs = document.querySelectorAll('[data-act="tab"]');
+      for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute('aria-selected',
+        tabs[i].getAttribute('data-tab') === k ? 'true' : 'false');
+      var panels = document.querySelectorAll('[data-group]');
+      for (var j = 0; j < panels.length; j++) panels[j].hidden = (panels[j].getAttribute('data-group') !== k);
+      return;
+    }
+    if (act === 'save') { ev.preventDefault(); save(); }
+    else if (act === 'reload') { ev.preventDefault(); loadConfig(); }
+    else if (act === 'preview') { ev.preventDefault(); preview(); }
+    else if (act === 'orders') { ev.preventDefault(); orders(); }
+    else if (act === 'conflicts') { ev.preventDefault(); conflicts(); }
+    else if (act === 'liquidate') { ev.preventDefault(); liquidate(); }
+  });
+
+  document.addEventListener('input', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-param-input')) validate();
+  });
+  document.addEventListener('change', function (ev) {
+    var t = ev.target;
+    if (t && t.getAttribute && t.getAttribute('data-param-input')) validate();
+  });
+
+  document.addEventListener('DOMContentLoaded', loadConfig);
+})();
+</script>
+</body>
+</html>

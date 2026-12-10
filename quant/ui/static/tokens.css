@@ -1,0 +1,386 @@
+/* ============================================================
+   纳佳量化工作台 · 统一令牌层 v1.1（2026-11-17）
+   位置：quant/ui/static/tokens.css
+   用途：七屏所有页面只引这一份；页面内不出现任何硬编码色值。
+
+   设计原则（对应 68 号 A1 裁定）：
+     · 语义令牌 LOCKED —— 涨跌色、四态徽章色、危险色，任何主题都不得改
+     · 外观令牌 THEMED —— 底色/文字/强调/发光/网格，按主题切换
+     · 换主题 = 只换 :root[data-theme] 这一层，组件 CSS 一行不动
+
+   为什么 alpha 要写成独立令牌：
+     紫色主题里 rgba(124,92,255,.13) 这类值散落在组件样式中，
+     只换 --acc 会得到"青柠 + 紫色杂边"。而 CSS 不能对 var 取 alpha
+     （color-mix 需 Chromium 111+，WebView2 版本不可控），
+     所以在每个主题里预先把 alpha 阶梯算好，组件只用 var()，零运行时依赖。
+
+   主题清单：
+     ink    暗 · 青柠   样张 I   低饱和、无网格、长时间看不刺眼
+     neon   暗 · 紫+绿  样张 II  科幻感、54px 网格、紫主/绿健康/青刻度
+     tool   亮 · 冷灰             日间/投屏/打印
+     paper  亮 · 暖纸             文档感
+     ocean  暗 · 深海蓝           第五套（内部编号）：蓝主/青健康，低刺激长看
+
+   生效方式：<html data-theme="neon">
+   ============================================================ */
+
+/* ---------- 1. 语义令牌：永不随主题变化（A1 锁死项） ---------- */
+:root{
+  /* A 股口径：红涨绿跌。不许任何主题覆盖，也不许做成"可配置"。 */
+  --sem-up:#FF5C7A;
+  --sem-down:#35E08A;
+  --sem-warn:#FFA630;
+  --sem-danger:#FF5C7A;
+  --sem-ok:#35E08A;
+  --sem-idle:#5A6678;
+  /* 顶部提示条（nav_common.js 的降级/提醒横幅） */
+  --banner-bg:#3a2f16;
+  --banner-fg:#f5e3b3;
+  --banner-line:#7a6224;
+  --banner-hl:#ffd97a;
+
+  /* 形状与排版：跨主题一致 */
+  --r-sm:6px; --r:10px; --r-lg:14px;
+  --fs:12.5px;
+  --fs-xs:11px;
+  --fs-md:13px;
+  --fs-lg:14px;
+  --font:-apple-system,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+  --mono:"Cascadia Mono","Consolas","SFMono-Regular",ui-monospace,monospace;
+
+  /* 动效：反馈级，≤200ms（工具台不是演示动画） */
+  --dur-fast:120ms;
+  --dur:160ms;
+  --ease:cubic-bezier(.32,.72,0,1);
+
+  /* 语义 alpha：锁死，跨主题同值。
+     ⚠ 已知限制：亮色主题（tool/paper）的 danger 主色实际是深红 #D92D20，
+     这里沿用暗色系的 #FF5C7A alpha，在亮底上会偏粉。
+     若要修，应在此处按 --scheme 分叉，而不是在各组件里改。 */
+  --danger-a10:rgba(255,92,122,.10);
+  --danger-a12:rgba(255,92,122,.12);
+  --danger-a14:rgba(255,92,122,.14);
+  --danger-a45:rgba(255,92,122,.45);
+  --danger-a50:rgba(255,92,122,.50);
+  --danger-a55:rgba(255,92,122,.55);
+  --warn-a10:rgba(255,166,48,.10);
+  --warn-a45:rgba(255,166,48,.45);
+}
+
+/* ---------- 2. ink · 暗色青柠（样张 I） ---------- */
+:root[data-theme="ink"]{
+  --bg:#0A0C0B; --bg2:#0E1210; --card:#111614; --card2:#151B18;
+  --line:#1F2724; --line2:#2B3531;
+  --t1:#E9EDE9; --t2:#A8B3AD; --t3:#6D7873;
+
+  --acc:#C9F16A;
+  --acc-fg:#0A0C0B;                  /* 强调色上的前景 */
+  --acc-fg-strong:#E4FFB0;           /* 强调色调出的浅色文字 */
+  --acc-thumb:#F0FFD0;               /* 滑块把手 */
+  --acc-soft:rgba(201,241,106,.13);
+  --acc-line:rgba(201,241,106,.42);
+  --acc-a07:rgba(201,241,106,.07);
+  --acc-a08:rgba(201,241,106,.08);
+  --acc-a10:rgba(201,241,106,.10);
+  --acc-a12:rgba(201,241,106,.12);
+  --acc-a14:rgba(201,241,106,.14);
+  --acc-a16:rgba(201,241,106,.16);
+  --acc-a32:rgba(201,241,106,.32);
+  --acc-a35:rgba(201,241,106,.35);
+  --acc-a45:rgba(201,241,106,.45);
+  --acc-a50:rgba(201,241,106,.50);
+  --acc-a60:rgba(201,241,106,.60);
+
+  --acc2:#3FD68E;                    /* 副：确认 / 健康 */
+  --acc2-fg:#9CF2C6;
+  --acc2-a10:rgba(63,214,142,.10);
+  --acc2-a35:rgba(63,214,142,.35);
+  --acc2-a45:rgba(63,214,142,.45);
+
+  --acc3:#8FD9C8;                    /* 冷色：刻度 / 描边 */
+  --acc3-a70:rgba(143,217,200,.70);
+
+  --up:var(--sem-up); --down:var(--sem-down);
+  --warn:var(--sem-warn); --danger:var(--sem-danger);
+  --ok-fg:#9CF2C6; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+
+  --tick:#3B4A44;                    /* 刻度线（比 --line2 亮一档） */
+  --track:#1F2724;                   /* 滑块未填充段 */
+  --chip-bg:#080A09;
+
+  --veil:rgba(8,10,14,.66);          /* 危险参数遮罩 */
+  --bar-bg:rgba(14,18,16,.94);       /* 顶栏/底栏半透明底 */
+  --glow:0 0 24px rgba(201,241,106,.18);
+  --glow2:0 0 14px rgba(63,214,142,.22);
+  --grid:transparent;                /* 无网格：长时间看更稳 */
+  --halo1:rgba(201,241,106,.10);
+  --halo2:transparent;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  --shadow-lift:0 12px 32px rgba(0,0,0,.55);
+  --scheme:dark;
+}
+
+/* ---------- 3. neon · 暗色科幻（样张 II） ---------- */
+:root[data-theme="neon"]{
+  --bg:#07080C; --bg2:#0A0D13; --card:#0D1119; --card2:#111722;
+  --line:#1A2230; --line2:#26313F;
+  --t1:#E6EDF7; --t2:#8E9BAE; --t3:#5A6678;
+
+  --acc:#7654FA;                     /* 主：紫 */
+  --acc-fg:#FFFFFF;
+  --acc-fg-strong:#C9BBFF;
+  --acc-thumb:#DCD2FF;
+  --acc-soft:rgba(118,84,250,.13);
+  --acc-line:rgba(118,84,250,.42);
+  --acc-a07:rgba(118,84,250,.07);
+  --acc-a08:rgba(118,84,250,.08);
+  --acc-a10:rgba(118,84,250,.10);
+  --acc-a12:rgba(118,84,250,.12);
+  --acc-a14:rgba(118,84,250,.14);
+  --acc-a16:rgba(118,84,250,.16);
+  --acc-a32:rgba(118,84,250,.32);
+  --acc-a35:rgba(118,84,250,.35);
+  --acc-a45:rgba(118,84,250,.45);
+  --acc-a50:rgba(118,84,250,.50);
+  --acc-a60:rgba(118,84,250,.60);
+
+  --acc2:#35E08A;                    /* 副：绿，仅"确认 / 健康"语义 */
+  --acc2-fg:#8CF0BC;
+  --acc2-a10:rgba(53,224,138,.10);
+  --acc2-a35:rgba(53,224,138,.35);
+  --acc2-a45:rgba(53,224,138,.45);
+
+  --acc3:#38D6FF;                    /* 冷青，仅刻度 / 描边 */
+  --acc3-a70:rgba(56,214,255,.70);
+
+  --up:var(--sem-up); --down:var(--sem-down);
+  --warn:var(--sem-warn); --danger:var(--sem-danger);
+  --ok-fg:#8CF0BC; --warn-fg:#FFC978; --danger-fg:#FF9EB0;
+
+  --tick:#3A4A62;
+  --track:#1E2836;
+  --chip-bg:#0A0E14;
+
+  --veil:rgba(8,10,14,.66);
+  --bar-bg:rgba(10,13,19,.94);
+  --glow:0 0 18px rgba(118,84,250,.45);
+  --glow2:0 0 14px rgba(53,224,138,.35);
+  --grid:rgba(118,84,250,.055);
+  --halo1:rgba(118,84,250,.16);
+  --halo2:rgba(56,214,255,.08);
+  --shadow:0 10px 30px rgba(0,0,0,.55);
+  --shadow-lift:0 14px 38px rgba(0,0,0,.62);
+  --scheme:dark;
+}
+
+/* ---------- 4. tool · 亮色冷灰 ---------- */
+:root[data-theme="tool"]{
+  --bg:#F6F7F9; --bg2:#EEF0F4; --card:#FFFFFF; --card2:#FAFBFC;
+  --line:#E4E7EC; --line2:#D0D5DD;
+  --t1:#15181D; --t2:#525A66; --t3:#828A96;
+
+  /* 内部编号：以下五个此前只在 ui_common.css 的深色 :root 里定义，本主题继承到的是深色值，
+     结果卡头 t1 on head 只有 1.06:1（黑底黑字）、链接 1.20:1。此处显式覆盖。
+     取值已过对比度验算：t1/head 16.00、t2/head 6.27、link/bg 6.25、p1/card 7.59、
+     ok/card 6.61、bad/card 7.07，全部高于门槛。 */
+  --head:#F1F3F5; --link:#1D4ED8; --p1:#0F5F4E; --ok:#0B6B3A; --bad:#A32D2D;
+
+  --acc:#4F46E5;
+  --acc-fg:#FFFFFF;
+  --acc-fg-strong:#3B34C9;
+  --acc-thumb:#FFFFFF;
+  --acc-soft:rgba(79,70,229,.08);
+  --acc-line:rgba(79,70,229,.35);
+  --acc-a07:rgba(79,70,229,.05);
+  --acc-a08:rgba(79,70,229,.06);
+  --acc-a10:rgba(79,70,229,.07);
+  --acc-a12:rgba(79,70,229,.08);
+  --acc-a14:rgba(79,70,229,.10);
+  --acc-a16:rgba(79,70,229,.11);
+  --acc-a32:rgba(79,70,229,.22);
+  --acc-a35:rgba(79,70,229,.25);
+  --acc-a45:rgba(79,70,229,.32);
+  --acc-a50:rgba(79,70,229,.38);
+  --acc-a60:rgba(79,70,229,.45);
+
+  --acc2:#067647;
+  --acc2-fg:#05603A;
+  --acc2-a10:rgba(6,118,71,.08);
+  --acc2-a35:rgba(6,118,71,.22);
+  --acc2-a45:rgba(6,118,71,.30);
+
+  --acc3:#0E7490;
+  --acc3-a70:rgba(14,116,144,.55);
+
+  --up:#D92D20; --down:#067647;
+  --warn:#B54708; --danger:#D92D20;
+  --ok-fg:#05603A; --warn-fg:#93370D; --danger-fg:#B42318;
+  /* 内部编号 · 亮色主题横幅/徽章文字变体：补丁层 banner--warn 用 var(--warn-ink,...)，
+     若不定义会回退到锁死的暗色 --sem-warn:#FFA630（白底仅 1.9:1）。此处补深色文字，
+     不改 --sem-warn 值（语义色锁死铁律）。值与 --*-fg 同源，对比度已验。 */
+  --ok-ink:#05603A; --warn-ink:#93370D; --bad-ink:#B42318;
+
+  --tick:#C7CDD6;
+  --track:#E4E7EC;
+  --chip-bg:#FFFFFF;
+
+  --veil:rgba(255,255,255,.72);
+  --bar-bg:rgba(255,255,255,.94);
+  --glow:none;
+  --glow2:none;
+  --grid:transparent;
+  --halo1:transparent;
+  --halo2:transparent;
+  --shadow:0 1px 2px rgba(16,24,40,.05), 0 6px 16px rgba(16,24,40,.05);
+  --shadow-lift:0 10px 26px rgba(16,24,40,.10);
+  --scheme:light;
+}
+
+/* ---------- 5. paper · 亮色暖纸 ---------- */
+:root[data-theme="paper"]{
+  --bg:#FAFAF8; --bg2:#F1EFE8; --card:#FFFFFF; --card2:#FBFAF6;
+  --line:#E2E0D8; --line2:#D3D1C7;
+  --t1:#2C2C2A; --t2:#5F5E5A; --t3:#888780;
+
+  /* 内部编号：同 tool，五个继承自深色全局的令牌在此显式覆盖。
+     取 paper 自己的墨色与强调紫，避免引入新色系。 */
+  --head:#F5F2EA; --link:#3F388F; --p1:#0F6E56; --ok:#0F6E56; --bad:#A32D2D;
+
+  --acc:#534AB7;
+  --acc-fg:#FFFFFF;
+  --acc-fg-strong:#3F388F;
+  --acc-thumb:#FFFFFF;
+  --acc-soft:rgba(83,74,183,.07);
+  --acc-line:rgba(83,74,183,.30);
+  --acc-a07:rgba(83,74,183,.04);
+  --acc-a08:rgba(83,74,183,.05);
+  --acc-a10:rgba(83,74,183,.06);
+  --acc-a12:rgba(83,74,183,.07);
+  --acc-a14:rgba(83,74,183,.08);
+  --acc-a16:rgba(83,74,183,.09);
+  --acc-a32:rgba(83,74,183,.18);
+  --acc-a35:rgba(83,74,183,.21);
+  --acc-a45:rgba(83,74,183,.28);
+  --acc-a50:rgba(83,74,183,.34);
+  --acc-a60:rgba(83,74,183,.42);
+
+  --acc2:#0F6E56;
+  --acc2-fg:#0B5643;
+  --acc2-a10:rgba(15,110,86,.07);
+  --acc2-a35:rgba(15,110,86,.20);
+  --acc2-a45:rgba(15,110,86,.28);
+
+  --acc3:#0E7490;
+  --acc3-a70:rgba(14,116,144,.50);
+
+  --up:#A32D2D; --down:#0F6E56;
+  --warn:#8A5A00; --danger:#A32D2D;
+  --ok-fg:#0B5643; --warn-fg:#6E4700; --danger-fg:#8A2525;
+  /* 内部编号 · 亮色主题横幅/徽章文字变体（同 tool 主题 rationale）：
+     避免 var(--warn-ink) 回退到锁死暗色 --sem-warn 造成白底低对比。 */
+  --ok-ink:#0B5643; --warn-ink:#6E4700; --bad-ink:#8A2525;
+
+  --tick:#C9C7BC;
+  --track:#E2E0D8;
+  --chip-bg:#FFFFFF;
+
+  --veil:rgba(250,250,248,.72);
+  --bar-bg:rgba(250,250,248,.94);
+  --glow:none;
+  --glow2:none;
+  --grid:transparent;
+  --halo1:transparent;
+  --halo2:transparent;
+  --shadow:0 1px 2px rgba(0,0,0,.05), 0 4px 12px rgba(0,0,0,.04);
+  --shadow-lift:0 8px 22px rgba(0,0,0,.09);
+  --scheme:light;
+}
+
+/* ---------- 6. ocean · 暗色深海蓝（内部编号 第五套） ---------- */
+/* 与 ink/neon 同为暗色，但主色换蓝、副色换青：长时间盯盘的低刺激备选。
+   令牌清单与其余四套逐项一致（_check_tokens.py 会核），只换值不换结构。 */
+:root[data-theme="ocean"]{
+  --bg:#070B14; --bg2:#0B1220; --card:#0E1626; --card2:#121C2E;
+  --line:#1E2B40; --line2:#2B3B54;
+  --t1:#E8F1FB; --t2:#A7BBD2; --t3:#6E839C;
+
+  --acc:#5AA9FF;                     /* 主：亮蓝 */
+  --acc-fg:#04101E;
+  --acc-fg-strong:#B9DBFF;
+  --acc-thumb:#DCEBFF;
+  --acc-soft:rgba(90,169,255,.13);
+  --acc-line:rgba(90,169,255,.42);
+  --acc-a07:rgba(90,169,255,.07);
+  --acc-a08:rgba(90,169,255,.08);
+  --acc-a10:rgba(90,169,255,.10);
+  --acc-a12:rgba(90,169,255,.12);
+  --acc-a14:rgba(90,169,255,.14);
+  --acc-a16:rgba(90,169,255,.16);
+  --acc-a32:rgba(90,169,255,.32);
+  --acc-a35:rgba(90,169,255,.35);
+  --acc-a45:rgba(90,169,255,.45);
+  --acc-a50:rgba(90,169,255,.50);
+  --acc-a60:rgba(90,169,255,.60);
+
+  --acc2:#38D6C4;                    /* 副：青，确认/健康 */
+  --acc2-fg:#A6F0E4;
+  --acc2-a10:rgba(56,214,196,.10);
+  --acc2-a35:rgba(56,214,196,.35);
+  --acc2-a45:rgba(56,214,196,.45);
+
+  --acc3:#7FB6FF;                    /* 冷：刻度/描边 */
+  --acc3-a70:rgba(127,182,255,.70);
+
+  --up:var(--sem-up); --down:var(--sem-down);
+  --warn:var(--sem-warn); --danger:var(--sem-danger);
+  --ok-fg:#A6F0E4; --warn-fg:#FFD79E; --danger-fg:#FFB7C4;
+
+  --tick:#3B5271;
+  --track:#1E2B40;
+  --chip-bg:#050911;
+
+  --veil:rgba(5,9,18,.66);
+  --bar-bg:rgba(7,11,20,.94);
+  --glow:0 0 24px rgba(90,169,255,.18);
+  --glow2:0 0 14px rgba(56,214,196,.22);
+  --grid:transparent;
+  --halo1:rgba(90,169,255,.10);
+  --halo2:transparent;
+  --shadow:0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.45);
+  --shadow-lift:0 12px 32px rgba(0,0,0,.55);
+  --scheme:dark;
+}
+
+/* ---------- 7. 基元（主题无关） ---------- */
+html{color-scheme:var(--scheme)}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;background:var(--bg);color:var(--t1);
+  font:var(--fs)/1.5 var(--font);
+  -webkit-font-smoothing:antialiased;
+  background-image:
+    linear-gradient(var(--grid) 1px,transparent 1px),
+    linear-gradient(90deg,var(--grid) 1px,transparent 1px),
+    radial-gradient(760px 380px at 72% -10%,var(--halo1),transparent 68%),
+    radial-gradient(560px 320px at 8% 108%,var(--halo2),transparent 70%);
+  background-size:54px 54px,54px 54px,auto,auto;
+  transition:background-color var(--dur) var(--ease),color var(--dur) var(--ease);
+}
+h1,h2,h3,p{margin:0}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+
+/* 涨跌：只允许用 --up/--down，且必须同时带符号或箭头（色盲可辨） */
+.up{color:var(--up)}
+.down{color:var(--down)}
+.flat{color:var(--t3)}
+
+/* 主题切换过渡：只过渡颜色，不过渡几何，避免布局抖动 */
+.theme-fade,.theme-fade *{
+  transition:background-color var(--dur) var(--ease),
+             border-color var(--dur) var(--ease),
+             color var(--dur) var(--ease) !important;
+}
+@media (prefers-reduced-motion:reduce){
+  .theme-fade,.theme-fade *{transition:none !important}
+}
